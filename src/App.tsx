@@ -225,7 +225,8 @@ export default function App() {
           <Route path="/account/profile" element={<ProfilePage />} />
           {/* 관리자 페이지는 /admin 아래에서 회원 명단, 대시보드(차트 모음), 메시지, 배너로 나뉜다. */}
           <Route path="/admin" element={<AdminRouteGuard />}>
-            <Route index element={<Navigate to="/summary/korea" replace />} />
+            {/* /admin으로 들어오면 방문자 통계로 보낸다(2026-12-04 사용자 지시). */}
+            <Route index element={<Navigate to="/admin/stats" replace />} />
             <Route path="member" element={<AdminPage />} />
             <Route path="stats" element={<AdminDashboardPage />} />
             <Route path="message" element={<AdminMessagePage />} />
