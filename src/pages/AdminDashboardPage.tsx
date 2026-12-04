@@ -3,7 +3,7 @@ import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { adminMenu } from '@/utils/marketMenu'
 import { useQuery } from '@tanstack/react-query'
-import { getAdminAccessFrequency, getAdminBotVisits, getAdminDailyAccess, getAdminSignups, getAdminVisitorSources, getAdminVisitors } from '@/api/adminMembers'
+import { getAdminAccessFrequency, getAdminBotVisits, getAdminDailyAccess, getAdminSignups, getAdminVisitorDevices, getAdminVisitorSources, getAdminVisitors } from '@/api/adminMembers'
 import { getAdminDashboardMetrics } from '@/api/adminDashboard'
 import DailyAccessChart from '@/components/DailyAccessChart'
 import FrameBadge from '@/components/FrameBadge'
@@ -109,6 +109,13 @@ export default function AdminDashboardPage() {
   const visitorSources = useQuery({
     queryKey: ['admin-member-visitor-sources', session?.userId, period],
     queryFn: ({ signal }) => getAdminVisitorSources(period, signal),
+    enabled: isAdmin,
+    staleTime: 30_000,
+    retry: false,
+  })
+  const visitorDevices = useQuery({
+    queryKey: ['admin-member-visitor-devices', session?.userId, period],
+    queryFn: ({ signal }) => getAdminVisitorDevices(period, signal),
     enabled: isAdmin,
     staleTime: 30_000,
     retry: false,
@@ -246,6 +253,29 @@ export default function AdminDashboardPage() {
                       />
                     ) : (
                       <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
+                    )}
+                  </ChartFrame>
+                  <ChartFrame title="PC·MOBILE" note="비회원이 본 화면 종류">
+                    {visitorDevices.isError ? (
+                      <DashboardMetricError />
+                    ) : visitorDevices.data ? (
+                      visitorDevices.data.some(row => row.visitors > 0) ? (
+                        <HorizontalBarsChart
+                          ariaLabel="PC·MOBILE 분포"
+                          labelWidth={64}
+                          rows={visitorDevices.data.map(row => ({
+                            key: row.device,
+                            label: row.device,
+                            count: row.visitors,
+                            barClass: 'bg-[var(--brand)]',
+                            textClass: 'text-ui-text',
+                          }))}
+                        />
+                      ) : (
+                        <p className="m-auto text-sm text-ui-muted">12/04부터 모으는 중입니다.</p>
+                      )
+                    ) : (
+                      <DashboardMetricLoading />
                     )}
                   </ChartFrame>
                   <ChartFrame title="신규 가입" note="가입 회원 수">

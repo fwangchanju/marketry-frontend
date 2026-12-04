@@ -10,6 +10,15 @@ const subscribe = (onChange: () => void) => {
   return () => query.removeEventListener('change', onChange)
 }
 
+// 훅 밖(요청 헤더 등)에서 같은 기준으로 지금 MOBILE 화면인지 본다.
+export function isNarrowScreen(): boolean {
+  try {
+    return window.matchMedia(NARROW_QUERY).matches
+  } catch {
+    return false
+  }
+}
+
 export function useIsNarrowScreen() {
   return useSyncExternalStore(subscribe, () => window.matchMedia(NARROW_QUERY).matches, () => false)
 }

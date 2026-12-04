@@ -86,6 +86,13 @@ export function getAdminVisitorSources(days: number, signal?: AbortSignal) {
   return client.get('/admin/members/visitor-sources', { params: { days }, signal }).then(response => VisitorSourceSchema.parse(response.data))
 }
 
+const VisitorDeviceSchema = z.array(z.object({ device: z.enum(['PC', 'MOBILE']), visitors: z.number() }))
+
+// 최근 N일(오늘 포함)의 비회원 방문을 PC·MOBILE로 센 값 — 두 종류가 모두 오고, 기기를 기록하기 전(2026-12-04)의 방문은 빠진다.
+export function getAdminVisitorDevices(days: number, signal?: AbortSignal) {
+  return client.get('/admin/members/visitor-devices', { params: { days }, signal }).then(response => VisitorDeviceSchema.parse(response.data))
+}
+
 const AccessFrequencySchema = z.array(z.object({ label: z.string(), members: z.number() }))
 
 // 최근 30일 중 접속한 날 수 구간별 회원 수.
