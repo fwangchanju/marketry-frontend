@@ -43,9 +43,9 @@ const BASE_LINKS: MenuLink[] = [
 const SECTOR_LINK: MenuLink = { to: SECTOR_KOREA, label: 'Sector', icon: 'industry' }
 const STOCK_LINK: MenuLink = { to: STOCK_KOREA, label: 'Stock', icon: 'stock-menu' }
 
-// 관리자 계정에만 보이는 Admin 메뉴 — 누르면 회원 명단(/admin/member)으로 간다. 관리자 화면 목록은 각 화면 상단 배지의 꺾쇠에서 연다.
+// 관리자 계정에만 보이는 Admin 메뉴 — 누르면 방문자 통계(/admin/stats)로 간다(2026-12-04 사용자 지시). 관리자 화면 목록은 각 화면 상단 배지의 꺾쇠에서 연다.
 const ADMIN_LINK: MenuLink = {
-  to: '/admin/member',
+  to: '/admin/stats',
   label: 'Admin',
   icon: 'member',
   admin: true,
@@ -159,7 +159,7 @@ export default function NavSubBar({ actions, onReselectCurrent, staticMode = fal
     if (to === marketRoute('/graph', 'ALL_STOCK')) return location.pathname.startsWith('/graph/')
     if (to === SECTOR_KOREA) return location.pathname.startsWith('/sector/')
     if (to === STOCK_KOREA) return location.pathname.startsWith('/stock/')
-    if (to === '/admin/member') return location.pathname.startsWith('/admin')
+    if (to === ADMIN_LINK.to) return location.pathname.startsWith('/admin')
     return location.pathname === to
   }
   // 세로 메뉴는 아이콘을 글자 위에 두고, 선택 칸에 청록 배경을 깐다.
