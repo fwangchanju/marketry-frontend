@@ -36,8 +36,9 @@ const DASHBOARD_GRID_GAP = 12
 // 접속 빈도 구간의 막대 색 — 자주 올수록 진한 청록이고, 한 번도 안 온 회원은 흐린 회색이다.
 const VISITOR_SOURCE_LABELS = { DIRECT: '주소 입력', GOOGLE: '구글', NAVER: '네이버', OTHER: '기타' } as const
 const VISITOR_SOURCE_ORDER = ['DIRECT', 'GOOGLE', 'NAVER', 'OTHER']
-const DASHBOARD_PAGE_ORDER = ['MAP', 'GRAPH', 'HOME', 'CUSTOM', 'CHART']
-const DASHBOARD_PAGE_LABELS: Record<string, string> = { HOME: 'SUMMARY', MAP: 'MAP', GRAPH: 'GRAPH', CUSTOM: 'SECTOR·STOCK', CHART: 'CHART' }
+const DASHBOARD_PAGE_ORDER = ['MAP', 'GRAPH', 'HOME', 'SECTOR', 'STOCK', 'CUSTOM', 'CHART']
+// CUSTOM은 SECTOR·STOCK을 따로 세기 전(2026-12-04 이전) 기록이다.
+const DASHBOARD_PAGE_LABELS: Record<string, string> = { HOME: 'SUMMARY', MAP: 'MAP', GRAPH: 'GRAPH', SECTOR: 'SECTOR', STOCK: 'STOCK', CUSTOM: 'SECTOR·STOCK(이전)', CHART: 'CHART' }
 const FREQUENCY_BAR_CLASSES = ['bg-ui-muted', 'bg-[var(--brand)]/35', 'bg-[var(--brand)]/50', 'bg-[var(--brand)]/85', 'bg-[var(--brand)]']
 
 // 관리자 전용 대시보드 — 회원 명단(/admin/member)과 떨어뜨려 회원 이용 현황을 작은 차트 여러 개로 모아 본다(서머리 화면의 틀처럼 한 칸에 차트 하나).
@@ -193,7 +194,7 @@ export default function AdminDashboardPage() {
                       dashboardMetrics.data.pages.some(row => row.pageLoads > 0) ? (
                         <HorizontalBarsChart
                           ariaLabel="화면별 열림 수"
-                          labelWidth={96}
+                          labelWidth={128}
                           rows={[...dashboardMetrics.data.pages].sort((a, b) => b.pageLoads - a.pageLoads).map(row => ({
                             key: row.page,
                             label: DASHBOARD_PAGE_LABELS[row.page] ?? row.page,
