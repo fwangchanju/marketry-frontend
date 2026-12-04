@@ -22,22 +22,29 @@ const MEMBER_COLOR = 'var(--brand)'
 
 // 총 방문자 합산 막대그래프 — 하루가 막대 하나이고, 막대는 비회원(아래)과 회원(위)이 쌓여 합계 높이가 된다.
 // 막대 위에 합계, 아래에 날짜를 적고 0인 날은 숫자 없이 흐린 얇은 막대로 둔다. 위쪽 범례가 두 색을 알려 준다.
-export function StackedDailyLegend() {
+// 두 부분의 이름 — 기본은 총 방문자(위 회원·아래 비회원)이고, 로봇·자동 접속 칸은 위 검색 로봇 등·아래 headless로 쓴다(2026-12-04).
+export interface StackedDailyLabels {
+  top: string
+  bottom: string
+}
+const VISITOR_LABELS: StackedDailyLabels = { top: '회원', bottom: '비회원' }
+
+export function StackedDailyLegend({ labels = VISITOR_LABELS }: { labels?: StackedDailyLabels }) {
   return (
     <div className="flex shrink-0 items-center gap-3 text-[11px] leading-none text-ui-muted">
-      <span className="flex items-center gap-1"><span className="size-2 rounded-[2px]" style={{ backgroundColor: MEMBER_COLOR }} />회원</span>
-      <span className="flex items-center gap-1"><span className="size-2 rounded-[2px]" style={{ backgroundColor: GUEST_COLOR }} />비회원</span>
+      <span className="flex items-center gap-1"><span className="size-2 rounded-[2px]" style={{ backgroundColor: MEMBER_COLOR }} />{labels.top}</span>
+      <span className="flex items-center gap-1"><span className="size-2 rounded-[2px]" style={{ backgroundColor: GUEST_COLOR }} />{labels.bottom}</span>
     </div>
   )
 }
 
-export default function StackedDailyChart({ rows, ariaLabelPrefix = '총 방문자 수', showLegend = true }: { rows: StackedDailyRow[]; ariaLabelPrefix?: string; showLegend?: boolean }) {
+export default function StackedDailyChart({ rows, ariaLabelPrefix = '총 방문자 수', showLegend = true, labels = VISITOR_LABELS }: { rows: StackedDailyRow[]; ariaLabelPrefix?: string; showLegend?: boolean; labels?: StackedDailyLabels }) {
   const max = Math.max(1, ...rows.map(row => row.guests + row.members))
   const dense = rows.length > 31
   return (
     <div className="flex h-full min-h-[140px] w-full flex-col">
-      {showLegend && <StackedDailyLegend />}
-      <div className={`flex min-h-0 flex-1 items-end ${dense ? 'gap-px' : 'gap-1'}`} role="img" aria-label={`최근 ${rows.length}일 ${ariaLabelPrefix}(회원·비회원)`}>
+      {showLegend && <StackedDailyLegend labels={labels} />}
+      <div className={`flex min-h-0 flex-1 items-end ${dense ? 'gap-px' : 'gap-1'}`} role="img" aria-label={`최근 ${rows.length}일 ${ariaLabelPrefix}(${labels.top}·${labels.bottom})`}>
         {rows.map((row, index) => {
           const total = row.guests + row.members
           return (
