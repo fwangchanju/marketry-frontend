@@ -28,7 +28,8 @@ import { formatCount } from '@/utils/formatCount'
 import { isVisitIgnored, setVisitIgnored } from '@/utils/visitIgnore'
 
 // 모든 차트가 같이 쓰는 기간(일) — 서버의 일별 접속 조회 한도(90일)를 넘지 않는다. 접속 빈도만 최근 30일로 고정이다.
-const PERIOD_OPTIONS = [7, 14, 30, 90] as const
+// 90일은 2026-12-04 사용자 지시로 뺐다.
+const PERIOD_OPTIONS = [7, 14, 30] as const
 type Period = (typeof PERIOD_OPTIONS)[number]
 const DASHBOARD_CARD_MIN_HEIGHT = 280
 const DASHBOARD_GRID_GAP = 12
@@ -49,7 +50,9 @@ export default function AdminDashboardPage() {
   const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settings-panel-open', true)
   const { isOnLeft: isSettingsOnLeft, toggleSide: toggleSettingsSide } = useSettingsPanelSide()
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle')
-  const [period, setPeriod] = useState<Period>(14)
+  // 고른 기간은 이 브라우저에 기억한다(2026-12-04 사용자 지시). 예전에 저장된 값이 지금 선택지에 없으면 14일로 본다.
+  const [storedPeriod, setPeriod] = useLocalPersistedState<number>('admin.stats.period', 14)
+  const period: Period = (PERIOD_OPTIONS as readonly number[]).includes(storedPeriod) ? (storedPeriod as Period) : 14
   const [visitIgnored, setVisitIgnoredState] = useState(isVisitIgnored)
   const screenshotRef = useRef<HTMLDivElement>(null)
   const dashboardGridRef = useRef<HTMLDivElement>(null)
@@ -191,14 +194,20 @@ export default function AdminDashboardPage() {
                       <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
                     )}
                   </ChartFrame>
-                  <ChartFrame title="검색 로봇" note="사람 방문과 별도">
+                  <ChartFrame title="로봇·자동 접속" note="사람 방문과 별도">
                     {botVisits.isError ? (
                       <DashboardMetricError />
                     ) : botVisits.data ? (
                       <div className="flex h-full min-h-0 w-full flex-col gap-2">
                         <div className="min-h-0 flex-1">
-                          <DailyAccessChart rows={botVisits.data.byDay.map(row => ({ date: row.date, members: row.visits }))} ariaLabelPrefix="검색 로봇 방문 수" />
+                          <DailyAccessChart rows={botVisits.data.byDay.map(row => ({ date: row.date, members: row.visits }))} ariaLabelPrefix="로봇·자동 접속 수" />
                         </div>
+                        {/* 무엇이 들어왔는지 이름별로 보인다 — 검색 로봇보다 화면 없는 브라우저(headless)가 훨씬 많을 수 있다(2026-12-04). */}
+                        {botVisits.data.byName.length > 0 && (
+                          <p className="m-0 shrink-0 truncate text-xs text-ui-muted">
+                            {[...botVisits.data.byName].sort((a, b) => b.visits - a.visits).map(row => `${row.name} ${formatCount(row.visits)}`).join(' · ')}
+                          </p>
+                        )}
                       </div>
                     ) : (
                       <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
