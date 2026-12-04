@@ -16,6 +16,7 @@ import { useIsNarrowScreen } from './hooks/useIsNarrowScreen'
 import { useSession } from './hooks/useSession'
 import { isAdminSession } from './utils/adminAccess'
 import { metricPageFromPath, reportClientMetric } from './utils/clientMetrics'
+import { isVisitIgnored } from './utils/visitIgnore'
 
 // 화면별로 코드를 나눠 받는다. 모바일 서머리·지도는 첫 화면이라 바로 번들에 두고,
 // PC 전용·관리자·글 페이지는 해당 주소를 열 때만 내려받는다.
@@ -44,7 +45,8 @@ function ClientMetricsReporter() {
   const { pathname } = useLocation()
   useEffect(() => {
     const page = metricPageFromPath(pathname)
-    if (!page) return
+    // "많이 본 화면"이 방문자 기준이 되도록, 방문 집계에서 뺀 브라우저(관리자·에이전트 확인용)와 텔레그램 캡처(?capture)는 화면 열림을 보내지 않는다(2026-12-04).
+    if (!page || isVisitIgnored() || new URLSearchParams(window.location.search).has('capture')) return
     const startedAt = performance.now()
     let secondFrame = 0
     const firstFrame = requestAnimationFrame(() => {
