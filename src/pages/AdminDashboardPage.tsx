@@ -25,6 +25,7 @@ import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import { copyDataUrlToClipboard, screenshotElementToClipboard } from '@/utils/screenshotToClipboard'
 import { isAdminSession } from '@/utils/adminAccess'
 import { formatCount } from '@/utils/formatCount'
+import { isVisitIgnored, setVisitIgnored } from '@/utils/visitIgnore'
 
 // 모든 차트가 같이 쓰는 기간(일) — 서버의 일별 접속 조회 한도(90일)를 넘지 않는다. 접속 빈도만 최근 30일로 고정이다.
 const PERIOD_OPTIONS = [7, 14, 30, 90] as const
@@ -49,6 +50,7 @@ export default function AdminDashboardPage() {
   const { isOnLeft: isSettingsOnLeft, toggleSide: toggleSettingsSide } = useSettingsPanelSide()
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle')
   const [period, setPeriod] = useState<Period>(14)
+  const [visitIgnored, setVisitIgnoredState] = useState(isVisitIgnored)
   const screenshotRef = useRef<HTMLDivElement>(null)
   const dashboardGridRef = useRef<HTMLDivElement>(null)
   const [dashboardRowSize, setDashboardRowSize] = useState({ count: 1, height: DASHBOARD_CARD_MIN_HEIGHT })
@@ -346,6 +348,21 @@ export default function AdminDashboardPage() {
                         <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">기간</h2>
                         <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">모든 차트에 보여 줄 기간</p>
                         <SettingsSegmentedControl label="기간" options={PERIOD_OPTIONS.map(option => ({ value: option, label: `${option}일` }))} value={period} onChange={setPeriod} />
+                      </div>
+                    </div>
+                    <div className="settings-ops-item h-[180px] text-sm">
+                      <div className="settings-custom-control">
+                        <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">이 브라우저 방문</h2>
+                        <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">로그아웃 상태에서도 방문자 수에서 제외</p>
+                        <SettingsSegmentedControl
+                          label="이 브라우저 방문"
+                          options={[{ value: false, label: '포함' }, { value: true, label: '제외' }]}
+                          value={visitIgnored}
+                          onChange={value => {
+                            setVisitIgnored(value)
+                            setVisitIgnoredState(value)
+                          }}
+                        />
                       </div>
                     </div>
                   </div>
