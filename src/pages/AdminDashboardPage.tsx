@@ -185,13 +185,28 @@ export default function AdminDashboardPage() {
                       <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
                     )}
                   </ChartFrame>
-                  <ChartFrame title="방문자 수" note="비회원 방문">
-                    {visitors.isError ? (
+                  {/* 예전 "방문자 수"(비회원만) 칸은 총 방문자와 거의 같아 합쳤다(2026-12-04). 비회원 수는 총 방문자 막대의 아랫부분이다. */}
+                  <ChartFrame title="많이 본 화면" note="방문자 화면 열림 수">
+                    {dashboardMetrics.isError ? (
                       <DashboardMetricError />
-                    ) : visitors.data ? (
-                      <DailyAccessChart rows={visitors.data.map(row => ({ date: row.date, members: row.visitors }))} ariaLabelPrefix="비회원 방문자 수" />
+                    ) : dashboardMetrics.data ? (
+                      dashboardMetrics.data.pages.some(row => row.pageLoads > 0) ? (
+                        <HorizontalBarsChart
+                          ariaLabel="화면별 열림 수"
+                          labelWidth={96}
+                          rows={[...dashboardMetrics.data.pages].sort((a, b) => b.pageLoads - a.pageLoads).map(row => ({
+                            key: row.page,
+                            label: DASHBOARD_PAGE_LABELS[row.page] ?? row.page,
+                            count: row.pageLoads,
+                            barClass: 'bg-[var(--brand)]',
+                            textClass: 'text-ui-text',
+                          }))}
+                        />
+                      ) : (
+                        <p className="m-auto text-sm text-ui-muted">화면 열림을 모으는 중입니다.</p>
+                      )
                     ) : (
-                      <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
+                      <DashboardMetricLoading />
                     )}
                   </ChartFrame>
                   <ChartFrame title="로봇·자동 접속" note="사람 방문과 별도">
