@@ -1,6 +1,7 @@
 import client from './client'
 import { AuthSessionResponseSchema } from '@/types/api'
 import { isVisitIgnored } from '@/utils/visitIgnore'
+import { isNarrowScreen } from '@/hooks/useIsNarrowScreen'
 
 // 전체 페이지 이동(팝업/XHR 아님)으로 열어야 하는 로그인 시작 URL. returnTo는 로그인 성공 후
 // 돌아올 프론트엔드 경로("/"로 시작하는 절대 경로)만 허용된다(백엔드가 그 외 값은 400으로 거절).
@@ -43,6 +44,8 @@ function visitHeaders(): Record<string, string> {
   const utmSource = new URLSearchParams(window.location.search).get('utm_source')
   if (utmSource && /^[\w.-]+$/.test(utmSource) && utmSource.length <= MAX_SOURCE_LENGTH) headers['X-Visit-Source'] = utmSource
   if (isVisitIgnored()) headers['X-Visit-Ignore'] = '1'
+  // 방문자 통계의 PC·MOBILE 구분 — 사이트가 MOBILE 화면을 쓰는 기준과 같다(2026-12-04).
+  headers['X-Visit-Device'] = isNarrowScreen() ? 'mobile' : 'pc'
   return headers
 }
 
