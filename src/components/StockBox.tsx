@@ -4,9 +4,10 @@ import type { HeatmapItem } from '@/types/api'
 import { toJoEok, toPctSignedGrouped, toVolume } from '@/utils/format'
 import { isLightColor, resolveHeatmapColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import type { StockLabelMode } from '@/utils/heatmapTypes'
-import { LABEL_LINE_HEIGHT, fitStockLabel, stockFitBaseFontPx, useFontsVersion } from '@/utils/stockLabelFit'
+import { LABEL_LINE_HEIGHT, fitStockLabelForZoom, pickZoomedLabel, stockFitBaseFontPx, useFontsVersion } from '@/utils/stockLabelFit'
 import { currencySuffix, type CurrencyUnit } from '@/utils/currencyUnit'
 import { useHeatmapLabelZoom } from '@/utils/heatmapLabelZoom'
+import { MAX_SCALE } from '@/utils/mapZoom'
 
 interface Props {
   item: HeatmapItem
@@ -62,21 +63,22 @@ export default function StockBox({
   // 그래도 안 되면 종목명을 감추고 등락률만 보여 준다. 말줄임표나 잘린 글자는 만들지 않는다. 종목명만 고른 경우에 이름이 안 들어가면 아무것도 그리지 않는다.
   const wantName = stockLabelMode !== 'rateOnly'
   const wantRate = stockLabelMode !== 'nameOnly'
-  // 종목 지도를 지도 자체로 확대하면(HeatmapZoom, MOBILE·PC) 커진 박스 크기로 이름을 다시 맞춘다. 판이 배율만큼 커져 그려지므로
-  // 글자·여백·테두리는 배율로 나눠 둬야 화면에서 계산한 크기 그대로 보인다. 캡처·미리보기는 1이라 지금과 같다.
+  // 종목 지도를 지도 자체로 확대하면(HeatmapZoom, MOBILE·PC) finviz처럼 글자는 다시 맞추지 않고 박스와 함께 그대로 커진다
+  // (2026-12-06 사용자 결정: 창 크기를 안 바꾸면 박스·글자 크기는 변하지 않게). 글자 크기는 1배 박스 크기만으로 정해지고,
+  // 숨어 있던 이름은 최대 배율 기준으로 미리 맞춰 둔 크기로, 화면에서 MIN_FONT 이상이 되는 순간 나타난다(pickZoomedLabel).
+  // 이름만 보이던 박스에 등락률이 새로 들어가면 그때만 이름이 한 번 작아지거나 두 줄이 될 수 있다(finviz와 같음). 테두리만 화면 1px로 유지한다.
   const zoom = useHeatmapLabelZoom()
-  const fitWidth = width * zoom
-  const fitHeight = height * zoom
-  const fontSize = stockFitBaseFontPx(fitWidth, fitHeight, wantRate, zoom)
+  const fontSize = stockFitBaseFontPx(width, height, wantRate)
   const fontsVersion = useFontsVersion()
   const name = item.alias ?? item.stockName
   const rateText = toPctSignedGrouped(item.changeRate, decimalPlaces)
-  const fit = useMemo(
-    () => fitStockLabel({ name, rateText, width: fitWidth, height: fitHeight, baseFont: fontSize, wantName, wantRate, market: currencyUnit === '엔' ? 'japan' : currencyUnit === '달러' ? 'usa' : 'korea' }),
+  const fits = useMemo(
+    () => fitStockLabelForZoom({ name, rateText, width, height, baseFont: fontSize, wantName, wantRate, market: currencyUnit === '엔' ? 'japan' : currencyUnit === '달러' ? 'usa' : 'korea' }, MAX_SCALE),
     // fontsVersion은 글꼴이 늦게 로드돼 글자 폭이 달라졌을 때 다시 계산하려는 값이다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [name, rateText, fitWidth, fitHeight, fontSize, wantName, wantRate, currencyUnit, fontsVersion],
+    [name, rateText, width, height, fontSize, wantName, wantRate, currencyUnit, fontsVersion],
   )
+  const fit = pickZoomedLabel(fits, zoom)
   const showLabel = stockLabelMode !== 'off' && areaPercent * zoom * zoom >= labelMinAreaPercent && (fit.nameLines !== null || fit.rateSize !== null)
   const backgroundColor = resolveHeatmapColor(item.changeRate, colorScale)
   const stockKey = `stock:${ancestorPath}\u0000${item.stockCode}`
@@ -128,7 +130,7 @@ export default function StockBox({
       {showLabel && (
         <>
           {fit.nameLines && (
-            <span className="w-full px-1 text-center" style={{ fontSize: fit.nameSize / zoom, paddingInline: zoom === 1 ? undefined : 4 / zoom, lineHeight: LABEL_LINE_HEIGHT }}>
+            <span className="w-full px-1 text-center" style={{ fontSize: fit.nameSize, lineHeight: LABEL_LINE_HEIGHT }}>
               {fit.nameLines.map((line, lineIndex) => (
                 // 이름이 여러 줄로 나뉠 때 같은 글자의 줄이 둘일 수 있어(예: "토" "토") 순번까지 키에 넣는다.
                 <span key={`${lineIndex}:${line}`} className="block whitespace-nowrap">{line}</span>
@@ -136,7 +138,7 @@ export default function StockBox({
             </span>
           )}
           {fit.rateSize !== null && (
-            <span className="tabular-nums text-center" style={{ fontSize: fit.rateSize / zoom, lineHeight: LABEL_LINE_HEIGHT }}>
+            <span className="tabular-nums text-center" style={{ fontSize: fit.rateSize, lineHeight: LABEL_LINE_HEIGHT }}>
               {rateText}
             </span>
           )}

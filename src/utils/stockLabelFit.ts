@@ -15,17 +15,13 @@ export const RATE_FONT_SCALE = 0.85
 // 박스 넓이는 이미 시총 반영 비율을 담고 있어서, 비율을 바꿔도 박스와 글자의 관계는 그대로다. 짧은 변 기준(위 함수)만으로는 가로로 긴 박스가 여유가 있어도 작게 보였다.
 // 높이의 90% 안에 한 줄(등락률을 보이면 그 줄까지)이 들어가는 크기를 넘지 않는다. 출발값만 키우고 폭에 안 들어가면 fitStockLabel이 지금처럼 줄인다.
 const FIT_MAX_FONT = 32
-// zoom은 MOBILE 종목 지도의 지도 자체 확대 배율이다(width·height는 이미 확대된 크기). 1이면 지금과 똑같다.
-// 확대하면 상한(32px)도 배율만큼 늘려, 큰 박스의 글자는 박스와 함께 커지고(finviz처럼) 숨어 있던 작은 박스의 이름은
-// 같은 규칙으로 들어갈 크기가 되는 순간 나타난다 — 화면에서 같은 크기의 박스는 언제 나타났든 같은 글자 크기다.
-export function stockFitBaseFontPx(width: number, height: number, withRate: boolean, zoom = 1): number {
-  const maxFont = FIT_MAX_FONT * Math.max(1, zoom)
+export function stockFitBaseFontPx(width: number, height: number, withRate: boolean): number {
+  const maxFont = FIT_MAX_FONT
   // 짧은 변 기준 출발값도 이 함수에서는 상한을 32px로 둔다(위 함수는 모바일 종목 지도와 같이 쓰므로 30px 그대로).
   const base = Math.max(12, Math.min(maxFont, Math.min(width, height) / 5))
   const span = Math.sqrt(width * height)
-  // 넓이 300 이상에서는 1배일 때 32px 그대로, 확대 중에는 넓이에 비례해 maxFont까지 커진다.
   const byArea = span > 300
-    ? Math.min(maxFont, FIT_MAX_FONT * span / 300)
+    ? maxFont
     : 12 + (FIT_MAX_FONT - 12) * Math.sqrt(Math.max((span - 60) / 240, 0))
   const byHeight = (height - 2) * 0.9 / (LABEL_LINE_HEIGHT * (withRate ? 1 + RATE_FONT_SCALE : 1))
   const grown = Math.min(byArea, byHeight)
@@ -315,7 +311,39 @@ export interface StockLabelFit {
   rateSize: number | null
 }
 
-export function fitStockLabel({
+type FitInput = Parameters<typeof fitStockLabelAt>[0]
+
+export function fitStockLabel(input: FitInput): StockLabelFit {
+  return fitStockLabelAt(input)
+}
+
+// 지도 자체 확대(HeatmapZoom)용 두 가지 맞춤 — 둘 다 확대 배율과 상관없이 박스 크기만으로 정해진다(2026-12-06 사용자 결정: finviz처럼 글자 크기 고정).
+//   base: 1배 규칙(MIN_FONT 이상) 그대로. 1배에서 보이던 글자는 확대해도 이 결과를 쓴다.
+//   revealed: 최대 배율에서 MIN_FONT가 되는 크기까지 내려 맞춘 결과. 1배에서 숨었던 이름, 이름만 보이던 박스의 등락률을 이걸로 보여 준다.
+// 배율마다 다시 맞추면 줄 나눌 자리의 우선순위·등락률 크기가 배율 따라 달라져 이미 보이던 글자가 계속 바뀌었다.
+export function fitStockLabelForZoom(input: FitInput, maxZoom: number): { base: StockLabelFit; revealed: StockLabelFit } {
+  const base = fitStockLabelAt({ ...input, minFont: MIN_FONT })
+  const complete = (base.nameLines !== null || base.rateSize !== null) && (base.rateSize !== null || !input.wantRate || !input.wantName)
+  return { base, revealed: complete ? base : fitStockLabelAt({ ...input, minFont: MIN_FONT / maxZoom }) }
+}
+
+// 배율에 맞춰 둘 중 하나를 고른다. 화면에서 MIN_FONT 이상으로 보이는 글자만 내보인다. 고른 결과의 글자 크기는 바꾸지 않는다.
+export function pickZoomedLabel({ base, revealed }: { base: StockLabelFit; revealed: StockLabelFit }, zoom: number): StockLabelFit {
+  if (revealed === base || zoom <= 1) return base
+  const visible = (size: number | null) => size !== null && size * zoom >= MIN_FONT - 0.01
+  if (base.nameLines !== null) {
+    // 이름만 보이던 박스 — 등락률까지 화면에서 읽을 만해지면 그때 한 번 바꾼다(finviz와 같음).
+    return revealed.nameLines !== null && visible(revealed.nameSize) && visible(revealed.rateSize) ? revealed : base
+  }
+  if (base.rateSize !== null) return base
+  if (revealed.nameLines !== null) {
+    if (!visible(revealed.nameSize)) return base
+    return visible(revealed.rateSize) ? revealed : { ...revealed, rateSize: null }
+  }
+  return visible(revealed.rateSize) ? revealed : base
+}
+
+function fitStockLabelAt({
   name,
   rateText,
   width,
@@ -324,6 +352,7 @@ export function fitStockLabel({
   wantName,
   wantRate,
   market = 'korea',
+  minFont = MIN_FONT,
 }: {
   name: string
   rateText: string
@@ -334,17 +363,22 @@ export function fitStockLabel({
   wantRate: boolean
   // 일본 종목은 일본 사명 전용, 미국 종목은 미국 이름 목록(usaLabelBreaks)으로 줄을 나눈다(기본은 한국).
   market?: LabelMarket
+  // 가장 작은 글자 크기. 지도 자체 확대(HeatmapZoom) 중에는 MIN_FONT/배율을 넘겨, 화면에서 MIN_FONT 이상으로 보일 때 숨은 이름이 나타나게 한다.
+  // 크기는 박스에서만 정해지고(큰 쪽부터 0.5px씩 내려가며 처음 들어가는 크기) 이 값은 보일지 말지만 가른다.
+  minFont?: number
 }): StockLabelFit {
   const innerHeight = height - 2
   const nameAvail = width - NAME_SIDE
   const rateAvail = width - RATE_SIDE
   // 등락률 글자 크기: 이름 크기에 비례하되 MIN_FONT 아래로는 안 내리고, 폭에 안 들어가면 MIN_FONT까지 줄인다. 그래도 안 들어가면 null.
   const rateSizeFor = (nameSize: number): number | null => {
-    const wanted = Math.max(MIN_FONT, nameSize * RATE_FONT_SCALE)
+    // 바라는 크기의 바닥은 확대와 상관없이 MIN_FONT로 고정한다 — minFont를 쓰면 확대할 때마다 등락률이 줄고 이름이 커져 이미 보이던 글자가 바뀐다.
+    // 확대해서야 보이는 이름(MIN_FONT보다 작은 이름)은 이름 크기에 비례한다.
+    const wanted = nameSize >= MIN_FONT ? Math.max(MIN_FONT, nameSize * RATE_FONT_SCALE) : nameSize * RATE_FONT_SCALE
     // 등락률은 숫자 폭이 같은(tabular) 글꼴이라 가장 넓은 숫자 0으로 재야 실제 폭에 맞는다(그냥 재면 최대 20%까지 좁게 나온다).
     const fitting = rateAvail * 100 / width100(rateText.replace(/[0-9]/g, '0'))
     const size = Math.min(wanted, fitting)
-    return size >= MIN_FONT ? size : null
+    return size >= minFont ? size : null
   }
   const none: StockLabelFit = { nameLines: null, nameSize: baseFont, rateSize: null }
   if (wantName) {
@@ -358,14 +392,14 @@ export function fitStockLabel({
       }
       // 한 줄로 들어가는 가장 큰 글자 크기.
       let one: StockLabelFit | null = null
-      for (let size = baseFont; size >= MIN_FONT; size -= 0.5) {
+      for (let size = baseFont; size >= minFont; size -= 0.5) {
         const { rate, fits } = heightOf(size, 1)
         if (fits && textWidth(name, size) <= nameAvail) { one = { nameLines: [name], nameSize: size, rateSize: rate }; break }
       }
       // 두 줄로 들어가는 가장 큰 글자 크기 — 나눌 자리 우선순위(passes)대로 처음 되는 쪽을 쓴다.
       let two: StockLabelFit | null = null
       for (const mode of passes) {
-        for (let size = baseFont; size >= MIN_FONT && !two; size -= 0.5) {
+        for (let size = baseFont; size >= minFont && !two; size -= 0.5) {
           const { rate, fits } = heightOf(size, 2)
           if (!fits) continue
           const lines = splitTwoLines(name, size, nameAvail, mode, market)
