@@ -7,6 +7,7 @@ import { layoutOverviewLabel } from '@/utils/overviewLabel'
 import { useFontsVersion } from '@/utils/stockLabelFit'
 import { IDENTITY, panTransform, pinchTransform, type Point, type ZoomTransform } from '@/utils/mapZoom'
 import Popup, { type PopupState } from '@/components/Popup'
+import ZoomResetButton from '@/components/ZoomResetButton'
 
 export interface OverviewMapItem {
   key: string
@@ -274,7 +275,7 @@ export default function OverviewMap({
         )
       })}
       </div>
-      {zoomable && zoom.scale > 1.05 && <button type="button" onPointerDown={event => event.stopPropagation()} onClick={() => setZoom(IDENTITY)} className="absolute bottom-2 left-2 z-10 h-[32px] rounded-[4px] border-0 bg-ui-panel/95 px-3 text-[13px] font-medium text-ui-white shadow-lg">원래 크기</button>}
+      {zoomable && zoom.scale > 1.05 && <ZoomResetButton onReset={() => setZoom(IDENTITY)} />}
     </div>
   )
 }

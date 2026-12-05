@@ -62,8 +62,8 @@ export default function StockBox({
   // 그래도 안 되면 종목명을 감추고 등락률만 보여 준다. 말줄임표나 잘린 글자는 만들지 않는다. 종목명만 고른 경우에 이름이 안 들어가면 아무것도 그리지 않는다.
   const wantName = stockLabelMode !== 'rateOnly'
   const wantRate = stockLabelMode !== 'nameOnly'
-  // MOBILE 종목 지도를 지도 자체로 확대하면(MobileHeatmapZoom) 커진 박스 크기로 이름을 다시 맞춘다. 판이 배율만큼 커져 그려지므로
-  // 글자·여백·테두리는 배율로 나눠 둬야 화면에서 계산한 크기 그대로 보인다. PC·캡처는 1이라 지금과 같다.
+  // 종목 지도를 지도 자체로 확대하면(HeatmapZoom, MOBILE·PC) 커진 박스 크기로 이름을 다시 맞춘다. 판이 배율만큼 커져 그려지므로
+  // 글자·여백·테두리는 배율로 나눠 둬야 화면에서 계산한 크기 그대로 보인다. 캡처·미리보기는 1이라 지금과 같다.
   const zoom = useHeatmapLabelZoom()
   const fitWidth = width * zoom
   const fitHeight = height * zoom
