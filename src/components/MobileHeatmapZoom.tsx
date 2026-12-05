@@ -1,4 +1,4 @@
-import { useDeferredValue, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useDeferredValue, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { IDENTITY, panTransform, pinchTransform, type Point, type ZoomTransform } from '@/utils/mapZoom'
 import { HeatmapLabelZoomContext } from '@/utils/heatmapLabelZoom'
 
@@ -21,6 +21,30 @@ export default function MobileHeatmapZoom({ width, height, resetKey, children }:
   const pointers = useRef(new Map<number, Point>())
   const gesture = useRef<{ start: ZoomTransform; origin: Point; distance: number } | null>(null)
   const suppressClick = useRef(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  // 휠 확대는 직접 붙인 이벤트에서 처리하므로 최신 확대 값·크기를 ref로 읽는다.
+  const latestRef = useRef({ zoom, width, height, resetKey })
+  useEffect(() => { latestRef.current = { zoom, width, height, resetKey } })
+
+  // 마우스 휠로도 확대·축소한다(PC 브라우저에서 배포 없이 확인하려고, 나중에 PC 지도에도 같은 동작을 쓴다). 커서 아래 지점이 제자리에 있게 키운다.
+  // React의 onWheel은 페이지 스크롤을 막을 수 없어 passive: false로 직접 붙인다.
+  useEffect(() => {
+    const element = containerRef.current
+    if (!element) return
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      const { zoom: start, width: w, height: h, resetKey: key } = latestRef.current
+      const rect = element.getBoundingClientRect()
+      const ratio = rect.width > 0 ? element.clientWidth / rect.width : 1
+      const point = { x: (event.clientX - rect.left) * ratio, y: (event.clientY - rect.top) * ratio }
+      // 줄 단위(deltaMode 1)로 오는 마우스는 픽셀로 바꾼다. 한 칸에 약 20%씩 커지고 작아진다.
+      const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY
+      const factor = Math.exp(-delta * 0.002)
+      setZoomState({ key, transform: pinchTransform(start, 1, point, factor, point, w, h) })
+    }
+    element.addEventListener('wheel', onWheel, { passive: false })
+    return () => element.removeEventListener('wheel', onWheel)
+  }, [])
 
   // 판은 화면 폭에 맞춰 줄여 그리므로(transform scale) 손가락 위치를 판 좌표로 바꿔야 손가락과 지도가 같이 움직인다.
   const localPoint = (event: PointerEvent<HTMLDivElement>): Point => {
@@ -44,14 +68,18 @@ export default function MobileHeatmapZoom({ width, height, resetKey, children }:
     }
   }
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === 'mouse') return
+    // 마우스는 왼쪽 버튼으로 끌 때만 손가락 하나와 같이 지도를 옮긴다(PC 브라우저에서 MOBILE 화면을 확인할 때).
+    if (event.pointerType === 'mouse' && event.button !== 0) return
     if (pointers.current.size === 0) suppressClick.current = false
     pointers.current.set(event.pointerId, localPoint(event))
+    if (event.pointerType === 'mouse') event.currentTarget.setPointerCapture?.(event.pointerId)
     if (pointers.current.size >= 2) suppressClick.current = true
     beginGesture()
   }
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!pointers.current.has(event.pointerId)) return
+    // 판 밖에서 마우스 버튼을 뗐으면 끌기를 끝낸다(버튼을 뗀 채 지나가는 마우스가 지도를 끌지 않게).
+    if (event.pointerType === 'mouse' && event.buttons === 0) { handlePointerEnd(event); return }
     pointers.current.set(event.pointerId, localPoint(event))
     const active = gesture.current
     if (!active) return
@@ -77,6 +105,7 @@ export default function MobileHeatmapZoom({ width, height, resetKey, children }:
 
   return (
     <div
+      ref={containerRef}
       data-mobile-map-scale={zoom.scale}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
