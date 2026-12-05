@@ -407,7 +407,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
                   <input type="checkbox" aria-label="보이는 종목 전체 선택" className="mx-auto my-0 block thin-check" checked={isAllSelected} disabled={!editor} onChange={toggleAll} />
                 </th>
                 {shownColumns.map(column => (
-                  <th key={column.key} data-column-key={column.key} colSpan={colSpanOf(column)} className={headerClass} data-hint={column.headerHint}>
+                  <th key={column.key} data-column-key={column.key} colSpan={colSpanOf(column)} className={headerClass} data-hint={column.headerHint} data-hint-above={column.headerHint ? '' : undefined}>
                     {column.key === 'totalMarketValue' && marketValueTime !== null ? (
                       <span
                         onMouseEnter={event => { const rect = event.currentTarget.getBoundingClientRect(); setTimeTooltip({ left: rect.left + rect.width / 2, top: rect.top }) }}

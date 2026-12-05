@@ -24,6 +24,8 @@ import { snapshotMarketInfo } from '@/utils/markets'
 import SheetScreen, { type SheetSlots } from '@/components/SheetScreen'
 import { SNAPSHOT_STOCK_SHEETS } from '@/markets/snapshotStockSheets'
 import { useMarketQuotes } from '@/markets/useMarketQuotes'
+import { useExchangeRates } from '@/markets/useExchangeRates'
+import { krwRateOf } from '@/utils/exchangeRate'
 import { snapshotRoute, type SnapshotMarket } from '@/utils/markets'
 
 type SheetQueries = ReturnType<typeof useSnapshotClassificationData>
@@ -39,6 +41,7 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
   const canEdit = isAdminSession(session) && sheet === 'MINE'
   const publishedAt = useSnapshotPublishedAt(market, sheet)
   const quotesQuery = useMarketQuotes(market)
+  const { krwRate, rateNote } = krwRateOf(stockSheet.unit, useExchangeRates().data?.[market])
   const namesQuery = useQuery({ queryKey: [routeSegment, 'names'], queryFn: async () => (await client.get<Record<string, string>>(`/${routeSegment}/stock-names`)).data })
   const data = useSnapshotClassificationData(market, sheet)
   const { categories, classifications } = data
@@ -55,7 +58,7 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
       state={isLoading ? { status: 'loading' } : isError ? { status: 'error', retry: () => queries.forEach(query => void query.refetch()) } : { status: 'ready' }}
       canEdit={canEdit}
       editItems={['bulk', 'excel', 'reset']}
-      readOnlyNote={canUseMine ? null : `계산: ${stockSheet.unit.rateNote}`}
+      readOnlyNote={null}
       // MARKETRY 업데이트·롤백은 한국과 같은 부품이다. 올리거나 되돌리면 이 시장의 MARKETRY 자료와 설정창 시각을 다시 받는다.
       publishControls={sheet === 'MINE' ? <MarketryPublishControls market={market} onChanged={() => Promise.all([queryClient.invalidateQueries({ queryKey: [routeSegment] }), queryClient.invalidateQueries({ queryKey: ['overseas-time', market] })])} /> : null}
       isCaptureReady={!isLoading}
@@ -64,12 +67,12 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
       panel={{ onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: canUseMine ? ['MINE'] : undefined, withoutMiddle: true, onSelectTaxonomy: next => selectSheet(next === 'MINE' ? 'MINE' : 'MARKETRY') }}
     >
       {/* 모드를 바꾸면 선택·검색·필터·변경 내역을 새로 시작한다(모든 시장이 같다). */}
-      {slots => <SnapshotStockTable key={sheet} market={market} stockCodes={stocks.codes} categories={categories.data} classifications={classifications.data} sectorIdByCode={data.sectorIdByCode} names={namesQuery.data} quotes={quotesQuery.data?.quotes} canEdit={canEdit} slots={slots} />}
+      {slots => <SnapshotStockTable key={sheet} market={market} stockCodes={stocks.codes} categories={categories.data} classifications={classifications.data} sectorIdByCode={data.sectorIdByCode} names={namesQuery.data} quotes={quotesQuery.data?.quotes} quotesTime={quotesQuery.data?.snapshotTime ?? null} krwRate={krwRate} rateNote={rateNote} canEdit={canEdit} slots={slots} />}
     </SheetScreen>
   )
 }
 
-function SnapshotStockTable({ market, stockCodes, categories, classifications, sectorIdByCode, names, quotes, canEdit, slots }: {
+function SnapshotStockTable({ market, stockCodes, categories, classifications, sectorIdByCode, names, quotes, quotesTime, krwRate, rateNote, canEdit, slots }: {
   market: SnapshotMarket
   stockCodes: readonly string[]
   categories: readonly SnapshotCategory[] | undefined
@@ -78,6 +81,12 @@ function SnapshotStockTable({ market, stockCodes, categories, classifications, s
   sectorIdByCode: Readonly<Record<string, number>> | undefined
   names: Record<string, string> | undefined
   quotes: readonly { stockCode: string; totalMarketValue: number }[] | undefined
+  // 시세 시각. 한국처럼 시가총액 머리글 툴팁에 보인다.
+  quotesTime: string | null
+  // 원화 시가총액 칸의 1단위 당 원.
+  krwRate: number
+  // 원화 칸 머리글에 마우스를 올리면 보이는 환율 안내.
+  rateNote: string
   canEdit: boolean
   slots: SheetSlots
 }) {
@@ -112,10 +121,10 @@ function SnapshotStockTable({ market, stockCodes, categories, classifications, s
       { key: 'stockName', header: '종목명 (영어)', align: 'left', text: row => row.name, sort: 'text', cellHint: true },
       { key: 'alias', header: '종목명 (한글)', align: 'left', text: row => row.alias ?? '-', sort: 'text', isNameEdit: true },
       { key: 'totalMarketValue', header: `시가총액 (${unit.symbol})`, align: 'right', text: row => `${amount(row, 1)} ${unit.suffix}`, sort: 'marketValue' },
-      { key: 'totalMarketValueKrw', header: '시가총액 (₩)', align: 'right', text: row => `${amount(row, unit.krwRate)} 원`, sort: 'marketValue' },
+      { key: 'totalMarketValueKrw', header: '시가총액 (₩)', align: 'right', text: row => `${amount(row, krwRate)} 원`, sort: 'marketValue', headerHint: rateNote },
       { key: 'industry', header: sectorColumnLabel, align: 'left', text: row => row.cells.industry || '-', sort: 'text', filter: { key: 'industry' } },
     ]
-  }, [unit, sectorColumnLabel])
+  }, [unit, krwRate, rateNote, sectorColumnLabel])
   const editor: StockTableEditor | null = canEdit ? {
     sectors,
     sectorStats,
@@ -152,7 +161,7 @@ function SnapshotStockTable({ market, stockCodes, categories, classifications, s
       editor={editor}
       slots={slots}
       arrangeWidths={stockColumnWidthsWithoutTiers}
-      marketValueTime={null}
+      marketValueTime={quotesTime}
       extras={canEdit ? context => <KoreaStockFiles market={market} sectorIdByCode={currentSectorIds} exportLine={exportLine} sectors={sectors} excelContainer={slots.excel} resetContainer={slots.reset} {...context} /> : undefined}
     />
   )
