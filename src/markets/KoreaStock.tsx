@@ -73,7 +73,7 @@ export function KoreaReadOnlyStock({ data, isExchange, markets, industries, slot
     walk(data?.items ?? [], [])
     return result
   }, [data, isExchange, markets, industries, showAlias])
-  return <StockTable rows={rows} columns={useKoreaColumns(showAlias)} editor={null} slots={slots} marketValueTime={null} industryProtected={isExchange ? isExchangeProtected : undefined} levelSortKey={isExchange ? 'industry' : undefined} />
+  return <StockTable rows={rows} columns={useKoreaColumns(showAlias)} editor={null} slots={slots} marketValueTime={data?.snapshotTime ?? null} industryProtected={isExchange ? isExchangeProtected : undefined} levelSortKey={isExchange ? 'industry' : undefined} />
 }
 
 // 내 기준 종목 표 — 분류를 고친다. 약칭은 관리자만 보고 고친다.
