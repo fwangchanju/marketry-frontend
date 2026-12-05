@@ -6,6 +6,7 @@ import { isLightColor, resolveHeatmapColor, type ColorScaleConfig } from '@/util
 import type { StockLabelMode } from '@/utils/heatmapTypes'
 import { LABEL_LINE_HEIGHT, fitStockLabel, stockFitBaseFontPx, useFontsVersion } from '@/utils/stockLabelFit'
 import { currencySuffix, type CurrencyUnit } from '@/utils/currencyUnit'
+import { useHeatmapLabelZoom } from '@/utils/heatmapLabelZoom'
 
 interface Props {
   item: HeatmapItem
@@ -61,17 +62,22 @@ export default function StockBox({
   // 그래도 안 되면 종목명을 감추고 등락률만 보여 준다. 말줄임표나 잘린 글자는 만들지 않는다. 종목명만 고른 경우에 이름이 안 들어가면 아무것도 그리지 않는다.
   const wantName = stockLabelMode !== 'rateOnly'
   const wantRate = stockLabelMode !== 'nameOnly'
-  const fontSize = stockFitBaseFontPx(width, height, wantRate)
+  // MOBILE 종목 지도를 지도 자체로 확대하면(MobileHeatmapZoom) 커진 박스 크기로 이름을 다시 맞춘다. 판이 배율만큼 커져 그려지므로
+  // 글자·여백·테두리는 배율로 나눠 둬야 화면에서 계산한 크기 그대로 보인다. PC·캡처는 1이라 지금과 같다.
+  const zoom = useHeatmapLabelZoom()
+  const fitWidth = width * zoom
+  const fitHeight = height * zoom
+  const fontSize = stockFitBaseFontPx(fitWidth, fitHeight, wantRate, zoom)
   const fontsVersion = useFontsVersion()
   const name = item.alias ?? item.stockName
   const rateText = toPctSignedGrouped(item.changeRate, decimalPlaces)
   const fit = useMemo(
-    () => fitStockLabel({ name, rateText, width, height, baseFont: fontSize, wantName, wantRate, market: currencyUnit === '엔' ? 'japan' : currencyUnit === '달러' ? 'usa' : 'korea' }),
+    () => fitStockLabel({ name, rateText, width: fitWidth, height: fitHeight, baseFont: fontSize, wantName, wantRate, market: currencyUnit === '엔' ? 'japan' : currencyUnit === '달러' ? 'usa' : 'korea' }),
     // fontsVersion은 글꼴이 늦게 로드돼 글자 폭이 달라졌을 때 다시 계산하려는 값이다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [name, rateText, width, height, fontSize, wantName, wantRate, currencyUnit, fontsVersion],
+    [name, rateText, fitWidth, fitHeight, fontSize, wantName, wantRate, currencyUnit, fontsVersion],
   )
-  const showLabel = stockLabelMode !== 'off' && areaPercent >= labelMinAreaPercent && (fit.nameLines !== null || fit.rateSize !== null)
+  const showLabel = stockLabelMode !== 'off' && areaPercent * zoom * zoom >= labelMinAreaPercent && (fit.nameLines !== null || fit.rateSize !== null)
   const backgroundColor = resolveHeatmapColor(item.changeRate, colorScale)
   const stockKey = `stock:${ancestorPath}\u0000${item.stockCode}`
   // 팝업이 이 종목을 대상으로 떠 있는 동안 hover 모양을 고정해서 보여준다(index.css의 .is-pinned).
@@ -104,6 +110,7 @@ export default function StockBox({
         // 상한가·하한가 부근의 포인트 색처럼 밝은 배경에서는 흰 글자가 안 읽혀 어두운 글자를 쓴다.
         color: isLightColor(backgroundColor) ? 'var(--ui-surface)' : undefined,
         '--heatmap-base-color': backgroundColor,
+        borderWidth: zoom === 1 ? undefined : 1 / zoom,
       } as CSSProperties}
       data-stock-code={item.stockCode}
       data-stock-name={name}
@@ -121,7 +128,7 @@ export default function StockBox({
       {showLabel && (
         <>
           {fit.nameLines && (
-            <span className="w-full px-1 text-center" style={{ fontSize: fit.nameSize, lineHeight: LABEL_LINE_HEIGHT }}>
+            <span className="w-full px-1 text-center" style={{ fontSize: fit.nameSize / zoom, paddingInline: zoom === 1 ? undefined : 4 / zoom, lineHeight: LABEL_LINE_HEIGHT }}>
               {fit.nameLines.map((line, lineIndex) => (
                 // 이름이 여러 줄로 나뉠 때 같은 글자의 줄이 둘일 수 있어(예: "토" "토") 순번까지 키에 넣는다.
                 <span key={`${lineIndex}:${line}`} className="block whitespace-nowrap">{line}</span>
@@ -129,7 +136,7 @@ export default function StockBox({
             </span>
           )}
           {fit.rateSize !== null && (
-            <span className="tabular-nums text-center" style={{ fontSize: fit.rateSize, lineHeight: LABEL_LINE_HEIGHT }}>
+            <span className="tabular-nums text-center" style={{ fontSize: fit.rateSize / zoom, lineHeight: LABEL_LINE_HEIGHT }}>
               {rateText}
             </span>
           )}
