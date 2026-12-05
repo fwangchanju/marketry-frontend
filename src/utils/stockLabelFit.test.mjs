@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fitStockLabel } from './stockLabelFit.ts'
+import { fitStockLabel, fitStockLabelForZoom, pickZoomedLabel } from './stockLabelFit.ts'
 
 const BOX = { rateText: '+1.0%', width: 100, height: 100, baseFont: 20, wantName: true, wantRate: true }
 
@@ -78,4 +78,16 @@ test('미국 종목은 국내·일본 그룹명 목록을 쓰지 않는다', () 
   const korea = fitStockLabel({ ...BOX, name: '대한테스트', market: 'korea' }).nameLines
   assert.deepEqual(korea, ['대한', '테스트'])
   assert.notDeepEqual(usa, ['대한', '테스트'])
+})
+
+test('지도 확대 중에는 이미 보이던 글자 크기를 바꾸지 않고, 숨은 이름은 화면 10px 이상일 때 같은 크기로 나타난다', () => {
+  const fits = (width, height) => fitStockLabelForZoom({ ...BOX, name: '삼성전자', width, height, baseFont: 12 }, 6)
+  const shown = fits(60, 40)
+  const shownAt1 = pickZoomedLabel(shown, 1)
+  for (const zoom of [1.3, 2, 3.5, 6]) assert.deepEqual(pickZoomedLabel(shown, zoom).nameLines === null ? null : pickZoomedLabel(shown, zoom).nameSize, shownAt1.nameSize)
+  const hidden = fits(24, 14)
+  assert.equal(pickZoomedLabel(hidden, 1).nameLines, null)
+  const sizes = [2, 3, 4, 6].map(zoom => pickZoomedLabel(hidden, zoom)).filter(fit => fit.nameLines !== null).map(fit => fit.nameSize)
+  assert.ok(sizes.length > 0)
+  assert.ok(sizes.every(size => size === sizes[0]))
 })
