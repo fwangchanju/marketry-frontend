@@ -15,11 +15,18 @@ export const RATE_FONT_SCALE = 0.85
 // 박스 넓이는 이미 시총 반영 비율을 담고 있어서, 비율을 바꿔도 박스와 글자의 관계는 그대로다. 짧은 변 기준(위 함수)만으로는 가로로 긴 박스가 여유가 있어도 작게 보였다.
 // 높이의 90% 안에 한 줄(등락률을 보이면 그 줄까지)이 들어가는 크기를 넘지 않는다. 출발값만 키우고 폭에 안 들어가면 fitStockLabel이 지금처럼 줄인다.
 const FIT_MAX_FONT = 32
-export function stockFitBaseFontPx(width: number, height: number, withRate: boolean): number {
+// zoom은 MOBILE 종목 지도의 지도 자체 확대 배율이다(width·height는 이미 확대된 크기). 1이면 지금과 똑같다.
+// 확대하면 상한(32px)도 배율만큼 늘려, 큰 박스의 글자는 박스와 함께 커지고(finviz처럼) 숨어 있던 작은 박스의 이름은
+// 같은 규칙으로 들어갈 크기가 되는 순간 나타난다 — 화면에서 같은 크기의 박스는 언제 나타났든 같은 글자 크기다.
+export function stockFitBaseFontPx(width: number, height: number, withRate: boolean, zoom = 1): number {
+  const maxFont = FIT_MAX_FONT * Math.max(1, zoom)
   // 짧은 변 기준 출발값도 이 함수에서는 상한을 32px로 둔다(위 함수는 모바일 종목 지도와 같이 쓰므로 30px 그대로).
-  const base = Math.max(12, Math.min(FIT_MAX_FONT, Math.min(width, height) / 5))
+  const base = Math.max(12, Math.min(maxFont, Math.min(width, height) / 5))
   const span = Math.sqrt(width * height)
-  const byArea = 12 + (FIT_MAX_FONT - 12) * Math.sqrt(Math.min(Math.max((span - 60) / 240, 0), 1))
+  // 넓이 300 이상에서는 1배일 때 32px 그대로, 확대 중에는 넓이에 비례해 maxFont까지 커진다.
+  const byArea = span > 300
+    ? Math.min(maxFont, FIT_MAX_FONT * span / 300)
+    : 12 + (FIT_MAX_FONT - 12) * Math.sqrt(Math.max((span - 60) / 240, 0))
   const byHeight = (height - 2) * 0.9 / (LABEL_LINE_HEIGHT * (withRate ? 1 + RATE_FONT_SCALE : 1))
   const grown = Math.min(byArea, byHeight)
   // 키운 값은 0.5px 단위로 내린다 — fitStockLabel이 0.5px씩 줄여 가며 최솟값(10px·11px)에 닿아야 하는데, 어중간한 출발값이면 최솟값을 건너뛰어 작은 박스의 글자가 사라진다.
