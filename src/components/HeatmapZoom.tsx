@@ -1,12 +1,14 @@
 import { useDeferredValue, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { IDENTITY, panTransform, pinchTransform, type Point, type ZoomTransform } from '@/utils/mapZoom'
 import { HeatmapLabelZoomContext } from '@/utils/heatmapLabelZoom'
+import ZoomResetButton from '@/components/ZoomResetButton'
 
-// MOBILE 종목 지도의 지도 자체 확대(finviz 방식). 브라우저 화면 확대 대신 지도 판 안에서만 두 손가락으로 확대하고 한 손가락으로 이동한다.
+// 종목 지도의 지도 자체 확대(finviz 방식) — MOBILE과 PC가 같이 쓴다. 브라우저 화면 확대 대신 지도 판 안에서만 확대한다.
+// 두 손가락·마우스 휠로 확대하고, 확대한 뒤에는 손가락 하나·마우스 왼쪽 버튼으로 끌어 옮긴다.
 // 박스는 판 좌표 그대로 두고 판을 키우며, 커진 배율은 종목 박스에 넘겨 커진 박스 크기로 이름을 다시 맞추게 한다.
 // 확대·이동은 바로 따라오고 이름 계산은 한 박자 늦게(useDeferredValue) 따라와 손가락 움직임이 끊기지 않게 한다.
 // resetKey가 바뀌면(시장·경로 이동) 처음 크기로 돌아간다.
-export default function MobileHeatmapZoom({ width, height, resetKey, children }: {
+export default function HeatmapZoom({ width, height, resetKey, children }: {
   // 판 좌표 기준 지도 크기(Heatmap이 잰 값). 이동 범위를 막는 데 쓴다.
   width: number
   height: number
@@ -72,7 +74,6 @@ export default function MobileHeatmapZoom({ width, height, resetKey, children }:
     if (event.pointerType === 'mouse' && event.button !== 0) return
     if (pointers.current.size === 0) suppressClick.current = false
     pointers.current.set(event.pointerId, localPoint(event))
-    if (event.pointerType === 'mouse') event.currentTarget.setPointerCapture?.(event.pointerId)
     if (pointers.current.size >= 2) suppressClick.current = true
     beginGesture()
   }
@@ -92,6 +93,8 @@ export default function MobileHeatmapZoom({ width, height, resetKey, children }:
       const dx = points[0].x - active.origin.x
       const dy = points[0].y - active.origin.y
       if (suppressClick.current || Math.hypot(dx, dy) > 8) {
+        // 실제로 끌기 시작한 뒤에만 마우스를 붙잡는다. 누르자마자 붙잡으면 클릭 대상이 지도 전체로 바뀌어 업종 헤더·종목 클릭이 먹히지 않는다.
+        if (event.pointerType === 'mouse' && !event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.setPointerCapture?.(event.pointerId)
         suppressClick.current = true
         setZoom(panTransform(active.start, dx, dy, width, height))
       }
@@ -125,7 +128,7 @@ export default function MobileHeatmapZoom({ width, height, resetKey, children }:
           {children}
         </HeatmapLabelZoomContext.Provider>
       </div>
-      {zoom.scale > 1.05 && <button type="button" onPointerDown={event => { event.stopPropagation(); suppressClick.current = false }} onClick={() => setZoom(IDENTITY)} className="absolute bottom-2 left-2 z-10 h-[32px] rounded-[4px] border-0 bg-ui-panel/95 px-3 text-[13px] font-medium text-ui-white shadow-lg">원래 크기</button>}
+      {zoom.scale > 1.05 && <ZoomResetButton onPointerDown={() => { suppressClick.current = false }} onReset={() => setZoom(IDENTITY)} />}
     </div>
   )
 }
