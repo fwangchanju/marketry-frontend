@@ -23,7 +23,7 @@ const cell = (key: 'sizeTier' | 'market' | 'industry') => (row: StockRow) => row
 const isExchangeProtected = (value: string) => KRX_PROTECTED_SECTOR_NAMES.includes(value)
 
 // 한국 종목 표의 열. 약칭을 보이지 않는 사용자는 종목명이 그 자리까지 차지해 나머지 열 위치가 같다.
-function useKoreaColumns(showAlias: boolean, aliasHint?: string): StockColumn[] {
+function useKoreaColumns(showAlias: boolean): StockColumn[] {
   const { data: tiers } = useMarketValueTiers()
   return useMemo(() => {
     // 규모 필터는 큰 구간부터.
@@ -31,14 +31,14 @@ function useKoreaColumns(showAlias: boolean, aliasHint?: string): StockColumn[] 
     return [
       { key: 'stockCode', header: '종목코드', align: 'center', text: row => row.code, sort: 'text' },
       { key: 'stockName', header: '종목명', align: 'left', text: row => row.name, sort: 'text', accent: true, spans: showAlias ? undefined : ['alias'] },
-      ...(showAlias ? [{ key: 'alias', header: '약칭', align: 'left', text: row => row.alias ?? '-', sort: 'text', isNameEdit: true, headerHint: aliasHint } satisfies StockColumn] : []),
+      ...(showAlias ? [{ key: 'alias', header: '약칭', align: 'left', text: row => row.alias ?? '-', sort: 'text', isNameEdit: true } satisfies StockColumn] : []),
       { key: 'totalMarketValue', header: '시가총액', align: 'right', text: row => (row.marketValue === null ? '-' : `${toJoEokDecimal(row.marketValue / 100_000_000)} 원`), sort: 'marketValue' },
       // 규모는 시가총액이 클수록 큰 구간이라 시가총액 순서와 같다.
       { key: 'sizeTier', header: '규모', align: 'center', text: cell('sizeTier'), sort: 'marketValue', filter: { key: 'sizeTier', order: tierOrder } },
       { key: 'market', header: '마켓', align: 'center', text: cell('market'), sort: 'text', accent: true, filter: { key: 'market', order: ['코스피', '코스닥'] } },
       { key: 'industry', header: '거래소 분류', align: 'left', text: cell('industry'), sort: 'text', filter: { key: 'industry' } },
     ]
-  }, [tiers, showAlias, aliasHint])
+  }, [tiers, showAlias])
 }
 
 // MARKETRY·거래소 종목 표 — 읽기 전용이다.
@@ -124,7 +124,7 @@ export function KoreaMineStock({ items, sectors, sectorStats, snapshotTime, slot
   return (
     <StockTable
       rows={rows}
-      columns={useKoreaColumns(isAdmin, '약칭은 운영자만 관리할 수 있습니다.')}
+      columns={useKoreaColumns(isAdmin)}
       editor={editor}
       slots={slots}
       marketValueTime={snapshotTime}
