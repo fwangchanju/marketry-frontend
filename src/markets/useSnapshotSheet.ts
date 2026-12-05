@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useSession } from '@/hooks/useSession'
 import { isAdminSession } from '@/utils/adminAccess'
-import { useTaxonomySelection } from '@/hooks/useTaxonomySelection'
+import { useIsMobileMarketryLocked, useTaxonomySelection } from '@/hooks/useTaxonomySelection'
 
 export type SnapshotSheet = 'MARKETRY' | 'MINE'
 
@@ -25,7 +25,8 @@ export function useSnapshotSheet(storageKey?: string) {
       return params
     }, { replace: true })
   }, [urlChoice, setSelected, setSearchParams])
-  const sheet: SnapshotSheet = canUseMine && (urlChoice ?? selected) === 'MINE' ? 'MINE' : 'MARKETRY'
+  const mobileMarketryLocked = useIsMobileMarketryLocked(storageKey)
+  const sheet: SnapshotSheet = !mobileMarketryLocked && canUseMine && (urlChoice ?? selected) === 'MINE' ? 'MINE' : 'MARKETRY'
   const selectSheet = useCallback((next: SnapshotSheet) => setSelected(next), [setSelected])
   return { sheet, canUseMine, selectSheet }
 }
