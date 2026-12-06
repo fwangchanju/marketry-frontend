@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { IconAd, IconBellRinging, IconDeviceDesktopAnalytics, IconMail, IconUsersGroup } from '@tabler/icons-react'
 
-export type SettingsSectionIconName = 'stock-menu' | 'composition' | 'equal-size' | 'industry' | 'stock-display' | 'colors' | 'bar-chart' | 'dashboard' | 'home' | 'member' | 'members' | 'experiment' | 'custom-edit' | 'stock-single' | 'document' | 'mail' | 'megaphone' | 'ad'
+export type SettingsSectionIconName = 'stock-menu' | 'composition' | 'equal-size' | 'industry' | 'stock-display' | 'colors' | 'bar-chart' | 'line-chart' | 'dashboard' | 'home' | 'member' | 'members' | 'experiment' | 'custom-edit' | 'stock-single' | 'document' | 'mail' | 'megaphone' | 'ad'
 
 interface SettingsSectionIconProps {
   icon: SettingsSectionIconName
@@ -45,6 +45,13 @@ const ICON_SHAPES: Record<Exclude<SettingsSectionIconName, 'dashboard' | 'megaph
       <rect x="3" y="12" width="4" height="8" rx="1" />
       <rect x="10" y="4" width="4" height="16" rx="1" />
       <rect x="17" y="8" width="4" height="12" rx="1" />
+    </>
+  ),
+  // 종목 차트(CHART) 설정창 탭 — 세로·가로 축 위의 꺾은선(2026-12-06 사용자 선택, 후보 6번).
+  'line-chart': (
+    <>
+      <path d="M3 3v18h18" />
+      <path d="M7 15l4 -5l3 3l6 -7" />
     </>
   ),
   'equal-size': (

@@ -50,6 +50,7 @@ export default function StockChartPage() {
   return (
     <PcPageFrame
       toolbar={<ToolbarModeText page="CHART" label={marketLabel} />}
+      infoPanel={{ title: 'Chart', tabLabel: 'CHART', description: '종목의 일봉 차트입니다.', icon: 'line-chart' }}
     >
       <MapStockChart
         chartStock={chartStock}
