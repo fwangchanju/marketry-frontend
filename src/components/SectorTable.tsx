@@ -9,7 +9,8 @@ import { toCount, toJoEokDecimal } from '@/utils/format'
 import { PROTECTED_SECTOR_TEXT_CLASS, getProtectedSectorDeleteMessage, isProtectedSectorName, placeProtectedSectorsLast } from '@/utils/protectedSector'
 import { EMPTY_SECTOR_STATS, sectorNamesByDepth, type SectorStats } from '@/utils/sectorOrder'
 import { appAlert, appConfirm } from '@/utils/appDialogBus'
-import { SearchBar, SortLabel, type SortDirection } from '@/components/ReadOnlyTaxonomySheet'
+import { SearchBar, type SortDirection } from '@/components/ReadOnlyTaxonomySheet'
+import StockSortHeader from '@/components/StockSortHeader'
 import { HINT_BUBBLE_CLASS } from '@/components/hintBubbleStyle'
 import ChangeHistoryControls from '@/components/ChangeHistoryControls'
 import EmptyMessage, { EMPTY_SEARCH_MESSAGE } from '@/components/EmptyMessage'
@@ -56,13 +57,12 @@ const SECTOR_CURRENCY_SYMBOL: Record<CurrencyUnit, string> = { 원: '', 엔: ' (
 type SectorSortKey = 'name' | 'marketValue' | 'stockCount'
 type SectorSort = { key: SectorSortKey; direction: SortDirection }
 const DEFAULT_SECTOR_SORT: SectorSort = { key: 'marketValue', direction: 'desc' }
-// 표 머리글(60px)을 반으로 나눈 한 줄의 높이(30px) — 윗줄은 분류 이름·필터, 아랫줄은 업종·시가총액 합·종목 수 정렬이다.
-const HEADER_HALF_PX = STOCK_HEADER_ROW_PX / 2
-// 한 열 안의 세 칸(업종·시가총액 합·종목 수) 폭 비율 — 머리글 아랫줄과 본문이 같이 쓴다.
+// 한 열 안의 세 칸(업종·시가총액 합·종목 수) 폭 비율 — 머리글 줄과 본문이 같이 쓴다.
 const SECTOR_COLUMN_WIDTHS = ['40%', '35%', '25%'] as const
 // 한 열(대·중·소분류)의 폭이 이보다 좁으면 시가총액 합·종목 수 칸을 숨기고 업종 칸이 열 전체를 쓴다(2026-11-13 사용자 지시).
-// 두 칸이 보이면 업종명이 열 폭의 절반만 받아 말줄임표가 생기기 때문이다. 업종명 칸(절반)이 가장 긴 이름(실측 약 133px)보다 넉넉한 150px 이상이면 되는 폭이다.
-const SECTOR_COMPACT_BELOW_COLUMN_PX = 300
+// 두 칸이 보이면 업종명이 열 폭의 절반만 받아 말줄임표가 생기기 때문이다.
+// 2026-12-06 머리줄을 한 줄로 합치며 300 → 370px: 첫 칸(열 폭의 40%)에 [+] · 소분류 (105) · 필터(실측 약 143px)가 함께 들어가야 해서다.
+const SECTOR_COMPACT_BELOW_COLUMN_PX = 370
 const SECTOR_COMPACT_WIDTHS = ['100%'] as const
 
 // 업종 경로의 구분 표시 — 글자가 작은 '›' 대신 읽기 쉬운 '>'를 쓴다(금융 > 은행). 경로를 만들고 다시 나눌 때 같은 값을 쓴다.
@@ -836,58 +836,61 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                 const { key: sortKey, direction: sortDirection } = sortByDepth[depth] ?? DEFAULT_SECTOR_SORT
                 // 끄는 동안에만 보이는 배지 — 분류 이름 바로 왼쪽에 업종명 앞 번호 배지와 같은 크기·간격(10px)으로 붙고, 이름 자리(가운데)에는 영향을 주지 않는다.
                 const headerDropState = isMoveDrag ? (isHeaderDropTarget(draggedSector, depth) ? (moveOverHeader === depth ? 'over' : 'target') : 'blocked') : null
-                // 윗줄 — 분류 이름과 개수, 검색 필터.
-                const topRow = (
-                  <div className={`relative flex items-center justify-center gap-2 ${index === activeColumn ? 'text-[var(--brand)]' : 'text-ui-white'} ${moveOverHeader === depth ? 'bg-[color-mix(in_srgb,var(--brand)_50%,var(--ui-background))]' : ''}`} style={{ height: HEADER_HALF_PX }}>
-                    <span className="relative">
-                      {headerDropState && (
-                        <span aria-hidden="true" className={`${ICON_BADGE_CLASS} absolute right-full top-1/2 -translate-y-1/2 ${DROP_BADGE_CLASS[headerDropState]}`}>
-                          {headerDropState === 'blocked' ? <CloseIcon className="h-4 w-4" /> : <NestIntoIcon className="h-4 w-4" />}
+                // 머리줄 한 줄 — STOCK 표와 같이 항목명 위아래에 정렬 화살표를 둔다(2026-12-06 사용자 요청, 예전엔 분류 이름 줄 + 정렬 줄 두 줄).
+                // 첫 칸은 [+] · 분류 이름(개수) · 필터, 넓을 때 보이는 시가총액 합·종목 수는 같은 줄의 자기 칸 위에 놓는다.
+                const sortHeaders = ([['name', `${label} (${toCount(sectorCounts[index])})`], ['marketValue', `시가총액 합${SECTOR_CURRENCY_SYMBOL[currency]}`], ['stockCount', '종목 수']] as const).slice(0, columnWidths.length)
+                const headerRow = (
+                  <div className={`flex ${moveOverHeader === depth ? 'bg-[color-mix(in_srgb,var(--brand)_50%,var(--ui-background))]' : ''}`} style={{ height: STOCK_HEADER_ROW_PX }}>
+                    {sortHeaders.map(([key, text], cell) => (
+                      <div key={key} className={`flex items-center justify-center whitespace-nowrap ${cell === 0 && index === activeColumn ? 'text-[var(--brand)]' : 'text-ui-white'}`} style={{ width: columnWidths[cell] }}>
+                        {/* [+]와 끌기 배지는 이름 앞에 줄 안으로 놓는다 — 칸이 좁을 때 옆 칸 글자를 덮지 않게(예전엔 이름 바깥 왼쪽에 겹쳐 놓았다). */}
+                        <span className="flex items-center gap-1.5">
+                          {cell === 0 && headerDropState && (
+                            <span aria-hidden="true" className={`${ICON_BADGE_CLASS} shrink-0 ${DROP_BADGE_CLASS[headerDropState]}`}>
+                              {headerDropState === 'blocked' ? <CloseIcon className="h-4 w-4" /> : <NestIntoIcon className="h-4 w-4" />}
+                            </span>
+                          )}
+                          {cell === 0 && !readOnly && !headerDropState && (() => {
+                            // 대분류는 최상위 입력칸, 중·소분류는 지금 선택된 상위 아래 입력칸을 연다. 상위가 없으면 비활성.
+                            const parentId = depth === 0 ? null : depth === 1 ? selectedMajorId : selectedMiddleId
+                            const disabled = depth > 0 && parentId === null
+                            return (
+                              // 업종이 하나도 없으면 대분류 + 로 시선을 끈다(설정창의 업종 추가 입력칸을 없앤 뒤 그 자리를 이어받는다).
+                              <button type="button" aria-label={`${label} 업종 추가`} disabled={disabled} onClick={() => {
+                                setSelectedSectorId(null)
+                                if (depth === 0) { setAddingChildFor(null); setIsAddingTop(true); return }
+                                setIsAddingTop(false)
+                                setAddingChildFor(parentId)
+                              }} className={`${ICON_BADGE_CLASS} shrink-0 rounded-sm border border-[var(--ui-muted)] bg-[var(--ui-control)] text-ui-white outline-none hover:text-[var(--brand)] focus-visible:text-[var(--brand)] disabled:opacity-40 ${!disabled && !hasOwnTopSector && !isAddingTop ? 'animate-input-attention' : ''}`}>
+                                <PlusIcon className="h-4 w-4" />
+                              </button>
+                            )
+                          })()}
+                          <StockSortHeader
+                            label={text}
+                            state={sortKey === key && !(isSearching && depth > 0) ? sortDirection : null}
+                            onSort={() => toggleSort(depth, key)}
+                            filter={cell === 0 ? (
+                            <ColumnFilterButton
+                              label={label}
+                              isProtected={depth === 0 ? isProtectedSectorName : undefined}
+                              getOptions={() => depthOptions[depth]}
+                              optionOrder={depthOptions[depth]}
+                              excluded={excluded}
+                              onToggle={value => toggleDepthFilter(depth, value)}
+                              onSelectAll={() => setExcludedByDepth(previous => ({ ...previous, [depth]: new Set() }))}
+                              onSelectNone={values => setExcludedByDepth(previous => ({ ...previous, [depth]: new Set(values) }))}
+                              orderMode={{ value: sectorFilterMode, onChange: setSectorFilterMode }}
+                            />
+                            ) : undefined}
+                          />
                         </span>
-                      )}
-                      {!readOnly && !headerDropState && (() => {
-                        // 대분류는 최상위 입력칸, 중·소분류는 지금 선택된 상위 아래 입력칸을 연다. 상위가 없으면 비활성.
-                        const parentId = depth === 0 ? null : depth === 1 ? selectedMajorId : selectedMiddleId
-                        const disabled = depth > 0 && parentId === null
-                        return (
-                          // 업종이 하나도 없으면 대분류 + 로 시선을 끈다(설정창의 업종 추가 입력칸을 없앤 뒤 그 자리를 이어받는다).
-                          <button type="button" aria-label={`${label} 업종 추가`} disabled={disabled} onClick={() => {
-                            setSelectedSectorId(null)
-                            if (depth === 0) { setAddingChildFor(null); setIsAddingTop(true); return }
-                            setIsAddingTop(false)
-                            setAddingChildFor(parentId)
-                          }} className={`${ICON_BADGE_CLASS} absolute right-full top-1/2 -translate-y-1/2 rounded-sm border border-[var(--ui-muted)] bg-[var(--ui-control)] text-ui-white outline-none hover:text-[var(--brand)] focus-visible:text-[var(--brand)] disabled:opacity-40 ${!disabled && !hasOwnTopSector && !isAddingTop ? 'animate-input-attention' : ''}`}>
-                            <PlusIcon className="h-4 w-4" />
-                          </button>
-                        )
-                      })()}
-                      {`${label} (${toCount(sectorCounts[index])})`}
-                    </span>
-                    <ColumnFilterButton
-                      label={label}
-                      isProtected={depth === 0 ? isProtectedSectorName : undefined}
-                      getOptions={() => depthOptions[depth]}
-                      optionOrder={depthOptions[depth]}
-                      excluded={excluded}
-                      onToggle={value => toggleDepthFilter(depth, value)}
-                      onSelectAll={() => setExcludedByDepth(previous => ({ ...previous, [depth]: new Set() }))}
-                      onSelectNone={values => setExcludedByDepth(previous => ({ ...previous, [depth]: new Set(values) }))}
-                      orderMode={{ value: sectorFilterMode, onChange: setSectorFilterMode }}
-                    />
-                  </div>
-                )
-                // 아랫줄 — MARKETRY·거래소 업종 표와 같은 업종 / 시가총액 합 / 종목 수 정렬 머리글.
-                const bottomRow = (
-                  <div className="flex border-t border-ui-border text-ui-white" style={{ height: HEADER_HALF_PX }}>
-                    {([['name', '업종'], ['marketValue', `시가총액 합${SECTOR_CURRENCY_SYMBOL[currency]}`], ['stockCount', '종목 수']] as const).slice(0, columnWidths.length).map(([key, text], cell) => (
-                      <div key={key} className="flex items-center justify-center whitespace-nowrap" style={{ width: columnWidths[cell] }}>
-                        <SortLabel label={text} active={sortKey === key && !(isSearching && depth > 0)} direction={sortDirection} onClick={() => toggleSort(depth, key)} />
                       </div>
                     ))}
                   </div>
                 )
                 return (
-                  <ColumnDropHeader depth={depth} className={headerClass} style={{ height: STOCK_HEADER_ROW_PX }}>{topRow}{bottomRow}</ColumnDropHeader>
+                  <ColumnDropHeader depth={depth} className={headerClass} style={{ height: STOCK_HEADER_ROW_PX }}>{headerRow}</ColumnDropHeader>
                 )
               })()}
               <ScrollArea overlay scrollLabel={`${label} 업종 목록`} className={`min-h-0 flex-1 ${index < 2 ? 'border-r border-ui-border' : ''}`}>
