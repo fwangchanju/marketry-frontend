@@ -54,6 +54,6 @@ export function useNewStockNotice({ market, sectors, sectorIdByCode, isActive }:
     writeSeen(key, codes)
     if (seen === null) return
     const added = codes.filter(code => !seen.has(code)).length
-    if (added > 0) void appAlert(`${groupName} 그룹에 ${added.toLocaleString('ko-KR')}종목이 추가되었습니다.`, { title: groupName })
+    if (added > 0) void appAlert(`[${groupName}]\n그룹에 ${added.toLocaleString('ko-KR')}종목이 추가되었습니다.`, { title: groupName })
   }, [isActive, userId, market, sectors, sectorIdByCode])
 }
