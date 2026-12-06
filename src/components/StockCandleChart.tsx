@@ -26,6 +26,8 @@ const VISIBLE_BARS: Record<Interval, number | null> = { day: 126, week: 104, mon
 // 오른 봉·내린 봉 색(2026-11-20 사용자 결정: 증권사 앱 시안의 빨강·파랑). 차트에는 이 두 색 말고는 회색만 쓴다.
 const UP_COLOR = '#f04452'
 const DOWN_COLOR = '#3182f6'
+// 봉 한 칸의 최소 폭(px) — 더 줄이면 몸통·꼬리가 선처럼 뭉개져 이 폭에서 축소를 멈춘다(라이브러리 기본 0.5, 2026-12-06 사용자 결정).
+const MIN_BAR_SPACING = 4
 // 날짜 줄 글자 하나가 차지한다고 볼 글자 수(라이브러리 기본 8). "2026년"이 겹치지 않는 가장 좁은 값.
 const TICK_MARK_CHARACTERS = 4
 // 커서 가격 배지와 0% 현재가 배지의 회색.
@@ -230,7 +232,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       // 첫 봉 왼쪽으로는 빈 공간이 생기지 않게 막고, 창 크기가 바뀌어도 보이던 기간을 그대로 둔다(같은 날 사용자 요청).
       // 오른쪽 끝은 라이브러리 fixRightEdge를 쓰면 빈칸 5개까지 없어져서, 아래에서 빈칸 5개를 넘지 않게 직접 되돌린다.
       // 날짜 줄 글자 폭은 실제 글자("3월", "2026년")에 맞춰 잡는다. 라이브러리 기본(8글자)은 실제보다 넓어 거래일이 적은 달의 "n월"이 자주 빠졌다.
-      timeScale: { borderVisible: false, rightOffset: RIGHT_OFFSET_BARS, rightBarStaysOnScroll: true, fixLeftEdge: true, lockVisibleTimeRangeOnResize: true, tickMarkMaxCharacterLength: TICK_MARK_CHARACTERS, tickMarkFormatter },
+      timeScale: { borderVisible: false, rightOffset: RIGHT_OFFSET_BARS, rightBarStaysOnScroll: true, fixLeftEdge: true, lockVisibleTimeRangeOnResize: true, tickMarkMaxCharacterLength: TICK_MARK_CHARACTERS, tickMarkFormatter, minBarSpacing: MIN_BAR_SPACING },
       crosshair: {
         mode: 0,
         // 커서 십자선은 현재가 선과 같은 점선으로 그린다(기본 큰 점선은 너무 눈에 띈다, 2026-11-20 사용자 결정).
