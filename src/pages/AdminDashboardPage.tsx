@@ -318,27 +318,24 @@ export default function AdminDashboardPage() {
                   </ChartFrame>
                   {/* headless도 로봇이라 칸 이름은 "봇 접속" 하나로 쓴다(2026-12-06 사용자 결정, 예전 "로봇·자동 접속"). 막대는 로봇 회사별로 쌓는다. */}
                   <BotVisitsFrame query={botVisits} />
-                  <ChartFrame title="화면 속도·오류" note="화면 틀 표시 시간·오류 수, 텔레그램 캡처 시간">
+                  {/* 화면별 표시 시간·오류 줄은 뺐다 — 표시 시간은 실제로 느끼는 속도가 아니고, 오류는 내용 없이 수만 남아 쓸모가 적다(2026-12-06 사용자 결정).
+                      캡처 시간만 남긴다. 스크린샷 = 캡처 창에서 이미지를 만든 것(PC_CAPTURE, MAP의 MOBILE 판 포함), 텔레그램 전송용 = 렌더러가 텔레그램용 지도를 찍은 것(MAP_MOBILE_CAPTURE).
+                      줄 이름은 예전 SCREENSHOT PC·MOBILE. 2026-12-06 기록 위치를 바로잡기 전 기록은 둘이 섞여 있다.
+                      화면별 수치는 서버가 계속 쌓으므로 다시 보일 수 있다. */}
+                  <ChartFrame title="캡처 시간" note="캡처 이미지를 만든 평균 시간·횟수">
                     {dashboardMetrics.isError ? <DashboardMetricError /> : dashboardMetrics.data ? (
-                      <div className="w-full self-center px-1">
-                        <div className="grid grid-cols-3 gap-x-3 border-b border-ui-border pb-1 text-[10px] text-ui-muted"><span>화면</span><span className="text-center">표시 시간 평균</span><span className="text-right">오류</span></div>
-                        <div className="grid grid-cols-3 items-center gap-x-3 border-b border-ui-border/50 py-1 text-xs text-ui-text">
-                          <span>SCREENSHOT PC</span>
+                      <div className="mx-auto w-full max-w-[300px] self-center px-1">
+                        <div className="grid grid-cols-3 gap-x-3 border-b border-ui-border pb-1 text-[10px] text-ui-muted"><span>캡처</span><span className="text-center">평균 시간</span><span className="text-right">캡처 횟수</span></div>
+                        <div className="grid grid-cols-3 items-center gap-x-3 border-b border-ui-border/50 py-1.5 text-xs text-ui-text">
+                          <span>스크린샷</span>
                           <span className="text-center tabular-nums">{dashboardMetrics.data.pcCaptures ? `${dashboardMetrics.data.averagePcCaptureMs} ms` : '—'}</span>
                           <span className="text-right tabular-nums">{dashboardMetrics.data.pcCaptures ? `${formatCount(dashboardMetrics.data.pcCaptures)}회` : '기록 대기'}</span>
                         </div>
-                        <div className="grid grid-cols-3 items-center gap-x-3 border-b border-ui-border/50 py-1 text-xs text-ui-text">
-                          <span>SCREENSHOT MOBILE</span>
+                        <div className="grid grid-cols-3 items-center gap-x-3 border-b border-ui-border/50 py-1.5 text-xs text-ui-text">
+                          <span>텔레그램 전송용</span>
                           <span className="text-center tabular-nums">{dashboardMetrics.data.mobileCaptures ? `${dashboardMetrics.data.averageMobileCaptureMs} ms` : '—'}</span>
                           <span className="text-right tabular-nums">{dashboardMetrics.data.mobileCaptures ? `${formatCount(dashboardMetrics.data.mobileCaptures)}회` : '기록 대기'}</span>
                         </div>
-                        {shownPages(dashboardMetrics.data.pages).length ? shownPages(dashboardMetrics.data.pages).sort((a, b) => DASHBOARD_PAGE_ORDER.indexOf(a.page) - DASHBOARD_PAGE_ORDER.indexOf(b.page)).map(row => (
-                          <div key={row.page} className="grid grid-cols-3 items-center gap-x-3 border-b border-ui-border/50 py-1 text-xs text-ui-text">
-                            <span>{DASHBOARD_PAGE_LABELS[row.page] ?? row.page}</span>
-                            <span className="text-center tabular-nums">{row.pageLoads ? `${row.averageLoadMs} ms` : '—'}</span>
-                            <span className="text-right tabular-nums">{formatCount(row.clientErrors)}</span>
-                          </div>
-                        )) : <p className="m-0 py-3 text-center text-xs text-ui-muted">화면 지표를 수집하는 중입니다.</p>}
                       </div>
                     ) : <DashboardMetricLoading />}
                   </ChartFrame>

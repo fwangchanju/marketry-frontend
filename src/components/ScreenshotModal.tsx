@@ -1,6 +1,7 @@
 import { readSettingStorage, writeSettingStorage } from '@/utils/settingsStorageGate'
 import { BUTTON_ACCENT_CLASS, BUTTON_BASE_CLASS } from '@/components/buttonStyles'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { metricPageFromPath, reportClientMetric } from '@/utils/clientMetrics'
 import { CaptureWidthError, SUMMARY_CAPTURE_FRAME_WIDTH, MAP_MOBILE_CAPTURE_FRAME_HEIGHT, screenshotElementToDataUrl, screenshotFixedSummaryFrameToDataUrl } from '@/utils/screenshotToPreview'
 import { captureRegionRect, fullScreenshotSize } from '@/utils/screenshotScale'
 import { CheckIcon, CopyIcon, SummaryFrameCaptureIcon, MonitorIcon, SmartphoneIcon } from '@/components/icons/AppIcons'
@@ -174,6 +175,7 @@ export default function ScreenshotModal({
           }
           const fixedSummary = fixedSummaryCaptureRef?.current
           if (showContextPreview && fixedSummaryCaptureRef && !fixedSummary) throw new Error('Fixed home capture is unavailable')
+          const startedAt = performance.now()
           const dataUrl = showContextPreview && regionSelector && fixedSummary
             ? await screenshotFixedSummaryFrameToDataUrl(fixedSummary, regionSelector)
             : await screenshotElementToDataUrl(screenshotTarget, regionSelector, regionMode, onCloneNode, horizontalPadding)
@@ -181,6 +183,9 @@ export default function ScreenshotModal({
             finished = true
             window.clearTimeout(timeoutId)
             setPreviewSrc(dataUrl)
+            // 캡처 버튼 기록(PC_CAPTURE)은 보여 줄 이미지 한 장당 한 번만 센다. 배경 미리보기는 세지 않고, MAP의 MOBILE 판·SUMMARY 고정 판도 여기에 든다.
+            const page = metricPageFromPath(window.location.pathname)
+            if (page) reportClientMetric(page, 'PC_CAPTURE', performance.now() - startedAt)
           }
         } catch (error) {
           window.clearTimeout(timeoutId)

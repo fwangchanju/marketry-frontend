@@ -48,6 +48,7 @@ import { formatStockCountLabel } from '@/utils/stockCountLabel'
 import { useScreenshotShare } from '@/hooks/useScreenshotShare'
 import { CAPTURE_ID } from '@/utils/captureIds'
 import { SUMMARY_CAPTURE_FRAME_WIDTH, MAP_MOBILE_CAPTURE_FRAME_HEIGHT, screenshotElementToDataUrl } from '@/utils/screenshotToPreview'
+import { reportClientMetric } from '@/utils/clientMetrics'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import { useMapDrilldownHistory, useMapSectorEntry } from '@/hooks/useMapDrilldownHistory'
 import { limitDepth, flattenAllItems } from '@/hooks/useFilteredHeatmap'
@@ -262,7 +263,12 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     const capture = () => {
       const root = screenshotRef.current
       if (!root) throw new Error('캡처할 지도 영역이 없습니다.')
-      return screenshotElementToDataUrl(root, '[data-map-mobile-capture-frame]', 'element', revealMobileCapture)
+      // 이 함수는 텔레그램 지도 캡처(렌더러)만 부른다 — 여기서 찍은 것만 MAP_MOBILE_CAPTURE로 센다.
+      const startedAt = performance.now()
+      return screenshotElementToDataUrl(root, '[data-map-mobile-capture-frame]', 'element', revealMobileCapture).then(dataUrl => {
+        reportClientMetric('MAP', 'MAP_MOBILE_CAPTURE', performance.now() - startedAt)
+        return dataUrl
+      })
     }
     window.marketryCaptureMap = capture
     return () => { delete window.marketryCaptureMap }
