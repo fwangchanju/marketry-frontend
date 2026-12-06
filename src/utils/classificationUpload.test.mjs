@@ -16,7 +16,7 @@ test('같은 이름이 다른 경로에 있으면 내 분류와 파일을 구분
     assert.match(error.message, /서로 다른 경로에 있어 올릴 수 없습니다\. \(2건\)/)
     assert.match(error.message, /\[콘텐츠\]\n내 기준: 임의소비재 > 콘텐츠\n파일: 임의 소비재 > 콘텐츠/)
     assert.match(error.message, /\[은행\]\n내 기준: 금융 > 은행\n파일: 금 융 > 은행/)
-    assert.match(error.message, /내 기준의 업종 이름을 파일에 맞게 바꾼 뒤 다시 올려 주세요\./)
+    assert.match(error.message, /내 기준의 그룹 이름을 파일에 맞게 바꾼 뒤 다시 올려 주세요\./)
     return true
   })
 })
@@ -29,7 +29,7 @@ test('파일 안에서 같은 이름이 다른 경로에 있으면 파일 안의
   assert.throws(() => buildUploadPlan(rows, sectors, currentSectorIdByCode), error => {
     assert.match(error.message, /\(1건\)/)
     assert.match(error.message, /\[새업종\]\n파일\(앞줄\): 가 > 새업종\n파일: 나 > 새업종/)
-    assert.match(error.message, /파일 안에서 같은 이름의 업종이 서로 다른 경로에 있습니다\./)
+    assert.match(error.message, /파일 안에서 같은 이름의 그룹이 서로 다른 경로에 있습니다\./)
     return true
   })
 })

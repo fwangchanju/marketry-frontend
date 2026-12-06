@@ -81,7 +81,7 @@ export function useCreateSector(options?: { skipGlobalError?: boolean; deferInva
   const queryClient = useQueryClient()
   const market = options?.market ?? 'KOREA'
   return useMutation({
-    meta: { failure: '업종을 추가하지 못했습니다.', skipGlobalError: options?.skipGlobalError },
+    meta: { failure: '그룹을 추가하지 못했습니다.', skipGlobalError: options?.skipGlobalError },
     mutationFn: ({ name, parentId }: { name: string; parentId: number | null }) => createSector(name, parentId, market),
     onSuccess: () => {
       if (options?.deferInvalidation) return
@@ -97,7 +97,7 @@ export function useCreateSector(options?: { skipGlobalError?: boolean; deferInva
 export function useRenameSector(market: ClassificationMarket = 'KOREA') {
   const queryClient = useQueryClient()
   return useMutation({
-    meta: { failure: '업종명을 바꾸지 못했습니다.' },
+    meta: { failure: '그룹명을 바꾸지 못했습니다.' },
     mutationFn: ({ id, name }: { id: number; name: string }) => renameSector(id, name, market),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: customHeatmapKeys.sectors(market) })
@@ -109,7 +109,7 @@ export function useRenameSector(market: ClassificationMarket = 'KOREA') {
 export function useReparentSector(market: ClassificationMarket = 'KOREA') {
   const queryClient = useQueryClient()
   return useMutation({
-    meta: { failure: '업종을 옮기지 못했습니다.' },
+    meta: { failure: '그룹을 옮기지 못했습니다.' },
     mutationFn: ({ id, parentId }: { id: number; parentId: number | null }) => reparentSector(id, parentId, market),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: customHeatmapKeys.sectors(market) })
@@ -214,7 +214,7 @@ function patchStockSectorId(queryClient: ReturnType<typeof useQueryClient>, stoc
 export function useAssignStockSector(market: ClassificationMarket = 'KOREA') {
   const queryClient = useQueryClient()
   return useMutation({
-    meta: { failure: '종목의 업종을 바꾸지 못했습니다.' },
+    meta: { failure: '종목의 그룹을 바꾸지 못했습니다.' },
     mutationFn: ({ stockCode, sectorId }: { stockCode: string; sectorId: number | null }) =>
       assignStockSector(stockCode, sectorId, market),
     onSuccess: (_data, { stockCode, sectorId }) => patchStockSectorId(queryClient, [stockCode], sectorId, market),
@@ -225,7 +225,7 @@ export function useBulkAssignStockSector(options?: { skipGlobalError?: boolean; 
   const queryClient = useQueryClient()
   const market = options?.market ?? 'KOREA'
   return useMutation({
-    meta: { failure: '종목의 업종을 바꾸지 못했습니다.', skipGlobalError: options?.skipGlobalError },
+    meta: { failure: '종목의 그룹을 바꾸지 못했습니다.', skipGlobalError: options?.skipGlobalError },
     mutationFn: ({ stockCodes, sectorId }: { stockCodes: string[]; sectorId: number | null }) =>
       bulkAssignStockSector(stockCodes, sectorId, market),
     onSuccess: (data, { stockCodes, sectorId }) => {

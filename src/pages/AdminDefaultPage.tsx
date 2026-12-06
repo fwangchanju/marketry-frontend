@@ -154,7 +154,7 @@ function savedView(profileSettings: Record<string, unknown> | undefined, current
   const currentNames = new Map(current?.values.excludedSectors ?? [])
   const excludedSectors = [...savedKeys].map(key => [
     key,
-    profile === 'marketry' ? currentNames.get(key) ?? sectorNames.get(key) ?? '업종명 확인 중' : key,
+    profile === 'marketry' ? currentNames.get(key) ?? sectorNames.get(key) ?? '그룹명 확인 중' : key,
   ] as [string, string])
   return { preferences, excludedSectors }
 }

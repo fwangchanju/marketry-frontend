@@ -19,7 +19,7 @@ const MOBILE_LINK_CLASS = 'flex h-full shrink-0 items-center gap-1.5 border-0 bg
 export default function PathBar({
   crumbs,
   variant = 'inline',
-  ariaLabel = '업종 이동 경로',
+  ariaLabel = '그룹 이동 경로',
   currentAria,
   accentColor,
 }: {

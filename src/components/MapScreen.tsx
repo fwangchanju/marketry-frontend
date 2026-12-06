@@ -355,7 +355,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const isGraphPreviewLoading = isLoading || map.isIndexPending
   const graphPreview = (
     <div style={{ width: `${SUMMARY_CAPTURE_FRAME_WIDTH}px`, height: `${MAP_MOBILE_CAPTURE_FRAME_HEIGHT}px`, padding: '4px', boxSizing: 'border-box', transform: `scale(${mobileFrameScale})`, transformOrigin: 'top left' }} className="relative bg-ui-background">
-      <section aria-label="업종 등락률 그래프" className="flex h-full flex-col bg-ui-background p-1">
+      <section aria-label="그룹 등락률 그래프" className="flex h-full flex-col bg-ui-background p-1">
         <div style={{ zoom: MOBILE_PATH_CANVAS_ZOOM }}>
           <header className="shrink-0 bg-ui-background px-3 py-0" style={{ transform: `translateX(-${mobilePathBarLeftShift(4)}px)` }}>
             <PathBar variant="mobile" currentAria="location" crumbs={[{ key: 'market', label, current: true }]} />

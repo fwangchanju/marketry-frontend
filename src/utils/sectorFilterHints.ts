@@ -13,7 +13,7 @@ export function buildSectorParentHints(paths: readonly (readonly string[])[]) {
     }
   }
   const hints = parents.map(entries => new Map(
-    [...entries].map(([name, paths]) => [name, [...paths].map(path => `상위 업종: ${path}`).join('\n')]),
+    [...entries].map(([name, paths]) => [name, [...paths].map(path => `상위 그룹: ${path}`).join('\n')]),
   ))
   return { midSector: hints[0], subSector: hints[1] }
 }

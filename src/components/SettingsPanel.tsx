@@ -239,7 +239,7 @@ const SETTINGS_SECTIONS: { id: SettingsPanelSectionId; label: string; icon: Sett
   // 종목 박스가 맨 앞이다(2026-11-19 사용자 결정). 탭 번호는 이 순서에서 만들어지므로 순서를 바꾸면 안내 말풍선의 번호도 따라간다.
   { id: 'stockDisplay', label: '종목 박스', icon: 'stock-display' },
   { id: 'composition', label: '종목 구성', icon: 'composition' },
-  { id: 'industry', label: '업종 분류', icon: 'industry' },
+  { id: 'industry', label: '그룹 분류', icon: 'industry' },
   { id: 'colors', label: '색상', icon: 'colors' },
   { id: 'graph', label: '그래프', icon: 'bar-chart' },
   // 관리자 전용 탭 — 번호 참조가 있는 기존 설정은 순서를 유지한다.
@@ -302,7 +302,7 @@ interface ExcludedSector {
 
 // 제외 업종 툴팁 — 맨 위에 `제외 업종`, 아래에 이름 전체 경로("대분류 > 중분류 > 소분류")를 보여 준다. 목록에서 이름이 말줄임표로 잘려도 여기서 전체를 읽을 수 있다.
 const excludedSectorHint = (sectorName: string, coveredByParent: boolean, stockCount: number | null) =>
-  `제외 업종\n${sectorName}${coveredByParent ? '\n~~(상위 업종도 제외됨)~~' : ''}${stockCount === 0 ? '\n~~(현재 조건에서 제외되는 종목이 없습니다.)~~' : ''}`
+  `제외 그룹\n${sectorName}${coveredByParent ? '\n~~(상위 그룹도 제외됨)~~' : ''}${stockCount === 0 ? '\n~~(현재 조건에서 제외되는 종목이 없습니다.)~~' : ''}`
 
 // checked가 꺼지면 라벨 텍스트도 같이 옅어져서, 꺼져있다는 게 스위치 색뿐 아니라 글자로도 드러난다.
 function ToggleSwitch({
@@ -382,7 +382,7 @@ const GRAPH_TAB_METRIC_OPTIONS: { key: DepthMetric; label: string }[] = [
   { key: 'weightedAvgChangeRate', label: '시총 가중 등락률' },
   { key: 'simpleAvgChangeRate', label: '동일 가중 등락률' },
   { key: 'upDownCount', label: '상승/하락 종목 수' },
-  { key: 'marketValue', label: '업종 시가총액 합계' },
+  { key: 'marketValue', label: '그룹 시가총액 합계' },
 ]
 
 // 박스 내 표기 방식은 라디오형 세그먼트 컨트롤로 표시한다.
@@ -1185,7 +1185,7 @@ export function SettingsGraphDepthSection({
     <div className="settings-first-depth-level settings-auto-item text-sm">
       <div className="flex max-w-full items-center justify-between">
         <span className="flex items-center text-left text-ui-white">
-          <span className="settings-plain-title text-[15px] font-medium leading-[22px]">업종 분류 단계<SettingChangeDot draftKeys={['groupPage.depth']} /></span>
+          <span className="settings-plain-title text-[15px] font-medium leading-[22px]">그룹 분류 단계<SettingChangeDot draftKeys={['groupPage.depth']} /></span>
         </span>
       </div>
       <SettingDescription>그래프 막대가 가리킬 단계 하나 선택</SettingDescription>
@@ -1193,7 +1193,7 @@ export function SettingsGraphDepthSection({
         <DepthStairSelect
           depth={Math.min(depth, selectableDepth)}
           labels={DEPTH_LABELS}
-          label="업종 분류 단계"
+          label="그룹 분류 단계"
           onChange={index => onChange(index + 1)}
           maxSelectableIndex={selectableDepth - 1}
           single
@@ -1233,7 +1233,7 @@ export function SettingsAverageModeSection({
         </span>
       </div>
       <div className={`settings-average-control ${enabled ? '' : 'opacity-35'}`}>
-        <SettingDescription>업종 등락률 계산 기준</SettingDescription>
+        <SettingDescription>그룹 등락률 계산 기준</SettingDescription>
         <div className="settings-control-inset mt-auto mb-auto max-w-full">
           <div role="radiogroup" aria-label="등락률 기준" aria-disabled={!enabled} className="relative grid grid-cols-2 gap-[6px]">
             <SlidingHighlight count={options.length} index={options.findIndex(option => option.value === avgChangeRateUseSimple)} className="rounded-[4px] bg-brand-surface" topInset={62} />
@@ -1411,11 +1411,11 @@ function SettingsTaxonomySelector({
                   </>
                 ) : taxonomy === 'MINE' ? (
                   <>
-                    <b className="text-status-error-ink">내가</b> 종목·업종 정보를{'\n'}마지막으로 수정한 시각입니다.
+                    <b className="text-status-error-ink">내가</b> 종목·그룹 정보를{'\n'}마지막으로 수정한 시각입니다.
                   </>
                 ) : (
                   <>
-                    <b className="text-status-error-ink">MARKETRY</b>가 종목·업종 정보를{'\n'}마지막으로 수정한 시각입니다.
+                    <b className="text-status-error-ink">MARKETRY</b>가 종목·그룹 정보를{'\n'}마지막으로 수정한 시각입니다.
                   </>
                 )
               }
@@ -1563,16 +1563,16 @@ export function SettingsSectorLevelSection({
           <div className="settings-first-depth-level settings-auto-item text-sm">
             <div className="flex max-w-full items-center justify-between">
               <span className="flex items-center text-left text-ui-white">
-                <SettingTitle className="text-[15px]" help draftKeys={['heatmap.selectedMaxDepth', 'heatmap.sectorLevelEnabled']}>업종 분류 깊이</SettingTitle>
+                <SettingTitle className="text-[15px]" help draftKeys={['heatmap.selectedMaxDepth', 'heatmap.sectorLevelEnabled']}>그룹 분류 깊이</SettingTitle>
                 <SettingHelpBubble
-                  label="업종 분류 깊이"
-                  description={<>선택한 단계까지 업종을 세분화합니다.<br />끄면 업종 구분 없이 종목만 표시하고,<br /><span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthMetric')}) 업종 지표</span>와<br /><span className="inline-block whitespace-nowrap font-bold">{settingNumber('topPick')}) 상위 업종 강조</span>도<br />함께 비활성화됩니다.</>}
+                  label="그룹 분류 깊이"
+                  description={<>선택한 단계까지 그룹을 세분화합니다.<br />끄면 그룹 구분 없이 종목만 표시하고,<br /><span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthMetric')}) 그룹 지표</span>와<br /><span className="inline-block whitespace-nowrap font-bold">{settingNumber('topPick')}) 상위 그룹 강조</span>도<br />함께 비활성화됩니다.</>}
                 />
               </span>
               <ToggleSwitch
                 checked={sectorLevelEnabled}
                 onChange={onToggleSectorLevel}
-                label="업종 분류 깊이 사용"
+                label="그룹 분류 깊이 사용"
                 hideLabel
                 compact
               />
@@ -1582,7 +1582,7 @@ export function SettingsSectorLevelSection({
               <DepthStairSelect
                 depth={depthValue}
                 labels={depthMetricLabels}
-                label="업종 분류 깊이"
+                label="그룹 분류 깊이"
                 onChange={index => onChangeMaxDepth(index + 1)}
                 disabled={!sectorLevelEnabled}
                 maxSelectableIndex={selectableDepth - 1}
@@ -1593,24 +1593,24 @@ export function SettingsSectorLevelSection({
             <div className={`settings-auto-content ${isDepthMetricDisabled ? 'opacity-35' : ''}`}>
               <div className="flex max-w-full items-center justify-between">
                 <span className="flex items-center text-left text-ui-white">
-                  <SettingTitle className="text-[15px]" draftKeys={['heatmap.activeDepthMetric', 'heatmap.depthMetricEnabled']}>업종 지표</SettingTitle>
+                  <SettingTitle className="text-[15px]" draftKeys={['heatmap.activeDepthMetric', 'heatmap.depthMetricEnabled']}>그룹 지표</SettingTitle>
                 </span>
                 <ToggleSwitch
                   checked={depthMetricEnabled}
                   onChange={onToggleDepthMetric}
-                  label="업종 지표 사용"
+                  label="그룹 지표 사용"
                   hideLabel
                   compact
                   disabled={isDepthMetricDisabled}
                 />
               </div>
-              <SettingDescription dimmed={!depthMetricEnabled}>업종명 옆에 표시할 값</SettingDescription>
+              <SettingDescription dimmed={!depthMetricEnabled}>그룹명 옆에 표시할 값</SettingDescription>
               <SettingsDropdown
                 options={GRAPH_TAB_METRIC_OPTIONS}
                 value={activeDepthMetric}
                 onChange={onChangeActiveDepthMetric}
-                ariaLabel="업종 지표"
-                badge="업종명"
+                ariaLabel="그룹 지표"
+                badge="그룹명"
                 brandChevron
                 disabled={isDepthMetricDisabled || !depthMetricEnabled}
                 className={`max-w-full settings-control-inset ${depthMetricEnabled ? '' : 'opacity-35'}`}
@@ -1646,7 +1646,7 @@ export function SettingsSectorLevelSection({
             )}
             {isDepthMetricDisabled && depthMetricSectionHint && (
               <CursorHintBubble hint={depthMetricSectionHint}>
-                <span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthLevel')}) 업종 분류 깊이</span> 토글을 켜면<br />활성화됩니다.
+                <span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthLevel')}) 그룹 분류 깊이</span> 토글을 켜면<br />활성화됩니다.
               </CursorHintBubble>
             )}
           </div>
@@ -1658,7 +1658,7 @@ export function SettingsSectorLevelSection({
               <SettingTitle draftKeys={['heatmap.depthMetricMinIndex', 'heatmap.depthMetricMaxIndex']}>지표 표시 단계</SettingTitle>
             </span>
             <div className={isDepthMetricRangeDisabled ? 'opacity-35' : ''}>
-              <SettingDescription>지표를 표시할 업종 단계 범위</SettingDescription>
+              <SettingDescription>지표를 표시할 그룹 단계 범위</SettingDescription>
             </div>
             <div className={`settings-control-inset ${isDepthMetricRangeDisabled ? 'opacity-35' : ''}`}>
               <DepthStairRange
@@ -1669,7 +1669,7 @@ export function SettingsSectorLevelSection({
                 valueLabel={GRAPH_TAB_METRIC_OPTIONS.find(option => option.key === activeDepthMetric)?.label}
                 blockedHint={selectableDepth < depthLabelCount
                   ? '[거래소] 모드는\n대분류만 제공합니다.'
-                  : `**${settingNumber('depthLevel')}) 업종 분류 깊이**에서\n더 깊은 업종 단계를 선택하면\n활성화됩니다.`}
+                  : `**${settingNumber('depthLevel')}) 그룹 분류 깊이**에서\n더 깊은 그룹 단계를 선택하면\n활성화됩니다.`}
                 onChange={onChangeDepthMetricRange}
                 disabled={isDepthMetricRangeDisabled}
               />
@@ -1689,8 +1689,8 @@ export function SettingsSectorLevelSection({
             {isDepthMetricRangeDisabled && depthRangeSectionHint && (
               <CursorHintBubble hint={depthRangeSectionHint}>
                 {!sectorLevelEnabled
-                  ? <><span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthLevel')}) 업종 분류 깊이</span> 토글을 켜면<br />활성화됩니다.</>
-                  : <><span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthMetric')}) 업종 지표</span> 토글을 켜면<br />활성화됩니다.</>}
+                  ? <><span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthLevel')}) 그룹 분류 깊이</span> 토글을 켜면<br />활성화됩니다.</>
+                  : <><span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthMetric')}) 그룹 지표</span> 토글을 켜면<br />활성화됩니다.</>}
               </CursorHintBubble>
             )}
           </div>
@@ -1719,7 +1719,7 @@ export function SettingsSectorLevelSection({
             <div className={`settings-control-inset max-w-full ${stockLabelEnabled ? '' : 'opacity-35'}`}>
               {/* 3-2) 업종 지표처럼 업종 머리글(가짜 줄) 아래 종목 상자 안에 버튼이 놓인 모양 — 누를 수 없는 그림이다. */}
               <div aria-hidden="true" className="pointer-events-none flex h-[25px] items-center rounded-t-[4px] bg-ui-control pl-[2.5px]">
-                <span className="whitespace-nowrap rounded-[4px] bg-ui-panel px-1.5 text-[12px] font-bold leading-[20px] text-ui-white">업종명</span>
+                <span className="whitespace-nowrap rounded-[4px] bg-ui-panel px-1.5 text-[12px] font-bold leading-[20px] text-ui-white">그룹명</span>
               </div>
               <div className="px-px pb-px pt-[2px]">
             <div role="radiogroup" aria-label="박스 내 표기" className="relative grid h-[60px] w-full grid-cols-3 gap-[2px]">
@@ -1770,7 +1770,7 @@ export function SettingsSectorLevelSection({
               {/* 1-2)와 같은 가짜 종목 상자 — 세 칸이 0·1·2자리 눈금이고, 슬라이더 손잡이가 각 칸 가운데에 멈춘다. */}
               <div className="settings-control-inset max-w-full">
                 <div aria-hidden="true" className="pointer-events-none flex h-[25px] items-center rounded-t-[4px] bg-ui-control pl-[2.5px]">
-                  <span className="whitespace-nowrap rounded-[4px] bg-ui-panel px-1.5 text-[12px] font-bold leading-[20px] text-ui-white">업종명</span>
+                  <span className="whitespace-nowrap rounded-[4px] bg-ui-panel px-1.5 text-[12px] font-bold leading-[20px] text-ui-white">그룹명</span>
                 </div>
                 <div className="relative h-[62px]">
                   <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 top-[2px] grid grid-cols-3 gap-[2px]">
@@ -1824,9 +1824,9 @@ export function SettingsStockMoveSection({
       <span className="flex max-w-full items-center text-left text-[15px] text-ui-white">
         <span className="settings-plain-title">종목 이동</span>
         <SettingNotSavedMark />
-        <SettingHelpBubble label="종목 이동" description={"종목을 끌어 다른 업종에 놓으면\n화면에서만 옮겨 보입니다.\n저장되지 않으며 다른 페이지로\n가면 원래대로 돌아갑니다."} />
+        <SettingHelpBubble label="종목 이동" description={"종목을 끌어 다른 그룹에 놓으면\n화면에서만 옮겨 보입니다.\n저장되지 않으며 다른 페이지로\n가면 원래대로 돌아갑니다."} />
       </span>
-      <SettingDescription>종목을 끌어 다른 업종으로 이동</SettingDescription>
+      <SettingDescription>종목을 끌어 다른 그룹으로 이동</SettingDescription>
       <div
         role="radiogroup"
         aria-label="종목 이동"
@@ -1864,7 +1864,7 @@ export function SettingsStockPopupSection({
     <div className="settings-plain-button-item h-[180px] text-sm text-ui-white">
       <span className="flex max-w-full items-center text-left text-[15px] text-ui-white">
         <span className="settings-plain-title">종목 정보</span>
-        <SettingHelpBubble label="종목 정보" description={"업종 정보는 우클릭으로만\n열 수 있습니다."} />
+        <SettingHelpBubble label="종목 정보" description={"그룹 정보는 우클릭으로만\n열 수 있습니다."} />
       </span>
       <SettingDescription>종목 정보를 여는 방식</SettingDescription>
       <div
@@ -2063,10 +2063,10 @@ export function SettingsSectorChangeSection({
   return (
     <div className="settings-second-sector-change settings-admin-item h-[180px] text-sm text-ui-white">
       <p className="flex items-center text-[15px]">
-        <span className="settings-plain-title">업종 등락 방향</span>
+        <span className="settings-plain-title">그룹 등락 방향</span>
         <SettingNotSavedMark />
       </p>
-      <SettingDescription>상승·하락 업종만 표시</SettingDescription>
+      <SettingDescription>상승·하락 그룹만 표시</SettingDescription>
       <div className="settings-button-area flex flex-col justify-center">
         {/* 전체·상승·하락 버튼 줄은 버튼 영역의 가운데에 두고, 단계 드롭박스는 그 바로 위 오른쪽 끝에 얹는다(버튼 위치에 영향을 주지 않는다). */}
         <div className="relative max-w-full settings-control-inset">
@@ -2076,18 +2076,18 @@ export function SettingsSectorChangeSection({
                 key: String(index),
                 label,
                 disabled: index >= maxSelectableDepth,
-                hint: noDataLimited ? `현재 ${label} 데이터가 없어 비활성화되어 있습니다.` : `**${settingNumber('depthLevel')}) 업종 분류 깊이**에서\n더 깊은 업종 단계를 선택하면\n활성화됩니다.`,
+                hint: noDataLimited ? `현재 ${label} 데이터가 없어 비활성화되어 있습니다.` : `**${settingNumber('depthLevel')}) 그룹 분류 깊이**에서\n더 깊은 그룹 단계를 선택하면\n활성화됩니다.`,
               }))}
               value={String(depth)}
               onChange={key => onChangeDepth(Number(key))}
-              ariaLabel="업종 등락 방향 업종 단계"
+              ariaLabel="그룹 등락 방향 그룹 단계"
               compact
               brandChevron
               centerLabel
               className="col-start-3 w-full"
             />
           </div>
-          <div role="radiogroup" aria-label="업종 등락 방향 필터" className="relative grid grid-cols-3 gap-[6px]">
+          <div role="radiogroup" aria-label="그룹 등락 방향 필터" className="relative grid grid-cols-3 gap-[6px]">
             <SlidingHighlight count={DIRECTION_OPTIONS.length} index={DIRECTION_OPTIONS.findIndex(option => option.value === value)} className="rounded-[4px] bg-brand-surface" />
             {DIRECTION_OPTIONS.map(option => (
               <button
@@ -2169,13 +2169,13 @@ export function SettingsExcludeSection({
         <ToggleSwitch
           checked={sectorFilterEnabled}
           onChange={onToggleSectorFilter}
-          label="업종 제외"
+          label="그룹 제외"
           labelSuffix={<SettingChangeDot draftKeys={['heatmap.sectorFilterEnabled', 'heatmap.excludedSectorKeys']} />}
           forceLabelWhite
           labelClassName="text-[15px] settings-section-num"
 
         />
-        <SettingDescription dimmed={!sectorFilterEnabled}>업종 박스를 우클릭 후 제외</SettingDescription>
+        <SettingDescription dimmed={!sectorFilterEnabled}>그룹 박스를 우클릭 후 제외</SettingDescription>
         <ScrollArea
           className="settings-control-inset settings-exclude-list mt-[7px] h-[92px] max-h-[92px] flex-shrink-0"
         >
@@ -2197,7 +2197,7 @@ export function SettingsExcludeSection({
                 key={sector.sectorId}
                 type="button"
                 onClick={async () => {
-                  if (!await appConfirm(`[${sector.sectorName}]\n맵으로 복원하시겠습니까?`, { title: '업종 복원' })) return
+                  if (!await appConfirm(`[${sector.sectorName}]\n맵으로 복원하시겠습니까?`, { title: '그룹 복원' })) return
                   onRemoveExcludedSector(sector.sectorId)
                 }}
                 aria-label={`${sector.sectorName} 맵에 다시 표시`}
@@ -2252,29 +2252,29 @@ export function SettingsTopPickSection({
       <div className={`settings-auto-content ${isTopPickDisabled ? 'opacity-35' : ''}`}>
         <div className="flex max-w-full items-center justify-between">
           <span className="flex items-center text-left text-ui-white">
-            <SettingTitle className="text-[15px]" help draftKeys={['heatmap.topPickEnabled', 'heatmap.topPickDepth', 'heatmap.topPickCount']}>상위 업종 강조</SettingTitle>
+            <SettingTitle className="text-[15px]" help draftKeys={['heatmap.topPickEnabled', 'heatmap.topPickDepth', 'heatmap.topPickCount']}>상위 그룹 강조</SettingTitle>
             <SettingHelpBubble
-              label="상위 업종 강조"
-              description={<><span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthMetric')}) 업종 지표</span>에서<br />동일 가중 등락률을 선택하면<br />동일 가중 등락률로,<br />나머지 지표를 선택하면<br />시총 가중 등락률로 순위를 매깁니다.</>}
+              label="상위 그룹 강조"
+              description={<><span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthMetric')}) 그룹 지표</span>에서<br />동일 가중 등락률을 선택하면<br />동일 가중 등락률로,<br />나머지 지표를 선택하면<br />시총 가중 등락률로 순위를 매깁니다.</>}
             />
           </span>
           <ToggleSwitch
             checked={topPickEnabled}
             onChange={onToggleTopPick}
-            label="상위 업종 강조 사용"
+            label="상위 그룹 강조 사용"
             hideLabel
             compact
             disabled={isTopPickDisabled}
           />
         </div>
-        <SettingDescription dimmed={!topPickEnabled}>등락률 상위 업종을 강조</SettingDescription>
+        <SettingDescription dimmed={!topPickEnabled}>등락률 상위 그룹을 강조</SettingDescription>
         <div className={`settings-slider-control relative ${topPickEnabled ? '' : 'opacity-35'} ${isTopPickDisabled || !topPickEnabled ? 'pointer-events-none' : ''}`}>
           <div className="absolute bottom-full right-0 mb-1.5">
             <SettingsDropdown
               options={TOP_PICK_COUNT_OPTIONS}
               value={String(topPickCount) as '1' | '2' | '3'}
               onChange={key => onChangeTopPickCount(Number(key))}
-              ariaLabel="상위 업종 강조 개수"
+              ariaLabel="상위 그룹 강조 개수"
               disabled={isTopPickDisabled || !topPickEnabled}
               compact
               brandChevron
@@ -2284,14 +2284,14 @@ export function SettingsTopPickSection({
           <DepthStairSelect
             depth={topPickDepth + 1}
             labels={depthMetricLabels}
-            label="상위 업종 강조 단계"
+            label="상위 그룹 강조 단계"
             onChange={onChangeTopPickDepth}
             disabled={isTopPickDisabled || !topPickEnabled}
             maxSelectableIndex={Math.min(topPickMaxSelectableDepth, selectableDepth) - 1}
             single
             blockedHint={label => selectableDepth < depthLabelCount
               ? `현재 분류에는\n${label} 단계가 없습니다.`
-              : `**${settingNumber('depthLevel')}) 업종 분류 깊이**에서\n더 깊은 업종 단계를 선택하면\n활성화됩니다.`}
+              : `**${settingNumber('depthLevel')}) 그룹 분류 깊이**에서\n더 깊은 그룹 단계를 선택하면\n활성화됩니다.`}
           />
         </div>
       </div>
@@ -2309,7 +2309,7 @@ export function SettingsTopPickSection({
       )}
       {isTopPickDisabled && topPickSectionHint && (
         <CursorHintBubble hint={topPickSectionHint}>
-          <span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthLevel')}) 업종 분류 깊이</span> 토글을 켜면<br />활성화됩니다.
+          <span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthLevel')}) 그룹 분류 깊이</span> 토글을 켜면<br />활성화됩니다.
         </CursorHintBubble>
       )}
     </div>
@@ -2437,12 +2437,12 @@ export function SettingsStrongIndustryColorSection({
         <SettingTitle help draftKeys={['heatmap.strongIndustryColor']}>강조 색상</SettingTitle>
         <SettingHelpBubble
           label="강조 색상"
-          description={<>지도 내 업종명(대분류)과<br /><span className="inline-block whitespace-nowrap font-bold">{settingNumber('topPick')}) 상위 업종 강조</span>의 색상을 설정합니다.</>}
+          description={<>지도 내 그룹명(대분류)과<br /><span className="inline-block whitespace-nowrap font-bold">{settingNumber('topPick')}) 상위 그룹 강조</span>의 색상을 설정합니다.</>}
         />
       </p>
       <div className="relative flex min-h-0 flex-1 flex-col">
       {fixed && <BlockedClickHint className="inset-0" showOnHover>강조 색상은 [내 기준] 모드에서만 바꿀 수 있습니다.</BlockedClickHint>}
-      <SettingDescription dimmed={fixed}>업종명과 상위 업종의 강조 색상</SettingDescription>
+      <SettingDescription dimmed={fixed}>그룹명과 상위 그룹의 강조 색상</SettingDescription>
       {/* 부드러운 색상 7개만 한 줄로 배치한다. */}
       <div className="flex min-h-[82px] flex-1 items-center pb-3">
         <div className="settings-slider-control strong-color-options grid grid-cols-[repeat(7,16px)] justify-between">

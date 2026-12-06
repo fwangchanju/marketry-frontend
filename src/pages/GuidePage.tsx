@@ -53,17 +53,17 @@ export default function GuidePage() {
       )}
     >
       <article className="mx-auto w-full max-w-4xl space-y-12">
-        <InfoSection number="1" title="업종 분류를 내 기준으로 새롭게 구성">
+        <InfoSection number="1" title="분류를 내 기준으로 새롭게 구성">
           <p>서로 다른 업종에 있는 종목도 내 기준으로 새롭게 묶어서 볼 수 있습니다. 원치 않는 그룹은 지도에서 숨길 수도 있습니다.</p>
           <IndustryGroupingExample />
           <div className="!mt-12 space-y-3">
             <p>또 다른 새로운 접근 방식이 있다면, 직접 그룹을 분류해 보세요.</p>
             {/* 커스텀 화면의 기존 주소 규칙(?sheet=MINE): 로그인했으면 내 기준으로 열고, 비로그인이면 로그인 안내를 띄운다. 모바일은 커스텀 화면이 없어 안내만 한다. */}
             {isNarrow ? (
-              <p className="text-ui-muted">내 업종 설정은 PC 화면에서 할 수 있습니다.</p>
+              <p className="text-ui-muted">내 그룹 설정은 PC 화면에서 할 수 있습니다.</p>
             ) : (
               <Link to={`${SECTOR_KOREA}?sheet=MINE`} className="inline-flex min-h-11 items-center border border-brand px-3 text-sm font-bold text-brand hover:bg-brand/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
-                내 업종 설정하기<span aria-hidden="true" className="ml-2">↗</span>
+                내 그룹 설정하기<span aria-hidden="true" className="ml-2">↗</span>
               </Link>
             )}
           </div>
@@ -85,29 +85,29 @@ export default function GuidePage() {
                 <span className="flex items-center gap-2"><span aria-hidden="true" className="h-4 w-1 shrink-0 rounded-sm bg-ui-white" />국내증시 히트맵</span>
                 <span className="inline-flex border border-ui-white/50"><span className="flex h-6"><span className="flex items-center bg-brand px-1.5 text-ui-background">시가총액 반영</span><span className="flex items-center bg-brand-surface px-1.5 text-ui-white">45%</span></span></span>
               </figcaption>
-              <img src="/images/guide/korea-size-45.png" alt="시가총액 반영을 45%로 낮춰 여러 업종과 종목이 더 넓게 표시된 국내증시 히트맵" className="block h-auto w-full" loading="lazy" />
+              <img src="/images/guide/korea-size-45.png" alt="시가총액 반영을 45%로 낮춰 여러 그룹과 종목이 더 넓게 표시된 국내증시 히트맵" className="block h-auto w-full" loading="lazy" />
             </figure>
-            <p>시가총액 반영 비율을 낮추면 초대형주의 크기가 줄어들어, 다른 종목과 업종의 흐름도 더 잘 보입니다.</p>
+            <p>시가총액 반영 비율을 낮추면 초대형주의 크기가 줄어들어, 다른 종목과 그룹의 흐름도 더 잘 보입니다.</p>
           </div>
         </InfoSection>
 
         <InfoSection number="3" title="히트맵과 등락률 그래프">
-          <p>히트맵은 종목별 움직임과 업종 구성을 한눈에 보여주고, 그래프는 직접 분류한 그룹의 등락률을 비교합니다.</p>
-          <div className="!mt-8 space-y-3" aria-label="업종 분류 단계에 따른 국내증시 등락률 그래프 비교">
+          <p>히트맵은 종목별 움직임과 그룹 구성을 한눈에 보여주고, 그래프는 직접 분류한 그룹의 등락률을 비교합니다.</p>
+          <div className="!mt-8 space-y-3" aria-label="그룹 분류 단계에 따른 국내증시 등락률 그래프 비교">
             <figure className="overflow-hidden border border-ui-border bg-ui-surface">
               <figcaption className="flex flex-wrap items-center gap-3 border-b border-ui-border bg-ui-control px-3 py-2 text-sm font-bold text-ui-white sm:px-4">
                 <span className="flex items-center gap-2"><span aria-hidden="true" className="h-4 w-1 shrink-0 rounded-sm bg-ui-white" />국내증시 등락률 그래프</span>
-                <span className="inline-flex border border-ui-white/50"><span className="flex h-6"><span className="flex items-center bg-brand px-1.5 text-ui-background">업종 분류 단계</span><span className="flex items-center bg-brand-surface px-1.5 text-ui-white">대분류</span></span></span>
+                <span className="inline-flex border border-ui-white/50"><span className="flex h-6"><span className="flex items-center bg-brand px-1.5 text-ui-background">그룹 분류 단계</span><span className="flex items-center bg-brand-surface px-1.5 text-ui-white">대분류</span></span></span>
               </figcaption>
-              <img src="/images/guide/korea-graph-major.png" alt="MARKETRY 대분류 업종별 등락률을 비교하는 국내증시 그래프" className="block h-auto w-full" loading="lazy" />
+              <img src="/images/guide/korea-graph-major.png" alt="MARKETRY 대분류 그룹별 등락률을 비교하는 국내증시 그래프" className="block h-auto w-full" loading="lazy" />
             </figure>
             <p>S7, 반도체 소·부·장처럼 큰 그룹의 등락률을 한눈에 비교할 수 있습니다.</p>
             <figure className="!mt-12 overflow-hidden border border-ui-border bg-ui-surface">
               <figcaption className="flex flex-wrap items-center gap-3 border-b border-ui-border bg-brand-surface px-3 py-2 text-sm font-bold text-ui-white sm:px-4">
                 <span className="flex items-center gap-2"><span aria-hidden="true" className="h-4 w-1 shrink-0 rounded-sm bg-ui-white" />국내증시 등락률 그래프</span>
-                <span className="inline-flex border border-ui-white/50"><span className="flex h-6"><span className="flex items-center bg-brand px-1.5 text-ui-background">업종 분류 단계</span><span className="flex items-center bg-brand-surface px-1.5 text-ui-white">중분류</span></span></span>
+                <span className="inline-flex border border-ui-white/50"><span className="flex h-6"><span className="flex items-center bg-brand px-1.5 text-ui-background">그룹 분류 단계</span><span className="flex items-center bg-brand-surface px-1.5 text-ui-white">중분류</span></span></span>
               </figcaption>
-              <img src="/images/guide/korea-graph-middle.png" alt="MARKETRY 중분류 업종별 등락률을 비교하는 국내증시 그래프" className="block h-auto w-full" loading="lazy" />
+              <img src="/images/guide/korea-graph-middle.png" alt="MARKETRY 중분류 그룹별 등락률을 비교하는 국내증시 그래프" className="block h-auto w-full" loading="lazy" />
             </figure>
             <p>삼성 그룹과 SK 그룹처럼 더 세부적인 그룹의 등락률을 비교할 수 있습니다. 직접 분류한 그룹도 같은 방식으로 확인할 수 있습니다.</p>
           </div>
