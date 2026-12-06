@@ -1,5 +1,6 @@
 import { KoreaMineStock, KoreaReadOnlyStock } from '@/markets/KoreaStock'
 import { useEffect, useMemo } from 'react'
+import { useNewStockNotice } from '@/hooks/useNewStockNotice'
 import { customMenu } from '@/utils/marketMenu'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { mineSheetReturnPath } from '@/utils/mineSheetReturn'
@@ -131,6 +132,12 @@ export default function KoreaSheet() {
     assignedSectorIds: mode === 'stock' && !isStockSectorsLoading && stockSectors ? stockSectors.items.map(item => item.sectorId ?? null) : undefined,
   })
   const handleCreateSector = withFirstGroupGuide(createSector.mutate)
+  // 내 기준 STOCK에 들어오면 신규 상장 그룹에 새로 들어온 종목을 알린다(일본·미국과 같은 훅).
+  const mineSectorIdByCode = useMemo(
+    () => (stockSectors ? new Map(stockSectors.items.map(item => [item.stockCode, item.sectorId ?? null])) : undefined),
+    [stockSectors],
+  )
+  useNewStockNotice({ market: 'KOREA', sectors, sectorIdByCode: mineSectorIdByCode, isActive: mode === 'stock' && !isReadOnlySheet && isLoggedIn && !isSectorsLoading && !isStockSectorsLoading })
 
   // 세션 확인 중이거나(로그인 여부를 아직 모름) 로그인 사용자의 섹터 목록을 받아오는 동안은 본문 자리에 로딩 원만 보여준다 —
   // 비로그인용 안내와 실제 표가 뒤섞여 잠깐 보였다 사라지는 걸 막는다. 위쪽 바·툴바·설정창은 그대로 두어서(다른 페이지처럼)

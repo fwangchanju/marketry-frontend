@@ -27,6 +27,7 @@ import { useExchangeRates } from '@/markets/useExchangeRates'
 import { krwRateOf } from '@/utils/exchangeRate'
 import { snapshotRoute, type SnapshotMarket } from '@/utils/markets'
 import { useMineSetupGuide } from '@/hooks/useMineSetupGuide'
+import { useNewStockNotice } from '@/hooks/useNewStockNotice'
 import { isAdminSession } from '@/utils/adminAccess'
 
 type SheetQueries = ReturnType<typeof useSnapshotClassificationData>
@@ -51,6 +52,8 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
   const isLoading = queries.some(query => query.isLoading)
   const isError = queries.some(query => query.isError)
   useMineSetupGuide({ market, sectors: categories.data, isActive: canEdit && !isLoading && !isError, stockPath: snapshotRoute('/stock', market), mapPath: snapshotRoute('/map', market), assignedSectorIds: data.sectorIdByCode ? Object.values(data.sectorIdByCode) : undefined })
+  const mineSectorIdByCode = useMemo(() => (data.sectorIdByCode ? new Map(Object.entries(data.sectorIdByCode)) : undefined), [data.sectorIdByCode])
+  useNewStockNotice({ market, sectors: categories.data, sectorIdByCode: mineSectorIdByCode, isActive: canEdit && !isLoading && !isError })
   return (
     <SheetScreen
       page="STOCK"
