@@ -37,6 +37,8 @@ interface Props {
   maxDepth: number
   // 보호 업종 이름에 올렸을 때의 설명.
   protectedHint: (name: string) => string | undefined
+  // 보호 업종(미분류 등)에 삭제 아이콘을 둘지. 누르면 "삭제 불가" 안내만 뜬다. 일본·미국은 두지 않는다(2026-12-06 사용자 결정).
+  showProtectedDelete?: boolean
 }
 
 // 시장마다 저장하는 곳이 다른 업종 편집 동작.
@@ -192,7 +194,7 @@ function DroppableSectorRow({
   )
 }
 
-export default function SectorTable({ sectors, settingsActionsTarget, toolbarContainer, onCountLabelChange, sectorStats = EMPTY_SECTOR_STATS, actions, currency, maxDepth, protectedHint }: Props) {
+export default function SectorTable({ sectors, settingsActionsTarget, toolbarContainer, onCountLabelChange, sectorStats = EMPTY_SECTOR_STATS, actions, currency, maxDepth, protectedHint, showProtectedDelete = true }: Props) {
   const readOnly = actions === null
   const [query, setQuery] = useState('')
   // 열 폭이 좁으면 시가총액 합·종목 수 칸을 숨긴다(SECTOR_COMPACT_BELOW_COLUMN_PX). 세 열이 같은 폭이라 표 전체 폭의 3분의 1로 잰다.
@@ -736,6 +738,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                           <EditIcon className="h-4 w-4" />
                         </button>
                       )}
+                      {(showProtectedDelete || !isProtectedSector(sector)) && (
                       <button
                         type="button"
                         data-no-row-select
@@ -751,6 +754,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                       >
                         <TrashIcon className="h-4 w-4" />
                       </button>
+                      )}
                     </span>
                   )}
                 </>
