@@ -202,7 +202,10 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       grid: { vertLines: { visible: false }, horzLines: { color: GRID_COLOR } },
       // 가격 칸 위아래 빈 공간은 10%씩(라이브러리 기본은 위 20%·아래 10%, 2026-11-20 사용자 결정).
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.1, bottom: 0.1 } },
-      timeScale: { borderVisible: false, rightOffset: RIGHT_OFFSET_BARS },
+      // 휠로 확대·축소할 때 커서 자리가 아니라 오른쪽 끝을 기준으로 해 마지막 봉과 빈칸 5개 자리는 그대로 두고 왼쪽 끝만 움직인다(2026-12-06 사용자 요청).
+      // 첫 봉 왼쪽으로는 빈 공간이 생기지 않게 막고, 창 크기가 바뀌어도 보이던 기간을 그대로 둔다(같은 날 사용자 요청).
+      // 오른쪽 끝은 라이브러리 fixRightEdge를 쓰면 빈칸 5개까지 없어져서, 아래에서 빈칸 5개를 넘지 않게 직접 되돌린다.
+      timeScale: { borderVisible: false, rightOffset: RIGHT_OFFSET_BARS, rightBarStaysOnScroll: true, fixLeftEdge: true, lockVisibleTimeRangeOnResize: true },
       crosshair: {
         mode: 0,
         // 커서 십자선은 현재가 선과 같은 점선으로 그린다(기본 큰 점선은 너무 눈에 띈다, 2026-11-20 사용자 결정).
@@ -270,8 +273,9 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
     volume.setData(bars.map(({ date, volume: amount, provisional }) => (provisional && amount === 0 ? { time: date as Time } : { time: date as Time, value: amount })))
     chart.panes()[1]?.setHeight(VOLUME_PANE_HEIGHT)
     const visible = VISIBLE_BARS[interval]
-    if (visible !== null && bars.length > visible) chart.timeScale().setVisibleLogicalRange({ from: bars.length - visible, to: bars.length + RIGHT_OFFSET_BARS })
-    else chart.timeScale().fitContent()
+    // 오른쪽 끝은 일봉·주봉·월봉 모두 마지막 봉 뒤 빈칸 5개 자리다. 처음 보이는 봉 수가 정해지지 않았거나(월봉) 자료가 그보다 적으면 첫 봉부터 다 보인다.
+    const rightEdge = bars.length + RIGHT_OFFSET_BARS
+    chart.timeScale().setVisibleLogicalRange({ from: visible !== null && bars.length > visible ? bars.length - visible : 0, to: rightEdge })
     const indexByDate = new Map(bars.map((bar, index) => [bar.date, index]))
     const volumeFormat = volumeAxisText
     const lastBar = bars[bars.length - 1]
@@ -359,6 +363,36 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       frame = requestAnimationFrame(placeBadges)
     }
     chart.timeScale().subscribeVisibleLogicalRangeChange(schedulePlace)
+    // 마지막 봉 오른쪽 빈칸이 5개를 넘으면 5개 자리로 되돌린다. 끌었을 때는 보이는 폭을 그대로 옮기고,
+    // 축소해서 자료 전체보다 넓어졌을 때는(주봉·월봉에서 오른쪽이 텅 비던 문제) 첫 봉부터 빈칸 5개까지로 맞춘다.
+    // 끌기를 놓고 움직임이 멈추면 봉이 칸 중간에 걸치지 않게 가장 가까운 봉 칸으로 맞춘다(2026-12-06 사용자 요청).
+    // 누르고 있는 동안은 부드럽게 따라가고, 터치로 밀고 놓아 미끄러지는 동안에도 멈춘 뒤에 맞춘다.
+    let isPressed = false
+    let snapTimer = 0
+    const snapToBar = () => {
+      const range = chart.timeScale().getVisibleLogicalRange()
+      if (!range || isPressed) return
+      const shift = Math.round(range.to) - range.to
+      if (Math.abs(shift) > 0.01) chart.timeScale().setVisibleLogicalRange({ from: range.from + shift, to: range.to + shift })
+    }
+    const scheduleSnap = () => {
+      window.clearTimeout(snapTimer)
+      snapTimer = window.setTimeout(snapToBar, 120)
+    }
+    const handlePress = () => { isPressed = true; window.clearTimeout(snapTimer) }
+    const handleRelease = () => { if (!isPressed) return; isPressed = false; scheduleSnap() }
+    container.addEventListener('pointerdown', handlePress)
+    window.addEventListener('pointerup', handleRelease)
+    window.addEventListener('pointercancel', handleRelease)
+    chart.timeScale().subscribeVisibleLogicalRangeChange(range => {
+      if (!range) return
+      if (range.to > rightEdge + 0.01) {
+        const width = range.to - range.from
+        chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, rightEdge - width), to: rightEdge })
+        return
+      }
+      if (!isPressed) scheduleSnap()
+    })
     const resizeObserver = new ResizeObserver(schedulePlace)
     resizeObserver.observe(container)
     schedulePlace()
@@ -380,6 +414,10 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
     })
     return () => {
       cancelAnimationFrame(frame)
+      window.clearTimeout(snapTimer)
+      container.removeEventListener('pointerdown', handlePress)
+      window.removeEventListener('pointerup', handleRelease)
+      window.removeEventListener('pointercancel', handleRelease)
       resizeObserver.disconnect()
       setHoverIndex(null)
       setHoverAt(null)
