@@ -2,12 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'
 import ProfileAvatar from '@/components/ProfileAvatar'
+import { CheckIcon } from '@/components/icons/AppIcons'
 import { useLoginGate } from '@/hooks/useLoginGate'
 import { useLogout, useSession } from '@/hooks/useSession'
 import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_SCALE, MOBILE_POPUP_TOUCH_VARS, MOBILE_POPUP_Z_CLASS, mobilePopupMinWidth, mobilePopupTopBelowHeader } from '@/utils/mobilePopupScale'
 import PopupHeader, { PopupListDot } from '@/components/PopupHeader'
 import { popupBadgeClass } from '@/components/popupBadgeStyle'
-import { POPUP_ROW_IDLE_CLASS, POPUP_ROW_SELECTED_CLASS } from '@/components/popupHeaderStyle'
+import { POPUP_ROW_IDLE_CLASS } from '@/components/popupHeaderStyle'
 import { useTouchSlideSelect } from '@/hooks/useTouchSlideSelect'
 import { swallowNextClick } from '@/utils/swallowNextClick'
 import { MOBILE_BALANCED_BOX_SIZE_RATIO, normalizeMobileBoxSizeRatio } from '@/utils/sectorLayoutWeights'
@@ -54,24 +55,6 @@ function AccountIcon() {
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" className="h-[22px] w-[22px]">
       <circle cx="12" cy="8" r="4" />
       <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" />
-    </svg>
-  )
-}
-
-function ChevronIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4 text-ui-muted">
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  )
-}
-
-function GuideIcon({ className = 'h-[22px] w-[22px]' }: { className?: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" className={className}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1V14" />
-      <circle cx="12" cy="17" r="0.6" fill="currentColor" />
     </svg>
   )
 }
@@ -133,21 +116,23 @@ function SettingsPopup({ boxSize, onChangeBoxSize, boxSizeDisabled, onOpenGuide,
           <button type="button" onClick={() => { onClose(); void requireLogin(`${pathname}${search}${hash}`, { hideMessage: true }) }} className="h-8 w-full rounded-[5px] border-0 bg-brand-surface text-[13px] font-semibold text-ui-white">로그인</button>
         )}
       </div>
+      {/* 고른 박스 크기는 줄 바탕 대신 오른쪽 체크로 보인다(2026-12-06 사용자 지시, 이 판만. 툴바 팝업은 바탕 그대로). */}
       {/* 박스 크기 — 박스가 없는 화면(그룹 등락률)에서는 흐리게 막는다(2026-11-27 사용자 결정, 예전 아이콘을 막던 것과 같음). */}
       <div className="px-2 pb-1 pt-1 text-[11px] leading-none text-ui-muted">BOX SIZE</div>
       <div role="radiogroup" aria-label="박스 크기" aria-disabled={boxSizeDisabled || undefined} className={`flex flex-col ${boxSizeDisabled ? 'pointer-events-none opacity-40' : ''}`} {...slideSelect}>
         {BOX_OPTIONS.map(option => (
-          <button key={option.value} type="button" data-slide-item role="radio" aria-checked={normalized === option.value} disabled={boxSizeDisabled} onClick={() => { onChangeBoxSize(option.value); onClose() }} className={`${ROW_CLASS} ${normalized === option.value ? POPUP_ROW_SELECTED_CLASS : POPUP_ROW_IDLE_CLASS}`}>
+          <button key={option.value} type="button" data-slide-item role="radio" aria-checked={normalized === option.value} disabled={boxSizeDisabled} onClick={() => { onChangeBoxSize(option.value); onClose() }} className={`${ROW_CLASS} ${POPUP_ROW_IDLE_CLASS}`}>
             <PopupListDot />
-            <span>{option.label}</span>
+            <span className="flex-1">{option.label}</span>
+            {normalized === option.value && <CheckIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-ui-white" />}
           </button>
         ))}
       </div>
-      <div className="mx-1 my-1.5 border-t border-ui-border" />
+      {/* 사용 방법도 BOX SIZE와 같은 양식: 작은 영문 머리글 아래 줄 앞 점 줄(2026-12-06 사용자 지시). */}
+      <div className="px-2 pb-1 pt-3 text-[11px] leading-none text-ui-muted">HOW TO USE</div>
       <button type="button" onClick={() => { onClose(); onOpenGuide() }} className={`${ROW_CLASS} w-[calc(100%+1rem)] ${POPUP_ROW_IDLE_CLASS}`}>
-        <span className="mr-2 flex w-2 shrink-0 justify-center"><GuideIcon className="h-3.5 w-3.5 shrink-0" /></span>
-        <span className="flex-1">사용 방법</span>
-        <ChevronIcon />
+        <PopupListDot />
+        <span>사용 방법</span>
       </button>
     </div>
     </>,
