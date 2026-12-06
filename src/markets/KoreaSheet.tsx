@@ -179,7 +179,6 @@ export default function KoreaSheet() {
           sectors={sectors ?? []}
           settingsActionsTarget={slots.history}
           toolbarContainer={slots.toolbar}
-          onCountLabelChange={slots.setCountLabel}
           sectorStats={sectorStats}
           actions={{ create: handleCreateSector, rename: renameSector.mutate, reparent: reparentSector.mutate, remove: removeSector }}
           currency="원"

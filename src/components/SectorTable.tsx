@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
-import { useReportCountLabel } from '@/hooks/useReportCountLabel'
 import { createPortal } from 'react-dom'
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragMoveEvent, type DragOverEvent } from '@dnd-kit/core'
 import type { SectorItem } from '@/types/api'
@@ -26,8 +25,6 @@ interface Props {
   settingsActionsTarget?: HTMLElement | null
   // 검색창을 그릴 윗줄의 자리(왼쪽 제목 박스 옆).
   toolbarContainer?: HTMLElement | null
-  // 검색창 옆에 두던 개수를 받아 갈 곳 — 페이지가 설정창 머리글에 그려 준다.
-  onCountLabelChange?: (label: string | undefined) => void
   // 업종 번호별 시가총액 합·종목 수(지도 데이터의 전체 종목 기준) — 열의 기본 순서와 숫자 칸에 쓴다.
   sectorStats?: SectorStats
   // 업종을 고치는 동작. null이면 읽기 전용이라 끌기와 추가·이름 변경·삭제 아이콘을 숨긴다.
@@ -194,7 +191,7 @@ function DroppableSectorRow({
   )
 }
 
-export default function SectorTable({ sectors, settingsActionsTarget, toolbarContainer, onCountLabelChange, sectorStats = EMPTY_SECTOR_STATS, actions, currency, maxDepth, protectedHint, showProtectedDelete = true }: Props) {
+export default function SectorTable({ sectors, settingsActionsTarget, toolbarContainer, sectorStats = EMPTY_SECTOR_STATS, actions, currency, maxDepth, protectedHint, showProtectedDelete = true }: Props) {
   const readOnly = actions === null
   const [query, setQuery] = useState('')
   // 열 폭이 좁으면 시가총액 합·종목 수 칸을 숨긴다(SECTOR_COMPACT_BELOW_COLUMN_PX). 세 열이 같은 폭이라 표 전체 폭의 3분의 1로 잰다.
@@ -468,9 +465,6 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
   ]
   // 가장 깊이 선택된 열 — 이 열의 머리글만 강조색으로 칠하고 화살표를 붙인다.
   const activeColumn = selectedMiddleId !== null ? 2 : selectedMajorId !== null ? 1 : 0
-  // 설정창 머리글 개수는 대분류만 센다 — MARKETRY·거래소(읽기 전용 표)와 같은 기준이다. 중·소분류 개수는 위 열 머리글에 따로 적혀 있다.
-  const topLevelTotal = sectors.filter(sector => sector.depth === 0).length
-  useReportCountLabel(`${toCount(sectorCounts[0])}/${toCount(topLevelTotal)}그룹`, onCountLabelChange)
   const depthOptions = sectorNamesByDepth(sectors, sectorStats).map(names => [...new Set(names)])
   const sortSiblings = useCallback((items: SectorItem[], depth: number) => {
     const { key, direction } = sortByDepth[depth] ?? DEFAULT_SECTOR_SORT
