@@ -53,12 +53,12 @@ function Notice({ active, window, ready, nodes }: Props) {
       className="pointer-events-none fixed top-0 z-30 flex h-dvh items-center justify-center p-4"
     >
       <section role="status" aria-labelledby={titleId} className={`${HINT_BUBBLE_COLOR_CLASS} ${POPUP_SIZE_CLASS} pointer-events-auto select-none`}>
-        <h2 id={titleId} className="flex items-center text-base font-bold text-ui-background"><PopupKindBadge kind="정보" />{window.fromMinutes < 12 * 60 ? '프리 마켓' : '애프터 마켓'}</h2>
+        <h2 id={titleId} className="flex items-center text-base font-bold text-ui-background"><PopupKindBadge kind="정보" />{window.fromMinutes < 12 * 60 ? '프리마켓' : '애프터마켓'}</h2>
         <p className="mt-3 break-keep text-sm leading-relaxed text-ui-background">
           {window.label.replace(/ /g, '')}에는 NXT 종목만 표시됩니다.
           <br />
           <span className="text-[var(--ui-control)]">(총 {toCount(stockTotal)}종목이며, 설정에 따라 다를 수 있습니다.)</span>
-          {window.fromMinutes >= 12 * 60 && <><br />종가 확인은 상단 애프터 마켓 배지 우측 버튼을 이용해 주세요.</>}
+          {window.fromMinutes >= 12 * 60 && <><br />종가 확인은 상단 애프터마켓 배지 우측 버튼을 이용해 주세요.</>}
         </p>
         <div className="mt-auto flex justify-end pt-3">
           <button type="button" onClick={() => setDismissed(true)} className="rounded-lg border-0 bg-ui-selection px-4 py-2 text-sm font-bold text-ui-surface transition-colors hover:bg-ui-selection-hover">닫기</button>

@@ -53,7 +53,7 @@ export function currentNxtOnlyWindow(now: Date, schedule?: MarketTradingSchedule
 // 다음 개장까지 이전 거래일 스냅샷을 보여줄 때도 그 스냅샷 날짜의 경계로 판단한다.
 const AFTER_HOURS_START = '15:40'
 
-// 애프터 마켓 시작부터 다음 프리 마켓 개장 직전까지 합산/별도 버튼을 표시한다.
+// 애프터마켓 시작부터 다음 프리마켓 개장 직전까지 합산/별도 버튼을 표시한다.
 // 주말에는 다음 평일 08:00 개장까지 유지한다. 다른 시간대 판단과 같이 공휴일은 별도로 구분하지 않는다.
 export function shouldShowAfterHoursControls(now: Date, afterHoursStart?: string | null): boolean {
   const parts = KST_PARTS.formatToParts(now)
@@ -75,31 +75,31 @@ export function isAfterHoursSelectable(snapshotTime: string | null | undefined, 
 }
 
 // 화면 문구는 유지하고, 확인된 시간표가 있을 때만 고정 시간을 대체한다.
-export type TradingSession = '프리 마켓' | '메인 마켓' | '애프터 마켓' | '마켓 종료'
+export type TradingSession = '프리마켓' | '정규장' | '애프터마켓' | '장 마감'
 
 export function currentTradingSession(now: Date, schedule?: MarketTradingSchedule): TradingSession {
-  // 합산·별도 선택지가 표시되는 동안은 마지막 세션명인 애프터 마켓을 유지한다.
+  // 합산·별도 선택지가 표시되는 동안은 마지막 세션명인 애프터마켓을 유지한다.
   const afterHoursStart = schedule?.date === getKstDate(now) ? schedule.afterMarket?.startTime : undefined
-  if (shouldShowAfterHoursControls(now, afterHoursStart)) return '애프터 마켓'
+  if (shouldShowAfterHoursControls(now, afterHoursStart)) return '애프터마켓'
   if (schedule?.date === getKstDate(now)) {
-    if (schedule.status === 'HOLIDAY') return '마켓 종료'
+    if (schedule.status === 'HOLIDAY') return '장 마감'
     if (schedule.status === 'TRADING_DAY') {
-      // 칩 글자는 프리 마켓을 메인 시작(09:00)까지, 메인 마켓을 애프터 시작(15:40)까지 보여 준다. 사이의 단일가 접수 시간도 앞 시간대로 본다.
-      if (isBetween(now, schedule.preMarket?.startTime, schedule.regularMarket?.startTime ?? schedule.preMarket?.endTime)) return '프리 마켓'
-      if (isBetween(now, schedule.regularMarket?.startTime, schedule.afterMarket?.startTime ?? schedule.regularMarket?.endTime)) return '메인 마켓'
-      if (containsTime(now, schedule.afterMarket)) return '애프터 마켓'
-      return '마켓 종료'
+      // 칩 글자는 프리마켓을 메인 시작(09:00)까지, 정규장을 애프터 시작(15:40)까지 보여 준다. 사이의 단일가 접수 시간도 앞 시간대로 본다.
+      if (isBetween(now, schedule.preMarket?.startTime, schedule.regularMarket?.startTime ?? schedule.preMarket?.endTime)) return '프리마켓'
+      if (isBetween(now, schedule.regularMarket?.startTime, schedule.afterMarket?.startTime ?? schedule.regularMarket?.endTime)) return '정규장'
+      if (containsTime(now, schedule.afterMarket)) return '애프터마켓'
+      return '장 마감'
     }
   }
   const parts = KST_PARTS.formatToParts(now)
   const value = (type: string) => parts.find(part => part.type === type)?.value ?? ''
   const weekday = value('weekday')
-  if (weekday === 'Sat' || weekday === 'Sun') return '마켓 종료'
+  if (weekday === 'Sat' || weekday === 'Sun') return '장 마감'
   const minutes = Number(value('hour')) * 60 + Number(value('minute'))
-  if (minutes >= 8 * 60 && minutes < 9 * 60) return '프리 마켓'
-  if (minutes >= 9 * 60 && minutes < 15 * 60 + 40) return '메인 마켓'
-  if (minutes >= 15 * 60 + 40 && minutes < 20 * 60) return '애프터 마켓'
-  return '마켓 종료'
+  if (minutes >= 8 * 60 && minutes < 9 * 60) return '프리마켓'
+  if (minutes >= 9 * 60 && minutes < 15 * 60 + 40) return '정규장'
+  if (minutes >= 15 * 60 + 40 && minutes < 20 * 60) return '애프터마켓'
+  return '장 마감'
 }
 
 export function getKstDate(now: Date): string {

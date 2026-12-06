@@ -12,7 +12,7 @@ import { marketMenu } from '@/utils/marketMenu'
 import type { MarketQuery } from '@/types/api'
 
 // 서머리 배치
-// 한국 SUMMARY의 데이터와 한국에만 있는 기능(코스피·코스닥, 애프터 마켓, 시간대 필터, 거래소 분류)을 공통 화면에 넘긴다.
+// 한국 SUMMARY의 데이터와 한국에만 있는 기능(코스피·코스닥, 애프터마켓, 시간대 필터, 거래소 분류)을 공통 화면에 넘긴다.
 export default function KoreaSummary() {
   // 시장 배지 드롭다운 — 서머리의 시장(KOREA·JAPAN·USA, 배지에는 K-STOCK·NIKKEI 225·S&P 500)은 주소의 market 값으로 정한다. 일본·미국은 특별 회원·관리자에게만 보인다.
   const location = useLocation()
