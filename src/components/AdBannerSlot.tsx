@@ -72,8 +72,8 @@ interface Placement {
   hideMenuIcons: boolean
   // 배너가 로고 글자 자리를 덮는지.
   coversLogoText?: boolean
-  // 자리가 모자라 비율대로 줄인 배율(1이면 원래 크기).
-  scale?: number
+  // 자리가 모자라 줄인 폭(없으면 규격 폭). 높이는 규격 그대로 둔다.
+  width?: number
 }
 
 // 큰 규격부터, 같은 규격이면 아이콘을 보이는 쪽부터 차례로 보고 빈 칸(메뉴 끝 + 간격 ~ 프로필 시작 - 간격)에 들어가는 첫 경우를 돌려준다. 가운데가 안 맞으면 빈 칸 안쪽으로 민다.
@@ -83,7 +83,8 @@ function place({ screenWidth, menuRightWithIcons, menuRightWithoutIcons, account
   const zoneRight = accountLeft - GAP
   if (!menuInTopRow) {
     // 세로 메뉴(지금 PC): 오른쪽 끝은 프로필과 그 아래 아이콘 줄 중 더 왼쪽 것 - 간격. 원래 크기로 최대한 버티고(가운데 → 오른쪽으로 비킴 → 홈페이지명을 덮고 왼쪽으로),
-    // BANNER_MIN_LEFT부터도 들어가지 않을 때만 사라지지 않고 그 칸에 맞게 비율대로 줄인다(2026-12-06 사용자 결정: 홈페이지명은 가려도 되고 프로필·아이콘 줄은 가리면 안 된다).
+    // BANNER_MIN_LEFT부터도 들어가지 않을 때만 사라지지 않고 높이는 그대로 두고 폭만 그 칸에 맞게 줄인다
+    // (2026-12-06 사용자 결정: 홈페이지명은 가려도 되고 프로필·아이콘 줄은 가리면 안 된다, 세로는 줄이지 않는다. 공지 글은 줄어든 폭 안에서 다시 줄을 맞추고, 이미지는 칸 안에 비율대로 들어간다).
     const rightEdge = Math.min(accountLeft, actionsLeft) - GAP
     for (const size of AD_BANNER_SIZES) {
       const center = (screenWidth - size.width) / 2
@@ -93,8 +94,8 @@ function place({ screenWidth, menuRightWithIcons, menuRightWithoutIcons, account
       if (left + size.width <= rightEdge) return { size, left, hideMenuIcons: false, coversLogoText: true }
     }
     const size = AD_BANNER_SIZES[AD_BANNER_SIZES.length - 1]
-    const scale = (rightEdge - BANNER_MIN_LEFT) / size.width
-    return scale > 0 ? { size, left: BANNER_MIN_LEFT, hideMenuIcons: false, coversLogoText: true, scale } : null
+    const width = rightEdge - BANNER_MIN_LEFT
+    return width > 0 ? { size, left: BANNER_MIN_LEFT, hideMenuIcons: false, coversLogoText: true, width } : null
   }
   for (const size of AD_BANNER_SIZES) {
     // 창이 좁으면 메뉴 아이콘을 먼저 숨겨 배너 자리를 넓힌다.
@@ -136,13 +137,11 @@ export default function AdBannerSlot({ children }: { children: (size: AdBannerSi
     document.documentElement.toggleAttribute(LOGO_TEXT_COVERED_ATTRIBUTE, coversLogoText)
   }, [coversLogoText])
   if (!placed || !content) return null
-  const scale = placed.scale ?? 1
+  const width = placed.width ?? placed.size.width
   return (
     // 메뉴 줄(z-30)보다 위에 둬서 가려지지 않게 한다. 상단 바 안에 두면 상단 바의 쌓임 순서(z-20)에 갇혀 메뉴 줄 뒤로 숨는다.
-    <div data-ad-banner-slot={`${placed.size.width}x${placed.size.height}`} className="fixed top-0 z-[35] overflow-hidden" style={{ left: placed.left, width: placed.size.width * scale, height: placed.size.height * scale }}>
-      {/* 줄일 때는 원래 크기로 그린 뒤 왼쪽 위 기준으로 통째로 줄인다(글자·그림 비율 유지). */}
-      {/* 안쪽 칸도 항상 배너 규격 크기를 가져야 한다 — 크기 없이 감싸면 배너 안의 꽉 채우기(높이 100%)가 풀려 원래 크기일 때 세로가 줄어 보인다. */}
-      <div style={{ width: placed.size.width, height: placed.size.height, ...(scale === 1 ? {} : { transform: `scale(${scale})`, transformOrigin: 'top left' }) }}>{content}</div>
+    <div data-ad-banner-slot={`${placed.size.width}x${placed.size.height}`} className="fixed top-0 z-[35] overflow-hidden" style={{ left: placed.left, width, height: placed.size.height }}>
+      {content}
     </div>
   )
 }

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BannerPreview from '@/components/BannerPreview'
+import { noticeBannerMetrics } from '@/utils/noticeBannerMetrics'
 import NavBar from '@/components/NavBar'
 import NavSubBar from '@/components/NavSubBar'
 import NavBarPageActions from '@/components/NavBarPageActions'
@@ -153,11 +154,7 @@ function fitsNoticeBanner(text: string, textScalePercent = 100, textBold = false
   const bodyStyle = getComputedStyle(body)
   // 목록 미리보기는 실제 배너 자리 밖에 있지만 항상 728×90 규격으로 그린다.
   const bannerHeight = Number(bannerSlot?.dataset.adBannerSlot?.split('x')[1] ?? 90)
-  const compact = bannerHeight < 90
-  const fontSize = (compact ? 10 : 12) * textScalePercent / 100
-  const lineHeight = fontSize * 1.25
-  const titleLineHeight = (compact ? 12 : 14) * 1.25
-  const maxLines = Math.max(1, Math.floor((bannerHeight - titleLineHeight) / lineHeight))
+  const { fontSize, lineHeight, maxLines } = noticeBannerMetrics(bannerHeight, textScalePercent)
   if (!maxLines || !lineHeight) return true
 
   const measure = document.createElement('p')
@@ -244,10 +241,16 @@ function BannerDraftSlot({ draft, savedCampaign, onMetricsChange }: { draft: Ban
       const bodyStyle = textBody ? getComputedStyle(textBody) : null
       const bannerHeight = Number(bannerSlot?.dataset.adBannerSlot?.split('x')[1] ?? 90)
       const lineHeight = Number.parseFloat(bodyStyle?.lineHeight ?? '15')
-      const maxLines = Number(textBody?.dataset.bannerMaxLines ?? Math.floor((bannerHeight - (bannerHeight < 90 ? 15 : 17.5)) / lineHeight))
+      const maxLines = Number(textBody?.dataset.bannerMaxLines ?? noticeBannerMetrics(bannerHeight).maxLines)
       onMetricsChange({
         width: textArea.getBoundingClientRect().width,
-        titleWidth: title?.getBoundingClientRect().width ?? 0,
+        // 제목은 공지 배지와 한 줄에 가운데로 놓여 글자만큼만 넓다. 쓸 수 있는 폭은 그 줄 폭 - 배지 - 간격이다.
+        titleWidth: (() => {
+          const row = title?.parentElement
+          const badge = row?.firstElementChild
+          if (!row || !badge || badge === title) return title?.getBoundingClientRect().width ?? 0
+          return row.getBoundingClientRect().width - badge.getBoundingClientRect().width - (Number.parseFloat(getComputedStyle(row).columnGap) || 0)
+        })(),
         // CanvasRenderingContext2D.font does not accept CSS font shorthand with a line-height.
         // Build a valid canvas font so title input limits match the visible preview width.
         titleFont: titleStyle ? `${titleStyle.fontWeight} ${titleStyle.fontSize} ${titleStyle.fontFamily}` : '700 14px sans-serif',
