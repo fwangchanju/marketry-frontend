@@ -11,9 +11,9 @@ const MAX_CONFIRM_ATTEMPTS = 3
 const MOVE_COUNT_CHANGED_CODE = 'SECTOR_MOVE_COUNT_CHANGED'
 
 function confirmDelete(preview: SectorDeletePreview) {
-  // 담긴 종목은 지울 때 미분류로 옮겨진다 — 몇 종목이 옮겨지는지 알려 주고, 없으면 확인만 묻는다.
-  const moveNote = preview.moveStockCount > 0 ? `\n${preview.moveStockCount.toLocaleString('ko-KR')}종목이 미분류로 이동합니다.` : ''
-  return appWarnConfirm(`[${preview.sectorName}]\n삭제하시겠습니까?${moveNote}`, { title: '업종 삭제' })
+  // 담긴 종목은 지울 때 내 기준 분류에서 빠진다(표에는 "-", 지도에는 안 나온다. 2026-12-06 전에는 미분류로 옮겼다) — 몇 종목인지 알려 주고, 없으면 확인만 묻는다.
+  const moveNote = preview.moveStockCount > 0 ? `\n${preview.moveStockCount.toLocaleString('ko-KR')}종목의 분류가 사라집니다.` : ''
+  return appWarnConfirm(`[${preview.sectorName}]\n그룹을 삭제하시겠습니까?${moveNote}`, { title: '그룹 삭제' })
 }
 
 // 하위 업종이 많아도 한 줄에 들어가게 앞의 3개만 적는다.
@@ -41,7 +41,7 @@ function alertDeleteFailed(sectorName: string, error: unknown) {
 const isMoveCountChanged = (error: unknown) =>
   isAxiosError(error) && error.response?.status === 409 && error.response.data?.errorCode === MOVE_COUNT_CHANGED_CODE
 
-/** 섹터 삭제 미리보기→확인→삭제 플로우. 삭제는 하위 업종이 없을 때만 되고, 담긴 종목은 미분류로 옮겨진다.
+/** 섹터 삭제 미리보기→확인→삭제 플로우. 삭제는 하위 업종이 없을 때만 되고, 담긴 종목은 분류에서 빠진다.
  * 확인한 종목 수를 삭제 요청에 함께 보내서, 그사이 수가 바뀌면 삭제하지 않고 새 수로 다시 확인한다.
  * 그 밖의 409(레이스)는 미리보기를 재조회해서 그 시점 기준 차단 사유를 다시 보여준다(#95). */
 export function useSectorDeleteFlow(market: ClassificationMarket = 'KOREA') {

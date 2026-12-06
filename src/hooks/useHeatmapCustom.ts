@@ -124,7 +124,7 @@ export function useDeleteSector(market: ClassificationMarket = 'KOREA') {
     mutationFn: ({ id, expectedMoveCount }: { id: number; expectedMoveCount: number }) => deleteSector(id, expectedMoveCount, market),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: customHeatmapKeys.sectors(market) })
-      // 담겨 있던 종목이 미분류로 옮겨지므로 종목 표의 분류도 다시 받는다.
+      // 담겨 있던 종목이 분류에서 빠지므로 종목 표의 분류도 다시 받는다.
       if (market === 'KOREA') queryClient.invalidateQueries({ queryKey: customHeatmapKeys.stockSectors() })
       invalidateCustomTaxonomy(queryClient, market)
     },
@@ -195,11 +195,11 @@ export function useDeleteSnapshot(market: ClassificationMarket = 'KOREA') {
 // 재조회(invalidate)를 하면 필터링 중이던 목록에서 방금 바꾼 종목이 새 섹터 기준으로 곧장
 // 걸러져 사라져버리는 문제가 있었다 — 목록 자체(필터링된 종목 집합)를 다시 계산하는 건 필터 조건을
 // 바꾸거나 명시적으로 새로고침할 때만 일어나야 한다.
-function patchStockSectorId(queryClient: ReturnType<typeof useQueryClient>, stockCodes: string[], sectorId: number, market: ClassificationMarket, deferInvalidation = false) {
+function patchStockSectorId(queryClient: ReturnType<typeof useQueryClient>, stockCodes: string[], sectorId: number | null, market: ClassificationMarket, deferInvalidation = false) {
   const stockCodeSet = new Set(stockCodes)
   if (market !== 'KOREA') {
     queryClient.setQueryData<Record<string, number>>(customHeatmapKeys.stockAssignments(market), old =>
-      old ? { ...old, ...Object.fromEntries(stockCodes.map(code => [code, sectorId])) } : old,
+      old ? (sectorId === null ? Object.fromEntries(Object.entries(old).filter(([code]) => !stockCodeSet.has(code))) : { ...old, ...Object.fromEntries(stockCodes.map(code => [code, sectorId])) }) : old,
     )
     return
   }
@@ -215,7 +215,7 @@ export function useAssignStockSector(market: ClassificationMarket = 'KOREA') {
   const queryClient = useQueryClient()
   return useMutation({
     meta: { failure: '종목의 업종을 바꾸지 못했습니다.' },
-    mutationFn: ({ stockCode, sectorId }: { stockCode: string; sectorId: number }) =>
+    mutationFn: ({ stockCode, sectorId }: { stockCode: string; sectorId: number | null }) =>
       assignStockSector(stockCode, sectorId, market),
     onSuccess: (_data, { stockCode, sectorId }) => patchStockSectorId(queryClient, [stockCode], sectorId, market),
   })
@@ -226,7 +226,7 @@ export function useBulkAssignStockSector(options?: { skipGlobalError?: boolean; 
   const market = options?.market ?? 'KOREA'
   return useMutation({
     meta: { failure: '종목의 업종을 바꾸지 못했습니다.', skipGlobalError: options?.skipGlobalError },
-    mutationFn: ({ stockCodes, sectorId }: { stockCodes: string[]; sectorId: number }) =>
+    mutationFn: ({ stockCodes, sectorId }: { stockCodes: string[]; sectorId: number | null }) =>
       bulkAssignStockSector(stockCodes, sectorId, market),
     onSuccess: (data, { stockCodes, sectorId }) => {
       const failed = new Set(data.failedStockCodes)
