@@ -19,6 +19,7 @@
   --color-ui-control: var(--ui-control);
   --color-ui-control-hover: var(--ui-control-hover);
   --color-ui-selection: var(--ui-selection);
+  --color-ui-selection-hover: var(--ui-selection-hover);
   --color-brand: var(--brand);
   --color-brand-surface: var(--brand-surface);
   --color-brand-surface-hover: var(--brand-surface-hover);
@@ -367,9 +368,12 @@
   --ui-border: var(--ui-control);
   --ui-selection: var(--ui-text);
   --ui-popup-border: var(--ui-control);
+  /* 밝은 회색 버튼(창의 닫기·취소 등, 바탕 --ui-selection)의 올림 — 흰 90 칸을 패널 쪽으로 30% 섞는다(2026-12-06 사용자 결정). */
+  --ui-selection-hover: color-mix(in srgb, var(--ui-selection) 70%, var(--ui-panel));
 
+  /* 청록 버튼 올림은 12/06 서브 80+메인 20에서 50+50으로 키웠다(변화가 잘 보이게, 사용자 결정). 설정창 모드별 정의도 같은 비율이다. */
   /* 브랜드·상태 파생 — 청록은 올림 한 가지, 테라코타는 진한 바탕(ink)·글자(text) 두 가지만 섞어 만든다. */
-  --brand-surface-hover: color-mix(in srgb, var(--brand-surface) 80%, var(--brand));
+  --brand-surface-hover: color-mix(in srgb, var(--brand-surface) 50%, var(--brand));
   --brand-surface-dark: var(--brand-surface);
   --status-error-ink: color-mix(in srgb, var(--status-error) 65%, var(--ui-background));
   --status-error-text: color-mix(in srgb, var(--status-error) 80%, var(--ui-white));
@@ -844,14 +848,14 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 [data-settings-panel][data-settings-profile="exchange"] {
   --brand: var(--exchange-accent);
   --brand-surface: var(--exchange-surface);
-  --brand-surface-hover: color-mix(in srgb, var(--brand-surface) 80%, var(--brand));
+  --brand-surface-hover: color-mix(in srgb, var(--brand-surface) 50%, var(--brand));
   --brand-surface-dark: var(--brand-surface);
 }
 
 [data-settings-panel][data-settings-profile="mine"] {
   --brand: var(--mine-accent, #fff59d);
   --brand-surface: color-mix(in srgb, var(--brand) 60%, #0a0a0a);
-  --brand-surface-hover: color-mix(in srgb, var(--brand-surface) 80%, var(--brand));
+  --brand-surface-hover: color-mix(in srgb, var(--brand-surface) 50%, var(--brand));
   --brand-surface-dark: var(--brand-surface);
 }
 

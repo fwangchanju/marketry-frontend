@@ -8,6 +8,9 @@ export type AppDialogRequest = {
   mutedTone?: 'black' | 'gray'
   followupTone?: 'black' | 'gray'
   title: string
+  // 확인 창의 두 버튼 글자. 지정하지 않으면 '확인'·'취소'다.
+  confirmLabel?: string
+  cancelLabel?: string
   // 입력칸이 있는 창 — 확인하면 적은 글자(앞뒤 공백 제외)가 resolve의 둘째 값으로 간다.
   input?: { placeholder: string; maxLength: number }
   resolve?: (confirmed: boolean, value?: string) => void
@@ -41,8 +44,8 @@ export function appAlert(message: string, options: { title: string }): Promise<v
   return new Promise(resolve => enqueue({ kind: 'alert', message, title: options.title, resolve: () => resolve() }))
 }
 
-export function appConfirm(message: string, options: { title: string; mutedMessage?: string; followupMessage?: string }): Promise<boolean> {
-  return new Promise(resolve => enqueue({ kind: 'confirm', message, mutedMessage: options.mutedMessage, followupMessage: options.followupMessage, title: options.title, resolve }))
+export function appConfirm(message: string, options: { title: string; mutedMessage?: string; followupMessage?: string; confirmLabel?: string; cancelLabel?: string }): Promise<boolean> {
+  return new Promise(resolve => enqueue({ kind: 'confirm', message, mutedMessage: options.mutedMessage, followupMessage: options.followupMessage, title: options.title, confirmLabel: options.confirmLabel, cancelLabel: options.cancelLabel, resolve }))
 }
 
 export function appWarnConfirm(message: string, options: { title: string; mutedMessage?: string; followupMessage?: string; mutedTone?: 'black' | 'gray'; followupTone?: 'black' | 'gray' }): Promise<boolean> {

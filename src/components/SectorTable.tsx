@@ -727,18 +727,18 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                   >
                     {sector.name}
                   </button>
-                  {/* 선택한 항목은 이름 변경·삭제 아이콘을 업종명 바로 우측에 붙여 보여 준다. 번호 칸을 끄는 중에는 숨긴다. */}
+                  {/* 선택한 항목은 이름 변경·삭제 아이콘을 업종명 우측에 아이콘 하나만큼(16px) 띄워 보여 준다(2026-12-06 사용자 결정 — 붙어 있어 답답했다). 번호 칸을 끄는 중에는 숨긴다.
+                      뻔한 동작이라 툴팁(data-hint)은 달지 않는다. */}
                   {!readOnly && selectedSectorId === sector.id && !isMoveDrag && (
-                    <span className="ml-1 flex shrink-0 items-center gap-0.5">
+                    <span className="ml-5 flex shrink-0 items-center gap-0.5">
                       {!isProtectedSector(sector) && (
-                        <button type="button" data-no-row-select data-hint="이름 변경" aria-label={`${sector.name} 이름 변경`} onClick={() => startRename(sector)} className="flex h-6 w-6 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-ui-text outline-none hover:text-[var(--brand)]">
+                        <button type="button" data-no-row-select aria-label={`${sector.name} 이름 변경`} onClick={() => startRename(sector)} className="flex h-6 w-6 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-ui-text outline-none hover:text-[var(--brand)]">
                           <EditIcon className="h-4 w-4" />
                         </button>
                       )}
                       <button
                         type="button"
                         data-no-row-select
-                        data-hint="삭제"
                         aria-label={`${sector.name} 삭제`}
                         onClick={() => {
                           if (isProtectedSector(sector)) {
@@ -847,7 +847,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                         const disabled = depth > 0 && parentId === null
                         return (
                           // 업종이 하나도 없으면 대분류 + 로 시선을 끈다(설정창의 업종 추가 입력칸을 없앤 뒤 그 자리를 이어받는다).
-                          <button type="button" aria-label={`${label} 업종 추가`} data-hint={`${label} 업종 추가`} disabled={disabled} onClick={() => {
+                          <button type="button" aria-label={`${label} 업종 추가`} disabled={disabled} onClick={() => {
                             setSelectedSectorId(null)
                             if (depth === 0) { setAddingChildFor(null); setIsAddingTop(true); return }
                             setIsAddingTop(false)
