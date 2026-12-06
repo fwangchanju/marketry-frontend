@@ -832,11 +832,12 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                 const headerDropState = isMoveDrag ? (isHeaderDropTarget(draggedSector, depth) ? (moveOverHeader === depth ? 'over' : 'target') : 'blocked') : null
                 // 머리줄 한 줄 — STOCK 표와 같이 항목명 위아래에 정렬 화살표를 둔다(2026-12-06 사용자 요청, 예전엔 분류 이름 줄 + 정렬 줄 두 줄).
                 // 첫 칸은 [+] · 분류 이름(개수) · 필터, 넓을 때 보이는 시가총액 합·종목 수는 같은 줄의 자기 칸 위에 놓는다.
+                // 칸 사이 세로선은 STOCK 머리줄과 같은 흰색 20%다. 본문도 STOCK처럼 칸 사이에 세로선을 긋고, 열 끝 칸은 열 구분선과 겹치지 않게 뺀다(2026-12-06 사용자 지시).
                 const sortHeaders = ([['name', `${label} (${toCount(sectorCounts[index])})`], ['marketValue', `시가총액 합${SECTOR_CURRENCY_SYMBOL[currency]}`], ['stockCount', '종목 수']] as const).slice(0, columnWidths.length)
                 const headerRow = (
                   <div className={`flex ${moveOverHeader === depth ? 'bg-[color-mix(in_srgb,var(--brand)_50%,var(--ui-background))]' : ''}`} style={{ height: STOCK_HEADER_ROW_PX }}>
                     {sortHeaders.map(([key, text], cell) => (
-                      <div key={key} className={`flex items-center justify-center whitespace-nowrap ${cell === 0 && index === activeColumn ? 'text-[var(--brand)]' : 'text-ui-white'}`} style={{ width: columnWidths[cell] }}>
+                      <div key={key} className={`flex items-center justify-center whitespace-nowrap ${cell < sortHeaders.length - 1 ? 'border-r border-ui-white/20' : ''} ${cell === 0 && index === activeColumn ? 'text-[var(--brand)]' : 'text-ui-white'}`} style={{ width: columnWidths[cell] }}>
                         {/* [+]와 끌기 배지는 이름 앞에 줄 안으로 놓는다 — 칸이 좁을 때 옆 칸 글자를 덮지 않게(예전엔 이름 바깥 왼쪽에 겹쳐 놓았다). */}
                         <span className="flex items-center gap-1.5">
                           {cell === 0 && headerDropState && (
@@ -888,7 +889,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                 )
               })()}
               <ScrollArea overlay scrollLabel={`${label} 그룹 목록`} className={`min-h-0 flex-1 ${index < 2 ? 'border-r border-ui-border' : ''}`}>
-                <table className="nes-table is-dark custom-page-table custom-sector-table w-full table-fixed text-sm [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td]:border-r-0"><colgroup>{columnWidths.map((width, cell) => <col key={cell} style={{ width }} />)}</colgroup><tbody>{columnRows[index].map(renderRow)}</tbody></table>
+                <table className="nes-table is-dark custom-page-table custom-sector-table w-full table-fixed text-sm [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td:last-child]:border-r-0"><colgroup>{columnWidths.map((width, cell) => <col key={cell} style={{ width }} />)}</colgroup><tbody>{columnRows[index].map(renderRow)}</tbody></table>
               </ScrollArea>
             </div>
           ))}
