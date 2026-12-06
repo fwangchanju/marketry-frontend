@@ -70,7 +70,7 @@ export default function KoreaStockFiles({ market = 'KOREA', sectorIdByCode, expo
       // 종목은 "변경"되는 수다 — 파일 전체 수와 다르게 읽히지 않도록 이미 같은 분류인 종목과 건너뛰는 종목을 함께 적어 합계가 맞게 보이게 한다.
       const keptParts = [plan.unchangedCount > 0 && `이미 같은 분류 ${toCount(plan.unchangedCount)}개`, skippedCount > 0 && `건너뜀 ${toCount(skippedCount)}개`].filter(Boolean)
       const summary = [
-        `업종: 신규 ${toCount(plan.newSectors.length)}개`,
+        `그룹: 신규 ${toCount(plan.newSectors.length)}개`,
         `종목: 변경 ${toCount(plan.changedCount)}개${keptParts.length > 0 ? ` (${keptParts.join(', ')})` : ''}`,
         '이대로 적용할까요?',
       ].join('\n')
@@ -92,7 +92,7 @@ export default function KoreaStockFiles({ market = 'KOREA', sectorIdByCode, expo
           .filter((entry): entry is { stockCode: string; before: number } => entry.before != null && entry.before !== group.sectorId)
         if (entries.length > 0) pushHistory({ afterLabel: group.path.join(' > '), after: group.sectorId, entries: entries.map(entry => ({ code: entry.stockCode, before: entry.before })) })
       }
-      appAlert(`업종: ${createdCount.toLocaleString('ko-KR')}개\n종목 ${appliedCount.toLocaleString('ko-KR')}개${failed.length > 0 ? `\n반영되지 않은 종목 ${failed.length.toLocaleString('ko-KR')}개\n${failed.join(', ')}` : '\n적용되었습니다.'}`, { title: failed.length > 0 ? '일부 적용' : '적용 완료' })
+      appAlert(`그룹: ${createdCount.toLocaleString('ko-KR')}개\n종목 ${appliedCount.toLocaleString('ko-KR')}개${failed.length > 0 ? `\n반영되지 않은 종목 ${failed.length.toLocaleString('ko-KR')}개\n${failed.join(', ')}` : '\n적용되었습니다.'}`, { title: failed.length > 0 ? '일부 적용' : '적용 완료' })
     } catch (error) {
       if (error instanceof ClassificationUploadError) {
         appAlert(error.message, { title: '파일 확인' })
@@ -120,15 +120,15 @@ export default function KoreaStockFiles({ market = 'KOREA', sectorIdByCode, expo
 
   const handleResetCustomClassification = async () => {
     const confirmed = await appWarnConfirm(
-      '업종 목록과 종목 분류 초기화합니다.\n진행하시겠습니까?',
-      { title: '업종·종목 초기화' },
+      '그룹 목록과 종목 분류 초기화합니다.\n진행하시겠습니까?',
+      { title: '그룹·종목 초기화' },
     )
     if (!confirmed) return
     try {
       await resetCustomClassificationMutation.mutateAsync()
       clearHistory()
     } catch {
-      await appAlert('업종 목록과 종목 분류를 초기화하지 못했습니다.', { title: '초기화 실패' })
+      await appAlert('그룹 목록과 종목 분류를 초기화하지 못했습니다.', { title: '초기화 실패' })
     }
   }
 
@@ -140,10 +140,10 @@ export default function KoreaStockFiles({ market = 'KOREA', sectorIdByCode, expo
     }
     setIsExporting(true)
     try {
-      const filename = `[MARKETRY-${EXCEL_MARKET_NAME[market]} 업종] ${fileTimestamp()}.xlsx`
+      const filename = `[MARKETRY-${EXCEL_MARKET_NAME[market]} 그룹] ${fileTimestamp()}.xlsx`
       const lines = rows.map(row => ({ ...exportLine(row).cells, '대분류': row.path[0], '중분류': row.path[1], '소분류': row.path[2] }))
       const first = exportLine(rows[0])
-      await exportRowsToExcel(filename, '업종 분류', lines, {
+      await exportRowsToExcel(filename, '그룹 분류', lines, {
         alignByHeader: first.align,
         fixedWidths: { ...first.widths, 대분류: 20, 중분류: 20, 소분류: 20 },
         // 업로드로 바꾸는 대·중·소분류만 수정할 수 있고 나머지 열은 잠근다.
@@ -169,7 +169,7 @@ export default function KoreaStockFiles({ market = 'KOREA', sectorIdByCode, expo
       )}
       {excelContainer && createPortal(
         <div className="settings-custom-control">
-          <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">간편 업종 분류</h2>
+          <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">간편 그룹 분류</h2>
           <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">다운받아서 AI로 간편 분류 추천</p>
           <div className="grid max-w-full settings-control-inset grid-cols-2 gap-[6px]">
             <button
@@ -210,14 +210,14 @@ export default function KoreaStockFiles({ market = 'KOREA', sectorIdByCode, expo
       {resetContainer && createPortal(
         <div className="settings-custom-control">
           <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">초기화</h2>
-          <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">업종 목록과 종목 분류를 초기화</p>
+          <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">그룹 목록과 종목 분류를 초기화</p>
           <div className="settings-control-inset flex items-center justify-center">
             <button
               type="button"
               onClick={() => void handleResetCustomClassification()}
               disabled={resetCustomClassificationMutation.isPending || isUploading || isExporting || !hasCustomClassification}
               className="flex h-[25px] w-full items-center justify-center gap-1 rounded-[4px] border-0 bg-[#BC2F2F] px-3 text-[13px] leading-[1.3] font-medium text-ui-white transition-[filter,opacity] hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-70"
-              aria-label="업종과 종목 분류 초기화"
+              aria-label="그룹과 종목 분류 초기화"
             >
               초기화
             </button>

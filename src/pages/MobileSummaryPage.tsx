@@ -5,7 +5,7 @@ import MarketryLogo from '@/components/MarketryLogo'
 
 const destinations = [
   { label: '종목 지도', path: '/map/korea' },
-  { label: '업종 지도', path: '/summary/korea' },
+  { label: '그룹 지도', path: '/summary/korea' },
   { label: '그룹 등락률', path: '/graph/korea' },
   { label: '가이드', path: '/info/guide' },
 ]
@@ -27,7 +27,7 @@ export default function MobileSummaryPage() {
       </nav>
       <p className="pt-6 text-center text-[14px] text-ui-white">
         <span className="block">PC 화면에 최적화된 홈페이지입니다.</span>
-        <span className="block">업종 분류는 PC에서만 가능합니다.</span>
+        <span className="block">그룹 분류는 PC에서만 가능합니다.</span>
       </p>
       </main>
       <footer className="border-t border-ui-border px-4 py-3"><DisclaimerNotice wrap /></footer>

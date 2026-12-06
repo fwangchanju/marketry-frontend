@@ -138,8 +138,8 @@ function SectorSearchPopup({
           value={search.query}
           onChange={e => search.handleQueryChange(e.target.value)}
           onKeyDown={e => (e.key === 'Escape' ? onEscape() : search.handleArrowsAndEnter(e, onSelect))}
-          placeholder="업종 검색"
-          aria-label="업종 검색"
+          placeholder="그룹 검색"
+          aria-label="그룹 검색"
           className="h-7 w-full rounded border border-ui-border bg-ui-panel px-2 text-sm text-ui-white outline-none focus:placeholder:text-transparent focus:border-[var(--brand)]"
         />
       </div>

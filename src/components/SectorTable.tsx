@@ -150,7 +150,7 @@ function DraggableNumberBadge({ sectorId, parentId, children, dropState = null, 
       {...listeners}
       {...attributes}
       type="button"
-      data-hint="끌어서 다른 업종 하위로 이동"
+      data-hint="끌어서 다른 그룹 하위로 이동"
       aria-label={dropState === 'blocked' ? '이동할 수 없는 위치' : dropState ? '여기로 이동' : undefined}
       className={dropState ? `${ICON_BADGE_CLASS} touch-none ${DROP_BADGE_CLASS[dropState]}` : `${NUMBER_BADGE_CLASS} ${DRAG_CONTROL_CLASS}`}
     >
@@ -233,7 +233,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
     // 대분류 생성 버튼을 누른 click은 이 처리에서 뺀다(같은 click에서 바로 닫히지 않게).
     const handleClick = (event: MouseEvent) => {
       const target = event.target as Element
-      if (topRowRef.current?.contains(target) || target.closest('[aria-label="대분류 업종 추가"]')) return
+      if (topRowRef.current?.contains(target) || target.closest('[aria-label="대분류 그룹 추가"]')) return
       setNewName(''); setIsAddingTop(false)
     }
     document.addEventListener('click', handleClick)
@@ -470,7 +470,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
   const activeColumn = selectedMiddleId !== null ? 2 : selectedMajorId !== null ? 1 : 0
   // 설정창 머리글 개수는 대분류만 센다 — MARKETRY·거래소(읽기 전용 표)와 같은 기준이다. 중·소분류 개수는 위 열 머리글에 따로 적혀 있다.
   const topLevelTotal = sectors.filter(sector => sector.depth === 0).length
-  useReportCountLabel(`${toCount(sectorCounts[0])}/${toCount(topLevelTotal)}업종`, onCountLabelChange)
+  useReportCountLabel(`${toCount(sectorCounts[0])}/${toCount(topLevelTotal)}그룹`, onCountLabelChange)
   const depthOptions = sectorNamesByDepth(sectors, sectorStats).map(names => [...new Set(names)])
   const sortSiblings = useCallback((items: SectorItem[], depth: number) => {
     const { key, direction } = sortByDepth[depth] ?? DEFAULT_SECTOR_SORT
@@ -578,7 +578,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
   }
 
   const moveByDrag = async (dragged: SectorItem, target: SectorItem | null) => {
-    if (!await appConfirm(moveMessage(dragged.name, target), { title: '업종 이동' })) return
+    if (!await appConfirm(moveMessage(dragged.name, target), { title: '그룹 이동' })) return
     actions?.reparent({ id: dragged.id, parentId: target ? target.id : null }, {
       onSuccess: () => {
         // 보낸 업종(target)을 선택한 상태로 만들어 그 하위 목록이 열리게 하고, 새로 들어온 업종에 표시를 남긴다. 최상위로 올렸다면 그 업종 자신을 선택한다.
@@ -617,7 +617,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                   if (e.key === 'Escape') { setNewName(''); setIsAddingTop(false) }
                 }}
                 placeholder="대분류 추가"
-                aria-label="대분류 업종명"
+                aria-label="대분류 그룹명"
                 className="h-[25px] w-40 rounded-md border-0 bg-[var(--ui-panel)] px-2 text-sm font-medium text-ui-white outline-none focus:placeholder:text-transparent placeholder:text-ui-muted focus:ring-1 focus:ring-inset focus:ring-[var(--brand)]"
               />
             </div>
@@ -643,8 +643,8 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                   if (e.key === 'Escape') setAddingChildFor(null)
                 }}
                 placeholder={`${row.depth === 1 ? '중분류' : '소분류'} 추가`}
-                data-hint={`${chainLabel} 하위 업종 추가`}
-                aria-label={`${chainLabel} 하위 업종명`}
+                data-hint={`${chainLabel} 하위 그룹 추가`}
+                aria-label={`${chainLabel} 하위 그룹명`}
                 className="h-[25px] w-40 rounded-md border-0 bg-[var(--ui-panel)] px-2 text-sm font-medium text-ui-white outline-none focus:placeholder:text-transparent placeholder:text-ui-muted focus:ring-1 focus:ring-inset focus:ring-[var(--brand)]"
               />
             </div>
@@ -822,7 +822,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
             query={query}
             onChange={setQuery}
             placeholder="검색"
-            ariaLabel="업종 검색"
+            ariaLabel="그룹 검색"
           />,
           toolbarContainer,
         )}
@@ -856,7 +856,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                             const disabled = depth > 0 && parentId === null
                             return (
                               // 업종이 하나도 없으면 대분류 + 로 시선을 끈다(설정창의 업종 추가 입력칸을 없앤 뒤 그 자리를 이어받는다).
-                              <button type="button" aria-label={`${label} 업종 추가`} disabled={disabled} onClick={() => {
+                              <button type="button" aria-label={`${label} 그룹 추가`} disabled={disabled} onClick={() => {
                                 setSelectedSectorId(null)
                                 if (depth === 0) { setAddingChildFor(null); setIsAddingTop(true); return }
                                 setIsAddingTop(false)
@@ -893,7 +893,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                   <ColumnDropHeader depth={depth} className={headerClass} style={{ height: STOCK_HEADER_ROW_PX }}>{headerRow}</ColumnDropHeader>
                 )
               })()}
-              <ScrollArea overlay scrollLabel={`${label} 업종 목록`} className={`min-h-0 flex-1 ${index < 2 ? 'border-r border-ui-border' : ''}`}>
+              <ScrollArea overlay scrollLabel={`${label} 그룹 목록`} className={`min-h-0 flex-1 ${index < 2 ? 'border-r border-ui-border' : ''}`}>
                 <table className="nes-table is-dark custom-page-table custom-sector-table w-full table-fixed text-sm [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td]:border-r-0"><colgroup>{columnWidths.map((width, cell) => <col key={cell} style={{ width }} />)}</colgroup><tbody>{columnRows[index].map(renderRow)}</tbody></table>
               </ScrollArea>
             </div>

@@ -78,9 +78,9 @@ export function buildConflictMessage(conflicts: readonly NameConflict[]): string
     `[${conflict.name}]\n${conflict.otherFromFile ? '파일(앞줄)' : '내 기준'}: ${conflict.otherPath.join(' > ')}\n파일: ${conflict.filePath.join(' > ')}`)
   const rest = conflicts.length > MAX_SHOWN_CONFLICTS ? `\n외 ${conflicts.length - MAX_SHOWN_CONFLICTS}건` : ''
   const fix = conflicts.some(conflict => !conflict.otherFromFile)
-    ? '파일의 경로를 내 기준과 같게 고치거나,\n내 기준의 업종 이름을 파일에 맞게 바꾼 뒤 다시 올려 주세요.'
-    : '파일 안에서 같은 이름의 업종이 서로 다른 경로에 있습니다.\n파일의 경로를 하나로 맞춘 뒤 다시 올려 주세요.'
-  return `같은 이름의 업종이 서로 다른 경로에 있어 올릴 수 없습니다. (${conflicts.length}건)\n\n${blocks.join('\n\n')}${rest}\n\n${fix}`
+    ? '파일의 경로를 내 기준과 같게 고치거나,\n내 기준의 그룹 이름을 파일에 맞게 바꾼 뒤 다시 올려 주세요.'
+    : '파일 안에서 같은 이름의 그룹이 서로 다른 경로에 있습니다.\n파일의 경로를 하나로 맞춘 뒤 다시 올려 주세요.'
+  return `같은 이름의 그룹이 서로 다른 경로에 있어 올릴 수 없습니다. (${conflicts.length}건)\n\n${blocks.join('\n\n')}${rest}\n\n${fix}`
 }
 
 export function buildUploadPlan(rows: UploadRow[], sectors: SectorItem[], currentSectorIdByCode: Map<string, number | null>): UploadPlan {

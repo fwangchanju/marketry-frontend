@@ -15,13 +15,13 @@ import krxLogo from '@/assets/krx-logo.png'
 const DEPTHS = ['대분류', '중분류', '소분류']
 const TABS: { label: string; icon: SettingsSectionIconName }[] = [
   ...Array.from({ length: 2 }, () => ({ label: '종목 구성', icon: 'composition' as const })),
-  ...Array.from({ length: 3 }, () => ({ label: '업종 분류', icon: 'industry' as const })),
+  ...Array.from({ length: 3 }, () => ({ label: '그룹 분류', icon: 'industry' as const })),
   ...Array.from({ length: 3 }, () => ({ label: '종목 박스', icon: 'stock-display' as const })),
   ...Array.from({ length: 2 }, () => ({ label: '색상', icon: 'colors' as const })),
 ]
 const METRICS: Record<string, string> = {
   weightedAvgChangeRate: '시총 가중 등락률', simpleAvgChangeRate: '동일 가중 등락률',
-  upDownCount: '상승/하락 종목 수', marketValue: '업종 시가총액 합계',
+  upDownCount: '상승/하락 종목 수', marketValue: '그룹 시가총액 합계',
 }
 const ACTION_CLASS = 'flex h-[25px] w-[90px] shrink-0 items-center justify-center gap-1.5 rounded-[4px] border-0 px-1.5 text-[13px]/4 font-semibold text-ui-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-35'
 const VALUE_CLASS = 'min-h-[25px] min-w-0 rounded-[4px] border border-transparent bg-[var(--ui-control)] px-2 py-1 text-[13px]/4 font-medium'
@@ -128,7 +128,7 @@ export default function TelegramImageSettings({
   const savedExclusionsTriggerRef = useRef<HTMLSpanElement>(null)
   const currentExclusionsTriggerRef = useRef<HTMLSpanElement>(null)
   const exclusionsPopupRef = useRef<HTMLDivElement>(null)
-  const names = ['시가총액 범위', '업종 제외', '업종 분류 깊이', '업종 지표', '지표 표시 단계', '박스 크기', '박스 내 표기', '등락률 소수점', '강조 색상', '상위 업종 강조']
+  const names = ['시가총액 범위', '그룹 제외', '그룹 분류 깊이', '그룹 지표', '지표 표시 단계', '박스 크기', '박스 내 표기', '등락률 소수점', '강조 색상', '상위 그룹 강조']
   const hasMoreExclusions = (value: TelegramImageValues | null) => Boolean(value && value.preferences['heatmap.sectorFilterEnabled'] !== false && value.excludedSectors.length > 0)
   const popupValue = exclusionsColumn === 'saved' ? saved : current
   const popupNames = popupValue ? exclusionNames(popupValue) : []
@@ -181,11 +181,11 @@ export default function TelegramImageSettings({
                 <span className={LABEL_CLASS}>{name}</span>
                 <span ref={index === 1 && hasMoreExclusions(saved) ? savedExclusionsTriggerRef : undefined} className={`${VALUE_CLASS} flex items-center justify-between gap-1 text-ui-white`}>
                   <span className="min-w-0"><SettingValue value={saved} index={index} profileLabel={profileLabel} /></span>
-                  {index === 1 && hasMoreExclusions(saved) && <button type="button" aria-haspopup="dialog" aria-label="설정값 제외 업종 목록 열기" aria-expanded={exclusionsOpen && exclusionsColumn === 'saved'} onClick={() => toggleExclusions('saved')} className="inline-flex h-4 w-4 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-ui-muted hover:text-ui-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"><ChevronDownIcon aria-hidden="true" className={`h-3.5 w-3.5 transition-transform ${exclusionsOpen && exclusionsColumn === 'saved' ? 'rotate-180' : ''}`} /></button>}
+                  {index === 1 && hasMoreExclusions(saved) && <button type="button" aria-haspopup="dialog" aria-label="설정값 제외 그룹 목록 열기" aria-expanded={exclusionsOpen && exclusionsColumn === 'saved'} onClick={() => toggleExclusions('saved')} className="inline-flex h-4 w-4 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-ui-muted hover:text-ui-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"><ChevronDownIcon aria-hidden="true" className={`h-3.5 w-3.5 transition-transform ${exclusionsOpen && exclusionsColumn === 'saved' ? 'rotate-180' : ''}`} /></button>}
                 </span>
                 <span ref={index === 1 && hasMoreExclusions(current) ? currentExclusionsTriggerRef : undefined} className={`${VALUE_CLASS} flex items-center justify-between gap-1 ${isDifferent ? '!border-brand !bg-[var(--brand-surface)] text-ui-white' : 'text-ui-white'}`}>
                   <span className="min-w-0">{isDifferent && <span className="sr-only">설정값과 다름: </span>}{index === 8 && (profileLabel === 'MARKETRY' || profileLabel === '거래소' || profileLabel === '일본' || profileLabel === '미국') ? '-' : <SettingValue value={current} index={index} profileLabel={profileLabel} />}</span>
-                  {index === 1 && hasMoreExclusions(current) && <button type="button" aria-haspopup="dialog" aria-label="현재값 제외 업종 목록 열기" aria-expanded={exclusionsOpen && exclusionsColumn === 'current'} onClick={() => toggleExclusions('current')} className="inline-flex h-4 w-4 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-ui-muted hover:text-ui-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"><ChevronDownIcon aria-hidden="true" className={`h-3.5 w-3.5 transition-transform ${exclusionsOpen && exclusionsColumn === 'current' ? 'rotate-180' : ''}`} /></button>}
+                  {index === 1 && hasMoreExclusions(current) && <button type="button" aria-haspopup="dialog" aria-label="현재값 제외 그룹 목록 열기" aria-expanded={exclusionsOpen && exclusionsColumn === 'current'} onClick={() => toggleExclusions('current')} className="inline-flex h-4 w-4 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-ui-muted hover:text-ui-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"><ChevronDownIcon aria-hidden="true" className={`h-3.5 w-3.5 transition-transform ${exclusionsOpen && exclusionsColumn === 'current' ? 'rotate-180' : ''}`} /></button>}
                 </span>
               </div>
             })}
@@ -193,11 +193,11 @@ export default function TelegramImageSettings({
         })}
       </div>
       {exclusionsOpen && exclusionsRect && createPortal(
-        <div ref={exclusionsPopupRef} role="dialog" aria-label={`${exclusionsColumn === 'saved' ? '설정값' : '현재값'} 제외 업종 목록`}
+        <div ref={exclusionsPopupRef} role="dialog" aria-label={`${exclusionsColumn === 'saved' ? '설정값' : '현재값'} 제외 그룹 목록`}
           style={{ position: 'fixed', top: exclusionsRect.top, left: exclusionsRect.left, width: exclusionsRect.width }}
           className={`${VALUE_CLASS} z-50 flex items-start justify-between gap-1 text-ui-white shadow-xl`}>
           <span className="space-y-2">{popupNames.map(name => <div key={name}>{name}</div>)}</span>
-          <button type="button" aria-label="업종 제외 목록 접기" onClick={() => setExclusionsOpen(false)} className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-ui-muted hover:text-ui-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+          <button type="button" aria-label="그룹 제외 목록 접기" onClick={() => setExclusionsOpen(false)} className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-ui-muted hover:text-ui-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
             <ChevronDownIcon aria-hidden="true" className="h-3.5 w-3.5 rotate-180" />
           </button>
         </div>, document.body,

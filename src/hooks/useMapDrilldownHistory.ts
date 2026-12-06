@@ -176,7 +176,7 @@ export function useMapSectorEntry({
     markEntryFromOtherPage(entered !== null && entered.length > pathLength)
     if (entered === null && noticedSectorRef.current !== sectorParam) {
       noticedSectorRef.current = sectorParam
-      void appAlert('해당 업종을 찾지 못했습니다.\n이전 화면으로 돌아갑니다.', { title: '이동 실패' }).then(leaveToEntryPage)
+      void appAlert('해당 그룹을 찾지 못했습니다.\n이전 화면으로 돌아갑니다.', { title: '이동 실패' }).then(leaveToEntryPage)
     }
     setSearchParams(
       prev => {

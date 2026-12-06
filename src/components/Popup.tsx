@@ -281,19 +281,19 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onClose, mobileEnlarge
       >
         <div className="flex items-center justify-between gap-3 font-bold">
           <div className="flex min-w-0 items-center gap-1.5">
-            <KindBadge kind={isSectorPopup ? '업종' : '종목'} />
+            <KindBadge kind={isSectorPopup ? '그룹' : '종목'} />
             <span className={mobileEnlarged ? 'min-w-0 truncate' : undefined}>{popup.title}</span>
           </div>
           {excludeSector && (
             <button
               type="button"
               aria-label={`${excludeSector.name} 제외`}
-              data-hint="업종 제외"
+              data-hint="그룹 제외"
               className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-ui-selection p-0 text-ui-surface outline-none transition-colors hover:bg-ui-selection-hover"
               onClick={async () => {
                 // 확인 창이 뜨는 동안 우클릭 팝업은 먼저 닫는다(두 창이 겹쳐 보이지 않게).
                 onClose()
-                if (!await appConfirm(`[${excludeSector.name}]\n맵에서 제외하시겠습니까?`, { title: '업종 제외' })) return
+                if (!await appConfirm(`[${excludeSector.name}]\n맵에서 제외하시겠습니까?`, { title: '그룹 제외' })) return
                 onExcludeSector(excludeSector.id, excludeSector.name)
               }}
             >

@@ -130,7 +130,7 @@ const GUIDE_ROWS: { title: string; text: string; icon: React.ReactNode }[] = [
   },
   {
     title: '길게 누르기',
-    text: '업종·종목 상세정보 보기',
+    text: '그룹·종목 상세정보 보기',
     icon: <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="20" cy="20" r="6" fill="currentColor" stroke="none" /><circle cx="20" cy="20" r="13" strokeDasharray="4 4" /></svg>,
   },
 ]

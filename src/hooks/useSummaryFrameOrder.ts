@@ -1,7 +1,7 @@
 import { KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
-import { SUMMARY_FRAME_TITLES } from '@/utils/summaryFrames'
+import { MARKET_MAP_FRAME, SUMMARY_FRAME_TITLES } from '@/utils/summaryFrames'
 
 const SUMMARY_FRAME_ORDER_KEY = 'marketry-home-frame-order'
 const DEFAULT_SUMMARY_FRAME_ORDER: string[] = [...SUMMARY_FRAME_TITLES]
@@ -13,8 +13,9 @@ export function useSummaryFrameOrder() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
   const [summaryFrameOrder, setSummaryFrameOrder] = useLocalPersistedState(SUMMARY_FRAME_ORDER_KEY, DEFAULT_SUMMARY_FRAME_ORDER)
-  // 예전 이름('시장 지도'·'요약 지도')으로 저장된 순서도 새 이름('업종 지도')의 같은 자리로 읽는다.
-  const savedSummaryFrameOrder = summaryFrameOrder.map(title => (title === '시장 지도' || title === '요약 지도' ? '업종 지도' : title))
+  // 예전 이름('시장 지도'·'요약 지도'·'업종 지도')으로 저장된 순서도 지금 이름(MARKET_MAP_FRAME.title)의 같은 자리로 읽는다.
+  const LEGACY_MAP_TITLES = ['시장 지도', '요약 지도', '업종 지도']
+  const savedSummaryFrameOrder = summaryFrameOrder.map(title => (LEGACY_MAP_TITLES.includes(title) ? MARKET_MAP_FRAME.title : title))
   const safeSummaryFrameOrder = [
     ...savedSummaryFrameOrder.filter((title, index) => DEFAULT_SUMMARY_FRAME_ORDER.includes(title) && savedSummaryFrameOrder.indexOf(title) === index),
     ...DEFAULT_SUMMARY_FRAME_ORDER.filter(title => !savedSummaryFrameOrder.includes(title)),
