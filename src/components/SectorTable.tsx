@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
-import { useReportCountLabel } from '@/hooks/useReportCountLabel'
 import { createPortal } from 'react-dom'
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragMoveEvent, type DragOverEvent } from '@dnd-kit/core'
 import type { SectorItem } from '@/types/api'
@@ -26,8 +25,6 @@ interface Props {
   settingsActionsTarget?: HTMLElement | null
   // 검색창을 그릴 윗줄의 자리(왼쪽 제목 박스 옆).
   toolbarContainer?: HTMLElement | null
-  // 검색창 옆에 두던 개수를 받아 갈 곳 — 페이지가 설정창 머리글에 그려 준다.
-  onCountLabelChange?: (label: string | undefined) => void
   // 업종 번호별 시가총액 합·종목 수(지도 데이터의 전체 종목 기준) — 열의 기본 순서와 숫자 칸에 쓴다.
   sectorStats?: SectorStats
   // 업종을 고치는 동작. null이면 읽기 전용이라 끌기와 추가·이름 변경·삭제 아이콘을 숨긴다.
@@ -194,7 +191,7 @@ function DroppableSectorRow({
   )
 }
 
-export default function SectorTable({ sectors, settingsActionsTarget, toolbarContainer, onCountLabelChange, sectorStats = EMPTY_SECTOR_STATS, actions, currency, maxDepth, protectedHint, showProtectedDelete = true }: Props) {
+export default function SectorTable({ sectors, settingsActionsTarget, toolbarContainer, sectorStats = EMPTY_SECTOR_STATS, actions, currency, maxDepth, protectedHint, showProtectedDelete = true }: Props) {
   const readOnly = actions === null
   const [query, setQuery] = useState('')
   // 열 폭이 좁으면 시가총액 합·종목 수 칸을 숨긴다(SECTOR_COMPACT_BELOW_COLUMN_PX). 세 열이 같은 폭이라 표 전체 폭의 3분의 1로 잰다.
@@ -468,9 +465,6 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
   ]
   // 가장 깊이 선택된 열 — 이 열의 머리글만 강조색으로 칠하고 화살표를 붙인다.
   const activeColumn = selectedMiddleId !== null ? 2 : selectedMajorId !== null ? 1 : 0
-  // 설정창 머리글 개수는 대분류만 센다 — MARKETRY·거래소(읽기 전용 표)와 같은 기준이다. 중·소분류 개수는 위 열 머리글에 따로 적혀 있다.
-  const topLevelTotal = sectors.filter(sector => sector.depth === 0).length
-  useReportCountLabel(`${toCount(sectorCounts[0])}/${toCount(topLevelTotal)}그룹`, onCountLabelChange)
   const depthOptions = sectorNamesByDepth(sectors, sectorStats).map(names => [...new Set(names)])
   const sortSiblings = useCallback((items: SectorItem[], depth: number) => {
     const { key, direction } = sortByDepth[depth] ?? DEFAULT_SECTOR_SORT
@@ -838,11 +832,12 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                 const headerDropState = isMoveDrag ? (isHeaderDropTarget(draggedSector, depth) ? (moveOverHeader === depth ? 'over' : 'target') : 'blocked') : null
                 // 머리줄 한 줄 — STOCK 표와 같이 항목명 위아래에 정렬 화살표를 둔다(2026-12-06 사용자 요청, 예전엔 분류 이름 줄 + 정렬 줄 두 줄).
                 // 첫 칸은 [+] · 분류 이름(개수) · 필터, 넓을 때 보이는 시가총액 합·종목 수는 같은 줄의 자기 칸 위에 놓는다.
+                // 칸 사이 세로선은 STOCK 머리줄과 같은 흰색 20%다. 본문도 STOCK처럼 칸 사이에 세로선을 긋고, 열 끝 칸은 열 구분선과 겹치지 않게 뺀다(2026-12-06 사용자 지시).
                 const sortHeaders = ([['name', `${label} (${toCount(sectorCounts[index])})`], ['marketValue', `시가총액 합${SECTOR_CURRENCY_SYMBOL[currency]}`], ['stockCount', '종목 수']] as const).slice(0, columnWidths.length)
                 const headerRow = (
                   <div className={`flex ${moveOverHeader === depth ? 'bg-[color-mix(in_srgb,var(--brand)_50%,var(--ui-background))]' : ''}`} style={{ height: STOCK_HEADER_ROW_PX }}>
                     {sortHeaders.map(([key, text], cell) => (
-                      <div key={key} className={`flex items-center justify-center whitespace-nowrap ${cell === 0 && index === activeColumn ? 'text-[var(--brand)]' : 'text-ui-white'}`} style={{ width: columnWidths[cell] }}>
+                      <div key={key} className={`flex items-center justify-center whitespace-nowrap ${cell < sortHeaders.length - 1 ? 'border-r border-ui-white/20' : ''} ${cell === 0 && index === activeColumn ? 'text-[var(--brand)]' : 'text-ui-white'}`} style={{ width: columnWidths[cell] }}>
                         {/* [+]와 끌기 배지는 이름 앞에 줄 안으로 놓는다 — 칸이 좁을 때 옆 칸 글자를 덮지 않게(예전엔 이름 바깥 왼쪽에 겹쳐 놓았다). */}
                         <span className="flex items-center gap-1.5">
                           {cell === 0 && headerDropState && (
@@ -894,7 +889,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                 )
               })()}
               <ScrollArea overlay scrollLabel={`${label} 그룹 목록`} className={`min-h-0 flex-1 ${index < 2 ? 'border-r border-ui-border' : ''}`}>
-                <table className="nes-table is-dark custom-page-table custom-sector-table w-full table-fixed text-sm [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td]:border-r-0"><colgroup>{columnWidths.map((width, cell) => <col key={cell} style={{ width }} />)}</colgroup><tbody>{columnRows[index].map(renderRow)}</tbody></table>
+                <table className="nes-table is-dark custom-page-table custom-sector-table w-full table-fixed text-sm [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td:last-child]:border-r-0"><colgroup>{columnWidths.map((width, cell) => <col key={cell} style={{ width }} />)}</colgroup><tbody>{columnRows[index].map(renderRow)}</tbody></table>
               </ScrollArea>
             </div>
           ))}
