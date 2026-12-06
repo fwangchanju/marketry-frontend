@@ -4,7 +4,6 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import ChangeHistoryControls from '@/components/ChangeHistoryControls'
 import ColumnFilterButton, { FunnelIcon } from '@/components/ColumnFilterButton'
 import EmptyMessage, { EMPTY_DATA_MESSAGE, EMPTY_SEARCH_MESSAGE } from '@/components/EmptyMessage'
-import { HINT_BUBBLE_CLASS } from '@/components/hintBubbleStyle'
 import { SearchBar } from '@/components/ReadOnlyTaxonomySheet'
 import ScrollArea from '@/components/ScrollArea'
 import SelectionHintBubble from '@/components/SelectionHintBubble'
@@ -131,7 +130,9 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
   const sortKey = levelSortKey && LEVELS.some(level => level.key === pressedKey) ? levelSortKey : pressedKey
   const direction = customSort?.direction ?? 'desc'
   const [isPending, startTransition] = useTransition()
-  const [timeTooltip, setTimeTooltip] = useState<{ left: number; top: number } | null>(null)
+  // 머리글 툴팁은 공통 부품(HoverHintLayer)으로 위에 띄운다. 시가총액은 시세 시각, 나머지는 열의 headerHint.
+  const headerHintOf = (column: StockColumn): string | undefined =>
+    column.key === 'totalMarketValue' && marketValueTime !== null ? `${toSnapshotDateLabel(marketValueTime)} ${toSnapshotTimeOnlyLabel(marketValueTime)}` : column.headerHint
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   // 분류 필터와 업종 선택 목록의 보기 순서(브라우저에 저장).
   const [orderMode, setOrderMode] = useState<'alpha' | 'cap'>(() => (readSettingStorage(ORDER_STORAGE) === 'cap' ? 'cap' : 'alpha'))
@@ -419,21 +420,8 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
                   <input type="checkbox" aria-label="보이는 종목 전체 선택" className="mx-auto my-0 block thin-check" checked={isAllSelected} disabled={!editor} onChange={toggleAll} />
                 </th>
                 {shownColumns.map(column => (
-                  <th key={column.key} data-column-key={column.key} colSpan={colSpanOf(column)} className={headerClass} data-hint={column.headerHint} data-hint-above={column.headerHint ? '' : undefined}>
-                    {column.key === 'totalMarketValue' && marketValueTime !== null ? (
-                      <span
-                        onMouseEnter={event => { const rect = event.currentTarget.getBoundingClientRect(); setTimeTooltip({ left: rect.left + rect.width / 2, top: rect.top }) }}
-                        onMouseLeave={() => setTimeTooltip(null)}
-                      >
-                        {sortHeader(column.key, column.header)}
-                        {timeTooltip && createPortal(
-                          <div className={`fixed z-50 w-max -translate-x-1/2 -translate-y-full ${HINT_BUBBLE_CLASS}`} style={{ left: timeTooltip.left, top: timeTooltip.top - 4 }}>
-                            {toSnapshotDateLabel(marketValueTime)} {toSnapshotTimeOnlyLabel(marketValueTime)}
-                          </div>,
-                          document.body,
-                        )}
-                      </span>
-                    ) : sortHeader(column.key, column.header, column.filter ? filterButton(column.filter.key, column.header, column.filter.order, column.filter.isProtected ?? (column.filter.key === 'industry' ? industryProtected : undefined)) : undefined)}
+                  <th key={column.key} data-column-key={column.key} colSpan={colSpanOf(column)} className={headerClass} data-hint={headerHintOf(column)} data-hint-above={headerHintOf(column) ? '' : undefined}>
+                    {sortHeader(column.key, column.header, column.filter ? filterButton(column.filter.key, column.header, column.filter.order, column.filter.isProtected ?? (column.filter.key === 'industry' ? industryProtected : undefined)) : undefined)}
                   </th>
                 ))}
                 {LEVELS.map(level => <th key={level.key} data-column-key={level.key} className={headerClass}>{sortHeader(level.key, level.header, filterButton(level.key, level.header, undefined, level.key === 'parentSector' ? isProtectedSectorName : undefined))}</th>)}
