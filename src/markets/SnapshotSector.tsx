@@ -11,6 +11,7 @@ import { isAdminSession } from '@/utils/adminAccess'
 import { snapshotMarketInfo } from '@/utils/markets'
 
 import SheetScreen from '@/components/SheetScreen'
+import { useMineSetupGuide } from '@/hooks/useMineSetupGuide'
 import { useMarketStocks } from '@/markets/useMarketStocks'
 import { useMarketQuotes } from '@/markets/useMarketQuotes'
 import { SNAPSHOT_MARKETS } from '@/markets/snapshotMarkets'
@@ -37,6 +38,7 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
   const { sectors, sectorStats: stats } = useSnapshotSectors(categories.data, stockCodes, classifications.data, quotes.data?.quotes)
   const isLoading = categories.isLoading || classifications.isLoading || quotes.isLoading || stocks.isLoading
   const isError = categories.isError || classifications.isError || quotes.isError || stocks.isError
+  const { withFirstGroupGuide } = useMineSetupGuide({ market, sectors: categories.data, isActive: canEdit && !isLoading && !isError, stockPath: snapshotRoute('/stock', market), mapPath: snapshotRoute('/map', market) })
   const retry = () => { void categories.refetch(); void classifications.refetch(); void quotes.refetch(); void stocks.refetch() }
   return (
     <SheetScreen
@@ -60,7 +62,7 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
           sectorStats={stats}
           toolbarContainer={slots.toolbar}
           settingsActionsTarget={slots.history}
-          actions={canEdit ? { create: create.mutate, rename: rename.mutate, reparent: reparent.mutate, remove: (id, name) => void remove(id, name) } : null}
+          actions={canEdit ? { create: withFirstGroupGuide(create.mutate), rename: rename.mutate, reparent: reparent.mutate, remove: (id, name) => void remove(id, name) } : null}
           currency={currencyUnit}
           maxDepth={SNAPSHOT_MAX_DEPTH}
           protectedHint={protectedHint}

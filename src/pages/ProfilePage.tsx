@@ -405,7 +405,7 @@ export default function ProfilePage() {
                       type="button"
                       onClick={handleWithdraw}
                       disabled={withdraw.isPending}
-                      className="h-7 rounded-[5px] border-0 bg-[#BC2F2F] px-4 text-[13px] font-medium text-ui-white transition-[filter,opacity] hover:brightness-110 disabled:cursor-wait disabled:opacity-50"
+                      className="h-7 rounded-[5px] border-0 bg-[#BC2F2F] px-4 text-[13px] font-medium text-ui-white transition-[filter,opacity] hover:brightness-125 disabled:cursor-wait disabled:opacity-50"
                     >
                       {withdraw.isPending ? '탈퇴 처리 중...' : '회원 탈퇴'}
                     </button>
