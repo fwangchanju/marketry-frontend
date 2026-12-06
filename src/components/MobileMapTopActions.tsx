@@ -1,5 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useLocation } from 'react-router-dom'
+import ProfileAvatar from '@/components/ProfileAvatar'
+import { useLoginGate } from '@/hooks/useLoginGate'
+import { useLogout, useSession } from '@/hooks/useSession'
 import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_SCALE, MOBILE_POPUP_TOUCH_VARS, MOBILE_POPUP_Z_CLASS, mobilePopupMinWidth, mobilePopupTopBelowHeader } from '@/utils/mobilePopupScale'
 import PopupHeader, { PopupListDot } from '@/components/PopupHeader'
 import { popupBadgeClass } from '@/components/popupBadgeStyle'
@@ -8,8 +12,9 @@ import { useTouchSlideSelect } from '@/hooks/useTouchSlideSelect'
 import { swallowNextClick } from '@/utils/swallowNextClick'
 import { MOBILE_BALANCED_BOX_SIZE_RATIO, normalizeMobileBoxSizeRatio } from '@/utils/sectorLayoutWeights'
 
-// MOBILE 지도 상단 줄 오른쪽 아이콘 두 개 — 박스 크기와 사용 방법.
-// 하단 설정 줄을 없애면서(2026-11-27 사용자 결정) 박스 크기만 이리로 옮겼다. 마켓은 위아래 밀기와 툴바 시장 배지로 바꾼다.
+// MOBILE 지도 상단 줄 오른쪽 아이콘 하나 — 누르면 설정 판(SETTINGS)이 열리고, 그 안에 로그인·박스 크기·사용 방법을 둔다.
+// 2026-12-06 사용자 결정: 예전 두 아이콘(박스 크기·사용 방법)을 합치고, 폰에 없던 로그인을 넣는다. 로그인은 방식이 셋이라 판에서 로그인 창을 띄운다.
+// 하단 설정 줄을 없앤 2026-11-27부터 박스 크기는 상단 줄에 있다. 마켓은 위아래 밀기와 툴바 시장 배지로 바꾼다.
 
 const BOX_OPTIONS: { value: number; label: string }[] = [
   { value: 100, label: '시가총액 비례' },
@@ -43,21 +48,27 @@ function hideGuideForDays() {
   }
 }
 
-// 상단 두 아이콘의 선 굵기 1.4(2026-11-27 사용자 지시로 1.8에서 가늘게).
-function BoxSizeIcon() {
+// 상단 아이콘의 선 굵기 1.4(2026-11-27 사용자 지시로 1.8에서 가늘게).
+function AccountIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" className="h-[22px] w-[22px]">
-      <rect x="3" y="3" width="10" height="11" rx="1" />
-      <rect x="15" y="3" width="6" height="6" rx="1" />
-      <rect x="15" y="11" width="6" height="10" rx="1" />
-      <rect x="3" y="16" width="10" height="5" rx="1" />
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" className="h-[22px] w-[22px]">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" />
     </svg>
   )
 }
 
-function GuideIcon() {
+function ChevronIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" className="h-[22px] w-[22px]">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="h-4 w-4 text-ui-muted">
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  )
+}
+
+function GuideIcon({ className = 'h-[22px] w-[22px]' }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" className={className}>
       <circle cx="12" cy="12" r="9" />
       <path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1V14" />
       <circle cx="12" cy="17" r="0.6" fill="currentColor" />
@@ -65,9 +76,21 @@ function GuideIcon() {
   )
 }
 
-// 박스 크기 창 — 상단 아이콘에서 열므로 MOBILE 팝업 규칙 4번대로 상단 줄 바로 아래, 가로 가운데에 뜬다. 바깥을 누르면 닫힌다.
-function BoxSizePopup({ value, onChange, onClose, triggerRef }: { value: number; onChange: (value: number) => void; onClose: () => void; triggerRef: React.RefObject<HTMLButtonElement | null> }) {
+// 설정 판 — 상단 아이콘에서 열므로 MOBILE 팝업 규칙 4번대로 상단 줄 바로 아래, 가로 가운데에 뜬다. 바깥을 누르면 닫히기만 한다.
+// 툴바 팝업(BASIS)과 같은 양식: 1.3배, 둥근 패널, 사방 8px, 머리줄과 구분선, 줄 앞 점, 고른 줄은 청록 바탕(2026-11-27 사용자 지시). 이 창은 툴바 팝업 부품 밖이라 같은 값을 직접 쓴다.
+function SettingsPopup({ boxSize, onChangeBoxSize, boxSizeDisabled, onOpenGuide, onClose, triggerRef }: {
+  boxSize: number
+  onChangeBoxSize: (value: number) => void
+  boxSizeDisabled: boolean
+  onOpenGuide: () => void
+  onClose: () => void
+  triggerRef: React.RefObject<HTMLButtonElement | null>
+}) {
   const popupRef = useRef<HTMLDivElement>(null)
+  const { pathname, search, hash } = useLocation()
+  const { requireLogin } = useLoginGate()
+  const { data: session, isLoading } = useSession()
+  const logout = useLogout()
   useLayoutEffect(() => {
     const popup = popupRef.current
     if (!popup) return
@@ -89,22 +112,43 @@ function BoxSizePopup({ value, onChange, onClose, triggerRef }: { value: number;
     document.addEventListener('pointerdown', onDown, true)
     return () => document.removeEventListener('pointerdown', onDown, true)
   }, [onClose, triggerRef])
-  const normalized = normalizeMobileBoxSizeRatio(value)
+  const normalized = normalizeMobileBoxSizeRatio(boxSize)
   const slideSelect = useTouchSlideSelect()
   return createPortal(
     <>
     <div aria-hidden="true" className={MOBILE_POPUP_BACKDROP_CLASS} />
-    {/* 툴바 팝업(BASIS)과 같은 양식: 1.3배, 둥근 패널, 사방 8px, 머리줄과 구분선, 줄 앞 점, 고른 줄은 청록 바탕(2026-11-27 사용자 지시). 이 창은 툴바 팝업 부품 밖이라 같은 값을 직접 쓴다. */}
-    <div ref={popupRef} role="dialog" aria-label="박스 크기" className={`fixed ${MOBILE_POPUP_Z_CLASS} w-max rounded-[9px] bg-ui-panel p-2 text-sm font-normal tracking-normal text-ui-white shadow-2xl`} style={{ left: 0, top: 0, transform: `scale(${MOBILE_POPUP_SCALE})`, transformOrigin: 'top left', visibility: 'hidden', ...MOBILE_POPUP_TOUCH_VARS }}>
-      <PopupHeader>BOX SIZE</PopupHeader>
-      <div role="radiogroup" aria-label="박스 크기" className="flex flex-col" {...slideSelect}>
+    <div ref={popupRef} role="dialog" aria-label="설정" className={`fixed ${MOBILE_POPUP_Z_CLASS} w-[200px] rounded-[9px] bg-ui-panel p-2 text-sm font-normal tracking-normal text-ui-white shadow-2xl`} style={{ left: 0, top: 0, transform: `scale(${MOBILE_POPUP_SCALE})`, transformOrigin: 'top left', visibility: 'hidden', ...MOBILE_POPUP_TOUCH_VARS }}>
+      <PopupHeader>SETTINGS</PopupHeader>
+      {/* 계정 — 비회원은 로그인 버튼(방식이 셋이라 PC와 같은 로그인 창을 띄운다), 회원은 이름과 로그아웃. */}
+      <div className="px-1 pb-2 pt-1">
+        {isLoading ? (
+          <p className="m-0 px-1 py-1.5 text-ui-muted">계정 확인 중...</p>
+        ) : session?.authenticated ? (
+          <div className="flex items-center gap-2 px-1">
+            <ProfileAvatar className="size-7 shrink-0 object-cover" />
+            <span className="min-w-0 flex-1 truncate font-semibold">{session.nickname || '내 계정'}</span>
+            <button type="button" disabled={logout.isPending} onClick={() => { onClose(); logout.mutate() }} className="h-7 shrink-0 rounded-[5px] border border-ui-border bg-transparent px-2.5 text-[13px] font-medium text-ui-white disabled:opacity-50">로그아웃</button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => { onClose(); void requireLogin(`${pathname}${search}${hash}`, { hideMessage: true }) }} className="h-8 w-full rounded-[5px] border-0 bg-brand-surface text-[13px] font-semibold text-ui-white">로그인</button>
+        )}
+      </div>
+      {/* 박스 크기 — 박스가 없는 화면(그룹 등락률)에서는 흐리게 막는다(2026-11-27 사용자 결정, 예전 아이콘을 막던 것과 같음). */}
+      <div className="px-2 pb-1 pt-1 text-[11px] leading-none text-ui-muted">BOX SIZE</div>
+      <div role="radiogroup" aria-label="박스 크기" aria-disabled={boxSizeDisabled || undefined} className={`flex flex-col ${boxSizeDisabled ? 'pointer-events-none opacity-40' : ''}`} {...slideSelect}>
         {BOX_OPTIONS.map(option => (
-          <button key={option.value} type="button" data-slide-item role="radio" aria-checked={normalized === option.value} onClick={() => { onChange(option.value); onClose() }} className={`${ROW_CLASS} ${normalized === option.value ? POPUP_ROW_SELECTED_CLASS : POPUP_ROW_IDLE_CLASS}`}>
+          <button key={option.value} type="button" data-slide-item role="radio" aria-checked={normalized === option.value} disabled={boxSizeDisabled} onClick={() => { onChangeBoxSize(option.value); onClose() }} className={`${ROW_CLASS} ${normalized === option.value ? POPUP_ROW_SELECTED_CLASS : POPUP_ROW_IDLE_CLASS}`}>
             <PopupListDot />
             <span>{option.label}</span>
           </button>
         ))}
       </div>
+      <div className="mx-1 my-1.5 border-t border-ui-border" />
+      <button type="button" onClick={() => { onClose(); onOpenGuide() }} className={`${ROW_CLASS} w-[calc(100%+1rem)] ${POPUP_ROW_IDLE_CLASS}`}>
+        <span className="mr-2 flex w-2 shrink-0 justify-center"><GuideIcon className="h-3.5 w-3.5 shrink-0" /></span>
+        <span className="flex-1">사용 방법</span>
+        <ChevronIcon />
+      </button>
     </div>
     </>,
     document.body,
@@ -176,20 +220,16 @@ function GuideDialog({ onClose }: { onClose: (hideForDays: boolean) => void }) {
 }
 
 export default function MobileMapTopActions({ boxSize, onChangeBoxSize, boxSizeDisabled }: { boxSize: number; onChangeBoxSize: (value: number) => void; boxSizeDisabled: boolean }) {
-  const [boxOpen, setBoxOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [guideOpen, setGuideOpen] = useState(() => !guideMemory.autoShown && guideHidden() === false)
   useEffect(() => { if (guideOpen) guideMemory.autoShown = true }, [guideOpen])
-  const boxButtonRef = useRef<HTMLButtonElement>(null)
+  const settingsButtonRef = useRef<HTMLButtonElement>(null)
   return (
     <div className="flex items-center">
-      {/* 그룹 등락률에는 박스가 없어 흐리게 막는다(2026-11-27 사용자 결정). */}
-      <button ref={boxButtonRef} type="button" aria-label="박스 크기" aria-expanded={boxOpen} disabled={boxSizeDisabled} onClick={() => setBoxOpen(open => !open)} className={ICON_BUTTON_CLASS}>
-        <BoxSizeIcon />
+      <button ref={settingsButtonRef} type="button" aria-label="설정" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(open => !open)} className={ICON_BUTTON_CLASS}>
+        <AccountIcon />
       </button>
-      <button type="button" aria-label="사용 방법" onClick={() => setGuideOpen(true)} className={ICON_BUTTON_CLASS}>
-        <GuideIcon />
-      </button>
-      {boxOpen && !boxSizeDisabled && <BoxSizePopup value={boxSize} onChange={onChangeBoxSize} onClose={() => setBoxOpen(false)} triggerRef={boxButtonRef} />}
+      {settingsOpen && <SettingsPopup boxSize={boxSize} onChangeBoxSize={onChangeBoxSize} boxSizeDisabled={boxSizeDisabled} onOpenGuide={() => setGuideOpen(true)} onClose={() => setSettingsOpen(false)} triggerRef={settingsButtonRef} />}
       {guideOpen && <GuideDialog onClose={hideForDays => { if (hideForDays) hideGuideForDays(); setGuideOpen(false) }} />}
     </div>
   )
