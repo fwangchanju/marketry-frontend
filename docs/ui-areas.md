@@ -87,7 +87,7 @@
 | 툴바의 날짜·시각·시장 시간대·제외 종목 회색 직사각형 | `ToolbarChip` | 칩 |
 | 시각 칩 오른쪽의 새로고침 아이콘 칸 | `PageRefreshButton`(`cell`) | 새로고침 칸 |
 | 시장 시간대 칩을 누르면 뜨는 시간 안내(바깥을 누르거나 Esc로 닫힘) | `ToolbarControls`의 `TradingSessionChip` | 시간대 도움말 |
-| 시계 옆 "● 메인 마켓" 표시 (프리 마켓 · 메인 마켓 · 애프터 마켓 · 마켓 종료) | `TradingSession`, `TradingSessionIndicator` | 거래 세션 |
+| 시계 옆 "● 정규장" 표시 (프리마켓 · 정규장 · 애프터마켓 · 장 마감) | `TradingSession`, `TradingSessionIndicator` | 거래 세션 |
 | 종가 / 일간(누적) / 시간외(별도) 등락률 기준 메뉴 | `ChangeRateChoice`, `ChangeRateMode`, `ChangeRateModeToggle` | 등락률 기준 메뉴 (종가/누적/별도) |
 
 - 위 표의 `NXT`는 별도 거래소/설정 프로필을 뜻하지 않는다. 특정 시간대에 적용되는 종목 필터 동작을 나타내는 내부 구현값이다. 화면의 분류 선택과 설정 저장 프로필은 `MARKETRY` · 거래소 · 내 기준으로 구분하고, NXT를 독립 프로필로 안내하거나 저장 범위로 다루지 않는다.
