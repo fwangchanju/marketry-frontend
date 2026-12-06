@@ -58,10 +58,10 @@ const at = (schedule, time) => new Date(`${schedule.date}T${time}+09:00`)
 
 test('정상 거래일은 기존 문구와 구간을 그대로 사용한다', () => {
   for (const [time, expected] of [
-    ['07:59:59', '애프터 마켓'], ['08:00:00', '프리 마켓'], ['08:50:00', '프리 마켓'],
-    ['09:00:00', '메인 마켓'], ['15:29:59', '메인 마켓'], ['15:30:00', '메인 마켓'],
-    ['15:39:59', '메인 마켓'], ['15:40:00', '애프터 마켓'], ['20:00:00', '애프터 마켓'],
-    ['23:59:59', '애프터 마켓'],
+    ['07:59:59', '애프터마켓'], ['08:00:00', '프리마켓'], ['08:50:00', '프리마켓'],
+    ['09:00:00', '정규장'], ['15:29:59', '정규장'], ['15:30:00', '정규장'],
+    ['15:39:59', '정규장'], ['15:40:00', '애프터마켓'], ['20:00:00', '애프터마켓'],
+    ['23:59:59', '애프터마켓'],
   ]) assert.equal(currentTradingSession(at(normal, time), normal), expected, time)
 })
 
@@ -75,9 +75,9 @@ test('정상 NXT 필터는 시작을 포함하고 끝은 포함하지 않는다'
 
 test('수능일에는 프리장을 만들지 않고 메인·애프터 시작과 종료가 이동한다', () => {
   for (const [time, expected] of [
-    ['08:30:00', '마켓 종료'], ['09:30:00', '마켓 종료'], ['10:00:00', '메인 마켓'],
-    ['16:29:59', '메인 마켓'], ['16:30:00', '메인 마켓'], ['16:39:59', '메인 마켓'],
-    ['16:40:00', '애프터 마켓'], ['20:00:00', '애프터 마켓'],
+    ['08:30:00', '장 마감'], ['09:30:00', '장 마감'], ['10:00:00', '정규장'],
+    ['16:29:59', '정규장'], ['16:30:00', '정규장'], ['16:39:59', '정규장'],
+    ['16:40:00', '애프터마켓'], ['20:00:00', '애프터마켓'],
   ]) assert.equal(currentTradingSession(at(exam, time), exam), expected, time)
 })
 
@@ -90,17 +90,17 @@ test('수능일 NXT 필터는 오전에 꺼지고 16:40부터 17:00 직전까지
 
 test('평일 휴장은 저장된 구간이 있더라도 종료 표시와 필터 끄기가 우선한다', () => {
   const holiday = { ...normal, status: 'HOLIDAY' }
-  assert.equal(currentTradingSession(at(normal, '09:00:00'), holiday), '마켓 종료')
+  assert.equal(currentTradingSession(at(normal, '09:00:00'), holiday), '장 마감')
   assert.equal(currentNxtOnlyWindow(at(normal, '08:30:00'), holiday), null)
   assert.equal(currentNxtOnlyWindow(at(normal, '15:50:00'), holiday), null)
 })
 
 test('FAILED·누락·조회 오류 시 기존 평일 판정을 유지한다', () => {
   for (const schedule of [{ ...normal, status: 'FAILED' }, undefined]) {
-    assert.equal(currentTradingSession(at(normal, '08:30:00'), schedule), '프리 마켓')
-    assert.equal(currentTradingSession(at(normal, '08:55:00'), schedule), '프리 마켓')
-    assert.equal(currentTradingSession(at(normal, '15:35:00'), schedule), '메인 마켓')
-    assert.equal(currentTradingSession(at(normal, '15:50:00'), schedule), '애프터 마켓')
+    assert.equal(currentTradingSession(at(normal, '08:30:00'), schedule), '프리마켓')
+    assert.equal(currentTradingSession(at(normal, '08:55:00'), schedule), '프리마켓')
+    assert.equal(currentTradingSession(at(normal, '15:35:00'), schedule), '정규장')
+    assert.equal(currentTradingSession(at(normal, '15:50:00'), schedule), '애프터마켓')
     assert.equal(currentNxtOnlyWindow(at(normal, '08:30:00'), schedule)?.label, '08:00 ~ 09:00')
     assert.equal(currentNxtOnlyWindow(at(normal, '08:55:00'), schedule)?.label, '08:00 ~ 09:00')
     assert.equal(currentNxtOnlyWindow(at(normal, '09:00:00'), schedule), null)
@@ -108,22 +108,22 @@ test('FAILED·누락·조회 오류 시 기존 평일 판정을 유지한다', (
   }
 })
 
-test('실패한 주말 시간표는 애프터 마켓을 표시하고 NXT 필터는 끈다', () => {
+test('실패한 주말 시간표는 애프터마켓을 표시하고 NXT 필터는 끈다', () => {
   const failed = { ...normal, date: '2026-01-03', status: 'FAILED' }
-  assert.equal(currentTradingSession(at(failed, '09:00:00'), failed), '애프터 마켓')
+  assert.equal(currentTradingSession(at(failed, '09:00:00'), failed), '애프터마켓')
   assert.equal(currentNxtOnlyWindow(at(failed, '08:30:00'), failed), null)
 })
 
-test('합산·별도 선택지가 보이는 야간과 주말에는 애프터 마켓을 유지하고 다음 프리장에 전환한다', () => {
-  assert.equal(currentTradingSession(new Date('2026-01-02T23:00:00+09:00')), '애프터 마켓')
-  assert.equal(currentTradingSession(new Date('2026-01-03T12:00:00+09:00')), '애프터 마켓')
-  assert.equal(currentTradingSession(new Date('2026-01-05T07:59:59+09:00')), '애프터 마켓')
-  assert.equal(currentTradingSession(new Date('2026-01-05T08:00:00+09:00')), '프리 마켓')
+test('합산·별도 선택지가 보이는 야간과 주말에는 애프터마켓을 유지하고 다음 프리장에 전환한다', () => {
+  assert.equal(currentTradingSession(new Date('2026-01-02T23:00:00+09:00')), '애프터마켓')
+  assert.equal(currentTradingSession(new Date('2026-01-03T12:00:00+09:00')), '애프터마켓')
+  assert.equal(currentTradingSession(new Date('2026-01-05T07:59:59+09:00')), '애프터마켓')
+  assert.equal(currentTradingSession(new Date('2026-01-05T08:00:00+09:00')), '프리마켓')
 })
 
 test('전날 휴장 캐시를 다음 거래일에 적용하지 않는다', () => {
   const previous = { ...normal, date: '2026-01-01', status: 'HOLIDAY' }
-  assert.equal(currentTradingSession(at(normal, '09:00:00'), previous), '메인 마켓')
+  assert.equal(currentTradingSession(at(normal, '09:00:00'), previous), '정규장')
   assert.equal(currentNxtOnlyWindow(at(normal, '08:30:00'), previous)?.label, '08:00 ~ 09:00')
 })
 
@@ -133,6 +133,6 @@ test('한국 날짜가 바뀌면 다음 날짜 시간표 키를 사용한다', (
 })
 
 test('브라우저 기준 날짜·오프셋과 무관하게 한국 시간으로 판정한다', () => {
-  assert.equal(currentTradingSession(new Date('2026-01-01T23:30:00Z'), normal), '프리 마켓')
+  assert.equal(currentTradingSession(new Date('2026-01-01T23:30:00Z'), normal), '프리마켓')
   assert.equal(currentNxtOnlyWindow(new Date('2025-11-13T02:50:00-05:00'), exam)?.label, '16:40 ~ 17:00')
 })

@@ -6,11 +6,11 @@ import { JAPAN_SESSION_GUIDE, japanSessionAt } from './japanMarketSession.ts'
 test('세션은 도쿄 시간표로 판정한다', () => {
   const at = clock => japanSessionAt(`2026-11-04T${clock}:00`)
   assert.equal(at('08:59'), '장 마감')
-  assert.equal(at('09:00'), '오전 장')
-  assert.equal(at('11:29'), '오전 장')
+  assert.equal(at('09:00'), '오전장')
+  assert.equal(at('11:29'), '오전장')
   assert.equal(at('11:30'), '점심 휴장')
-  assert.equal(at('12:30'), '오후 장')
-  assert.equal(at('15:29'), '오후 장')
+  assert.equal(at('12:30'), '오후장')
+  assert.equal(at('15:29'), '오후장')
   assert.equal(at('15:30'), '장 마감')
   assert.equal(at('20:00'), '장 마감')
 })
@@ -19,19 +19,20 @@ test('휴장일은 시각과 상관없이 장 마감이다', () => {
   assert.equal(japanSessionAt('2026-11-03T10:00:00'), '장 마감')
 })
 
-test('안내 창의 세션은 판정 결과의 네 가지와 같다', () => {
-  assert.deepEqual(JAPAN_SESSION_GUIDE.map(row => row.session), ['오전 장', '점심 휴장', '오후 장', '장 마감'])
+test('안내 창은 오전장·점심 휴장·오후장 세 줄이다(장 마감 줄은 한국·미국처럼 두지 않는다)', () => {
+  assert.deepEqual(JAPAN_SESSION_GUIDE.map(row => row.session), ['오전장', '점심 휴장', '오후장'])
 })
 
-test('한국과 일본 세션은 서로의 이름과 부품을 쓰지 않는다', () => {
+// 장 마감은 2026-12-06부터 한국·미국과 같은 이름이라 겹친다. 판정 부품은 여전히 따로다.
+test('한국과 일본 세션은 서로의 판정 부품을 쓰지 않는다', () => {
   const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
   for (const path of ['../components/ToolbarControls.tsx', './tradingWindow.ts']) {
     const source = read(path)
-    for (const name of ['오전 장', '점심 휴장', '오후 장', '장 마감', 'japanMarket', 'JapanSession']) assert.equal(source.includes(name), false, `${path}: ${name}`)
+    for (const name of ['오전장', '점심 휴장', '오후장', 'japanMarket', 'JapanSession']) assert.equal(source.includes(name), false, `${path}: ${name}`)
   }
   for (const path of ['./japanMarketSession.ts', '../markets/SnapshotMap.tsx']) {
     const source = read(path)
-    for (const name of ['프리 마켓', '메인 마켓', '애프터 마켓', "'마켓 종료'", 'ToolbarControls', 'tradingWindow', 'useTradingSession']) assert.equal(source.includes(name), false, `${path}: ${name}`)
+    for (const name of ['프리마켓', '정규장', '애프터마켓', 'ToolbarControls', 'tradingWindow', 'useTradingSession']) assert.equal(source.includes(name), false, `${path}: ${name}`)
   }
 })
 

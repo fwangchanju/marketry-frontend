@@ -378,7 +378,7 @@
   --status-error-ink: color-mix(in srgb, var(--status-error) 65%, var(--ui-background));
   --status-error-text: color-mix(in srgb, var(--status-error) 80%, var(--ui-white));
   --status-error-hover: var(--status-error);
-  /* 관리자 전용 표시 색 — sub-gold 하나, 마우스 올림·선택은 흰색 쪽으로 밝힌 단계. 특별 회원 표시는 애프터 마켓과 같은 sub-purple이다. */
+  /* 관리자 전용 표시 색 — sub-gold 하나, 마우스 올림·선택은 흰색 쪽으로 밝힌 단계. 특별 회원 표시는 애프터마켓과 같은 sub-purple이다. */
   --admin-only: var(--sub-gold);
   --admin-only-hover: color-mix(in srgb, var(--sub-gold) 65%, var(--ui-white));
 

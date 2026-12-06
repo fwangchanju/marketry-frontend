@@ -13,17 +13,17 @@ import { useMobileToolbar } from '@/components/MobileToolbarContext'
 import { SessionGuideTable } from '@/components/MarketSessionChip'
 import { useTouchSlideSelect } from '@/hooks/useTouchSlideSelect'
 
-// 시간대 표시 점의 색 — 프리 마켓은 서브 옐로, 메인 마켓은 메인 청록,
-// 애프터 마켓은 서브 퍼플, 마켓 종료은 연회색이다(애프터 색은 종가·합산·별도 토글의 선택 칸에도 쓴다).
+// 시간대 표시 점의 색 — 프리마켓은 서브 옐로, 정규장은 메인 청록,
+// 애프터마켓은 서브 퍼플, 장 마감은 연회색이다(애프터 색은 종가·합산·별도 토글의 선택 칸에도 쓴다).
 const SESSION_DOT_COLOR: Record<TradingSession, string> = {
-  '프리 마켓': 'var(--sub-yellow)',
-  '메인 마켓': 'var(--brand)',
-  '애프터 마켓': 'var(--sub-purple)',
-  '마켓 종료': accentColor('연회색'),
+  '프리마켓': 'var(--sub-yellow)',
+  '정규장': 'var(--brand)',
+  '애프터마켓': 'var(--sub-purple)',
+  '장 마감': accentColor('연회색'),
 }
 
 // 지도·그래프 페이지가 같은 시간대 문구와 강조 색상을 사용한다.
-// session을 주면 지금 시간대 대신 그 시간대를 보여준다(종가 지도를 보는 동안은 "마켓 종료").
+// session을 주면 지금 시간대 대신 그 시간대를 보여준다(종가 지도를 보는 동안은 "장 마감").
 export function TradingSessionIndicator({ session: sessionOverride }: { session?: TradingSession }) {
   const currentSession = useTradingSession()
   const session = sessionOverride ?? currentSession
@@ -37,10 +37,10 @@ export function TradingSessionIndicator({ session: sessionOverride }: { session?
 
 // 시간대 안내 팝업의 고정 내용 — 서버 시간표나 지금 시간대와 연동하지 않는 안내문이다(칩의 시간대 판정과는 별개).
 const SESSION_GUIDE: { session: TradingSession; range: string }[] = [
-  { session: '프리 마켓', range: '08:00~08:50' },
-  { session: '메인 마켓', range: '09:00~15:30' },
-  { session: '애프터 마켓', range: '15:40~20:00' },
-  { session: '마켓 종료', range: '그 외' },
+  { session: '프리마켓', range: '08:00~08:50' },
+  { session: '정규장', range: '09:00~15:30' },
+  { session: '애프터마켓', range: '15:40~20:00' },
+  { session: '장 마감', range: '그 외' },
 ]
 
 // 시장 시간대 칩 — 눌러서 시간대별 시간 범위를 안내하는 팝업을 칩 아래에 연다(달력 팝업과 같은 색·테두리).
@@ -89,21 +89,19 @@ export function TradingSessionChip({ session: sessionOverride }: { session?: Tra
           className="w-max rounded-md border border-ui-border bg-[var(--ui-panel)] p-2 text-sm font-normal tracking-normal text-ui-white shadow-xl"
         >
           <PopupHeader>SESSION</PopupHeader>
-          {/* 일본·미국과 같은 공통 표를 쓴다. 마켓 종료 줄은 안내하지 않는다. */}
-          <SessionGuideTable rows={SESSION_GUIDE.filter(row => row.session !== '마켓 종료').map(row => ({ ...row, term: KOREA_SESSION_TERM[row.session] }))} dotColors={SESSION_DOT_COLOR} termHasReading={false} />
+          {/* 일본·미국과 같은 공통 표를 쓴다. 장 마감 줄은 안내하지 않는다. */}
+          <SessionGuideTable rows={SESSION_GUIDE.filter(row => row.session !== '장 마감')} dotColors={SESSION_DOT_COLOR} />
         </ToolbarPopup>
       )}
     </span>
   )
 }
 
-// 한국 세션 안내의 가운데 영문 칸(일본·미국과 같은 자리).
-const KOREA_SESSION_TERM: Record<string, string> = { '프리 마켓': 'PRE MARKET', '메인 마켓': 'MAIN MARKET', '애프터 마켓': 'AFTER MARKET', '마켓 종료': 'CLOSED' }
 
 const CHANGE_RATE_OPTIONS = [
-  { value: 'close' as const, label: '종가', titlePrefix: '메인 마켓 ', descriptionBefore: '전일 종가', descriptionAfter: '당일 종가' },
-  { value: 'daily' as const, label: '합산', titlePrefix: '애프터 마켓 ', descriptionBefore: '전일 종가', descriptionAfter: '현재가' },
-  { value: 'afterHours' as const, label: '별도', titlePrefix: '애프터 마켓 ', descriptionBefore: '당일 종가', descriptionAfter: '현재가' },
+  { value: 'close' as const, label: '종가', titlePrefix: '정규장 ', descriptionBefore: '전일 종가', descriptionAfter: '당일 종가' },
+  { value: 'daily' as const, label: '합산', titlePrefix: '애프터마켓 ', descriptionBefore: '전일 종가', descriptionAfter: '현재가' },
+  { value: 'afterHours' as const, label: '별도', titlePrefix: '애프터마켓 ', descriptionBefore: '당일 종가', descriptionAfter: '현재가' },
 ]
 
 export function ChangeRateModeSelector({ basis, selectable, onChange }: {

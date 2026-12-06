@@ -26,8 +26,8 @@ export function koreaMarketData(settings: KoreaSettings, indexBars: MarketScreen
     indexBars,
     state: isLoading ? { status: 'loading' } : isError ? { status: 'error', retry: refetchHeatmap } : { status: 'ready' },
     refresh: { run: refetchHeatmap, isRunning: isRefetchingHeatmap, help: SNAPSHOT_REFRESH_HELP },
-    // 종가 지도는 정규장이 끝난 시점의 지도라서, 지금이 애프터 마켓이어도 시간대 글자는 "마켓 종료"로 둔다.
-    session: <MarketSessionGroup session={<TradingSessionChip session={changeRateChoice === 'close' ? '마켓 종료' : undefined} />} basis={{ visible: isAfterHoursControlsVisible, choice: changeRateChoice, selectable: isAfterHoursSelectable, onChange: onChangeChangeRateMode }} />,
+    // 종가 지도는 정규장이 끝난 시점의 지도라서, 지금이 애프터마켓이어도 시간대 글자는 "장 마감"로 둔다.
+    session: <MarketSessionGroup session={<TradingSessionChip session={changeRateChoice === 'close' ? '장 마감' : undefined} />} basis={{ visible: isAfterHoursControlsVisible, choice: changeRateChoice, selectable: isAfterHoursSelectable, onChange: onChangeChangeRateMode }} />,
     period: {
       snapshotTime: data?.snapshotTime ?? null,
       liveSnapshotTime,

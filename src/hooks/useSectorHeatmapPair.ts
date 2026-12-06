@@ -86,7 +86,7 @@ export function useSectorHeatmapPair(
         throw new Error('now.snapshotTime 없이 쌍 쿼리가 실행됐다')
       }
       const beforeSnapshotTime = subtractMinutesFromSnapshotTime(now.snapshotTime, beforeMinutes)
-      // 애프터 마켓 시작 이전에는 당일 종가 대비 값이 없다. 누적 값과 섞어 변화율을 계산하지 않는다.
+      // 애프터마켓 시작 이전에는 당일 종가 대비 값이 없다. 누적 값과 섞어 변화율을 계산하지 않는다.
       if (basis === 'afterHours' && (
         !isAfterHoursSelectable(beforeSnapshotTime, now.afterHoursStart) || beforeSnapshotTime.slice(0, 10) !== now.snapshotTime.slice(0, 10)
       )) {
