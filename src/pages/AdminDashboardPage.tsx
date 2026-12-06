@@ -8,6 +8,9 @@ import { getAdminDashboardMetrics } from '@/api/adminDashboard'
 import DailyAccessChart from '@/components/DailyAccessChart'
 import FrameBadge from '@/components/FrameBadge'
 import HorizontalBarsChart from '@/components/HorizontalBarsChart'
+import DonutChart from '@/components/DonutChart'
+import BotDailyChart, { BotDayReadout, BotLegend } from '@/components/BotDailyChart'
+import { BOT_GROUPS, botDays, type BotDay } from '@/utils/botGroups'
 import NavBar from '@/components/NavBar'
 import NavBarPageActions from '@/components/NavBarPageActions'
 import NavSubBar from '@/components/NavSubBar'
@@ -35,10 +38,11 @@ const DASHBOARD_GRID_GAP = 12
 // 접속 빈도 구간의 막대 색 — 자주 올수록 진한 청록이고, 한 번도 안 온 회원은 흐린 회색이다.
 const VISITOR_SOURCE_LABELS = { DIRECT: '주소 입력', GOOGLE: '구글', NAVER: '네이버', OTHER: '기타' } as const
 const VISITOR_SOURCE_ORDER = ['DIRECT', 'GOOGLE', 'NAVER', 'OTHER']
-const BOT_LABELS = { top: '검색 로봇 등', bottom: 'headless' }
-const DASHBOARD_PAGE_ORDER = ['MAP', 'GRAPH', 'HOME', 'SECTOR', 'STOCK', 'CUSTOM', 'CHART']
-// CUSTOM은 SECTOR·STOCK을 따로 세기 전(2026-12-04 이전) 기록이다.
-const DASHBOARD_PAGE_LABELS: Record<string, string> = { HOME: 'SUMMARY', MAP: 'MAP', GRAPH: 'GRAPH', SECTOR: 'SECTOR', STOCK: 'STOCK', CUSTOM: 'SECTOR·STOCK(이전)', CHART: 'CHART' }
+const DASHBOARD_PAGE_ORDER = ['MAP', 'GRAPH', 'HOME', 'SECTOR', 'STOCK', 'CHART']
+const DASHBOARD_PAGE_LABELS: Record<string, string> = { HOME: 'SUMMARY', MAP: 'MAP', GRAPH: 'GRAPH', SECTOR: 'SECTOR', STOCK: 'STOCK', CHART: 'CHART' }
+// CUSTOM은 SECTOR·STOCK을 따로 세기 전(2026-12-04 이전) 기록이다. 둘로 나눌 수 없어 많이 본 화면·화면 속도 칸에서 뺀다
+// (2026-12-06 사용자 결정, 저장된 기록은 그대로 두고 화면에서만 뺀다. 14일 기간이 지나면 서버 응답에서도 저절로 빠진다).
+const shownPages = <T extends { page: string }>(pages: T[]) => pages.filter(row => row.page !== 'CUSTOM')
 const FREQUENCY_BAR_CLASSES = ['bg-ui-muted', 'bg-[var(--brand)]/35', 'bg-[var(--brand)]/50', 'bg-[var(--brand)]/85', 'bg-[var(--brand)]']
 
 // 관리자 전용 대시보드 — 회원 명단(/admin/member)과 떨어뜨려 회원 이용 현황을 작은 차트 여러 개로 모아 본다(서머리 화면의 틀처럼 한 칸에 차트 하나).
@@ -184,6 +188,7 @@ export default function AdminDashboardPage() {
                   contentClassName="grid auto-rows-[280px] grid-cols-[repeat(auto-fill,minmax(380px,1fr))] gap-3"
                   contentStyle={{ gridTemplateRows: `repeat(${dashboardRowSize.count}, ${dashboardRowSize.height}px)` }}
                 >
+                  {/* 칸 순서는 묶음별이다 — 방문자(총 방문자·유입 경로·PC·MOBILE·많이 본 화면) → 회원(가입·접속 회원 수·접속 빈도·첫 분류·7일 재방문) → 점검(봇 접속·화면 속도·오류). 2026-12-06 사용자 결정. */}
                   <ChartFrame title="총 방문자" headerContent={<StackedDailyLegend />}>
                     {visitors.isError || dailyAccess.isError ? (
                       <DashboardMetricError />
@@ -194,51 +199,12 @@ export default function AdminDashboardPage() {
                     )}
                   </ChartFrame>
                   {/* 예전 "방문자 수"(비회원만) 칸은 총 방문자와 거의 같아 합쳤다(2026-12-04). 비회원 수는 총 방문자 막대의 아랫부분이다. */}
-                  <ChartFrame title="많이 본 화면" note="방문자 화면 열림 수">
-                    {dashboardMetrics.isError ? (
-                      <DashboardMetricError />
-                    ) : dashboardMetrics.data ? (
-                      dashboardMetrics.data.pages.some(row => row.pageLoads > 0) ? (
-                        <HorizontalBarsChart
-                          ariaLabel="화면별 열림 수"
-                          labelWidth={150}
-                          rows={[...dashboardMetrics.data.pages].sort((a, b) => b.pageLoads - a.pageLoads).map(row => ({
-                            key: row.page,
-                            label: DASHBOARD_PAGE_LABELS[row.page] ?? row.page,
-                            count: row.pageLoads,
-                            barClass: 'bg-[var(--brand)]',
-                            textClass: 'text-ui-text',
-                          }))}
-                        />
-                      ) : (
-                        <p className="m-auto text-sm text-ui-muted">화면 열림을 모으는 중입니다.</p>
-                      )
-                    ) : (
-                      <DashboardMetricLoading />
-                    )}
-                  </ChartFrame>
-                  {/* 총 방문자와 같은 모양 — 위 범례에 이름, 막대는 아래 headless·위 그 밖(검색 로봇 등)을 쌓는다(2026-12-04 사용자 지시). */}
-                  <ChartFrame title="로봇·자동 접속" headerContent={<StackedDailyLegend labels={BOT_LABELS} />}>
-                    {botVisits.isError ? (
-                      <DashboardMetricError />
-                    ) : botVisits.data ? (
-                      <StackedDailyChart
-                        rows={botVisits.data.byDay.map(row => ({ date: row.date, guests: row.headless, members: row.visits - row.headless }))}
-                        ariaLabelPrefix="로봇·자동 접속 수"
-                        showLegend={false}
-                        labels={BOT_LABELS}
-                      />
-                    ) : (
-                      <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
-                    )}
-                  </ChartFrame>
-                  <ChartFrame title="유입 경로" note="비회원 유입 경로">
+                  <ChartFrame title="유입 경로" note="비회원이 들어온 곳">
                     {visitorSources.isError ? (
                       <DashboardMetricError />
                     ) : visitorSources.data ? (
                       <HorizontalBarsChart
                         ariaLabel="유입 경로 분포"
-                        labelWidth={64}
                         rows={[...visitorSources.data].sort((a, b) => VISITOR_SOURCE_ORDER.indexOf(a.source) - VISITOR_SOURCE_ORDER.indexOf(b.source)).map(row => ({
                           key: row.source,
                           label: VISITOR_SOURCE_LABELS[row.source],
@@ -256,15 +222,14 @@ export default function AdminDashboardPage() {
                       <DashboardMetricError />
                     ) : visitorDevices.data ? (
                       visitorDevices.data.some(row => row.visitors > 0) ? (
-                        <HorizontalBarsChart
+                        <DonutChart
                           ariaLabel="PC·MOBILE 분포"
-                          labelWidth={64}
-                          rows={visitorDevices.data.map(row => ({
+                          totalLabel="비회원"
+                          slices={visitorDevices.data.map(row => ({
                             key: row.device,
                             label: row.device,
                             count: row.visitors,
-                            barClass: 'bg-[var(--brand)]',
-                            textClass: 'text-ui-text',
+                            color: row.device === 'MOBILE' ? 'var(--brand-surface)' : 'var(--brand)',
                           }))}
                         />
                       ) : (
@@ -274,8 +239,31 @@ export default function AdminDashboardPage() {
                       <DashboardMetricLoading />
                     )}
                   </ChartFrame>
+                  <ChartFrame title="많이 본 화면" note="화면별 열린 횟수">
+                    {dashboardMetrics.isError ? (
+                      <DashboardMetricError />
+                    ) : dashboardMetrics.data ? (
+                      shownPages(dashboardMetrics.data.pages).some(row => row.pageLoads > 0) ? (
+                        <HorizontalBarsChart
+                          ariaLabel="화면별 열림 수"
+                          // 순서는 좌측 메뉴 순서(화면 속도·오류 표와 같다, 2026-12-06 사용자 결정). 많고 적음은 막대 길이로 본다.
+                          rows={shownPages(dashboardMetrics.data.pages).sort((a, b) => DASHBOARD_PAGE_ORDER.indexOf(a.page) - DASHBOARD_PAGE_ORDER.indexOf(b.page)).map(row => ({
+                            key: row.page,
+                            label: DASHBOARD_PAGE_LABELS[row.page] ?? row.page,
+                            count: row.pageLoads,
+                            barClass: 'bg-[var(--brand)]',
+                            textClass: 'text-ui-text',
+                          }))}
+                        />
+                      ) : (
+                        <p className="m-auto text-sm text-ui-muted">화면 열림을 모으는 중입니다.</p>
+                      )
+                    ) : (
+                      <DashboardMetricLoading />
+                    )}
+                  </ChartFrame>
                   {/* 신규 가입·가입 전환율·누적 회원 수를 한 칸으로 합쳤다 — 회원이 적은 동안 세 칸이 거의 비어 있어서(2026-12-04 사용자 지시). */}
-                  <ChartFrame title="회원 가입" note="방문자 가입률·누적 회원">
+                  <ChartFrame title="회원 가입" note="가입률·누적 회원">
                     {visitors.isError || signups.isError ? (
                       <DashboardMetricError />
                     ) : visitors.data && signups.data ? (
@@ -288,10 +276,9 @@ export default function AdminDashboardPage() {
                       <DashboardMetricLoading />
                     )}
                   </ChartFrame>
-                  {/* 회원 수가 적은 동안 의미 있는 숫자가 안 나오는 회원 지표는 맨 뒤에 둔다(2026-12-04). */}
                   <ChartFrame
                     title="접속 회원 수"
-                    note="일별 접속 회원 수"
+                    note="하루 한 번 이상 들어온 회원"
                   >
                     {dailyAccess.isError ? (
                       <DashboardMetricError />
@@ -301,47 +288,12 @@ export default function AdminDashboardPage() {
                       <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
                     )}
                   </ChartFrame>
-                  <ChartFrame title="화면 속도·오류" note="화면별 첫 렌더링·오류, 지도 캡처 시간">
-                    {dashboardMetrics.isError ? <DashboardMetricError /> : dashboardMetrics.data ? (
-                      <div className="w-full self-center px-1">
-                        <div className="grid grid-cols-3 gap-x-3 border-b border-ui-border pb-1 text-[10px] text-ui-muted"><span>화면</span><span className="text-center">첫 렌더링 평균</span><span className="text-right">오류</span></div>
-                        <div className="grid grid-cols-3 items-center gap-x-3 border-b border-ui-border/50 py-1.5 text-xs text-ui-text">
-                          <span>SCREENSHOT PC</span>
-                          <span className="text-center tabular-nums">{dashboardMetrics.data.pcCaptures ? `${dashboardMetrics.data.averagePcCaptureMs} ms` : '—'}</span>
-                          <span className="text-right tabular-nums">{dashboardMetrics.data.pcCaptures ? `${formatCount(dashboardMetrics.data.pcCaptures)}회` : '기록 대기'}</span>
-                        </div>
-                        <div className="grid grid-cols-3 items-center gap-x-3 border-b border-ui-border/50 py-1.5 text-xs text-ui-text">
-                          <span>SCREENSHOT MOBILE</span>
-                          <span className="text-center tabular-nums">{dashboardMetrics.data.mobileCaptures ? `${dashboardMetrics.data.averageMobileCaptureMs} ms` : '—'}</span>
-                          <span className="text-right tabular-nums">{dashboardMetrics.data.mobileCaptures ? `${formatCount(dashboardMetrics.data.mobileCaptures)}회` : '기록 대기'}</span>
-                        </div>
-                        {dashboardMetrics.data.pages.length ? [...dashboardMetrics.data.pages].sort((a, b) => DASHBOARD_PAGE_ORDER.indexOf(a.page) - DASHBOARD_PAGE_ORDER.indexOf(b.page)).map(row => (
-                          <div key={row.page} className="grid grid-cols-3 items-center gap-x-3 border-b border-ui-border/50 py-1.5 text-xs text-ui-text">
-                            <span>{DASHBOARD_PAGE_LABELS[row.page] ?? row.page}</span>
-                            <span className="text-center tabular-nums">{row.pageLoads ? `${row.averageLoadMs} ms` : '—'}</span>
-                            <span className="text-right tabular-nums">{formatCount(row.clientErrors)}</span>
-                          </div>
-                        )) : <p className="m-0 py-3 text-center text-xs text-ui-muted">화면 지표를 수집하는 중입니다.</p>}
-                      </div>
-                    ) : <DashboardMetricLoading />}
-                  </ChartFrame>
-                  <ChartFrame title="첫 분류 완료율" note="가입 7일 내 첫 종목 분류 비율">
-                    {dashboardMetrics.isError ? <DashboardMetricError /> : dashboardMetrics.data ? (
-                      <RateMetric numerator={dashboardMetrics.data.classifiedMembers} denominator={dashboardMetrics.data.classificationEligibleMembers} emptyText="관찰 가능한 가입자가 없습니다." />
-                    ) : <DashboardMetricLoading />}
-                  </ChartFrame>
-                  <ChartFrame title="7일 재방문율" note="가입 후 7일 내 재방문 비율">
-                    {dashboardMetrics.isError ? <DashboardMetricError /> : dashboardMetrics.data ? (
-                      <RateMetric numerator={dashboardMetrics.data.returningMembers} denominator={dashboardMetrics.data.revisitEligibleMembers} emptyText="7일 접속 기록이 쌓이는 중입니다." />
-                    ) : <DashboardMetricLoading />}
-                  </ChartFrame>
-                  <ChartFrame title="접속 빈도" note="최근 30일 접속일별 회원 수">
+                  <ChartFrame title="접속 빈도" note="최근 30일 동안 들어온 날 수별 회원 수">
                     {accessFrequency.isError ? (
                       <DashboardMetricError />
                     ) : accessFrequency.data ? (
                       <HorizontalBarsChart
                         ariaLabel="접속 빈도 분포"
-                        labelWidth={64}
                         rows={accessFrequency.data.map((row, index) => ({
                           key: row.label,
                           label: row.label,
@@ -353,6 +305,42 @@ export default function AdminDashboardPage() {
                     ) : (
                       <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
                     )}
+                  </ChartFrame>
+                  <ChartFrame title="첫 분류 완료율" note="가입 7일 안에 종목을 분류한 회원 비율">
+                    {dashboardMetrics.isError ? <DashboardMetricError /> : dashboardMetrics.data ? (
+                      <RateMetric numerator={dashboardMetrics.data.classifiedMembers} denominator={dashboardMetrics.data.classificationEligibleMembers} emptyText="관찰 가능한 가입자가 없습니다." />
+                    ) : <DashboardMetricLoading />}
+                  </ChartFrame>
+                  <ChartFrame title="7일 재방문율" note="가입 7일 안에 다시 들어온 회원 비율">
+                    {dashboardMetrics.isError ? <DashboardMetricError /> : dashboardMetrics.data ? (
+                      <RateMetric numerator={dashboardMetrics.data.returningMembers} denominator={dashboardMetrics.data.revisitEligibleMembers} emptyText="7일 접속 기록이 쌓이는 중입니다." />
+                    ) : <DashboardMetricLoading />}
+                  </ChartFrame>
+                  {/* headless도 로봇이라 칸 이름은 "봇 접속" 하나로 쓴다(2026-12-06 사용자 결정, 예전 "로봇·자동 접속"). 막대는 로봇 회사별로 쌓는다. */}
+                  <BotVisitsFrame query={botVisits} />
+                  <ChartFrame title="화면 속도·오류" note="화면 틀 표시 시간·오류 수, 텔레그램 캡처 시간">
+                    {dashboardMetrics.isError ? <DashboardMetricError /> : dashboardMetrics.data ? (
+                      <div className="w-full self-center px-1">
+                        <div className="grid grid-cols-3 gap-x-3 border-b border-ui-border pb-1 text-[10px] text-ui-muted"><span>화면</span><span className="text-center">표시 시간 평균</span><span className="text-right">오류</span></div>
+                        <div className="grid grid-cols-3 items-center gap-x-3 border-b border-ui-border/50 py-1 text-xs text-ui-text">
+                          <span>SCREENSHOT PC</span>
+                          <span className="text-center tabular-nums">{dashboardMetrics.data.pcCaptures ? `${dashboardMetrics.data.averagePcCaptureMs} ms` : '—'}</span>
+                          <span className="text-right tabular-nums">{dashboardMetrics.data.pcCaptures ? `${formatCount(dashboardMetrics.data.pcCaptures)}회` : '기록 대기'}</span>
+                        </div>
+                        <div className="grid grid-cols-3 items-center gap-x-3 border-b border-ui-border/50 py-1 text-xs text-ui-text">
+                          <span>SCREENSHOT MOBILE</span>
+                          <span className="text-center tabular-nums">{dashboardMetrics.data.mobileCaptures ? `${dashboardMetrics.data.averageMobileCaptureMs} ms` : '—'}</span>
+                          <span className="text-right tabular-nums">{dashboardMetrics.data.mobileCaptures ? `${formatCount(dashboardMetrics.data.mobileCaptures)}회` : '기록 대기'}</span>
+                        </div>
+                        {shownPages(dashboardMetrics.data.pages).length ? shownPages(dashboardMetrics.data.pages).sort((a, b) => DASHBOARD_PAGE_ORDER.indexOf(a.page) - DASHBOARD_PAGE_ORDER.indexOf(b.page)).map(row => (
+                          <div key={row.page} className="grid grid-cols-3 items-center gap-x-3 border-b border-ui-border/50 py-1 text-xs text-ui-text">
+                            <span>{DASHBOARD_PAGE_LABELS[row.page] ?? row.page}</span>
+                            <span className="text-center tabular-nums">{row.pageLoads ? `${row.averageLoadMs} ms` : '—'}</span>
+                            <span className="text-right tabular-nums">{formatCount(row.clientErrors)}</span>
+                          </div>
+                        )) : <p className="m-0 py-3 text-center text-xs text-ui-muted">화면 지표를 수집하는 중입니다.</p>}
+                      </div>
+                    ) : <DashboardMetricLoading />}
                   </ChartFrame>
                 </ScrollArea>
               </section>
@@ -423,6 +411,41 @@ function totalVisitorRows(visitors: { date: string; visitors: number }[], member
 }
 
 // 차트 한 칸 — 제목 배지 오른쪽에 짧은 설명을 두고, 아래에는 차트를 둔다.
+// 봇 접속 칸 — 범례는 기간 안에 있었던 묶음만, 막대에 마우스를 올리면 칸 오른쪽 위에 그날의 회사별 숫자를 적는다(2026-12-06 사용자 지시).
+function BotVisitsFrame({ query }: { query: { isError: boolean; data?: { byDay: { date: string; visits: number; headless: number }[]; byDayName: { date: string; name: string; visits: number }[] } } }) {
+  const [hovered, setHovered] = useState<BotDay | null>(null)
+  const legendRef = useRef<HTMLDivElement>(null)
+  const readoutRef = useRef<HTMLDivElement>(null)
+  const days = query.data ? botDays(query.data.byDay, query.data.byDayName) : []
+  const present = BOT_GROUPS.filter(group => days.some(day => (day.counts[group.key] ?? 0) > 0)).map(group => group.key)
+  // 범례와 그날 숫자는 칸이 넓으면 같이 보이고, 둘이 겹칠 만큼 좁을 때만 마우스를 올린 동안 범례를 숨긴다(2026-12-06 사용자 지시).
+  // 범례를 먼저 보인 상태로 되돌린 뒤 재서 정한다(화면 그리기 전에 처리해 깜빡이지 않는다).
+  useLayoutEffect(() => {
+    const legend = legendRef.current
+    const readout = readoutRef.current
+    if (!legend || !readout) return
+    legend.style.display = ''
+    if (!hovered) return
+    const readoutBox = readout.getBoundingClientRect()
+    if (readoutBox.width > 0 && legend.getBoundingClientRect().right + 8 > readoutBox.left) legend.style.display = 'none'
+  }, [hovered])
+  return (
+    <ChartFrame
+      title="봇 접속"
+      headerContent={<div ref={legendRef}><BotLegend keys={present} /></div>}
+      actions={<div ref={readoutRef}><BotDayReadout day={hovered} /></div>}
+    >
+      {query.isError ? (
+        <DashboardMetricError />
+      ) : query.data ? (
+        <BotDailyChart days={days} onHover={setHovered} />
+      ) : (
+        <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
+      )}
+    </ChartFrame>
+  )
+}
+
 function ChartFrame({ title, note, headerContent, actions, children }: { title: string; note?: string; headerContent?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
     <section aria-label={title} className="flex min-h-0 flex-col border border-ui-border p-[7px]">

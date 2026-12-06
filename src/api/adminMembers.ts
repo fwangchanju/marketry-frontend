@@ -75,6 +75,8 @@ const BotVisitSchema = z.object({
   byName: z.array(z.object({ name: z.string(), visits: z.number() })),
   // headless는 그날 화면 없는 브라우저 횟수다(visits에 포함). 서버가 아직 안 보내면 0으로 본다.
   byDay: z.array(z.object({ date: z.string(), visits: z.number(), headless: z.number().default(0) })),
+  // 날짜·로봇 이름별 합(2026-12-06). 서버가 아직 안 보내면 빈 목록으로 본다.
+  byDayName: z.array(z.object({ date: z.string(), name: z.string(), visits: z.number() })).default([]),
 })
 
 // 최근 N일(오늘 포함)의 검색 로봇 방문 — 이름별 합과 날짜별 합. 사람 방문과 따로 센 값이다.
