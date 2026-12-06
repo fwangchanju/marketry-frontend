@@ -70,7 +70,8 @@ client.interceptors.response.use(
     const config = error?.config as RetriableConfig | undefined
     const status = error?.response?.status
     const page = metricPageFromPath(window.location.pathname)
-    if (page && (status === undefined || status >= 500)) reportClientMetric(page, 'CLIENT_ERROR')
+    // 일부러 취소한 요청(화면 이동·개발 서버의 두 번 그리기 등)은 응답이 없어도 오류로 세지 않는다(2026-12-06, 로컬 MAP을 열 때마다 1건씩 잡혔다).
+    if (page && !axios.isCancel(error) && (status === undefined || status >= 500)) reportClientMetric(page, 'CLIENT_ERROR')
     const isAuthEndpoint = typeof config?.url === 'string' && config.url.includes('/auth/')
 
     if (status !== 401 || !config || config._retriedAfterRefresh || isAuthEndpoint) {
