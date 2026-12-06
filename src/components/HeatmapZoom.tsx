@@ -120,7 +120,9 @@ export default function HeatmapZoom({ width, height, resetKey, children }: {
         event.preventDefault()
         event.stopPropagation()
       }}
-      style={{ touchAction: 'none' }}
+      // 원래 크기에서는 위아래 당기기를 브라우저에 넘겨 당겨서 새로고침이 되게 한다. 확대했을 때만 모든 손가락 동작을 직접 받아 지도를 옮긴다
+      // (2026-12-06 사용자 제보: 지도 위에서 새로고침이 안 됨. 'none'이면 브라우저가 당기기를 시작하지 못했다).
+      style={{ touchAction: zoom.scale > 1.001 ? 'none' : 'pan-y' }}
       className="absolute inset-0 overflow-hidden"
     >
       <div className="absolute inset-0" style={{ transformOrigin: '0 0', transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` }}>
