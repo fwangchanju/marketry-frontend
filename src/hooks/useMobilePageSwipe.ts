@@ -4,6 +4,9 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Mous
 const EDGE_GUARD = 24
 // 한국 업종·그룹 화면의 전환과 같은 값 — 한 곳에서 관리해 시장·화면마다 속도가 어긋나지 않게 한다.
 export const MOBILE_PAGE_SWIPE_SETTLE_MS = 500
+// 좌우·위아래 밀기가 시작되는 거리. 손을 대자마자 따라오면 두 방향이 겹쳐 보여서 4px·8px에서 늘렸다(2026-12-06 사용자 지시).
+// 방향이 정해지면 그 자리를 새 출발점으로 삼아 판이 이 거리만큼 튀지 않게 한다.
+const SWIPE_START_PX = 14
 
 // 브라우저·디스플레이에서 화면을 확대하면 가로 드래그가 지도 조작과 겹치므로 페이지 전환을 받지 않는다.
 export function isMobilePageZoomed(): boolean {
@@ -100,6 +103,8 @@ export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevi
   // axis: 처음 정해진 방향. 'v'는 마우스로 위아래를 끄는 나라 이동이다(손가락은 아래 터치 이벤트가 맡는다).
   const startRef = useRef<{ pointerId: number; x: number; y: number; mouse: boolean; axis: 'h' | 'v' | null; scroller: HTMLElement | null } | null>(null)
   const suppressClickRef = useRef(false)
+  // 손가락 위아래 밀기가 시작됐는지. 한 번 정해진 방향은 손을 뗄 때까지 유지하고 다른 방향은 받지 않는다(2026-12-06 사용자 지시).
+  const verticalTouchRef = useRef(false)
   const timerRef = useRef<number | null>(null)
   const [offset, setOffset] = useState(0)
   const [verticalOffset, setVerticalOffset] = useState(0)
@@ -150,6 +155,7 @@ export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevi
     let lastDy = 0
     const onTouchStart = (event: TouchEvent) => {
       gesture = null
+      verticalTouchRef.current = false
       if (event.touches.length !== 1 || latestRef.current.settling || isMobilePageZoomed()) return
       const touch = event.touches[0]
       if (touch.clientX <= EDGE_GUARD || touch.clientX >= window.innerWidth - EDGE_GUARD) return
@@ -169,19 +175,24 @@ export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevi
         return
       }
       const dx = touch.clientX - current.x
-      const dy = touch.clientY - current.y
+      let dy = touch.clientY - current.y
       if (!current.vertical) {
+        // 좌우 밀기가 먼저 시작됐으면 이번 손가락은 위아래로 받지 않는다.
+        if (startRef.current?.axis === 'h') { gesture = null; return }
         if (Math.abs(dy) <= Math.abs(dx)) {
           // 좌우 밀기 쪽으로 기울면 페이지 이동(포인터 처리)에 맡기고 손을 뗀다.
-          if (Math.abs(dx) >= 4) gesture = null
+          if (Math.abs(dx) >= SWIPE_START_PX) gesture = null
           return
         }
         // 아래로 밀기를 받지 않으면 손을 떼고 브라우저에 맡긴다. 안쪽 스크롤이 끝에 닿지 않았으면 이번 밀기는 스크롤이다.
         if ((dy > 0 && !allowPrevious) || !scrollerAtEdge(current.scroller, dy)) { gesture = null; return }
         // 정하기 전 작은 움직임에도 취소해 둬야 브라우저가 먼저 스크롤·새로고침을 시작하지 않는다.
         if (event.cancelable) event.preventDefault()
-        if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx) * 1.1) return
+        if (Math.abs(dy) < SWIPE_START_PX || Math.abs(dy) < Math.abs(dx) * 1.1) return
         current.vertical = true
+        verticalTouchRef.current = true
+        current.y += Math.sign(dy) * SWIPE_START_PX
+        dy = touch.clientY - current.y
         latestRef.current.onSwipeStart?.()
       }
       if (event.cancelable) event.preventDefault()
@@ -192,6 +203,7 @@ export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevi
       const current = gesture
       if (!current || Array.from(event.changedTouches).every(item => item.identifier !== current.id)) return
       gesture = null
+      verticalTouchRef.current = false
       if (!current.vertical) return
       const height = element.clientHeight || window.innerHeight
       const moved = event.type === 'touchend' && Math.abs(lastDy) >= Math.max(24, height * 0.08) && (lastDy < 0 || allowPrevious)
@@ -232,19 +244,27 @@ export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevi
     if (!start || start.pointerId !== event.pointerId || settling) return
     // 판 밖에서 마우스 버튼을 뗐으면 끌기를 끝낸다.
     if (start.mouse && event.buttons === 0) { onPointerCancelCapture(event); return }
-    const dx = event.clientX - start.x
-    const dy = event.clientY - start.y
+    let dx = event.clientX - start.x
+    let dy = event.clientY - start.y
     // 마우스로 위아래를 끌면 손가락과 같이 나라 이동이다(PC 브라우저에서 MOBILE 화면을 확인할 때). 아래로 끌기는 받지 않는다(손가락은 브라우저 새로고침).
-    if (start.axis === null && start.mouse && verticalEnabled && Math.abs(dy) >= 8 && Math.abs(dy) >= Math.abs(dx) * 1.1 && (dy < 0 || allowPrevious) && scrollerAtEdge(start.scroller, dy)) {
+    if (start.axis === null && start.mouse && verticalEnabled && Math.abs(dy) >= SWIPE_START_PX && Math.abs(dy) >= Math.abs(dx) * 1.1 && (dy < 0 || allowPrevious) && scrollerAtEdge(start.scroller, dy)) {
       start.axis = 'v'
+      start.y += Math.sign(dy) * SWIPE_START_PX
+      dy = event.clientY - start.y
       onSwipeStart?.()
     }
     if (start.axis === 'v') {
       setVerticalOffset(allowPrevious ? dy : Math.min(dy, 0))
       return
     }
-    if (Math.abs(dx) < 4 || !isHorizontal(dx, dy)) return
-    start.axis = 'h'
+    if (start.axis === null) {
+      // 손가락 위아래 밀기가 이미 시작됐으면 좌우로 받지 않는다.
+      if (verticalTouchRef.current) return
+      if (Math.abs(dx) < SWIPE_START_PX || !isHorizontal(dx, dy)) return
+      start.axis = 'h'
+      start.x += Math.sign(dx) * SWIPE_START_PX
+      dx = event.clientX - start.x
+    }
     if (offset === 0) onSwipeStart?.()
     setOffset(dx)
   }
@@ -263,7 +283,8 @@ export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevi
       return
     }
     const dx = event.clientX - start.x
-    const moved = Math.abs(dx) >= Math.max(24, window.innerWidth * 0.08) && isHorizontal(dx, event.clientY - start.y)
+    // 좌우로 정해진 밀기만 페이지를 넘긴다. 위아래 밀기 중이던 손가락이 옆으로 흘러도 손을 뗄 때 좌우 이동이 끼어들지 않는다.
+    const moved = start.axis === 'h' && Math.abs(dx) >= Math.max(24, window.innerWidth * 0.08)
     if (!moved) {
       if (offset !== 0) settle(0)
       return
