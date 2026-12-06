@@ -11,14 +11,15 @@ export const PROTECTED_SECTOR_TEXT_CLASS = 'text-[var(--sub-yellow)]'
 const PROTECTED_SECTOR_HINTS: Record<string, string> = {
   [NEW_LISTING_SECTOR_NAME]: '신규 상장시 이 그룹으로 자동 배정됩니다.\n~~([거래소] 모드에서는 거래소 기준으로 배정됩니다.)~~',
   [SUSPENDED_SECTOR_NAME]: '연속 5거래일 이상 거래가 정지된 종목이 이 그룹으로 자동 배정되며, 다른 업종으로 옮길 수 없습니다.',
-  [UNCLASSIFIED_SECTOR_NAME]: '삭제한 업종의 종목과 거래가 재개된 종목이 이 그룹으로 옮겨집니다.',
+  // 분류 없음(-)과의 차이는 지도 표시 여부다(2026-12-06 사용자 결정 — 업종 삭제가 미분류 대신 분류 없음으로 바뀌면서 문구도 바꿨다).
+  [UNCLASSIFIED_SECTOR_NAME]: '거래가 재개된 종목이 이 그룹으로 옮겨집니다.\n미분류와 분류 없음의 차이는 지도 표시 여부입니다.',
 }
 
 // 삭제하려고 할 때 "삭제 불가" 팝업에 쓰는 안내.
 const PROTECTED_SECTOR_DELETE_MESSAGES: Record<string, string> = {
   [NEW_LISTING_SECTOR_NAME]: '신규 상장시 자동 분류되는 항목이라 삭제가 불가능합니다.',
   [SUSPENDED_SECTOR_NAME]: '거래 정지 종목이 자동 분류되는 항목이라 삭제가 불가능합니다.',
-  [UNCLASSIFIED_SECTOR_NAME]: '삭제한 업종의 종목이 옮겨 오는 항목이라 삭제가 불가능합니다.',
+  [UNCLASSIFIED_SECTOR_NAME]: '거래가 재개된 종목이 옮겨 오는 항목이라 삭제가 불가능합니다.',
 }
 
 // 거래 정지 종목은 서버가 거래 정지 업종에 자동 배정하고, 사용자(운영자 포함)는 그 업종에 종목을 직접 넣거나 거기서 다른 업종으로 옮길 수 없다.
