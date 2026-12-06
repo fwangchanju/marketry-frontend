@@ -1,6 +1,6 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CandlestickSeries, ColorType, HistogramSeries, LineSeries, LineStyle, createChart, type ISeriesApi, type Time } from 'lightweight-charts'
+import { CandlestickSeries, ColorType, HistogramSeries, LineSeries, LineStyle, createChart, TickMarkType, type ISeriesApi, type Logical, type Time } from 'lightweight-charts'
 import { getJapanStockDailyCandles, getStockDailyCandles, getUsaStockDailyCandles, type StockDailyCandle } from '@/api/stockChart'
 import EmptyMessage, { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
 import MainAreaLoading from '@/components/MainAreaLoading'
@@ -26,6 +26,10 @@ const VISIBLE_BARS: Record<Interval, number | null> = { day: 126, week: 104, mon
 // 오른 봉·내린 봉 색(2026-11-20 사용자 결정: 증권사 앱 시안의 빨강·파랑). 차트에는 이 두 색 말고는 회색만 쓴다.
 const UP_COLOR = '#f04452'
 const DOWN_COLOR = '#3182f6'
+// 날짜 줄 글자 하나가 차지한다고 볼 글자 수(라이브러리 기본 8). "2026년"이 겹치지 않는 가장 좁은 값.
+const TICK_MARK_CHARACTERS = 4
+// 커서 가격 배지와 0% 현재가 배지의 회색.
+const FLAT_BADGE_COLOR = '#3a3a3a'
 // 이동평균선 — 가는 선이라 밝은 색으로 구분한다(노랑·주황·연보라·밝은 회색). 초록 계열과 봉 색(빨강·파랑)은 쓰지 않는다.
 const MOVING_AVERAGES = [
   { days: 5, color: '#ffd54a' },
@@ -173,6 +177,8 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
   const [hoverAt, setHoverAt] = useState<{ x: number; width: number; height: number } | null>(null)
   // 거래량 칸의 위쪽 끝과 막대 바닥선 — 칸 높이가 화면 크기를 따라 바뀌므로 실제로 그려진 자리를 잰다.
   const [volumeArea, setVolumeArea] = useState<{ top: number; base: number } | null>(null)
+  // 과거 쪽으로 끌어 마지막 봉이 빈칸 자리로 들어오면 그 빈칸 5개 자리를 바탕색으로 덮어 오른쪽 빈칸을 늘 남긴다(2026-12-06 사용자 결정).
+  const [rightGapMask, setRightGapMask] = useState<{ left: number; width: number; height: number } | null>(null)
   // 아래 날짜 축 눈금 글자의 실제 세로 중심(컨테이너 위에서부터 px) — 날짜 배지 글자의 중심을 여기에 맞춘다.
   const [timeLabelCenter, setTimeLabelCenter] = useState<number | null>(null)
   // 오른쪽 가격축 위에 직접 그리는 배지 — 커서 가격(위·아래 칸)과 현재가. top은 차트 영역 위에서부터의 거리, left는 축 글자 시작 자리.
@@ -187,6 +193,24 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
   useEffect(() => {
     const container = containerRef.current
     if (!container || bars.length === 0) return
+    // 날짜 줄: 라이브러리는 달 첫 봉의 "n월" 글자가 옆 글자와 가깝다고 보면 빼고, 그 자리 근처 날짜("4일")를 대신 넣는다(설 연휴처럼 거래일이 적은 달).
+    // 그 날짜 글자가 그달 첫 봉에서 글자 한 개 폭(봉 칸 수) 안쪽이면 "n월" 글자가 빠져서 대신 들어온 것이므로 "n월"로 바꿔 쓴다.
+    // 글자 한 개 폭 안쪽이 아니면 "n월" 글자와 같이 보이는 보통 날짜라 그대로 둔다(2026-12-06 사용자 지적).
+    const indexOfDate = new Map(bars.map((bar, index) => [bar.date, index]))
+    const monthStartIndex = new Map<string, number>()
+    bars.forEach((bar, index) => { if (!monthStartIndex.has(bar.date.slice(0, 7))) monthStartIndex.set(bar.date.slice(0, 7), index) })
+    const tickMarkFormatter = (time: Time, type: TickMarkType) => {
+      if (type !== TickMarkType.DayOfMonth || typeof time !== 'string') return null
+      const index = indexOfDate.get(time)
+      const start = monthStartIndex.get(time.slice(0, 7))
+      const first = bars[0] && chart.timeScale().logicalToCoordinate(0 as Logical)
+      const second = bars.length > 1 ? chart.timeScale().logicalToCoordinate(1 as Logical) : null
+      if (index === undefined || start === undefined || !first || second === null) return null
+      // 라이브러리가 글자 한 개에 잡는 폭(글자 크기 기준, 아래 tickMarkMaxCharacterLength 글자)을 봉 칸 수로 바꾼다.
+      const labelWidth = ((chart.options().layout.fontSize + 4) * 5 / 8) * TICK_MARK_CHARACTERS
+      const minGap = Math.ceil(labelWidth / Math.max(0.5, second - first))
+      return index - start < minGap ? `${Number(time.slice(5, 7))}월` : null
+    }
     const chart = createChart(container, {
       autoSize: true,
       layout: {
@@ -205,7 +229,8 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       // 휠로 확대·축소할 때 커서 자리가 아니라 오른쪽 끝을 기준으로 해 마지막 봉과 빈칸 5개 자리는 그대로 두고 왼쪽 끝만 움직인다(2026-12-06 사용자 요청).
       // 첫 봉 왼쪽으로는 빈 공간이 생기지 않게 막고, 창 크기가 바뀌어도 보이던 기간을 그대로 둔다(같은 날 사용자 요청).
       // 오른쪽 끝은 라이브러리 fixRightEdge를 쓰면 빈칸 5개까지 없어져서, 아래에서 빈칸 5개를 넘지 않게 직접 되돌린다.
-      timeScale: { borderVisible: false, rightOffset: RIGHT_OFFSET_BARS, rightBarStaysOnScroll: true, fixLeftEdge: true, lockVisibleTimeRangeOnResize: true },
+      // 날짜 줄 글자 폭은 실제 글자("3월", "2026년")에 맞춰 잡는다. 라이브러리 기본(8글자)은 실제보다 넓어 거래일이 적은 달의 "n월"이 자주 빠졌다.
+      timeScale: { borderVisible: false, rightOffset: RIGHT_OFFSET_BARS, rightBarStaysOnScroll: true, fixLeftEdge: true, lockVisibleTimeRangeOnResize: true, tickMarkMaxCharacterLength: TICK_MARK_CHARACTERS, tickMarkFormatter },
       crosshair: {
         mode: 0,
         // 커서 십자선은 현재가 선과 같은 점선으로 그린다(기본 큰 점선은 너무 눈에 띈다, 2026-11-20 사용자 결정).
@@ -254,6 +279,8 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
     const candles = chart.addSeries(CandlestickSeries, {
       priceFormat,
       lastValueVisible: false,
+      // 현재가 점선은 라이브러리 것을 끄고 아래에서 직접 단다 — 과거를 볼 때 화면 맨 오른쪽 봉의 종가로 옮기려고.
+      priceLineVisible: false,
       upColor: UP_COLOR, downColor: DOWN_COLOR, borderUpColor: UP_COLOR, borderDownColor: DOWN_COLOR, wickUpColor: UP_COLOR, wickDownColor: DOWN_COLOR,
     })
     // 장중 임시 봉(오늘, 5분 시세로 만든 값)은 몸통을 옅게 칠해 확정된 봉과 구분한다(2026-11-20 사용자 결정).
@@ -281,7 +308,20 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
     const lastBar = bars[bars.length - 1]
     // 현재가 배지 둘째 줄의 등락률 — 위 정보 줄과 같은 값(마지막 일봉의 전일 종가 대비)이다.
     const lastRate = data && data.length > 0 ? changeRate(data[data.length - 1].close, data[data.length - 2]) : null
-    const lastRateText = lastRate === null ? undefined : `${lastRate > 0 ? '+' : ''}${lastRate.toFixed(2)}%`
+    // 배지·점선은 화면 맨 오른쪽(빈칸 바로 왼쪽)에 보이는 봉의 종가·등락률을 따른다. 처음 화면에서는 마지막 봉이다(2026-12-06 사용자 결정).
+    // 마지막 봉은 위 정보 줄과 같은 값(마지막 일봉의 전일 종가 대비)을, 그 앞 봉은 바로 앞 봉 종가 대비를 쓴다.
+    const { priceLineWidth, priceLineStyle } = candles.options()
+    let badgeIndex = -1
+    const badgeBarIndex = () => {
+      const range = chart.timeScale().getVisibleLogicalRange()
+      if (!range) return bars.length - 1
+      return Math.max(0, Math.min(bars.length - 1, Math.floor(range.to - RIGHT_OFFSET_BARS - 1 + 0.01)))
+    }
+    const badgeRate = (index: number) => (index === bars.length - 1 ? lastRate : changeRate(bars[index].close, bars[index - 1]))
+    const badgeRateText = (rate: number | null) => (rate === null ? undefined : `${rate > 0 ? '+' : ''}${rate.toFixed(2)}%`)
+    // 배지·점선 색은 봉 색(시가 대비)이 아니라 등락률 부호로 정한다: 오르면 빨강, 내리면 파랑, 0%거나 비교할 앞 봉이 없으면 커서 배지와 같은 회색(2026-12-06 사용자 지시).
+    const badgeRateColor = (rate: number | null) => (rate === null || rate === 0 ? FLAT_BADGE_COLOR : rate > 0 ? UP_COLOR : DOWN_COLOR)
+    const badgePriceLine = candles.createPriceLine({ price: lastBar.close, color: badgeRateColor(lastRate), lineWidth: priceLineWidth, lineStyle: priceLineStyle, axisLabelVisible: false })
     let cursorBadge: PriceBadge | null = null
     // 라이브러리가 그린 축 숫자의 실제 오른쪽 끝과 날짜 눈금 글자의 세로 중심 — 직접 그리는 배지들을 그 자리에 맞춘다. 글자 크기·축 너비가 바뀔 때만 다시 잰다.
     let labelRight: number | null = null
@@ -337,7 +377,24 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
     const placeBadges = () => {
       const volumeTop = chart.paneSize(0).height + 1
       setVolumeArea({ top: volumeTop, base: volumeTop + (volume.priceToCoordinate(0) ?? chart.paneSize(1).height) })
-      const lastY = candles.priceToCoordinate(lastBar.close)
+      const index = badgeBarIndex()
+      const badgeBar = bars[index]
+      const rate = badgeRate(index)
+      const badgeColor = badgeRateColor(rate)
+      if (index !== badgeIndex) {
+        badgeIndex = index
+        badgePriceLine.applyOptions({ price: badgeBar.close, color: badgeColor })
+      }
+      const lastY = candles.priceToCoordinate(badgeBar.close)
+      // 빈칸 자리는 처음 화면에서 마지막 봉 칸의 오른쪽 끝부터 가격축까지다. 과거로 끈 칸 수(rightEdge - range.to)만큼 마지막 봉이 오른쪽으로
+      // 가 있으므로 그만큼 되돌린 자리 + 반 칸이 경계다. 라이브러리의 오른쪽 끝 좌표는 칸 번호와 딱 맞지 않아 마지막 봉 좌표로 잰다.
+      // 봉 폭은 마지막 두 봉 사이 거리다(라이브러리의 좌표 변환은 소수 칸 번호를 받지 않는다).
+      const range = chart.timeScale().getVisibleLogicalRange()
+      const lastX = chart.timeScale().logicalToCoordinate((bars.length - 1) as Logical)
+      const prevX = chart.timeScale().logicalToCoordinate((bars.length - 2) as Logical)
+      const plotWidth = chart.timeScale().width()
+      const gapLeft = range && range.to < rightEdge - 0.01 && lastX !== null && prevX !== null ? lastX - (rightEdge - range.to - 0.5) * (lastX - prevX) : null
+      setRightGapMask(gapLeft === null || gapLeft >= plotWidth ? null : { left: Math.max(0, gapLeft), width: plotWidth - Math.max(0, gapLeft), height: chart.paneSize(0).height + 1 + chart.paneSize(1).height })
       const nextFont = fitFont()
       if (nextFont !== axisFont) {
         axisFont = nextFont
@@ -354,7 +411,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
         fontSize: axisFont,
         textWidth: widestWidth(),
         cursor: cursorBadge,
-        last: lastY === null ? null : { top: lastY, text: axisPriceText(market, lastBar.close), sub: lastRateText, color: lastBar.close >= lastBar.open ? UP_COLOR : DOWN_COLOR },
+        last: lastY === null ? null : { top: lastY, text: axisPriceText(market, badgeBar.close), sub: badgeRateText(rate), color: badgeColor },
       })
     }
     let frame = 0
@@ -404,7 +461,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
         const value = (isVolume ? volume : candles).coordinateToPrice(param.point.y)
         if (value !== null) {
           const top = isVolume ? chart.paneSize(0).height + 1 + param.point.y : param.point.y
-          cursorBadge = { top, text: isVolume ? volumeFormat(value) : axisPriceText(market, value), color: '#3a3a3a' }
+          cursorBadge = { top, text: isVolume ? volumeFormat(value) : axisPriceText(market, value), color: FLAT_BADGE_COLOR }
         }
       }
       placeBadges()
@@ -421,6 +478,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       resizeObserver.disconnect()
       setHoverIndex(null)
       setHoverAt(null)
+      setRightGapMask(null)
       setTimeLabelCenter(null)
       setPriceBadges({ textLeft: 0, axisWidth: 0, fontSize: AXIS_FONT_SIZE, textWidth: 0, labelRight: null, cursor: null, last: null })
       chart.remove()
@@ -521,6 +579,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       <div className="relative min-h-0 flex-1 border-t border-[#2a2a2a]">
         {priceBadges.axisWidth > 0 && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0" style={{ width: priceBadges.axisWidth, backgroundColor: AXIS_BACKGROUND }} />}
         <div ref={containerRef} className="absolute inset-0" />
+        {rightGapMask && <div aria-hidden="true" data-chart-right-gap className="pointer-events-none absolute top-0 z-[1] bg-ui-background" style={{ left: rightGapMask.left, width: rightGapMask.width, height: rightGapMask.height }} />}
         {[priceBadges.last, priceBadges.cursor].map((badge, order) => badge && (
           <div
             key={order === 0 ? 'last' : 'cursor'}
