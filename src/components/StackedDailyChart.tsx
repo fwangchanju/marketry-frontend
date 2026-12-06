@@ -1,15 +1,5 @@
 import { formatCount } from '@/utils/formatCount'
-
-// 날짜 글자 — DailyAccessChart와 같은 규칙이다(7일 이하는 월/일, 20일까지는 일만, 31일까지는 하루 건너, 그보다 많으면 눈금 간격마다 월/일).
-function dateLabel(date: string, index: number, total: number) {
-  const month = Number(date.slice(5, 7))
-  const day = Number(date.slice(8, 10))
-  if (total <= 7) return `${month}/${day}`
-  if (total <= 20) return String(day)
-  if (total <= 31) return (total - 1 - index) % 2 === 0 ? String(day) : ''
-  const step = Math.ceil(total / 6)
-  return (total - 1 - index) % step === 0 ? `${month}/${day}` : ''
-}
+import { dailyChartDateLabel as dateLabel } from '@/utils/dailyChartDateLabel'
 
 export interface StackedDailyRow {
   date: string
@@ -22,7 +12,7 @@ const MEMBER_COLOR = 'var(--brand)'
 
 // 총 방문자 합산 막대그래프 — 하루가 막대 하나이고, 막대는 비회원(아래)과 회원(위)이 쌓여 합계 높이가 된다.
 // 막대 위에 합계, 아래에 날짜를 적고 0인 날은 숫자 없이 흐린 얇은 막대로 둔다. 위쪽 범례가 두 색을 알려 준다.
-// 두 부분의 이름 — 기본은 총 방문자(위 회원·아래 비회원)이고, 로봇·자동 접속 칸은 위 검색 로봇 등·아래 headless로 쓴다(2026-12-04).
+// 두 부분의 이름 — 기본은 총 방문자(위 회원·아래 비회원)다. 봇 접속 칸은 12/06부터 회사별로 나눠 BotDailyChart로 그린다.
 export interface StackedDailyLabels {
   top: string
   bottom: string
