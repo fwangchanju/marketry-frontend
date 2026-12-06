@@ -35,19 +35,35 @@ export default function MarketryLogo({ className, layout = 'horizontal' }: Props
   }
 
   if (layout === 'horizontalClean' || layout === 'horizontalMobile') {
-    // 1280px 미만 글자 숨김은 PC 상단 줄(horizontalClean)만 쓴다. 모바일 상단 줄(horizontalMobile)은 항상 글자를 보인다.
-    const narrowHidden = layout === 'horizontalClean' ? 'hidden xl:inline' : undefined
+    // 좁은 창 글자 숨김은 PC 상단 줄(horizontalClean)만 쓴다. 모바일 상단 줄(horizontalMobile)은 항상 글자를 보인다.
+    // 숨기는 때는 창 폭이 아니라 상단 배너가 글자 자리를 실제로 덮을 때다(AdBannerSlot이 <html>에 data-logo-text-covered를 단다, index.css의 .logo-pc-text).
+    // 배너는 글자에 닿으면 먼저 오른쪽으로 비켜 간다(2026-12-06 사용자 결정). 예전에는 1280px 미만이면 숨겼다.
+    const isPc = layout === 'horizontalClean'
+    const narrowHidden = isPc ? 'logo-pc-text' : undefined
+    // PC 상단 줄(2026-12-06 사용자 결정): 나무는 왼쪽 메뉴 칸(80px)의 가운데(40px)를 그대로 두고 1.4배로 키우고,
+    // 이름·슬로건은 메인 영역 툴바 첫 배지의 왼쪽 끝(84px)에서 시작한다(13rem 폭 기준 1단위 ≈ 0.103px, 로고 왼쪽 18px).
+    const treeTransform = isPc ? 'translate(211 198) scale(1.4) translate(-211 -198)' : undefined
+    const textX = isPc ? 643 : 495
     return (
-      <svg aria-hidden="true" focusable="false" viewBox="0 0 2025 400" width={2025} height={400} className={`block ${className ?? ''}`}>
-        <svg x={0} y={0} width={425} height={400} viewBox="0 0 425 400">
+      // 키운 나무가 그림 칸(2025×400) 밖으로 나가도 잘리지 않게 넘침을 보이게 한다(안쪽 svg로 감싸면 그 칸에서 잘린다).
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 2025 400" width={2025} height={400} style={{ overflow: 'visible', pointerEvents: isPc ? 'none' : undefined }} className={`block ${className ?? ''}`}>
+        <g transform={treeTransform}>
           <image href={marketrySymbol} x={-32} y={-47} width={486} height={486} />
-        </svg>
-        <g className={narrowHidden} transform={`translate(495 47.5) scale(${1117.5 / MARKETRY_WORDMARK_WIDTH})`}>
+        </g>
+        <g className={narrowHidden} transform={`translate(${textX} 47.5) scale(${1117.5 / MARKETRY_WORDMARK_WIDTH})`}>
           <path d={MARKETRY_WORDMARK_PATH} fill="var(--ui-white)" fillRule="evenodd" stroke="var(--ui-background)" strokeWidth={41} paintOrder="stroke" />
         </g>
-        <text x={495} y={242.5} dominantBaseline="text-before-edge" fontSize={110} fontWeight={500} fill="var(--ui-white)" className={narrowHidden ? `font-roboto-latin ${narrowHidden}` : "font-roboto-latin"}>
+        <text x={textX} y={242.5} dominantBaseline="text-before-edge" fontSize={110} fontWeight={500} fill="var(--ui-white)" className={narrowHidden ? `font-roboto-latin ${narrowHidden}` : "font-roboto-latin"}>
           Design Your Market
         </text>
+        {isPc && (
+          // PC 상단 줄은 링크 칸 전체가 아니라 보이는 나무·글자 자리만 눌린다(2026-12-06 사용자 지시: 글자가 숨으면 그 빈자리는 안 눌리게).
+          // 링크(NavBar)와 이 그림은 누름을 받지 않고, 아래 투명 칸만 받는다. 글자 칸은 글자와 같이 숨는다.
+          <>
+            <rect x={-84} y={-79} width={590} height={553} fill="transparent" pointerEvents="all" />
+            <rect x={textX} y={47.5} width={1117.5} height={305} fill="transparent" pointerEvents="all" className={narrowHidden} />
+          </>
+        )}
       </svg>
     )
   }

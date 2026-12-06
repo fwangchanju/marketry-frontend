@@ -43,11 +43,14 @@ export default function NavBar({ hideAccount = false, staticMode = false, banner
     : null
   const accountDisplayName = localAccountLabel || session?.nickname || '내 계정'
   // 로컬 개발 화면 전용 — 지금 어느 계정(ADMIN·TEST·GUEST)인지 프로필 칸 왼쪽에 보여 준다. 운영에는 없다.
+  // 로컬 전용 계정 표시(ADMIN·TEST·GUEST). 운영에는 없으므로 프로필 묶음의 폭을 차지하지 않게 왼쪽 바깥에 띄운다 —
+  // 상단 배너 자리(AdBannerSlot)를 재는 폭이 운영과 같아진다(2026-12-06 사용자 지시). 배너가 가까이 오면 그 아래에 가려진다.
+  // 폭은 59px로 고정해 왼쪽 끝을 아래 아이콘 줄의 첫 아이콘(새로고침) 왼쪽 끝에 맞춘다(프로필 칸 왼쪽 - 8px - 59px).
   const localAccountBadge = localAccountLabel && (
     <span
       role="img"
       aria-label={`현재 계정: ${localAccountLabel}`}
-      className={`mr-2 rounded px-2.5 py-1 text-sm font-bold leading-none ${localAccountLabel === 'ADMIN' ? 'bg-admin-only text-ui-background' : 'bg-ui-control text-ui-white'}`}
+      className={`absolute right-full top-1/2 mr-2 w-[59px] -translate-y-1/2 whitespace-nowrap rounded py-1 text-center text-sm font-bold leading-none ${localAccountLabel === 'ADMIN' ? 'bg-admin-only text-ui-background' : 'bg-ui-control text-ui-white'}`}
     >
       {localAccountLabel}
     </span>
@@ -85,7 +88,8 @@ export default function NavBar({ hideAccount = false, staticMode = false, banner
       <Link
         to="/"
         aria-label="홈으로 이동: 지도 전체 종목"
-        className={`flex h-[60px] shrink-0 items-center pl-[2px] ${centered ? 'mt-[15px]' : ''}`}
+        // 링크 칸 자체는 누름을 받지 않고 로고 안의 나무·글자 자리만 받는다(MarketryLogo). 글자가 숨으면 빈자리는 눌리지 않는다.
+        className={`pointer-events-none flex h-[60px] shrink-0 items-center pl-[2px] ${centered ? 'mt-[15px]' : ''}`}
       >
         <MarketryLogo layout="horizontalClean" className="h-auto w-[min(13rem,calc(100vw-10rem))]" />
       </Link>
@@ -99,7 +103,7 @@ export default function NavBar({ hideAccount = false, staticMode = false, banner
         <div aria-hidden="true" className="relative -top-[2px] size-[38px] rounded-[12%] bg-ui-surface" />
       ) : isLoggedOut ? (
         // 비로그인은 프로필 사진 자리에 사람 모양 칸을 보여주고, 누르면 바로 로그인 창이 열린다. 로컬에서는 앞에 GUEST 표시가 붙는다.
-        <div className="flex items-center">
+        <div className="relative flex items-center">
         {localAccountBadge}
         <button
           type="button"
