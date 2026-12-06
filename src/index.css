@@ -1470,3 +1470,8 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 html:not([data-settings-left='true']) .main-settings-row { margin-left: 80px; }
 html[data-settings-left='true'] .main-settings-row { margin-left: 0; margin-right: 80px; }
 html[data-settings-left='true'] .settings-side-nav { left: auto; right: 0; }
+
+/* 상단 배너가 로고의 이름·슬로건 자리를 덮는 동안 그 글자(와 누르는 칸)를 숨긴다(AdBannerSlot, MarketryLogo). */
+html[data-logo-text-covered] .logo-pc-text {
+  display: none;
+}
