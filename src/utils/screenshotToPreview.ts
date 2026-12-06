@@ -1,7 +1,6 @@
 import { domToPng, type Options as ScreenshotOptions } from 'modern-screenshot'
 import { fontCssFor } from './captureFonts'
 import { shareScreenshotOptions } from './screenshotScale'
-import { metricPageFromPath, reportClientMetric } from './clientMetrics'
 import { withScreenshotSandbox } from './screenshotSandbox'
 
 type CloneCaptureOptions = {
@@ -33,7 +32,6 @@ async function waitForCaptureLayout(el: HTMLElement): Promise<void> {
 // 화면 배치를 유지하고 공통 설정의 해상도로 공유 이미지를 생성한다.
 // regionSelector를 주면 맨 왼쪽부터 그 요소의 오른쪽 끝까지만 찍는다.
 export async function screenshotElementToDataUrl(el: HTMLElement, regionSelector?: string, regionMode?: 'through-right-edge' | 'element' | 'content', onCloneNode?: (cloned: Node) => void, horizontalPadding = 0): Promise<string> {
-  const captureStartedAt = performance.now()
   await waitForCaptureLayout(el)
   const baseOptions = shareScreenshotOptions(el, regionSelector, regionMode, onCloneNode, horizontalPadding)
   const options = regionSelector === '[data-map-mobile-capture-frame]'
@@ -46,15 +44,9 @@ export async function screenshotElementToDataUrl(el: HTMLElement, regionSelector
   const toolbar = mobileFrame ? el.querySelector<HTMLElement>('.main-toolbar') : null
   const fontCss = await fontCssFor(mobileFrame && toolbar ? [mobileFrame, toolbar] : el)
   const captureOptions = fontCss ? { ...options, font: { cssText: fontCss } } : options
-  const dataUrl = await withScreenshotSandbox(el.ownerDocument, sandbox => domToPng(el, yieldDuringCapture({ ...captureOptions, sandbox } as ScreenshotOptions & { sandbox: HTMLIFrameElement })))
-  if (regionSelector !== '[data-map-mobile-capture-frame]') {
-    const page = metricPageFromPath(window.location.pathname)
-    if (page) reportClientMetric(page, 'PC_CAPTURE', performance.now() - captureStartedAt)
-    return dataUrl
-  }
-
-  reportClientMetric('MAP', 'MAP_MOBILE_CAPTURE', performance.now() - captureStartedAt)
-  return dataUrl
+  // 캡처 시간 기록은 부르는 쪽에서 한다 — 캡처 창(ScreenshotModal)은 보여 줄 이미지 한 장당 한 번, 텔레그램 지도는 MapScreen의 marketryCaptureMap에서.
+  // 여기서 세면 캡처 창의 배경 미리보기까지 세고, 캡처 창의 MOBILE 판이 텔레그램 쪽으로 섞였다(2026-12-06).
+  return withScreenshotSandbox(el.ownerDocument, sandbox => domToPng(el, yieldDuringCapture({ ...captureOptions, sandbox } as ScreenshotOptions & { sandbox: HTMLIFrameElement })))
 }
 
 // 텔레그램 서머리 모바일 판과 같은 크기(픽셀).
