@@ -130,7 +130,8 @@ export default function StockBox({
       {showLabel && (
         <>
           {fit.nameLines && (
-            <span className="w-full px-1 text-center" style={{ fontSize: fit.nameSize, lineHeight: LABEL_LINE_HEIGHT }}>
+            // 확대 중에는 양옆 여백을 테두리처럼 화면 4px로 유지한다(2026-12-06 사용자 결정). 1배 글자는 그대로이고 숨은 이름은 그만큼 크게 맞춘다(fitStockLabelForZoom).
+            <span className="w-full px-1 text-center" style={{ fontSize: fit.nameSize, lineHeight: LABEL_LINE_HEIGHT, paddingInline: zoom === 1 ? undefined : 4 / zoom }}>
               {fit.nameLines.map((line, lineIndex) => (
                 // 이름이 여러 줄로 나뉠 때 같은 글자의 줄이 둘일 수 있어(예: "토" "토") 순번까지 키에 넣는다.
                 <span key={`${lineIndex}:${line}`} className="block whitespace-nowrap">{line}</span>

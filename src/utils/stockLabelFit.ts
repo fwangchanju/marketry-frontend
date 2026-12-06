@@ -324,7 +324,10 @@ export function fitStockLabel(input: FitInput): StockLabelFit {
 export function fitStockLabelForZoom(input: FitInput, maxZoom: number): { base: StockLabelFit; revealed: StockLabelFit } {
   const base = fitStockLabelAt({ ...input, minFont: MIN_FONT })
   const complete = (base.nameLines !== null || base.rateSize !== null) && (base.rateSize !== null || !input.wantRate || !input.wantName)
-  return { base, revealed: complete ? base : fitStockLabelAt({ ...input, minFont: MIN_FONT / maxZoom }) }
+  // 확대 중에는 이름 양옆 여백이 화면 4px로 유지된다(StockBox). 숨은 이름은 화면에서 MIN_FONT가 되는 배율(MIN_FONT/size)부터 보이므로,
+  // 그때의 여백(NAME_SIDE / 배율 = NAME_SIDE * size / MIN_FONT, 1배 박스 기준)만 빼고 맞춘다. 배율이 더 커지면 여백은 더 줄어 늘 들어간다.
+  // 1배 여백(10px)을 그대로 빼면 작은 박스는 글자 자리가 거의 없어 이름이 박스에 비해 아주 작게 나왔다(2026-12-06 사용자 제보).
+  return { base, revealed: complete ? base : fitStockLabelAt({ ...input, minFont: MIN_FONT / maxZoom, nameSide: size => NAME_SIDE * size / MIN_FONT }) }
 }
 
 // 배율에 맞춰 둘 중 하나를 고른다. 화면에서 MIN_FONT 이상으로 보이는 글자만 내보인다. 고른 결과의 글자 크기는 바꾸지 않는다.
@@ -353,6 +356,7 @@ function fitStockLabelAt({
   wantRate,
   market = 'korea',
   minFont = MIN_FONT,
+  nameSide = () => NAME_SIDE,
 }: {
   name: string
   rateText: string
@@ -366,9 +370,11 @@ function fitStockLabelAt({
   // 가장 작은 글자 크기. 지도 자체 확대(HeatmapZoom) 중에는 MIN_FONT/배율을 넘겨, 화면에서 MIN_FONT 이상으로 보일 때 숨은 이름이 나타나게 한다.
   // 크기는 박스에서만 정해지고(큰 쪽부터 0.5px씩 내려가며 처음 들어가는 크기) 이 값은 보일지 말지만 가른다.
   minFont?: number
+  // 글자 크기별 이름 양옆 여백 합(1배 박스 기준). 기본은 NAME_SIDE, 확대해서 나타나는 이름은 fitStockLabelForZoom이 넘긴다.
+  nameSide?: (size: number) => number
 }): StockLabelFit {
   const innerHeight = height - 2
-  const nameAvail = width - NAME_SIDE
+  const nameAvail = (size: number) => width - nameSide(size)
   const rateAvail = width - RATE_SIDE
   // 등락률 글자 크기: 이름 크기에 비례하되 MIN_FONT 아래로는 안 내리고, 폭에 안 들어가면 MIN_FONT까지 줄인다. 그래도 안 들어가면 null.
   const rateSizeFor = (nameSize: number): number | null => {
@@ -394,7 +400,7 @@ function fitStockLabelAt({
       let one: StockLabelFit | null = null
       for (let size = baseFont; size >= minFont; size -= 0.5) {
         const { rate, fits } = heightOf(size, 1)
-        if (fits && textWidth(name, size) <= nameAvail) { one = { nameLines: [name], nameSize: size, rateSize: rate }; break }
+        if (fits && textWidth(name, size) <= nameAvail(size)) { one = { nameLines: [name], nameSize: size, rateSize: rate }; break }
       }
       // 두 줄로 들어가는 가장 큰 글자 크기 — 나눌 자리 우선순위(passes)대로 처음 되는 쪽을 쓴다.
       let two: StockLabelFit | null = null
@@ -402,7 +408,7 @@ function fitStockLabelAt({
         for (let size = baseFont; size >= minFont && !two; size -= 0.5) {
           const { rate, fits } = heightOf(size, 2)
           if (!fits) continue
-          const lines = splitTwoLines(name, size, nameAvail, mode, market)
+          const lines = splitTwoLines(name, size, nameAvail(size), mode, market)
           if (lines) two = { nameLines: lines, nameSize: size, rateSize: rate }
         }
         if (two) break
