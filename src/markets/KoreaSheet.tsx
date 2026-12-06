@@ -1,5 +1,5 @@
 import { KoreaMineStock, KoreaReadOnlyStock } from '@/markets/KoreaStock'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo } from 'react'
 import { customMenu } from '@/utils/marketMenu'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { mineSheetReturnPath } from '@/utils/mineSheetReturn'
@@ -12,10 +12,9 @@ import { useCustomSectors, useStockSectors } from '@/hooks/useHeatmapCustom'
 import { useHeatmap, useStockCatalog } from '@/hooks/useHeatmap'
 import { useSession, useIsLoggedIn } from '@/hooks/useSession'
 import { useLoginGate } from '@/hooks/useLoginGate'
-import { appAlert } from '@/utils/appDialogBus'
+import { useMineSetupGuide } from '@/hooks/useMineSetupGuide'
 import { isAdminSession } from '@/utils/adminAccess'
 import { STOCK_KOREA } from '@/utils/customRoutes'
-import { isProtectedSectorName } from '@/utils/protectedSector'
 import { buildSectorStats } from '@/utils/sectorOrder'
 
 import SheetScreen from '@/components/SheetScreen'
@@ -122,21 +121,16 @@ export default function KoreaSheet() {
   const renameSector = useRenameSector()
   const reparentSector = useReparentSector()
   const { remove: removeSector } = useSectorDeleteFlow()
-  // 내 분류에 회원이 직접 만든 대분류가 하나도 없는 처음 상태 — 미분류·신규 상장·거래 정지는 처음부터 주어지는 분류라 세지 않는다(그래서 예전의 "업종 0개" 조건은 늘 거짓이었다).
-  // 시작 안내 팝업은 이 상태 동안 한 번 띄우고, 업종을 추가하라는 시선은 섹터 표 대분류 머리글의 + 버튼이 받는다(2026-11-16 설정창 '업종 추가' 항목을 없앴다).
-  const hasOwnTopSector = (sectors ?? []).some(item => item.parentId === null && !isProtectedSectorName(item.name))
-  const isEmptyMineData = !isReadOnlySheet && isLoggedIn && !isSectorsLoading && Boolean(sectors) && !hasOwnTopSector
-  // 내 분류가 비어 있는 동안 업종·종목 두 화면을 오가도 안내창은 한 번만 띄운다.
-  const emptyGuideShownRef = useRef(false)
-  useEffect(() => {
-    if (!isEmptyMineData) {
-      emptyGuideShownRef.current = false
-      return
-    }
-    if (emptyGuideShownRef.current) return
-    emptyGuideShownRef.current = true
-    void appAlert('먼저 섹터 페이지에서 업종을 추가해 주세요. 그리고 종목 페이지로 가서 종목을 분류해 보세요.', { title: '내 기준 시작하기' })
-  }, [isEmptyMineData])
+  // 내 기준 시작 안내·첫 그룹 안내는 세 시장이 같은 훅을 쓴다(시장마다 그룹이 없을 때만 뜬다).
+  const { withFirstGroupGuide } = useMineSetupGuide({
+    market: 'KOREA',
+    sectors,
+    isActive: !isReadOnlySheet && isLoggedIn && !isSectorsLoading,
+    stockPath: `${STOCK_KOREA}${search}`,
+    mapPath: '/map/korea',
+    assignedSectorIds: mode === 'stock' && !isStockSectorsLoading && stockSectors ? stockSectors.items.map(item => item.sectorId ?? null) : undefined,
+  })
+  const handleCreateSector = withFirstGroupGuide(createSector.mutate)
 
   // 세션 확인 중이거나(로그인 여부를 아직 모름) 로그인 사용자의 섹터 목록을 받아오는 동안은 본문 자리에 로딩 원만 보여준다 —
   // 비로그인용 안내와 실제 표가 뒤섞여 잠깐 보였다 사라지는 걸 막는다. 위쪽 바·툴바·설정창은 그대로 두어서(다른 페이지처럼)
@@ -180,7 +174,7 @@ export default function KoreaSheet() {
           toolbarContainer={slots.toolbar}
           onCountLabelChange={slots.setCountLabel}
           sectorStats={sectorStats}
-          actions={{ create: createSector.mutate, rename: renameSector.mutate, reparent: reparentSector.mutate, remove: removeSector }}
+          actions={{ create: handleCreateSector, rename: renameSector.mutate, reparent: reparentSector.mutate, remove: removeSector }}
           currency="원"
           maxDepth={3}
           protectedHint={getProtectedSectorHint}

@@ -9,6 +9,7 @@ import { resolveHeatmapColor } from '@/utils/heatmapColorScale'
 import { toPctSigned } from '@/utils/format'
 
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
+import ZoomResetButton from '@/components/ZoomResetButton'
 
 function stockLayoutValue(stock: HeatmapItem, ratio: number) {
   return ratio <= 0 ? 1 : Math.pow(Math.max(stock.totalMarketValue, 0), ratio / 100)
@@ -129,7 +130,7 @@ export default function MobileStockHeatmap({ stocks, boxSizeRatio, colorScale, d
           </button>
         )
       })}
-      {zoom.scale > 1.05 && <button type="button" onClick={() => setZoom(IDENTITY)} className="absolute bottom-2 left-2 z-10 h-[32px] rounded-[4px] border-0 bg-ui-panel/95 px-3 text-[13px] font-medium text-ui-white shadow-lg">원래 크기</button>}
+      {zoom.scale > 1.05 && <ZoomResetButton onReset={() => setZoom(IDENTITY)} />}
     </div>
   )
 }

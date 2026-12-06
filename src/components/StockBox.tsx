@@ -4,8 +4,10 @@ import type { HeatmapItem } from '@/types/api'
 import { toJoEok, toPctSignedGrouped, toVolume } from '@/utils/format'
 import { isLightColor, resolveHeatmapColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import type { StockLabelMode } from '@/utils/heatmapTypes'
-import { LABEL_LINE_HEIGHT, fitStockLabel, stockFitBaseFontPx, useFontsVersion } from '@/utils/stockLabelFit'
+import { LABEL_LINE_HEIGHT, fitStockLabelForZoom, pickZoomedLabel, stockFitBaseFontPx, useFontsVersion } from '@/utils/stockLabelFit'
 import { currencySuffix, type CurrencyUnit } from '@/utils/currencyUnit'
+import { useHeatmapLabelZoom } from '@/utils/heatmapLabelZoom'
+import { MAX_SCALE } from '@/utils/mapZoom'
 
 interface Props {
   item: HeatmapItem
@@ -61,17 +63,23 @@ export default function StockBox({
   // 그래도 안 되면 종목명을 감추고 등락률만 보여 준다. 말줄임표나 잘린 글자는 만들지 않는다. 종목명만 고른 경우에 이름이 안 들어가면 아무것도 그리지 않는다.
   const wantName = stockLabelMode !== 'rateOnly'
   const wantRate = stockLabelMode !== 'nameOnly'
+  // 종목 지도를 지도 자체로 확대하면(HeatmapZoom, MOBILE·PC) finviz처럼 글자는 다시 맞추지 않고 박스와 함께 그대로 커진다
+  // (2026-12-06 사용자 결정: 창 크기를 안 바꾸면 박스·글자 크기는 변하지 않게). 글자 크기는 1배 박스 크기만으로 정해지고,
+  // 숨어 있던 이름은 최대 배율 기준으로 미리 맞춰 둔 크기로, 화면에서 MIN_FONT 이상이 되는 순간 나타난다(pickZoomedLabel).
+  // 이름만 보이던 박스에 등락률이 새로 들어가면 그때만 이름이 한 번 작아지거나 두 줄이 될 수 있다(finviz와 같음). 테두리만 화면 1px로 유지한다.
+  const zoom = useHeatmapLabelZoom()
   const fontSize = stockFitBaseFontPx(width, height, wantRate)
   const fontsVersion = useFontsVersion()
   const name = item.alias ?? item.stockName
   const rateText = toPctSignedGrouped(item.changeRate, decimalPlaces)
-  const fit = useMemo(
-    () => fitStockLabel({ name, rateText, width, height, baseFont: fontSize, wantName, wantRate, market: currencyUnit === '엔' ? 'japan' : currencyUnit === '달러' ? 'usa' : 'korea' }),
+  const fits = useMemo(
+    () => fitStockLabelForZoom({ name, rateText, width, height, baseFont: fontSize, wantName, wantRate, market: currencyUnit === '엔' ? 'japan' : currencyUnit === '달러' ? 'usa' : 'korea' }, MAX_SCALE),
     // fontsVersion은 글꼴이 늦게 로드돼 글자 폭이 달라졌을 때 다시 계산하려는 값이다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [name, rateText, width, height, fontSize, wantName, wantRate, currencyUnit, fontsVersion],
   )
-  const showLabel = stockLabelMode !== 'off' && areaPercent >= labelMinAreaPercent && (fit.nameLines !== null || fit.rateSize !== null)
+  const fit = pickZoomedLabel(fits, zoom)
+  const showLabel = stockLabelMode !== 'off' && areaPercent * zoom * zoom >= labelMinAreaPercent && (fit.nameLines !== null || fit.rateSize !== null)
   const backgroundColor = resolveHeatmapColor(item.changeRate, colorScale)
   const stockKey = `stock:${ancestorPath}\u0000${item.stockCode}`
   // 팝업이 이 종목을 대상으로 떠 있는 동안 hover 모양을 고정해서 보여준다(index.css의 .is-pinned).
@@ -104,6 +112,7 @@ export default function StockBox({
         // 상한가·하한가 부근의 포인트 색처럼 밝은 배경에서는 흰 글자가 안 읽혀 어두운 글자를 쓴다.
         color: isLightColor(backgroundColor) ? 'var(--ui-surface)' : undefined,
         '--heatmap-base-color': backgroundColor,
+        borderWidth: zoom === 1 ? undefined : 1 / zoom,
       } as CSSProperties}
       data-stock-code={item.stockCode}
       data-stock-name={name}

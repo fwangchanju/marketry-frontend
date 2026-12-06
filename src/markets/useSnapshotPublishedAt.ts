@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import client from '@/api/client'
 import { marketParams } from '@/api/custom'
 import { useSession } from '@/hooks/useSession'
-import { isAdminSession } from '@/utils/adminAccess'
 import { snapshotMarketInfo, type SnapshotMarket } from '@/utils/markets'
 import { INFREQUENT_DATA_CACHE } from '@/hooks/cacheConfig'
 
@@ -11,7 +10,7 @@ import { INFREQUENT_DATA_CACHE } from '@/hooks/cacheConfig'
 export function useSnapshotPublishedAt(market: SnapshotMarket, sheet: 'MARKETRY' | 'MINE') {
   const { routeSegment } = snapshotMarketInfo(market)
   const { data: session } = useSession()
-  const isMine = sheet === 'MINE' && isAdminSession(session)
+  const isMine = sheet === 'MINE' && session?.authenticated === true
   const query = useQuery({
     queryKey: ['overseas-time', market, isMine ? 'mine' : 'marketry'],
     queryFn: async () => (isMine

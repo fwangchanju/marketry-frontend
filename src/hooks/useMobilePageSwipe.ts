@@ -97,7 +97,8 @@ export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevi
   // false면 아래로 밀기(previous)는 받지 않고 브라우저에 맡긴다(브라우저의 당겨서 새로고침 등).
   const allowPrevious = vertical?.allowPrevious ?? true
   const zoomed = useIsMobilePageZoomed()
-  const startRef = useRef<{ pointerId: number; x: number; y: number } | null>(null)
+  // axis: 처음 정해진 방향. 'v'는 마우스로 위아래를 끄는 나라 이동이다(손가락은 아래 터치 이벤트가 맡는다).
+  const startRef = useRef<{ pointerId: number; x: number; y: number; mouse: boolean; axis: 'h' | 'v' | null; scroller: HTMLElement | null } | null>(null)
   const suppressClickRef = useRef(false)
   const timerRef = useRef<number | null>(null)
   const [offset, setOffset] = useState(0)
@@ -223,13 +224,27 @@ export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevi
     const map = (event.target as HTMLElement).closest<HTMLElement>('[data-mobile-map-scale]')
     if (map && Number(map.dataset.mobileMapScale) > 1.05) return
     if (event.pointerType === 'mouse' && event.button !== 0) return
-    startRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY }
+    const mouse = event.pointerType === 'mouse'
+    startRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, mouse, axis: null, scroller: mouse && element ? findVerticalScroller(event.target, element) : null }
   }
   const onPointerMoveCapture = (event: PointerEvent<HTMLElement>) => {
     const start = startRef.current
     if (!start || start.pointerId !== event.pointerId || settling) return
+    // 판 밖에서 마우스 버튼을 뗐으면 끌기를 끝낸다.
+    if (start.mouse && event.buttons === 0) { onPointerCancelCapture(event); return }
     const dx = event.clientX - start.x
-    if (Math.abs(dx) < 4 || !isHorizontal(dx, event.clientY - start.y)) return
+    const dy = event.clientY - start.y
+    // 마우스로 위아래를 끌면 손가락과 같이 나라 이동이다(PC 브라우저에서 MOBILE 화면을 확인할 때). 아래로 끌기는 받지 않는다(손가락은 브라우저 새로고침).
+    if (start.axis === null && start.mouse && verticalEnabled && Math.abs(dy) >= 8 && Math.abs(dy) >= Math.abs(dx) * 1.1 && (dy < 0 || allowPrevious) && scrollerAtEdge(start.scroller, dy)) {
+      start.axis = 'v'
+      onSwipeStart?.()
+    }
+    if (start.axis === 'v') {
+      setVerticalOffset(allowPrevious ? dy : Math.min(dy, 0))
+      return
+    }
+    if (Math.abs(dx) < 4 || !isHorizontal(dx, dy)) return
+    start.axis = 'h'
     if (offset === 0) onSwipeStart?.()
     setOffset(dx)
   }
@@ -237,6 +252,16 @@ export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevi
     const start = startRef.current
     if (!start || start.pointerId !== event.pointerId) return
     startRef.current = null
+    if (start.axis === 'v') {
+      const dy = allowPrevious ? event.clientY - start.y : Math.min(event.clientY - start.y, 0)
+      const height = element?.clientHeight || window.innerHeight
+      if (Math.abs(dy) < Math.max(24, height * 0.08)) { settleVertical(0); return }
+      const direction = dy < 0 ? 'next' : 'previous'
+      suppressClickRef.current = true
+      window.setTimeout(() => { suppressClickRef.current = false }, 0)
+      settleVertical(dy < 0 ? -height : height, () => latestRef.current.onVerticalSwipe?.(direction))
+      return
+    }
     const dx = event.clientX - start.x
     const moved = Math.abs(dx) >= Math.max(24, window.innerWidth * 0.08) && isHorizontal(dx, event.clientY - start.y)
     if (!moved) {
@@ -249,7 +274,9 @@ export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevi
   }
   const onPointerCancelCapture = (event: PointerEvent<HTMLElement>) => {
     if (startRef.current?.pointerId !== event.pointerId) return
+    const axis = startRef.current.axis
     startRef.current = null
+    if (axis === 'v') { settleVertical(0); return }
     if (offset !== 0) settle(0)
   }
   const onClickCapture = (event: MouseEvent<HTMLElement>) => {

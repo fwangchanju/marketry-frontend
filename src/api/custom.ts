@@ -66,15 +66,19 @@ export const restoreSnapshot = (id: number, market: ClassificationMarket = 'KORE
 export const deleteSnapshot = (id: number, market: ClassificationMarket = 'KOREA') =>
   client.delete(`/custom/snapshots/${id}`, { params: marketParams(market) })
 
-export const assignStockSector = (stockCode: string, sectorId: number, market: ClassificationMarket = 'KOREA') =>
-  client.put(`/custom/stock-sectors/${stockCode}`, { sectorId }, { params: marketParams(market) })
+// sectorId가 null이면 종목을 내 기준 분류에서 뺀다(대분류 "(없음)" — 표에는 "-", 지도에는 안 나온다).
+export const assignStockSector = (stockCode: string, sectorId: number | null, market: ClassificationMarket = 'KOREA') =>
+  sectorId === null
+    ? client.delete(`/custom/stock-sectors/${stockCode}`, { params: marketParams(market) })
+    : client.put(`/custom/stock-sectors/${stockCode}`, { sectorId }, { params: marketParams(market) })
 
 export const updateStockAlias = (stockCode: string, alias: string | null) =>
   client.patch(`/custom/stock-sectors/${stockCode}/alias`, { alias })
 
-export const bulkAssignStockSector = (stockCodes: string[], sectorId: number, market: ClassificationMarket = 'KOREA') =>
-  client
-    .patch('/custom/stock-sectors/bulk', { stockCodes, sectorId }, { params: marketParams(market) })
+export const bulkAssignStockSector = (stockCodes: string[], sectorId: number | null, market: ClassificationMarket = 'KOREA') =>
+  (sectorId === null
+    ? client.post('/custom/stock-sectors/bulk-unassign', { stockCodes }, { params: marketParams(market) })
+    : client.patch('/custom/stock-sectors/bulk', { stockCodes, sectorId }, { params: marketParams(market) }))
     .then(r => BulkAssignResponseSchema.parse(r.data))
 
 export const uploadClassification = (assignments: { path: string[]; stockCodes: string[] }[], market: ClassificationMarket = 'KOREA') =>

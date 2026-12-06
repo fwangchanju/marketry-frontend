@@ -2,6 +2,7 @@ import type { StockChartTrigger } from '@/hooks/useStockChart'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useHeatmapLayout, type DisplayGroup, type LaidOutSector } from '@/hooks/useHeatmapLayout'
 import SectorBox from './SectorBox'
+import HeatmapZoom from './HeatmapZoom'
 import Popup, { type PopupContent, type PopupState } from './Popup'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import type { StockLabelMode } from '@/utils/heatmapTypes'
@@ -58,6 +59,8 @@ interface Props {
   captureRowMetric?: 'weightedAvgChangeRate' | 'simpleAvgChangeRate'
   // 실제 MOBILE 화면에서만 종목 팝업을 툴바 줄 팝업과 같은 배율로 키운다. PC·캡처·스와이프 미리보기는 기본값(false).
   mobilePopupEnlarged?: boolean
+  // 넘기면 지도 자체 확대(휠·두 손가락)를 켠다. 값이 바뀌면(시장·경로 이동) 처음 크기로 돌아간다.
+  zoomKey?: string
 }
 
 // 컨테이너 기준 0~1 비율 좌표 — 컨테이너 크기가 나중에 달라져도(리사이즈) 값이 그대로 유효하다.
@@ -135,6 +138,7 @@ export default function Heatmap({
   currencyUnit = '원',
   captureRowMetric,
   mobilePopupEnlarged = false,
+  zoomKey,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   useStockDrag(containerRef, stockMoveEnabled && onMoveStock !== undefined, drop => onMoveStock?.(drop))
@@ -357,6 +361,13 @@ export default function Heatmap({
     onOpenStockChart({ code: box.dataset.stockCode, name: box.dataset.stockFullName ?? box.dataset.stockCode })
   }
 
+  // 실제 종목 지도(MOBILE·PC)만 지도 자체 확대를 받는다. 캡처·미리보기·종목 이동 중에는 키를 넘기지 않아 그대로다.
+  // 지도 자체 확대를 쓰는 지도는 안쪽 판에 will-change를 두지 않는다 — 두면 브라우저가 처음 크기로 그린 그림을 그대로 늘려 확대한 글자가 흐려진다.
+  // 업종 진입 애니메이션은 transition이 걸리는 동안 브라우저가 알아서 따로 그린다.
+  const wrapZoom = (content: React.ReactNode) => zoomKey === undefined
+    ? content
+    : <HeatmapZoom width={size.width} height={size.height} resetKey={zoomKey}>{content}</HeatmapZoom>
+
   return (
     // d3 반올림 오차로 우측 하단 박스가 컨테이너를 아주 살짝 넘칠 수 있는데, overflow가 열려있으면 그게
     // 페이지 스크롤바를 만들고, 스크롤바가 생기면 컨테이너 너비가 줄어서 ResizeObserver가 다시 계산 →
@@ -420,7 +431,8 @@ export default function Heatmap({
         </div>
       )}
       {dim && <div className="pointer-events-none absolute inset-0 bg-ui-background" style={{ zIndex: dim.zIndex, willChange: 'opacity', ...dim.style }} />}
-      <div className="absolute inset-0" style={{ transformOrigin: '0 0', willChange: 'transform, opacity', ...zoomStyle }}>
+      {wrapZoom(
+      <div className="absolute inset-0" style={{ transformOrigin: '0 0', willChange: zoomKey === undefined ? 'transform, opacity' : undefined, ...zoomStyle }}>
         {sectors.map(sector => (
           <SectorBox
             key={sector.sectorName}
@@ -448,7 +460,8 @@ export default function Heatmap({
             captureRowMetric={depth === 0 ? captureRowMetric : undefined}
           />
         ))}
-      </div>
+      </div>,
+      )}
       {/* MOBILE은 종목 박스 한 번 클릭으로 차트를 열지 않고, 우클릭·길게 누르기 팝업의 차트 아이콘으로만 연다.
           PC는 기존처럼 설정이 우클릭일 때만 아이콘을 보여 준다. */}
       <Popup popup={popup} onExcludeSector={onExcludeSector} onOpenChart={stockChartTrigger === 'rightClick' || mobilePopupEnlarged ? onOpenStockChart : undefined} onClose={() => setPopup(null)} mobileEnlarged={mobilePopupEnlarged} />

@@ -316,6 +316,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                   onOpenStockChart: isMobileMapFrame ? openStockChart : undefined,
                   // 실제 MOBILE 화면에서만 종목 팝업을 툴바 줄 팝업과 같은 배율로 키운다. 캡처·미리보기는 그대로다.
                   mobilePopupEnlarged: isMobileMapFrame,
+                  // 실제 MOBILE 화면에서만 지도 자체 확대를 켠다(finviz 방식). 캡처·미리보기는 그대로다. 시장이나 경로가 바뀌면 처음 크기로 돌아간다.
+                  zoomKey: isMobileMapFrame ? `${sheetMarket}|${path.join('/')}` : undefined,
                   decimalPlaces,
                   topPickSectorKeys,
                   strongIndustryColor,
@@ -364,7 +366,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     return (
       <>
         <MobileMapShell
-          zoomMode="pinch"
+          // 브라우저 화면 확대 대신 지도 자체 확대를 쓴다(2026-12-06 사용자 결정, finviz 방식). 업종 지도와 같이 화면 확대는 막는다.
+          zoomMode="blocked"
           onSwipe={direction => navigate(direction === 'next' ? routes.summary : routes.graph)}
           toolbar={mapToolbarNode}
           pageTitle="MAP"
@@ -469,6 +472,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                     stockMoveEnabled={stockMoveEnabled && !isMobileCaptureMode}
                     onMoveStock={handleMoveStock}
                     onZoomOutComplete={handleZoomOutComplete}
+                    // PC도 휠로 지도 자체를 확대한다(2026-12-06 사용자 결정, MOBILE과 같은 부품). 종목 이동을 켜 둔 동안은 끌기가 겹치므로 끈다.
+                    zoomKey={stockMoveEnabled ? undefined : `${sheetMarket}|${path.join('/')}`}
                   />
                 </div>
               )}

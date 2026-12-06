@@ -12,7 +12,6 @@ import { useAssignStockSector, useBulkAssignStockSector } from '@/hooks/useHeatm
 import { customMenu } from '@/utils/marketMenu'
 import { useMemo } from 'react'
 import { useSession } from '@/hooks/useSession'
-import { isAdminSession } from '@/utils/adminAccess'
 import { stockColumnWidthsWithoutTiers,  } from '@/utils/stockTableColumns'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import client from '@/api/client'
@@ -27,6 +26,8 @@ import { useMarketQuotes } from '@/markets/useMarketQuotes'
 import { useExchangeRates } from '@/markets/useExchangeRates'
 import { krwRateOf } from '@/utils/exchangeRate'
 import { snapshotRoute, type SnapshotMarket } from '@/utils/markets'
+import { useMineSetupGuide } from '@/hooks/useMineSetupGuide'
+import { isAdminSession } from '@/utils/adminAccess'
 
 type SheetQueries = ReturnType<typeof useSnapshotClassificationData>
 
@@ -38,7 +39,7 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
   const queryClient = useQueryClient()
   // MARKETRY 모드는 운영자가 제시하는 기준이라 모든 항목(종목명 한글·분류)이 수정 불가이고, 관리자는 내 기준 모드에서만 고친다.
   const { sheet, canUseMine, selectSheet } = useSnapshotSheet()
-  const canEdit = isAdminSession(session) && sheet === 'MINE'
+  const canEdit = session?.authenticated === true && sheet === 'MINE'
   const publishedAt = useSnapshotPublishedAt(market, sheet)
   const quotesQuery = useMarketQuotes(market)
   const { krwRate, rateNote } = krwRateOf(stockSheet.unit, useExchangeRates().data?.[market])
@@ -49,6 +50,7 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
   const queries = [stocks, namesQuery, classifications, categories, quotesQuery]
   const isLoading = queries.some(query => query.isLoading)
   const isError = queries.some(query => query.isError)
+  useMineSetupGuide({ market, sectors: categories.data, isActive: canEdit && !isLoading && !isError, stockPath: snapshotRoute('/stock', market), mapPath: snapshotRoute('/map', market), assignedSectorIds: data.sectorIdByCode ? Object.values(data.sectorIdByCode) : undefined })
   return (
     <SheetScreen
       page="STOCK"
@@ -93,6 +95,7 @@ function SnapshotStockTable({ market, stockCodes, categories, classifications, s
   const { details, unit, sectorColumnLabel } = SNAPSHOT_STOCK_SHEETS[market]
   const { routeSegment } = snapshotMarketInfo(market)
   const queryClient = useQueryClient()
+  const { data: session } = useSession()
   const saveName = useMutation({ mutationFn: async ({ code, name }: { code: string; name: string }) => { await client.put(`/admin/${routeSegment}-stock-names/${code}`, { name }) }, onSuccess: () => queryClient.invalidateQueries({ queryKey: [routeSegment, 'names'] }), meta: { failure: '종목명 (한글)을 저장하지 못했습니다. 다시 시도해 주세요.' } })
   // 종목 배정은 한국과 같은 훅에 시장만 넘긴다.
   const assignStock = useAssignStockSector(market)
@@ -135,7 +138,8 @@ function SnapshotStockTable({ market, stockCodes, categories, classifications, s
       for (const entry of entries) assignStock.mutate({ stockCode: entry.code, sectorId: entry.sectorId })
       return true
     },
-    nameEdit: {
+    // 종목명 (한글)은 운영자가 정하는 값이라 관리자만 고친다(서버도 /api/admin 주소로 막는다). 회원은 분류만 고친다.
+    nameEdit: isAdminSession(session) ? {
       label: row => `${row.code} 종목명 (한글)`,
       maxLength: 100,
       submit: (row, name) => {
@@ -145,7 +149,7 @@ function SnapshotStockTable({ market, stockCodes, categories, classifications, s
         if (conflict) void appAlert(`다른 종목의 종목명 (한글)과 겹칩니다.\n겹치는 종목: ${conflict.code} ${conflict.alias}`, { title: '종목명 (한글) 저장' })
         else saveName.mutate({ code: row.code, name })
       },
-    },
+    } : null,
   } : null
   const currentSectorIds = useMemo(() => new Map(stockCodes.map(code => [code, sectorIdByCode?.[code] ?? null])), [stockCodes, sectorIdByCode])
   // 엑셀의 종목 칸 — 종목코드·종목명 (영어)·종목명 (한글)·섹터.

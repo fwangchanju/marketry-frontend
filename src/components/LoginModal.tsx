@@ -19,7 +19,7 @@ interface Props {
 // ScreenshotModal과 같은 어두운 팝업 패널을 쓰고, 구글 로고의 원색이 보이도록 흰 배경으로 표시한다.
 export default function LoginModal({ returnTo, hideMessage = false, loginError = null, onClose }: Props) {
   const mainAreaRect = useMainAreaRect(true)
-  const googleLinkRef = useRef<HTMLAnchorElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
   const { data: providers } = useQuery({
     queryKey: ['auth', 'social-providers'],
     queryFn: getSocialProviderAvailability,
@@ -29,8 +29,9 @@ export default function LoginModal({ returnTo, hideMessage = false, loginError =
   // 로컬 서버에는 Google 로그인 설정이 없어(503) 버튼이 막다른 길이라, 로컬 화면에서는 관리자 계정으로 바로 로그인한다. 운영에는 영향이 없다.
   const isLocalDev = isLocalSignupEnabled()
   const { isPending: isDevLoginPending, error: devLoginError, loginAs } = useTestMemberToggle()
-  // 확인창처럼 열리자마자 주 버튼에 포커스를 둬서 Enter로 바로 로그인하고 Tab으로 닫기로 넘어간다. 링크에는 autoFocus가 듣지 않아 직접 옮긴다.
-  useEffect(() => { googleLinkRef.current?.focus() }, [])
+  // 정보·확인·주의 창과 같이 열리자마자 버튼이 아니라 창 자체에 포커스를 둔다 — 버튼에 두면 마우스를 안 올렸는데도 올린 것처럼 보였다(2026-12-06 사용자 결정).
+  // Tab을 누르면 첫 로그인 버튼으로 넘어간다.
+  useEffect(() => { dialogRef.current?.focus() }, [])
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -50,10 +51,12 @@ export default function LoginModal({ returnTo, hideMessage = false, loginError =
         style={mainAreaRect ? { left: mainAreaRect.left, top: 0, width: mainAreaRect.width, height: '100dvh' } : undefined}
       >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="login-modal-title"
-        className="w-[calc(100%-2rem)] max-w-sm select-none border border-ui-border bg-[var(--surface)] p-6 max-[767px]:max-h-[calc(100dvh-32px)] max-[767px]:overflow-y-auto max-[767px]:p-5"
+        className="w-[calc(100%-2rem)] max-w-sm select-none outline-none border border-ui-border bg-[var(--surface)] p-6 max-[767px]:max-h-[calc(100dvh-32px)] max-[767px]:overflow-y-auto max-[767px]:p-5"
         onClick={e => e.stopPropagation()}
         onDragStart={e => e.preventDefault()}
       >
@@ -77,7 +80,6 @@ export default function LoginModal({ returnTo, hideMessage = false, loginError =
               XHR로 처리하면 쿠키를 세팅하는 리다이렉트 체인이 브라우저 주소창에서 진행되지 않는다. */}
           <a
             href={googleLoginUrl(returnTo)}
-            ref={googleLinkRef}
             onClick={isLocalDev ? event => { event.preventDefault(); if (!isDevLoginPending) void loginAs('admin', returnTo) } : undefined}
             aria-label="구글 로그인"
             className="relative flex items-stretch overflow-hidden rounded-lg bg-ui-white text-sm font-bold text-[#202124] transition-colors hover:bg-[#f1f3f4] max-[767px]:min-h-[44px] max-[767px]:items-center max-[767px]:text-[14px]"

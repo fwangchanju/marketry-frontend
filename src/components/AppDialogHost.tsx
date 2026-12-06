@@ -25,8 +25,10 @@ export default function AppDialogHost() {
     }
     previousFocusRef.current ??= document.activeElement instanceof HTMLElement ? document.activeElement : null
     setInputValue('')
-    const initialFocus = dialog.input ? inputRef : dialog.kind === 'alert' ? actionButtonRef : cancelButtonRef
-    initialFocus.current?.focus()
+    // 입력칸이 없으면 버튼이 아니라 창 자체에 포커스를 둔다. 버튼에 두면 마우스를 안 올렸는데도 올린 것처럼 보였다
+    // (2026-12-06 사용자 결정, 정보·확인·주의 창 공통). Tab을 누르면 버튼으로 넘어간다.
+    if (dialog.input) inputRef.current?.focus()
+    else sectionRef.current?.focus()
   }, [dialog])
 
   useEffect(() => {
@@ -35,6 +37,12 @@ export default function AppDialogHost() {
       if (event.key === 'Escape') {
         event.preventDefault()
         resolveCurrentAppDialog(false)
+        return
+      }
+      // 버튼에 포커스가 없을 때 Enter — 정보 창은 닫고, 확인·주의 창은 실수로 진행되지 않게 아무것도 하지 않는다.
+      if (event.key === 'Enter' && document.activeElement === sectionRef.current) {
+        event.preventDefault()
+        if (dialog.kind === 'alert') resolveCurrentAppDialog(false)
         return
       }
       if (event.key !== 'Tab') return
@@ -129,17 +137,17 @@ export default function AppDialogHost() {
         )}
         <div className="mt-auto flex justify-end gap-2 pt-3">
           {dialog.kind !== 'alert' && (
-            <button ref={cancelButtonRef} type="button" onClick={dismiss} className="rounded-lg border-0 bg-ui-selection px-4 py-2 text-sm text-ui-surface transition-colors hover:bg-ui-control-hover focus-visible:bg-ui-control-hover focus:outline-none">
-              취소
+            <button ref={cancelButtonRef} type="button" onClick={dismiss} className={`rounded-lg border-0 bg-ui-selection px-4 py-2 text-sm text-ui-surface transition-colors hover:bg-ui-selection-hover focus-visible:bg-ui-selection-hover focus:outline-none`}>
+              {dialog.cancelLabel ?? '취소'}
             </button>
           )}
           <button
             ref={actionButtonRef}
             type="button"
             onClick={() => resolveCurrentAppDialog(true, dialog.input ? inputValue.trim() : undefined)}
-            className={`rounded-lg border-0 px-4 py-2 text-sm font-bold focus:outline-none focus-visible:brightness-110 ${dialog.kind === 'warning' ? 'bg-[#BC2F2F] text-ui-white transition-[filter] hover:brightness-110' : dialog.kind === 'alert' ? 'bg-ui-selection text-ui-surface transition-colors hover:bg-ui-control-hover focus-visible:bg-ui-control-hover' : 'bg-brand-surface text-ui-white transition-colors hover:bg-brand-surface-hover'}`}
+            className={`rounded-lg border-0 px-4 py-2 text-sm font-bold focus:outline-none ${dialog.kind === 'warning' ? `bg-[#BC2F2F] text-ui-white transition-[filter] hover:brightness-125 focus-visible:brightness-125` : dialog.kind === 'alert' ? `bg-ui-selection text-ui-surface transition-colors hover:bg-ui-selection-hover focus-visible:bg-ui-selection-hover` : `bg-brand-surface text-ui-white transition-colors hover:bg-brand-surface-hover focus-visible:bg-brand-surface-hover`}`}
           >
-            {dialog.kind === 'alert' ? '닫기' : '확인'}
+            {dialog.kind === 'alert' ? '닫기' : dialog.confirmLabel ?? '확인'}
           </button>
         </div>
       </section>

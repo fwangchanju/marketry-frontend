@@ -2,7 +2,7 @@ import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { useStockPopupOnHover } from '@/hooks/useStockChart'
 import { useEffect, useMemo } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useTaxonomySelection, type TaxonomySelection } from '@/hooks/useTaxonomySelection'
+import { useIsMobileMarketryLocked, useTaxonomySelection, type TaxonomySelection } from '@/hooks/useTaxonomySelection'
 import { hasMineSheetRequest, mineSheetReturnPath, withoutSheetParam } from '@/utils/mineSheetReturn'
 import { settingDefaultsFor } from '@/utils/settingDefaults'
 import type { TaxonomySource, TaxonomyKey } from '@/utils/taxonomyNames'
@@ -81,7 +81,8 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const [savedIsCustom] = usePageSetting('heatmap.isCustom', defaults.isCustom)
   const [storedTaxonomy, setSelectedTaxonomy] = useTaxonomySelection(options?.defaultTaxonomy ?? (savedIsCustom ? 'MARKETRY' : 'KRX'), options?.taxonomyStorageKey)
   // 로그인 팝업이 돌려보낸 주소의 sheet=MINE — 공용 선택을 쓰는 화면에서만 받는다. 첫 화면부터 내 기준을 요청하도록 저장값보다 먼저 본다.
-  const requestsMineSheet = !options?.taxonomyStorageKey && !options?.readOnlyTelegramSnapshot && hasMineSheetRequest(search)
+  const mobileMarketryLocked = useIsMobileMarketryLocked(options?.taxonomyStorageKey)
+  const requestsMineSheet = !mobileMarketryLocked && !options?.taxonomyStorageKey && !options?.readOnlyTelegramSnapshot && hasMineSheetRequest(search)
   const selectedTaxonomy = requestsMineSheet ? 'MINE' : storedTaxonomy
   // 내 분류(mine)는 로그인이 필요하다 — 로그아웃 상태에서는 처음 화면인 MARKETRY로 보이고, 브라우저에 저장한 선택 자체는 보존한다.
   // MARKETRY는 올린 분류라 로그인 없이 읽는다(읽기 전용).
