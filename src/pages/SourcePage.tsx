@@ -69,8 +69,6 @@ export default function SourcePage() {
             ))}
           </div>
         </InfoSection>
-
-        <p className="text-xs text-ui-muted">S&amp;P 500은 S&amp;P Dow Jones Indices, 닛케이 225는 닛케이의 상표입니다.</p>
       </article>
     </DocumentPageLayout>
   )
