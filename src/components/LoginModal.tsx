@@ -44,7 +44,8 @@ export default function LoginModal({ returnTo, hideMessage = false, loginError =
   }, [onClose])
 
   return (
-    <div className="fixed inset-0 z-50 bg-ui-background/70" onClick={onClose}>
+    // MOBILE 지도 판(z-[60])·툴바 줄(z-[70]) 위에 떠야 해서 사용 방법 창과 같은 z-[90]에 둔다(2026-12-06 MOBILE 설정 판에서 로그인을 열며 올림).
+    <div className="fixed inset-0 z-[90] bg-ui-background/70" onClick={onClose}>
       {/* 가로는 메인 영역 가운데, 세로는 NXT 안내창처럼 전체 화면 가운데에 놓는다. */}
       <div
         className={`flex items-center justify-center ${mainAreaRect ? 'absolute' : 'h-full w-full'}`}
