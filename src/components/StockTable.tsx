@@ -71,22 +71,32 @@ export interface StockTableEditor {
   sectorStats: SectorStats
   // 배정이 없던 종목을 되돌릴 업종. 없으면 되돌리지 않는다.
   unassignedId: number | null
-  assign: (code: string, sectorId: number) => Promise<void>
-  assignMany: (codes: string[], sectorId: number) => Promise<{ failed: readonly string[] }>
-  // 종목마다 다른 업종으로 되돌린다. 되돌렸으면 true.
-  restore: (entries: readonly { code: string; sectorId: number }[]) => Promise<boolean>
+  // sectorId가 null이면 분류에서 뺀다(대분류 "(없음)").
+  assign: (code: string, sectorId: number | null) => Promise<void>
+  assignMany: (codes: string[], sectorId: number | null) => Promise<{ failed: readonly string[] }>
+  // 종목마다 다른 업종으로 되돌린다(null은 분류에서 빼기). 되돌렸으면 true.
+  restore: (entries: readonly { code: string; sectorId: number | null }[]) => Promise<boolean>
   // 둘째 이름 고치기. 빈 값은 null이다.
   nameEdit: { label: (row: StockRow) => string; maxLength: number; submit: (row: StockRow, value: string | null) => void } | null
 }
 
 export interface StockHistoryAction {
   id: string
-  after: number
+  after: number | null
   afterLabel: string
-  entries: { code: string; before: number }[]
+  entries: { code: string; before: number | null }[]
 }
 
 const HISTORY_LIMIT = 9
+// 고르는 창(개별·일괄 변경) 맨 위의 "(없음)" — 필터의 "(없음)"과 같은 이름이다(2026-12-06 사용자 결정, 표에는 "-").
+//   대분류: 종목을 내 기준 분류에서 뺀다(지도에서 빠진다). 중분류·소분류: 그 단계를 비우고 바로 위 업종에 담는다.
+const NONE_LABEL = '(없음)'
+// 대분류 "(없음)"의 자리표시 번호. 실제 업종 번호는 양수라 겹치지 않는다. 고르면 null(분류에서 빼기)로 바꿔 보낸다.
+const NONE_ROOT_ID = -1
+const toSectorId = (id: number): number | null => (id === NONE_ROOT_ID ? null : id)
+// parentId 아래 목록 맨 위에 "(없음)"을 붙인다. 중·소분류의 "(없음)"은 위 업종 번호를 그대로 쓴다(그 업종에 담기).
+const withNoneOption = (options: SectorOption[], parentId: number | null): SectorOption[] =>
+  [{ id: parentId ?? NONE_ROOT_ID, parentId: options[0]?.parentId ?? parentId, name: NONE_LABEL, label: NONE_LABEL }, ...options]
 const NO_EXCLUDED: ReadonlySet<string> = new Set()
 const CHECKBOX_CELL_STYLE = { width: `${STOCK_CHECKBOX_COLUMN_PX}px`, minWidth: `${STOCK_CHECKBOX_COLUMN_PX}px`, maxWidth: `${STOCK_CHECKBOX_COLUMN_PX}px`, paddingLeft: 0, paddingRight: 0 } as const
 const LEVELS = [
@@ -265,20 +275,21 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
-  const sectorLabel = (id: number) => sectorById.get(id)?.name ?? '(알 수 없음)'
+  const sectorLabel = (id: number | null) => (id === null ? NONE_LABEL : sectorById.get(id)?.name ?? '(알 수 없음)')
   const describe = (action: StockHistoryAction) => action.entries.length === 1
     ? `${rows.find(row => row.code === action.entries[0].code)?.name ?? action.entries[0].code}\n[${sectorLabel(action.entries[0].before)}] → [${action.afterLabel}]`
     : `${action.entries.length}개 종목\n→ [${action.afterLabel}]`
   const beforeOf = (row: StockRow | undefined) => row?.sectorId ?? editor?.unassignedId ?? null
 
-  const assignOne = (row: StockRow, sectorId: number) => {
+  const assignOne = (row: StockRow, optionId: number) => {
     if (!editor) return
+    const sectorId = toSectorId(optionId)
     const before = beforeOf(row)
     const chain = resolveSectorChain(sectorById, sectorId)
     const names = [chain.rootName, chain.midName ?? '-', chain.leafName ?? '-']
     const leavesFilter = LEVELS.some((level, index) => filters.excluded[level.key]?.has(names[index]))
     void editor.assign(row.code, sectorId).then(() => {
-      if (before !== null && before !== sectorId) pushHistory({ after: sectorId, afterLabel: sectorLabel(sectorId), entries: [{ code: row.code, before }] })
+      if ((before !== null || sectorId !== null) && before !== sectorId) pushHistory({ after: sectorId, afterLabel: sectorLabel(sectorId), entries: [{ code: row.code, before }] })
       if (!leavesFilter || before === sectorId) return
       if (selected.has(row.code)) setPinnedCodes(previous => new Set([...previous, row.code]))
       else {
@@ -290,16 +301,17 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
       }
     }, () => undefined)
   }
-  const assignSelected = (sectorId: number, onDone?: () => void) => {
+  const assignSelected = (optionId: number, onDone?: () => void) => {
     if (!editor) return
+    const sectorId = toSectorId(optionId)
     const codes = [...selected]
     // 필터에서 빠지더라도 표에 남겨 둔다. 분류가 바뀌기 전에 표시해야 필터 갱신 때 선택이 풀리지 않는다.
     setPinnedCodes(previous => new Set([...previous, ...codes]))
     const beforeByCode = new Map(codes.map(code => [code, beforeOf(rows.find(row => row.code === code))]))
     void editor.assignMany(codes, sectorId).then(({ failed }) => {
       onDone?.()
-      const name = sectorById.get(sectorId)?.name ?? ''
-      const entries = codes.flatMap(code => { const before = beforeByCode.get(code) ?? null; return failed.includes(code) || before === null || before === sectorId ? [] : [{ code, before }] })
+      const name = sectorId === null ? NONE_LABEL : sectorById.get(sectorId)?.name ?? ''
+      const entries = codes.flatMap(code => { const before = beforeByCode.get(code) ?? null; return failed.includes(code) || (before === null && sectorId === null) || before === sectorId ? [] : [{ code, before }] })
       if (entries.length > 0) pushHistory({ after: sectorId, afterLabel: name, entries })
       if (failed.length === 0) void appAlert(`[${name}]\n일괄 적용 완료되었습니다.`, { title: '일괄 변경 완료' })
       else void appAlert(`[${name}]\n다음 종목은 반영되지 않았습니다:\n${failed.join(', ')}`, { title: '일괄 변경 실패' })
@@ -346,9 +358,9 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
   const headerClass = 'whitespace-nowrap bg-[var(--ui-panel)] text-center align-middle font-bold text-ui-white'
   const spacer = (height: number) => height > 0 && <tr><td colSpan={tableColSpan} style={{ height, padding: 0, border: 'none' }} /></tr>
   const bulkButtons = [
-    { label: '대분류', options: rootOptions, current: commonChain.rootId, disabled: false, hint: undefined, onAssign: (id: number) => assignSelected(id, () => { setBulkParentId(id); setBulkMidId(null) }) },
-    { label: '중분류', options: parentId === null ? [] : childrenOf(parentId), current: commonChain.midId, disabled: parentId === null, hint: '선택한 종목의 대분류가 같아야 합니다.\n다르면 대분류를 먼저 일괄적용해 주세요', onAssign: (id: number) => assignSelected(id, () => setBulkMidId(id)) },
-    { label: '소분류', options: midId === null ? [] : childrenOf(midId), current: commonChain.leafId, disabled: midId === null, hint: '선택한 종목의 중분류가 같아야 합니다.\n다르면 중분류를 먼저 일괄적용해 주세요', onAssign: (id: number) => assignSelected(id) },
+    { label: '대분류', options: withNoneOption(rootOptions, null), current: commonChain.rootId, disabled: false, hint: undefined, onAssign: (id: number) => assignSelected(id, () => { setBulkParentId(toSectorId(id)); setBulkMidId(null) }) },
+    { label: '중분류', options: parentId === null ? [] : withNoneOption(childrenOf(parentId), parentId), current: commonChain.midId, disabled: parentId === null, hint: '선택한 종목의 대분류가 같아야 합니다.\n다르면 대분류를 먼저 일괄적용해 주세요', onAssign: (id: number) => assignSelected(id, () => setBulkMidId(id === parentId ? null : id)) },
+    { label: '소분류', options: midId === null ? [] : withNoneOption(childrenOf(midId), midId), current: commonChain.leafId, disabled: midId === null, hint: '선택한 종목의 중분류가 같아야 합니다.\n다르면 중분류를 먼저 일괄적용해 주세요', onAssign: (id: number) => assignSelected(id) },
   ]
 
   return (
@@ -485,9 +497,10 @@ function StockTableRow({ row, columns, colSpanOf, isSelected, rowProps, editor, 
     onEditingChange: (editing: boolean) => setCellEditing(key, editing),
   })
   const levels = [
-    { key: 'sector1', current: chain.rootId, options: rootOptions, context: '대분류 전체 목록', disabled: isSuspended },
-    { key: 'sector2', current: chain.midId, options: chain.rootId === null ? [] : childrenOf(chain.rootId), context: `[${chain.rootName}] 하위 목록`, disabled: isSuspended },
-    { key: 'sector3', current: row.sectorId, options: chain.midId === null ? [] : childrenOf(chain.midId), context: chain.midName ? `[${chain.midName}] 하위 목록` : undefined, disabled: chain.midId === null || isSuspended },
+    // 체크는 지금 값이 "(없음)"이면 "(없음)"에 붙는다(대분류는 자리표시 번호, 중분류는 대분류 번호, 소분류는 중분류 번호).
+    { key: 'sector1', current: chain.rootId ?? NONE_ROOT_ID, options: withNoneOption(rootOptions, null), context: '대분류 전체 목록', disabled: isSuspended },
+    { key: 'sector2', current: chain.midId ?? chain.rootId, options: chain.rootId === null ? [] : withNoneOption(childrenOf(chain.rootId), chain.rootId), context: `[${chain.rootName}] 하위 목록`, disabled: isSuspended },
+    { key: 'sector3', current: row.sectorId, options: chain.midId === null ? [] : withNoneOption(childrenOf(chain.midId), chain.midId), context: chain.midName ? `[${chain.midName}] 하위 목록` : undefined, disabled: chain.midId === null || isSuspended },
   ]
   return (
     <tr {...rowProps} className={rowProps ? 'cursor-pointer' : undefined} onMouseEnter={() => setIsRowHovered(true)} onMouseLeave={() => setIsRowHovered(false)}>
