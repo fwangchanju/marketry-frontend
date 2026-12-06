@@ -1,3 +1,4 @@
+import { getProtectedSectorHint, UNCLASSIFIED_SECTOR_NAME } from '@/utils/protectedSector'
 import { SNAPSHOT_MAX_DEPTH, useSnapshotSectors } from '@/markets/snapshotSectors'
 import { useSectorDeleteFlow } from '@/hooks/useSectorDeleteFlow'
 import { useCreateSector, useRenameSector, useReparentSector } from '@/hooks/useHeatmapCustom'
@@ -7,7 +8,6 @@ import { useSnapshotClassificationData } from '@/markets/useSnapshotClassificati
 import { customMenu } from '@/utils/marketMenu'
 import SectorTable from '@/components/SectorTable'
 import { useSession } from '@/hooks/useSession'
-import { isAdminSession } from '@/utils/adminAccess'
 import { snapshotMarketInfo } from '@/utils/markets'
 
 import SheetScreen from '@/components/SheetScreen'
@@ -17,7 +17,8 @@ import { useMarketQuotes } from '@/markets/useMarketQuotes'
 import { SNAPSHOT_MARKETS } from '@/markets/snapshotMarkets'
 import { snapshotRoute, type SnapshotMarket } from '@/utils/markets'
 
-const protectedHint = () => '삭제한 분류의 종목이 이 그룹으로 옮겨집니다.'
+// 일본·미국에는 거래 정지·재개가 없어 미분류 안내는 분류 없음과의 차이만 적는다(2026-12-06). 신규 편입은 공통 안내를 쓴다.
+const protectedHint = (name: string) => (name === UNCLASSIFIED_SECTOR_NAME ? '미분류와 분류 없음의 차이는 지도 표시 여부입니다.' : getProtectedSectorHint(name))
 // 스냅샷 시장의 SECTOR 데이터와 편집 동작을 공통 화면에 넘긴다.
 export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
   const { currencyUnit } = SNAPSHOT_MARKETS[market]
@@ -25,7 +26,7 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
   // 분류 편집은 내 기준에서만 한다. MARKETRY 모드는 MARKETRY 분류를 읽기만 한다.
   const { sheet, canUseMine, selectSheet } = useSnapshotSheet()
   const publishedAt = useSnapshotPublishedAt(market, sheet)
-  const canEdit = isAdminSession(session) && sheet === 'MINE'
+  const canEdit = session?.authenticated === true && sheet === 'MINE'
   const quotes = useMarketQuotes(market)
   const stocks = useMarketStocks(market)
   const stockCodes = stocks.codes
@@ -59,6 +60,7 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
       {slots => (
         <SectorTable
           sectors={sectors}
+          showProtectedDelete={false}
           sectorStats={stats}
           toolbarContainer={slots.toolbar}
           settingsActionsTarget={slots.history}

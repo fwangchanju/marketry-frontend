@@ -9,8 +9,9 @@ import {
   KRX_PROTECTED_SECTOR_NAMES,
 } from './protectedSector.ts'
 
-test('보호 업종 이름은 띄어쓰기까지 정확히 미분류·신규 상장·거래 정지다', () => {
-  assert.deepEqual([...PROTECTED_SECTOR_NAMES], ['미분류', '신규 상장', '거래 정지'])
+test('보호 업종 이름은 띄어쓰기까지 정확히 미분류·신규 상장·신규 편입·거래 정지다', () => {
+  assert.deepEqual([...PROTECTED_SECTOR_NAMES], ['미분류', '신규 상장', '신규 편입', '거래 정지'])
+  assert.equal(isProtectedSectorName('신규 편입'), true)
   assert.equal(isProtectedSectorName('거래 정지'), true)
   assert.equal(isProtectedSectorName('거래정지'), false)
   assert.equal(isProtectedSectorName('기타'), false)
