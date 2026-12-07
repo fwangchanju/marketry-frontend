@@ -5,7 +5,7 @@ import StockTable, { type StockColumn, type StockRow, type StockTableEditor } fr
 import { useAssignStockSector, useBulkAssignStockSector, useUpdateStockAlias } from '@/hooks/useHeatmapCustom'
 import { useMarketValueTiers } from '@/hooks/useMarketValueTiers'
 import { useSession } from '@/hooks/useSession'
-import KoreaStockFiles from '@/markets/KoreaStockFiles'
+import StockFiles from '@/markets/StockFiles'
 import { koreaExportLine } from '@/markets/stockFileLines'
 import type { HeatmapResponse, SectorItem, StockSectorListItem } from '@/types/api'
 import { isAdminSession } from '@/utils/adminAccess'
@@ -128,7 +128,7 @@ export function KoreaMineStock({ items, sectors, sectorStats, snapshotTime, slot
       editor={editor}
       slots={slots}
       marketValueTime={snapshotTime}
-      extras={context => <KoreaStockFiles market="KOREA" sectorIdByCode={sectorIdByCode} exportLine={koreaExportLine} sectors={sectors} excelContainer={slots.excel} resetContainer={slots.reset} {...context} />}
+      extras={context => <StockFiles market="KOREA" sectorIdByCode={sectorIdByCode} exportLine={koreaExportLine} sectors={sectors} excelContainer={slots.excel} resetContainer={slots.reset} {...context} />}
     />
   )
 }

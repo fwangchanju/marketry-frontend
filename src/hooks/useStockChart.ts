@@ -1,7 +1,7 @@
 import type { HeatmapSectorNode } from '@/types/api'
 import { findStockSectorPath } from '@/utils/stockSectorPath'
 import { useOpenStockChart } from '@/utils/chartRoute'
-import type { MobileMapMarket } from '@/utils/mobileMarketRoutes'
+import type { RouteMarket } from '@/utils/mobileMarketRoutes'
 import { useLocalPersistedState } from './useLocalPersistedState'
 
 // 종목 차트를 여는 방식 — 우클릭(팝업의 차트 아이콘), 클릭, 더블 클릭. 설정창 공통 설정 탭의 "종목 차트"에서 고른다.
@@ -26,7 +26,7 @@ export function useMapStockChart({
   stockPopupOnHover: boolean
   // 종목이 속한 분류를 찾을 트리.
   sectorNodes: readonly HeatmapSectorNode[]
-  market: MobileMapMarket
+  market: RouteMarket
   marketLabel: string
 }) {
   const openChartPage = useOpenStockChart()

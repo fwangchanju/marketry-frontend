@@ -2,7 +2,7 @@ import type { MarketScreenData } from '@/markets/marketContract'
 import { SECTOR_KOREA } from '@/utils/customRoutes'
 import { SNAPSHOT_REFRESH_HELP } from '@/components/NavBarPageActions'
 import NxtOnlyNotice from '@/components/NxtOnlyNotice'
-import SnapshotDatePicker from '@/components/SnapshotDatePicker'
+import DatePicker from '@/components/DatePicker'
 import { MarketSessionGroup, TradingSessionChip } from '@/components/ToolbarControls'
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
 import { MARKET_MAP_SNAPSHOT_PLACEHOLDER_ISO, toSnapshotDateLabel } from '@/utils/format'
@@ -36,7 +36,7 @@ export function koreaMarketData(settings: KoreaSettings, indexBars: MarketScreen
       excludedStocks: rangeExcludedStocks,
       clear: () => onChangePinnedSnapshotTime(null),
       picker: (
-        <SnapshotDatePicker
+        <DatePicker
                   market={market}
                   holidayColor={resolveHeatmapColor(8, colorScale)}
                   viewedSnapshotTime={data?.snapshotTime ?? null}
@@ -50,7 +50,7 @@ export function koreaMarketData(settings: KoreaSettings, indexBars: MarketScreen
                     {toSnapshotDateLabel(rangeStartTime ?? data?.snapshotTime ?? MARKET_MAP_SNAPSHOT_PLACEHOLDER_ISO)}
                   </span>
                   {isPastSnapshot && rangeStartTime && pinnedSnapshotTime && <span>~ {toSnapshotDateLabel(pinnedSnapshotTime)}</span>}
-                </SnapshotDatePicker>
+                </DatePicker>
       ),
     },
     isMineEmpty: settingsModalProps.taxonomy === 'MINE' && rootNodes.every(node => collectItems(node).length === 0),

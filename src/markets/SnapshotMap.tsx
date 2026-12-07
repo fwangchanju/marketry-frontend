@@ -1,6 +1,6 @@
 import { snapshotRoute } from '@/utils/markets'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
-import { useSnapshotSheet } from '@/markets/useSnapshotSheet'
+import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import { useSnapshotColorSettings } from '@/markets/useSnapshotColorSettings'
 import { useSnapshotSectorExclusion } from '@/markets/useSnapshotSectorExclusion'
 import { marketMenu } from '@/utils/marketMenu'
@@ -25,19 +25,19 @@ const STOCK_LABEL_MODES = ['off', 'nameOnly', 'rateOnly', 'both'] as const
 
 // 스냅샷 시장의 MAP 데이터를 공통 화면에 넘긴다.
 export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
-  const { mapDepth, mapDraftKeyMap, tabStorage, sheetMarket, fixed } = SNAPSHOT_MARKETS[market]
-  const { sheet, canUseMine, selectSheet } = useSnapshotSheet()
-  const source = useSnapshotMarketSummary(market, sheet, true)
+  const { mapDepth, mapDraftKeyMap, tabStorage, routeMarket, fixed } = SNAPSHOT_MARKETS[market]
+  const { taxonomy, canUseMine, selectTaxonomy } = useSnapshotTaxonomy()
+  const source = useSnapshotMarketSummary(market, taxonomy, true)
   const { tree, snapshotTime, isLoading, isIndexLoading, isIndexFetching, settingPrefix, currencyUnit, totalCount } = source
-  const { preferences, update, isLoadingDefaults } = useSnapshotMapPreferences(market, sheet)
-  const publishedAt = useSnapshotPublishedAt(market, sheet)
+  const { preferences, update, isLoadingDefaults } = useSnapshotMapPreferences(market, taxonomy)
+  const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   const tierRange = useSnapshotTierRange(settingPrefix, currencyUnit)
-  const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, sheet === 'MINE' ? market : null)
-  const colorSettings = useSnapshotColorSettings({ isMine: sheet === 'MINE', fixed, participantScope: sheetMarket })
+  const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
+  const colorSettings = useSnapshotColorSettings({ isMine: taxonomy === 'MINE', fixed, participantScope: routeMarket })
   const { colorScale, strongIndustryColor, legendSwatches } = colorSettings
   // 공통 설정 탭의 값은 저장하지 않고 이 화면 메모리에만 둔다(한국 지도와 같다).
   // 시장(일본·미국)과 모드(MARKETRY·내 기준)마다 따로 기억한다. 한국 지도와 같은 방식이다. 종목 정보·종목 차트는 모드·시장과 상관없이 하나로 쓰고, 로그인한 사용자만 이 브라우저에 저장한다.
-  const experimentKey = (name: string) => `overseas.experiment.${market}.${sheet}.${name}`
+  const experimentKey = (name: string) => `overseas.experiment.${market}.${taxonomy}.${name}`
   const [stockChangeFilter, setStockChangeFilter] = useTransientSetting<'all' | 'rising' | 'falling'>(experimentKey('stockChangeFilter'), 'all')
   const [sectorChangeFilter, setSectorChangeFilter] = useTransientSetting<'all' | 'rising' | 'falling'>(experimentKey('sectorChangeFilter'), 'all')
   const [sectorChangeDepth, setSectorChangeDepth] = useTransientSetting(experimentKey('sectorChangeDepth'), 0)
@@ -84,7 +84,7 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   const setBoxSizeRatio = (ratio: number) => update({ boxSizeMarketCapRatio: ratio })
   return (
     <MapScreen
-      market={snapshotMarketData(source, sheet, resolveHeatmapColor(8, colorScale), isLoading || isLoadingDefaults)}
+      market={snapshotMarketData(source, taxonomy, resolveHeatmapColor(8, colorScale), isLoading || isLoadingDefaults)}
       map={{
         scope: market,
         filteredNodes: filteredRootNodes,
@@ -102,15 +102,15 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
         isIndexPending: isIndexLoading || isIndexFetching,
       }}
       menu={marketMenu('/map', market, true)}
-      taxonomy={sheet}
+      taxonomy={taxonomy}
       filters={{
         valueRange: { ...tierRange, excluded: tierRange.excludedMarketValueTiers },
         sectorExclusion,
       }}
       colors={{ colorScale, strongIndustryColor, legendSwatches, scaleSection: colorSettings.colorSectionProps, strongSection: colorSettings.strongSectionProps }}
       routes={{ summary: snapshotRoute('/summary', market), graph: snapshotRoute('/graph', market) }}
-      sheetMarket={sheetMarket}
-      panel={{ draftKeyMap: sheet === 'MINE' ? mapDraftKeyMap : undefined, tabStorageName: tabStorage.map, onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: canUseMine ? ['MINE'] : undefined, withoutMiddle: true, onSelectTaxonomy: next => selectSheet(next === 'MINE' ? 'MINE' : 'MARKETRY'), showPreferenceActions: sheet === 'MINE' }}
+      routeMarket={routeMarket}
+      panel={{ draftKeyMap: taxonomy === 'MINE' ? mapDraftKeyMap : undefined, tabStorageName: tabStorage.map, onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: canUseMine ? ['MINE'] : undefined, withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY'), showPreferenceActions: taxonomy === 'MINE' }}
     />
   )
 }

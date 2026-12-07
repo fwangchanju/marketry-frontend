@@ -51,7 +51,7 @@ const getServerSelection = () => null
 export const MOBILE_TAXONOMY_STORAGE_KEY = 'mobile.taxonomySelection'
 const noopSelect = () => {}
 
-// MOBILE은 MARKETRY 모드로 고정한다(2026-12-06 사용자 결정). PC에서 고른 모드·주소의 sheet 요청과 관계없이 지도·그래프 모두 MARKETRY다.
+// MOBILE은 MARKETRY 모드로 고정한다(2026-12-06 사용자 결정). PC에서 고른 모드·주소의 mode 요청과 관계없이 지도·그래프 모두 MARKETRY다.
 // 텔레그램 렌더러 판(?capture=mobile)은 관리 기본값을 따로 쓰므로 제외한다. 관리자 기본값 화면처럼 자기 키를 쓰는 곳도 건드리지 않는다.
 export function useIsMobileMarketryLocked(storageKey: string = DEFAULT_TAXONOMY_STORAGE_KEY): boolean {
   const isNarrow = useIsNarrowScreen()

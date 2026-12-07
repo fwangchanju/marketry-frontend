@@ -41,7 +41,7 @@ const setLiveSnapshotTime = (liveSnapshotTime: string | null) => {
   if (state.liveSnapshotTime !== liveSnapshotTime) update({ liveSnapshotTime })
 }
 
-export function useSnapshotSelection() {
+export function useDateSelection() {
   const current = useSyncExternalStore(subscribe, () => state, () => state)
   return { ...current, setSelection, setLiveSnapshotTime }
 }

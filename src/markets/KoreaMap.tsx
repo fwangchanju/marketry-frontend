@@ -84,7 +84,7 @@ export default function KoreaMap() {
         strongSection: { color: strongIndustryColor, onChange: onChangeStrongIndustryColor, fixed: settingsModalProps.taxonomy !== 'MINE' },
       }}
       routes={{ summary: marketRoute('/summary', market), graph: marketRoute('/graph', market) }}
-      sheetMarket="korea"
+      routeMarket="korea"
       panel={{ ...settingsModalProps, strongIndustryColor, snapshotTime: data?.taxonomyUpdatedAt }}
     />
   )

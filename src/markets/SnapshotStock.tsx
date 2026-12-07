@@ -1,12 +1,12 @@
 import { useMarketStocks } from '@/markets/useMarketStocks'
 import StockTable, { type StockColumn, type StockRow, type StockTableEditor } from '@/components/StockTable'
 import { useSnapshotSectors } from '@/markets/snapshotSectors'
-import type { SnapshotCategory } from '@/markets/useSnapshotClassificationData'
+import type { SnapshotCategory } from '@/markets/useSnapshotClassification'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
-import { useSnapshotSheet } from '@/markets/useSnapshotSheet'
-import { useSnapshotClassificationData } from '@/markets/useSnapshotClassificationData'
+import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
+import { useSnapshotClassification } from '@/markets/useSnapshotClassification'
 import MarketryPublishControls from '@/components/MarketryPublishControls'
-import KoreaStockFiles from '@/markets/KoreaStockFiles'
+import StockFiles from '@/markets/StockFiles'
 import type { ExportLine } from '@/markets/stockFileLines'
 import { useAssignStockSector, useBulkAssignStockSector } from '@/hooks/useHeatmapCustom'
 import { customMenu } from '@/utils/marketMenu'
@@ -30,7 +30,7 @@ import { useMineSetupGuide } from '@/hooks/useMineSetupGuide'
 import { useNewStockNotice } from '@/hooks/useNewStockNotice'
 import { isAdminSession } from '@/utils/adminAccess'
 
-type SheetQueries = ReturnType<typeof useSnapshotClassificationData>
+type SheetQueries = ReturnType<typeof useSnapshotClassification>
 
 // 스냅샷 시장의 STOCK 데이터와 편집 동작을 공통 화면에 넘긴다.
 export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
@@ -39,13 +39,13 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
   const { data: session } = useSession()
   const queryClient = useQueryClient()
   // MARKETRY 모드는 운영자가 제시하는 기준이라 모든 항목(종목명 한글·분류)이 수정 불가이고, 관리자는 내 기준 모드에서만 고친다.
-  const { sheet, canUseMine, selectSheet } = useSnapshotSheet()
-  const canEdit = session?.authenticated === true && sheet === 'MINE'
-  const publishedAt = useSnapshotPublishedAt(market, sheet)
+  const { taxonomy, canUseMine, selectTaxonomy } = useSnapshotTaxonomy()
+  const canEdit = session?.authenticated === true && taxonomy === 'MINE'
+  const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   const quotesQuery = useMarketQuotes(market)
   const { krwRate, rateNote } = krwRateOf(stockSheet.unit, useExchangeRates().data?.[market])
   const namesQuery = useQuery({ queryKey: [routeSegment, 'names'], queryFn: async () => (await client.get<Record<string, string>>(`/${routeSegment}/stock-names`)).data })
-  const data = useSnapshotClassificationData(market, sheet)
+  const data = useSnapshotClassification(market, taxonomy)
   const { categories, classifications } = data
   const stocks = useMarketStocks(market)
   const queries = [stocks, namesQuery, classifications, categories, quotesQuery]
@@ -58,21 +58,21 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
     <SheetScreen
       page="STOCK"
       label={badgeLabel}
-      menu={customMenu('stock', market, true, sheet === 'MINE')}
-      taxonomy={sheet}
+      menu={customMenu('stock', market, true, taxonomy === 'MINE')}
+      taxonomy={taxonomy}
       state={isLoading ? { status: 'loading' } : isError ? { status: 'error', retry: () => queries.forEach(query => void query.refetch()) } : { status: 'ready' }}
       canEdit={canEdit}
       editItems={['bulk', 'excel', 'reset']}
       readOnlyNote={null}
       // MARKETRY 업데이트·롤백은 한국과 같은 부품이다. 올리거나 되돌리면 이 시장의 MARKETRY 자료와 설정창 시각을 다시 받는다.
-      publishControls={sheet === 'MINE' ? <MarketryPublishControls market={market} onChanged={() => Promise.all([queryClient.invalidateQueries({ queryKey: [routeSegment] }), queryClient.invalidateQueries({ queryKey: ['overseas-time', market] })])} /> : null}
+      publishControls={taxonomy === 'MINE' ? <MarketryPublishControls market={market} onChanged={() => Promise.all([queryClient.invalidateQueries({ queryKey: [routeSegment] }), queryClient.invalidateQueries({ queryKey: ['overseas-time', market] })])} /> : null}
       isCaptureReady={!isLoading}
-      isMineEmpty={sheet === 'MINE' && !isLoading && !isError && (categories.data ?? []).length === 0}
+      isMineEmpty={taxonomy === 'MINE' && !isLoading && !isError && (categories.data ?? []).length === 0}
       mineSetupPath={snapshotRoute('/sector', market)}
-      panel={{ onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: canUseMine ? ['MINE'] : undefined, withoutMiddle: true, onSelectTaxonomy: next => selectSheet(next === 'MINE' ? 'MINE' : 'MARKETRY') }}
+      panel={{ onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: canUseMine ? ['MINE'] : undefined, withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY') }}
     >
       {/* 모드를 바꾸면 선택·검색·필터·변경 내역을 새로 시작한다(모든 시장이 같다). */}
-      {slots => <SnapshotStockTable key={sheet} market={market} stockCodes={stocks.codes} categories={categories.data} classifications={classifications.data} sectorIdByCode={data.sectorIdByCode} names={namesQuery.data} quotes={quotesQuery.data?.quotes} quotesTime={quotesQuery.data?.snapshotTime ?? null} krwRate={krwRate} rateNote={rateNote} canEdit={canEdit} slots={slots} />}
+      {slots => <SnapshotStockTable key={taxonomy} market={market} stockCodes={stocks.codes} categories={categories.data} classifications={classifications.data} sectorIdByCode={data.sectorIdByCode} names={namesQuery.data} quotes={quotesQuery.data?.quotes} quotesTime={quotesQuery.data?.snapshotTime ?? null} krwRate={krwRate} rateNote={rateNote} canEdit={canEdit} slots={slots} />}
     </SheetScreen>
   )
 }
@@ -169,7 +169,7 @@ function SnapshotStockTable({ market, stockCodes, categories, classifications, s
       slots={slots}
       arrangeWidths={stockColumnWidthsWithoutTiers}
       marketValueTime={quotesTime}
-      extras={canEdit ? context => <KoreaStockFiles market={market} sectorIdByCode={currentSectorIds} exportLine={exportLine} sectors={sectors} excelContainer={slots.excel} resetContainer={slots.reset} {...context} /> : undefined}
+      extras={canEdit ? context => <StockFiles market={market} sectorIdByCode={currentSectorIds} exportLine={exportLine} sectors={sectors} excelContainer={slots.excel} resetContainer={slots.reset} {...context} /> : undefined}
     />
   )
 }

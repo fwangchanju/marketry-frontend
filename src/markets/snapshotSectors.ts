@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { SnapshotCategory, SnapshotClassification } from '@/markets/useSnapshotClassificationData'
+import type { SnapshotCategory, SnapshotClassification } from '@/markets/useSnapshotClassification'
 import type { SectorItem } from '@/types/api'
 import type { SectorStats } from '@/utils/sectorOrder'
 

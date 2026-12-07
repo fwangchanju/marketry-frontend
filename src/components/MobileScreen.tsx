@@ -25,10 +25,10 @@ import { resolveMobileStockSelection } from '@/utils/mobileStockSelection'
 import { captureSwipeArrivalOverlay } from '@/utils/mobileSwipeArrivalOverlay'
 
 import type Heatmap from '@/components/Heatmap'
-import MarketToolbarContent from '@/components/MarketToolbarContent'
+import MarketToolbar from '@/components/MarketToolbar'
 import MobileStockHeatmap from '@/components/MobileStockHeatmap'
 import Toolbar from '@/components/Toolbar'
-import type { MobileMapMarket } from '@/utils/mobileMarketRoutes'
+import type { RouteMarket } from '@/utils/mobileMarketRoutes'
 import { useCarriedBoxSize } from '@/hooks/useCarriedBoxSize'
 import type { MarketColors, MarketScreenData } from '@/markets/marketContract'
 import type { marketMenu } from '@/utils/marketMenu'
@@ -98,7 +98,7 @@ export interface MobileMarketData {
   mapPreview: Omit<ComponentProps<typeof Heatmap>, 'boxSizeMarketCapRatio' | 'heightClassName' | 'onSelectSector' | 'onExcludeSector' | 'selfSectorName' | 'depth' | 'zoomOutRequestDepth' | 'onZoomOutComplete' | 'canExclude' | 'stockPopupOnHover'>
   routes: { summary: string; graph: string; map: string }
   menus: { summary: ReturnType<typeof marketMenu>; graph: ReturnType<typeof marketMenu> }
-  sheetMarket: MobileMapMarket
+  routeMarket: RouteMarket
   chartMarket: 'korea' | 'japan' | 'usa'
   onSelectIndex: ((key: string) => void) | null
 }
@@ -121,8 +121,8 @@ function readSavedMobileView(): SavedMobileView | null {
   return typeof view.depth === 'number' && (view.viewMode === 'sector' || view.viewMode === 'stock') && view.depth > 0 ? view : null
 }
 
-export default function MobileMarketScreen({ mode, data }: { mode: 'sector' | 'graph'; data: MobileMarketData }) {
-  const { market, scope, filteredNodes, excludedTiers, selectableDepth, isIndexPending, mapPreview, routes, menus, sheetMarket, chartMarket, onSelectIndex } = data
+export default function MobileScreen({ mode, data }: { mode: 'sector' | 'graph'; data: MobileMarketData }) {
+  const { market, scope, filteredNodes, excludedTiers, selectableDepth, isIndexPending, mapPreview, routes, menus, routeMarket, chartMarket, onSelectIndex } = data
   const { colorScale, strongIndustryColor } = data.colors
   const { tree: rootNodes, label: marketLabel, indexBars, state, currencyUnit } = market
   const isGraph = mode === 'graph'
@@ -431,7 +431,7 @@ export default function MobileMarketScreen({ mode, data }: { mode: 'sector' | 'g
         pageTitle={isGraph ? 'GRAPH' : 'SECTOR'}
         boxSizeDisabled={isGraph}
         toolbar={
-          <Toolbar><MarketToolbarContent page={isGraph ? 'GRAPH' : 'SUMMARY'} market={market} menu={isGraph ? menus.graph : menus.summary} right={null} /></Toolbar>
+          <Toolbar><MarketToolbar page={isGraph ? 'GRAPH' : 'SUMMARY'} market={market} menu={isGraph ? menus.graph : menus.summary} right={null} /></Toolbar>
         }
         frameHeight={MAP_MOBILE_CAPTURE_FRAME_HEIGHT * frameScale}
         frame={<div className="flex flex-col" style={frameStyle}>
@@ -454,7 +454,7 @@ export default function MobileMarketScreen({ mode, data }: { mode: 'sector' | 'g
         </div>
       </section>
         </div>}
-        current={sheetMarket}
+        current={routeMarket}
         boxSize={boxSizeMarketCapRatio}
         onChangeBoxSize={onChangeBoxSizeMarketCapRatio}
       />

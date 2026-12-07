@@ -5,7 +5,7 @@ import PcPageFrame from '@/components/PcPageFrame'
 import ToolbarModeText from '@/components/ToolbarModeText'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 import { CHART_MARKETS, defaultMapPath, type ChartRouteState } from '@/utils/chartRoute'
-import { MOBILE_MARKET_BADGE, type MobileMapMarket } from '@/utils/mobileMarketRoutes'
+import { MOBILE_MARKET_BADGE, type RouteMarket } from '@/utils/mobileMarketRoutes'
 
 const LEVEL_LABELS = ['대분류', '중분류', '소분류', '세분류'] as const
 
@@ -17,7 +17,7 @@ export default function StockChartPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const isNarrow = useIsNarrowScreen()
-  const market = CHART_MARKETS.find(item => item === marketParam) as MobileMapMarket | undefined
+  const market = CHART_MARKETS.find(item => item === marketParam) as RouteMarket | undefined
   if (!market || !code) return <Navigate to="/summary/korea" replace />
 
   const state = (location.state ?? {}) as ChartRouteState

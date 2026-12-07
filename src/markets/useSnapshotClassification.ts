@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import client from '@/api/client'
 import { useCustomSectors, useStockAssignments } from '@/hooks/useHeatmapCustom'
 import { customHeatmapKeys } from '@/hooks/queryKeys'
-import type { SnapshotSheet } from '@/markets/useSnapshotSheet'
+import type { SnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import type { SectorItem } from '@/types/api'
 import { snapshotMarketInfo, type SnapshotMarket } from '@/utils/markets'
 import { INFREQUENT_DATA_CACHE } from '@/hooks/cacheConfig'
@@ -28,10 +28,10 @@ function toClassifications(sectors: readonly SectorItem[], assignments: Readonly
 
 // 일본·미국 분류 데이터 — MARKETRY 모드는 공개된 MARKETRY 분류를 읽기만 하고, 내 기준은 한국과 같은 회원 분류(시장만 다르다)를 읽는다.
 // 편집은 한국과 같은 훅(시장을 넘긴다)이 하고, 끝나면 그 훅이 이 데이터를 다시 받게 한다.
-export function useSnapshotClassificationData(market: SnapshotMarket, sheet: SnapshotSheet) {
+export function useSnapshotClassification(market: SnapshotMarket, taxonomy: SnapshotTaxonomy) {
   const { routeSegment } = snapshotMarketInfo(market)
   const queryClient = useQueryClient()
-  const isMine = sheet === 'MINE'
+  const isMine = taxonomy === 'MINE'
   const sectors = useCustomSectors({ market, enabled: isMine })
   const assignments = useStockAssignments(market, { enabled: isMine })
   const publicCategories = useQuery({ queryKey: [routeSegment, 'categories'], enabled: !isMine, queryFn: async () => (await client.get<SnapshotCategory[]>(`/${routeSegment}/categories`)).data, ...INFREQUENT_DATA_CACHE })

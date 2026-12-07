@@ -11,7 +11,7 @@ import MobileNotice from './components/MobileNotice'
 import SearchMetadata from './components/SearchMetadata'
 import { marketRoute } from '@/utils/marketRoute'
 import { SNAPSHOT_MARKET_LIST, snapshotRoute, type SnapshotMarket } from '@/utils/markets'
-import { SECTOR_KOREA, STOCK_KOREA, isCustomPagePath, legacyCustomTarget } from '@/utils/customRoutes'
+import { SECTOR_KOREA, STOCK_KOREA, isSheetPagePath, legacyCustomTarget } from '@/utils/customRoutes'
 import { useIsNarrowScreen } from './hooks/useIsNarrowScreen'
 import { useSession } from './hooks/useSession'
 import { isAdminSession } from './utils/adminAccess'
@@ -70,7 +70,7 @@ function ClientMetricsReporter() {
 function PageNumberStyle() {
   const { pathname } = useLocation()
   const useTabularNumbers = pathname === '/graph' || pathname.startsWith('/graph/')
-    || isCustomPagePath(pathname)
+    || isSheetPagePath(pathname)
 
   useLayoutEffect(() => {
     document.body.classList.toggle('tabular-nums', useTabularNumbers)
@@ -92,7 +92,7 @@ function LegacyMarketRedirect({ basePath }: { basePath: '/map' | '/graph' }) {
   return <Navigate to={`${marketRoute(basePath, market ?? 'ALL_STOCK')}${rest ? `?${rest}` : ''}${hash}`} replace />
 }
 
-// 예전 /custom 아래 한국 주소(/custom, /custom/sector, /custom/stock)를 새 주소(/sector/korea, /stock/korea)로 옮긴다. 쿼리(?sheet=MINE)와 해시는 그대로 둔다.
+// 예전 /custom 아래 한국 주소(/custom, /custom/sector, /custom/stock)를 새 주소(/sector/korea, /stock/korea)로 옮긴다. 쿼리(?mode=MINE)와 해시는 그대로 둔다.
 function LegacyCustomRedirect() {
   const { pathname, search, hash } = useLocation()
   return <Navigate to={`${legacyCustomTarget(pathname) ?? SECTOR_KOREA}${search}${hash}`} replace />
@@ -104,14 +104,14 @@ function AdminRouteGuard() {
   return isAdminSession(session) ? <Outlet /> : <Navigate to="/summary/korea" replace />
 }
 
-function ResponsiveSummaryPage() {
+function ResponsiveKoreaSummary() {
   const isNarrow = useIsNarrowScreen()
   // 일본·미국 서머리와 같게, MOBILE의 서머리 주소는 자기 화면(업종 지도)을 연다. 모바일 홈은 / 따로 있다.
   if (isNarrow) return <KoreaMobile mode="sector" />
   return <KoreaSummary />
 }
 
-function ResponsiveGraphPage() {
+function ResponsiveKoreaGraph() {
   const isNarrow = useIsNarrowScreen()
   return isNarrow ? <KoreaMobile mode="graph" /> : <KoreaGraph />
 }
@@ -184,9 +184,9 @@ export default function App() {
         <Suspense fallback={<div className="h-screen bg-ui-background" />}>
         <Routes>
           <Route path="/" element={<ResponsiveHomePage />} />
-          <Route path="/summary/korea" element={<ResponsiveSummaryPage />} />
-          <Route path="/summary/korea/kospi" element={<ResponsiveSummaryPage />} />
-          <Route path="/summary/korea/kosdaq" element={<ResponsiveSummaryPage />} />
+          <Route path="/summary/korea" element={<ResponsiveKoreaSummary />} />
+          <Route path="/summary/korea/kospi" element={<ResponsiveKoreaSummary />} />
+          <Route path="/summary/korea/kosdaq" element={<ResponsiveKoreaSummary />} />
           {/* 옛 주소 이동은 구글·네이버에 등록돼 있던 주소(/home, /map|graph/kospi|kosdaq)에만 둔다(사용자 결정 2026-11-15, 회원이 없어 그 밖의 옛 주소는 살릴 이유가 없다). 쿼리는 붙여서 보낸다(텔레그램 캡처 ?capture=mobile 등). */}
           <Route path="/home" element={<RedirectKeepingQuery to="/summary/korea" />} />
           <Route path="/map" element={<LegacyMarketRedirect basePath="/map" />} />
@@ -197,12 +197,12 @@ export default function App() {
           <Route path="/map/kosdaq" element={<RedirectKeepingQuery to="/map/korea/kosdaq" />} />
           <Route path="/map/korea" element={<KoreaMap />} />
           <Route path="/graph" element={<LegacyMarketRedirect basePath="/graph" />} />
-          <Route path="/graph/korea/kospi" element={<ResponsiveGraphPage />} />
-          <Route path="/graph/korea/kosdaq" element={<ResponsiveGraphPage />} />
+          <Route path="/graph/korea/kospi" element={<ResponsiveKoreaGraph />} />
+          <Route path="/graph/korea/kosdaq" element={<ResponsiveKoreaGraph />} />
           <Route path="/graph/kospi" element={<RedirectKeepingQuery to="/graph/korea/kospi" />} />
           <Route path="/graph/kosdaq" element={<RedirectKeepingQuery to="/graph/korea/kosdaq" />} />
-          <Route path="/graph/korea" element={<ResponsiveGraphPage />} />
-          {/* 섹터·스톡 화면의 주소. 구글에 등록돼 있던 옛 주소 /custom/sector만 새 주소로 이동시킨다(뒤의 ?sheet=MINE 같은 값도 유지). 일본은 비공개 화면이라 옛 주소가 없다. */}
+          <Route path="/graph/korea" element={<ResponsiveKoreaGraph />} />
+          {/* 섹터·스톡 화면의 주소. 구글에 등록돼 있던 옛 주소 /custom/sector만 새 주소로 이동시킨다(뒤의 ?mode=MINE 같은 값도 유지). 일본은 비공개 화면이라 옛 주소가 없다. */}
           <Route path={SECTOR_KOREA} element={<KoreaSheet />} />
           <Route path={STOCK_KOREA} element={<KoreaSheet />} />
           <Route path="/custom/sector" element={<LegacyCustomRedirect />} />

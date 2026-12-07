@@ -53,9 +53,9 @@ import TaxonomyBadge from '@/components/TaxonomyBadge'
 import { useMapDrilldownHistory, useMapSectorEntry } from '@/hooks/useMapDrilldownHistory'
 import { limitDepth, flattenAllItems } from '@/hooks/useFilteredHeatmap'
 import type { HeatmapSectorNode, HeatmapItem } from '@/types/api'
-import MarketToolbarContent from '@/components/MarketToolbarContent'
+import MarketToolbar from '@/components/MarketToolbar'
 import Toolbar from '@/components/Toolbar'
-import type { MobileMapMarket } from '@/utils/mobileMarketRoutes'
+import type { RouteMarket } from '@/utils/mobileMarketRoutes'
 import type { MarketColors, MarketFilters, MarketMap, MarketScreenData } from '@/markets/marketContract'
 import type { marketMenu } from '@/utils/marketMenu'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
@@ -120,7 +120,7 @@ function findRawNodeByPath(nodes: HeatmapSectorNode[], path: string[]): HeatmapS
 export type MapPanelProps = Omit<ComponentProps<typeof SettingsPanel>, 'children' | 'pageLabel' | 'taxonomyAtBottom' | 'isOpen' | 'onOpenChange' | 'isOnLeft' | 'onToggleSide' | 'taxonomy' | 'sectionOrder' | 'stockCountLabel'>
 
 // 모든 시장의 MAP — PC, MOBILE 종목 지도, 텔레그램 캡처. 시장 이름을 보고 갈라지지 않고 넘겨받은 값만 그린다.
-export default function MapScreen({ market, map, menu, taxonomy, filters, colors, routes, sheetMarket, panel }: {
+export default function MapScreen({ market, map, menu, taxonomy, filters, colors, routes, routeMarket, panel }: {
   market: MarketScreenData
   map: MarketMap
   menu: ReturnType<typeof marketMenu>
@@ -128,7 +128,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   filters: MarketFilters
   colors: MarketColors
   routes: { summary: string; graph: string }
-  sheetMarket: MobileMapMarket
+  routeMarket: RouteMarket
   panel: MapPanelProps
 }) {
   const { label, tree: rootNodes, state, indexBars, isMineEmpty, features, currencyUnit } = market
@@ -143,7 +143,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const navigate = useNavigate()
   const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
   // 종목 박스의 차트 아이콘·클릭·더블 클릭으로 지도 자리에 그 종목의 차트를 보여 준다(툴바·면책 줄은 그대로). 뒤로가기도 차트에서 지도로 돌아온다.
-  const { stockChartTrigger, setStockChartTrigger, openStockChart } = useMapStockChart({ stockPopupOnHover, sectorNodes: filteredRootNodes, market: sheetMarket, marketLabel: label })
+  const { stockChartTrigger, setStockChartTrigger, openStockChart } = useMapStockChart({ stockPopupOnHover, sectorNodes: filteredRootNodes, market: routeMarket, marketLabel: label })
   const [isMobileScreenshotSelected, setIsMobileScreenshotSelected] = useState(false)
   // 공통 설정 탭의 설정은 어디에도 저장하지 않는다. 종목 이동의 켜기 상태와 옮긴 결과(stockMoveState)도 이 화면의 메모리에만 둔다.
   const [stockMoveEnabled, setStockMoveEnabled] = useState(false)
@@ -274,7 +274,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     return () => { delete window.marketryCaptureMap }
   }, [isMobileCaptureMode, isMobileCaptureReady])
   // PC 툴바. 화면에서는 이 자리에, MOBILE 판에서는 캡처와 같은 방식으로 복제할 원본으로 쓴다.
-  const mapToolbarNode = <Toolbar><MarketToolbarContent page="MAP" market={market} menu={menu} right={isMobileMapFrame ? null : <TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />} /></Toolbar>
+  const mapToolbarNode = <Toolbar><MarketToolbar page="MAP" market={market} menu={menu} right={isMobileMapFrame ? null : <TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />} /></Toolbar>
   // 모바일 판 프레임(캡처 모드와 MOBILE 화면이 같이 쓴다). 데이터·배치 준비가 끝난 뒤에만 그린다.
   const mobileFrameNode = ((isShareOpen && isMobileScreenshotSelected) || isMobileFrameVisible) && !isLoading && !isError && visibleItems.length > 0 && (
             <div
@@ -323,7 +323,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                   // 실제 MOBILE 화면에서만 종목 팝업을 툴바 줄 팝업과 같은 배율로 키운다. 캡처·미리보기는 그대로다.
                   mobilePopupEnlarged: isMobileMapFrame,
                   // 실제 MOBILE 화면에서만 지도 자체 확대를 켠다(finviz 방식). 캡처·미리보기는 그대로다. 시장이나 경로가 바뀌면 처음 크기로 돌아간다.
-                  zoomKey: isMobileMapFrame ? `${sheetMarket}|${path.join('/')}` : undefined,
+                  zoomKey: isMobileMapFrame ? `${routeMarket}|${path.join('/')}` : undefined,
                   decimalPlaces,
                   topPickSectorKeys,
                   strongIndustryColor,
@@ -381,7 +381,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           frame={mobileFrameNode || mobileStatusFrame}
           nextPreview={sectorPreview}
           previousPreview={graphPreview}
-          current={sheetMarket}
+          current={routeMarket}
           boxSize={mobileBoxSizeRatio}
           onChangeBoxSize={onChangeMobileBoxSizeRatio}
         />
@@ -479,7 +479,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                     onMoveStock={handleMoveStock}
                     onZoomOutComplete={handleZoomOutComplete}
                     // PC도 휠로 지도 자체를 확대한다(2026-12-06 사용자 결정, MOBILE과 같은 부품). 종목 이동을 켜 둔 동안은 끌기가 겹치므로 끈다.
-                    zoomKey={stockMoveEnabled ? undefined : `${sheetMarket}|${path.join('/')}`}
+                    zoomKey={stockMoveEnabled ? undefined : `${routeMarket}|${path.join('/')}`}
                   />
                 </div>
               )}
