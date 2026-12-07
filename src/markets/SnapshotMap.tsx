@@ -26,7 +26,7 @@ const STOCK_LABEL_MODES = ['off', 'nameOnly', 'rateOnly', 'both'] as const
 // 스냅샷 시장의 MAP 데이터를 공통 화면에 넘긴다.
 export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   const { mapDepth, mapDraftKeyMap, tabStorage, routeMarket, fixed } = SNAPSHOT_MARKETS[market]
-  const { taxonomy, canUseMine, selectTaxonomy } = useSnapshotTaxonomy()
+  const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy()
   const source = useSnapshotMarketSummary(market, taxonomy, true)
   const { tree, snapshotTime, isLoading, isIndexLoading, isIndexFetching, settingPrefix, currencyUnit, totalCount } = source
   const { preferences, update, isLoadingDefaults } = useSnapshotMapPreferences(market, taxonomy)
@@ -110,7 +110,7 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
       colors={{ colorScale, strongIndustryColor, legendSwatches, scaleSection: colorSettings.colorSectionProps, strongSection: colorSettings.strongSectionProps }}
       routes={{ summary: snapshotRoute('/summary', market), graph: snapshotRoute('/graph', market) }}
       routeMarket={routeMarket}
-      panel={{ draftKeyMap: taxonomy === 'MINE' ? mapDraftKeyMap : undefined, tabStorageName: tabStorage.map, onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: canUseMine ? ['MINE'] : undefined, withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY'), showPreferenceActions: taxonomy === 'MINE' }}
+      panel={{ draftKeyMap: taxonomy === 'MINE' ? mapDraftKeyMap : undefined, tabStorageName: tabStorage.map, onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: ['MINE'], withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY'), showPreferenceActions: taxonomy === 'MINE' }}
     />
   )
 }

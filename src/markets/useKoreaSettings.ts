@@ -1,17 +1,16 @@
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { useStockPopupOnHover } from '@/hooks/useStockChart'
-import { useEffect, useMemo } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { useIsMobileMarketryLocked, useTaxonomySelection, type TaxonomySelection } from '@/hooks/useTaxonomySelection'
-import { hasMineModeRequest, mineModeReturnPath, withoutModeParam } from '@/utils/modeParam'
+import { useMemo } from 'react'
+import { useLocation } from 'react-router-dom'
+import type { TaxonomySelection } from '@/hooks/useTaxonomySelection'
+import { useModeSelection } from '@/hooks/useModeSelection'
 import { settingDefaultsFor } from '@/utils/settingDefaults'
 import type { TaxonomySource, TaxonomyKey } from '@/utils/taxonomyNames'
 import type { ChangeRateChoice } from '@/api/heatmap'
 import { useTransientSetting } from '@/hooks/useTransientSetting'
 import { usePageSetting } from '@/hooks/usePageSetting'
 import { useRouteAwareMarket } from '@/hooks/useRouteAwareMarket'
-import { useIsLoggedIn, useSession } from '@/hooks/useSession'
-import { useLoginGate } from '@/hooks/useLoginGate'
+import { useIsLoggedIn } from '@/hooks/useSession'
 import { useColorScaleSettings } from '@/hooks/useColorScaleSettings'
 import {
   useFilteredHeatmap,
@@ -56,6 +55,8 @@ const STOCK_LABEL_MODES: StockLabelMode[] = ['off', 'nameOnly', 'rateOnly', 'bot
 // 내용 자체는 어느 페이지에서 열든 동일하게 보인다.
 
 
+const KOREA_MODES = ['MARKETRY', 'KRX', 'MINE'] as const
+
 export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRateMode?: boolean; defaultTaxonomy?: TaxonomySelection; taxonomyStorageKey?: string; readOnlyTelegramSnapshot?: boolean }) {
   const isTelegramCapture = isTelegramMapCapture()
   const telegramCaptureSetting = useTelegramCaptureSetting()
@@ -63,13 +64,10 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // 등락률 기준(누적/시간외) 선택은 지도 페이지만 쓴다. 그래프 페이지는 now·before 쌍을 따로 받아 누적 기준으로 그리므로
   // 같은 값을 실으면 화면이 섞인다.
   const allowChangeRateMode = options?.allowChangeRateMode ?? false
-  const { pathname, search, hash } = useLocation()
-  const navigate = useNavigate()
+  const { pathname } = useLocation()
   const isLoggedIn = useIsLoggedIn()
-  const { isLoading: isSessionLoading } = useSession()
   // 설정 기본값은 utils/settingDefaults.ts에 모아 두었다(비로그인과 회원이 다르다). 사용자가 값을 바꾸면 저장값이 우선한다.
   const defaults = settingDefaultsFor(isLoggedIn)
-  const { requireLogin } = useLoginGate()
   const { isLoaded: preferencesLoaded } = useCustomPreferences()
   const defaultPreferences = useDefaultPreferences()
   // 트리 조회 마켓은 경로를 따른다 — /map, /sector 둘 다 경로 세그먼트가 곧 마켓이라 여기서 바로
@@ -79,17 +77,14 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const market = options?.readOnlyTelegramSnapshot ? 'ALL_STOCK' : routeMarket
   // 기존 계정 설정은 브라우저 선택이 없을 때만 기본값으로 사용한다. 새 선택은 세 페이지가 localStorage로 공유한다.
   const [savedIsCustom] = usePageSetting('heatmap.isCustom', defaults.isCustom)
-  const [storedTaxonomy, setSelectedTaxonomy] = useTaxonomySelection(options?.defaultTaxonomy ?? (savedIsCustom ? 'MARKETRY' : 'KRX'), options?.taxonomyStorageKey)
-  // 로그인 팝업이 돌려보낸 주소의 mode=MINE — 공용 선택을 쓰는 화면에서만 받는다. 첫 화면부터 내 기준을 요청하도록 저장값보다 먼저 본다.
-  const mobileMarketryLocked = useIsMobileMarketryLocked(options?.taxonomyStorageKey)
-  const requestsMineMode = !mobileMarketryLocked && !options?.taxonomyStorageKey && !options?.readOnlyTelegramSnapshot && hasMineModeRequest(search)
-  const selectedTaxonomy = requestsMineMode ? 'MINE' : storedTaxonomy
-  // 내 분류(mine)는 로그인이 필요하다 — 로그아웃 상태에서는 처음 화면인 MARKETRY로 보이고, 브라우저에 저장한 선택 자체는 보존한다.
-  // MARKETRY는 올린 분류라 로그인 없이 읽는다(읽기 전용).
+  // Mode 선택은 세 시장 공통(useModeSelection). 자기 저장 키를 쓰는 화면(MOBILE·관리 기본값)과 텔레그램 판은 주소의 Mode 값을 받지 않는다.
+  const { selection: selectedTaxonomy, isWaitingForSession, isSessionLoading, select: selectMode } = useModeSelection({
+    allowed: KOREA_MODES,
+    defaultSelection: options?.defaultTaxonomy ?? (savedIsCustom ? 'MARKETRY' : 'KRX'),
+    storageKey: options?.taxonomyStorageKey,
+    readsUrl: !options?.readOnlyTelegramSnapshot,
+  })
   const source: TaxonomySource = isTelegramCapture || options?.readOnlyTelegramSnapshot ? 'MARKETRY' : selectedTaxonomy === 'MINE' && !isLoggedIn ? 'MARKETRY' : selectedTaxonomy
-  // 새로고침 직후에는 로그인 여부를 아직 모른다. 내 분류를 골라 둔 사람이 그 사이에 다른 분류 지도를 받았다가 바뀌지 않도록,
-  // 로그인 확인이 끝날 때까지는 지도를 요청하지 않고 로딩으로 둔다.
-  const isWaitingForSession = selectedTaxonomy === 'MINE' && isSessionLoading
   // isCustom: 본인 데이터로 만든 내 분류(편집·서버 저장이 되는 분류). isMarketry: 올린 MARKETRY. 둘 다 대·중·소분류 트리를 쓴다.
   const isCustom = source === 'MINE'
   const isMarketry = source === 'MARKETRY'
@@ -249,25 +244,10 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const effectiveTopPickDepth = taxonomyMaxDepth === null ? topPickDepth : Math.min(topPickDepth, taxonomyMaxDepth - 1)
   const topPickSectorKeys = useTopPickSectorKeys({ nodes: filteredRootNodes, enabled: topPickEnabled, depth: effectiveTopPickDepth, maxDepth: topPickMaxSelectableDepth, count: selectedTopPickCount, metric: selectedDepthMetric })
 
-  // Mode 선택(MARKETRY / 거래소 / 내 분류). 내 분류만 로그인이 필요하다. 거래소는 KRX·NXT를 합친 한 칸이고, 시간대에 따라
+  // Mode 선택(MARKETRY / 거래소 / 내 분류). 거래소는 KRX·NXT를 합친 한 칸이고, 시간대에 따라
   // NXT 거래 종목만 남길지 자동으로 정한다(taxonomy 값은 그 결과로 'KRX' 또는 'NXT'가 된다).
-  // 비로그인이 내 분류를 누르면 로그인 안내만 띄우고, 보던 분류(MARKETRY 또는 거래소)에 그대로 머문다.
-  // 새로고침 직후처럼 로그인 여부를 아직 모르는 동안은 안내를 띄우지 않고 선택만 받는다.
-  // 로그인에 성공하면 돌아온 주소의 mode=MINE으로 내 기준을 저장한다. 팝업을 닫거나 로그인에 실패하면 선택은 그대로다.
-  const handleSelectTaxonomy = (next: TaxonomyKey) => {
-    if (next === 'MINE' && !isLoggedIn && !isSessionLoading) {
-      requireLogin(mineModeReturnPath(pathname, search, hash))
-      return
-    }
-    setSelectedTaxonomy(next === 'MARKETRY' || next === 'MINE' ? next : 'KRX')
-  }
+  const handleSelectTaxonomy = (next: TaxonomyKey) => selectMode(next === 'MARKETRY' || next === 'MINE' ? next : 'KRX')
   const handleToggleCustom = () => handleSelectTaxonomy(isCustom ? 'KRX' : 'MINE')
-  // 로그인 여부가 정해진 뒤 mode=MINE을 처리하고 주소에서 지운다. 비로그인이면 선택을 바꾸지 않는다.
-  useEffect(() => {
-    if (!requestsMineMode || isSessionLoading) return
-    if (isLoggedIn) setSelectedTaxonomy('MINE')
-    navigate({ pathname, search: withoutModeParam(search), hash }, { replace: true })
-  }, [requestsMineMode, isSessionLoading, isLoggedIn, setSelectedTaxonomy, navigate, pathname, search, hash])
 
   const handleChangeActiveDepthMetric = (metric: DepthMetric) => setStoredDepthMetric(metric)
 
