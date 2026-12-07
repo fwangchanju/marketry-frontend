@@ -55,7 +55,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const isRange = period.rangeStart !== null
   const screenshotRef = useRef<HTMLDivElement>(null)
   const { target: screenshotTarget, isOpen: isShareOpen, open: openScreenshot, close: closeScreenshot, copy, copyLabel, isCopying } = useScreenshotShare()
-  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settings-panel-open', true)
+  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
   const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
   const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
   const excludedSectorIds = sectorExclusion.excludedIds as Set<number>

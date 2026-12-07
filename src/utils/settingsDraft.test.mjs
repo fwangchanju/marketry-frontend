@@ -85,8 +85,8 @@ test('색상 저장 중 새로 바꾼 일반 설정은 저장 후에도 임시�
 })
 
 test('분류별 저장은 현재 분류와 공통 변경만 처리하고 다른 분류 draft를 보존한다', async () => {
-  const exchangeKey = 'heatmap.profile.exchange.selectedMaxDepth'
-  const marketryKey = 'heatmap.profile.marketry.selectedMaxDepth'
+  const exchangeKey = 'korea.exchange.selectedMaxDepth'
+  const marketryKey = 'korea.marketry.selectedMaxDepth'
   const commonKey = 'heatmap.boxSizeMarketCapRatio'
   registerDraftKey(exchangeKey)
   registerDraftKey(marketryKey)
@@ -108,8 +108,8 @@ test('분류별 저장은 현재 분류와 공통 변경만 처리하고 다른 
 })
 
 test('모드별 설정 draft는 전환·저장·초기화 때 다른 모드에 섞이지 않는다', async () => {
-  const mineKey = 'heatmap.profile.mine.boxSizeMarketCapRatio'
-  const exchangeKey = 'heatmap.profile.exchange.boxSizeMarketCapRatio'
+  const mineKey = 'korea.mine.boxSizeMarketCapRatio'
+  const exchangeKey = 'korea.exchange.boxSizeMarketCapRatio'
   registerDraftKey(mineKey)
   registerDraftKey(exchangeKey)
   writeDraft(mineKey, 65)
@@ -166,7 +166,7 @@ test('내 기준 전용 참여자는 다른 분류의 변경 점·저장·되돌
 
 
 test('일본 화면의 임시값은 국내 분류 범위에 섞이지 않고 일본 범위에서만 센다', async () => {
-  const japanKey = 'japan.map.decimalPlaces'
+  const japanKey = 'japan.mine.decimalPlaces'
   registerDraftKey(japanKey)
   writeDraft(japanKey, 2)
   assert.equal(hasDraftForKeys([japanKey]), true)
@@ -192,6 +192,6 @@ test('내 기준 색상 값은 한국 내 기준·일본·미국 범위에서 �
 })
 
 test('내 기준 색상 켜기·강조 색상의 설정창 변경 점 이름은 한국 내 기준의 저장 이름과 같다', () => {
-  assert.equal(MINE_COLOR_SETTING_KEYS['heatmap.colorCustomOn'], 'heatmap.profile.mine.colorCustomOn')
-  assert.equal(MINE_COLOR_SETTING_KEYS['heatmap.strongIndustryColor'], 'heatmap.profile.mine.strongIndustryColor')
+  assert.equal(MINE_COLOR_SETTING_KEYS['heatmap.colorCustomOn'], 'shared.mine.colorCustomOn')
+  assert.equal(MINE_COLOR_SETTING_KEYS['heatmap.strongIndustryColor'], 'shared.mine.strongIndustryColor')
 })

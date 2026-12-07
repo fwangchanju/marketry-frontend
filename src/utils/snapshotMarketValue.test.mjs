@@ -25,8 +25,8 @@ test('원은 눈금을 만들지 않는다(국내 지도는 서버의 구간 정
 })
 
 test('시가총액 범위 변경 점 이름은 시장별 범위(japan·usa)로 센다', () => {
-  assert.equal(JAPAN_MAP_DRAFT_KEY_MAP['heatmap.tierRangeMinValue'], 'japan.map.tierRangeMinValue')
-  assert.equal(USA_MAP_DRAFT_KEY_MAP['heatmap.tierRangeMaxValue'], 'usa.map.tierRangeMaxValue')
+  assert.equal(JAPAN_MAP_DRAFT_KEY_MAP['heatmap.tierRangeMinValue'], 'japan.mine.tierRangeMinValue')
+  assert.equal(USA_MAP_DRAFT_KEY_MAP['heatmap.tierRangeMaxValue'], 'usa.mine.tierRangeMaxValue')
   assert.equal(draftScopeOfKeyMap(JAPAN_MAP_DRAFT_KEY_MAP), 'japan')
   assert.equal(draftScopeOfKeyMap(USA_MAP_DRAFT_KEY_MAP), 'usa')
 })

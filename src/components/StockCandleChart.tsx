@@ -172,7 +172,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
   const [hoverIndex, setHoverIndex] = useState<number | null>(null)
   const fullscreen = useContext(ChartFullscreenContext)
   // 숨긴 이동평균선 — 일봉 버튼 옆 표시를 눌러 켜고 끈다. 로그인한 사용자만 이 브라우저에 기억한다(2026-11-20 사용자 요청).
-  const [hiddenAverages, setHiddenAverages] = useLocalPersistedState<number[]>('marketry:stock-chart-hidden-averages', NO_HIDDEN_AVERAGES)
+  const [hiddenAverages, setHiddenAverages] = useLocalPersistedState<number[]>('chart.hiddenAverages', NO_HIDDEN_AVERAGES)
   const averageLinesRef = useRef(new Map<number, ISeriesApi<'Line'>>())
   const hiddenAveragesRef = useRef(hiddenAverages)
   // 날짜 배지 자리 — 커서의 가로 위치와 차트 크기.

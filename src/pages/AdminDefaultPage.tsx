@@ -60,7 +60,7 @@ function ProfileReader({
 }) {
   const settings = useKoreaSettings(profile === 'marketry'
     ? { readOnlyTelegramSnapshot: true }
-    : { defaultTaxonomy: 'KRX', taxonomyStorageKey: 'admin-default-exchange-taxonomy' })
+    : { defaultTaxonomy: 'KRX', taxonomyStorageKey: 'admin.defaultExchangeMode' })
 
   useEffect(() => {
     if (settings.isError) {
@@ -88,14 +88,14 @@ function profilePayload(snapshot: ProfileSnapshot, profile: 'marketry' | 'exchan
   const result: Record<string, unknown> = {
     tierRangeMinIndex: snapshot.tierRangeMinIndex,
     tierRangeMaxIndex: snapshot.tierRangeMaxIndex,
-    tierRangeMinValue: preferences['heatmap.tierRangeMinValue'],
-    tierRangeMaxValue: preferences['heatmap.tierRangeMaxValue'],
+    tierRangeMinValue: preferences['tierRangeMinValue'],
+    tierRangeMaxValue: preferences['tierRangeMaxValue'],
     avgChangeRateUseSimple: snapshot.avgChangeRateUseSimple,
     colorCustomOn: snapshot.colorCustomOn,
   }
   for (const [key, value] of Object.entries(preferences)) {
-    if (key.startsWith('heatmap.') && key !== 'heatmap.tierRangeMinValue' && key !== 'heatmap.tierRangeMaxValue') {
-      const setting = key.slice('heatmap.'.length)
+    if (key !== 'tierRangeMinValue' && key !== 'tierRangeMaxValue') {
+      const setting = key
       if (setting === 'activeDepthMetric' && Array.isArray(value)) {
         result[setting] = value[0] === 0 && value[1] === 1
           ? 'simpleAvgChangeRate'
@@ -127,27 +127,27 @@ function savedView(profileSettings: Record<string, unknown> | undefined, current
   const defaultMin = tiers[baseRange.min]?.thresholdValue ?? 0
   const defaultMax = baseRange.max === null ? null : tiers[baseRange.max + 1]?.thresholdValue ?? null
   const preferences: Record<string, unknown> = {
-    'heatmap.tierRangeMinValue': defaultMin,
-    'heatmap.tierRangeMaxValue': defaultMax,
-    'heatmap.sectorFilterEnabled': codeDefaults.sectorFilterEnabled,
-    'heatmap.sectorLevelEnabled': codeDefaults.sectorLevelEnabled,
-    'heatmap.selectedMaxDepth': codeDefaults.maxDepth,
-    'heatmap.activeDepthMetric': codeDefaults.depthMetric,
-    'heatmap.depthMetricEnabled': true,
-    'heatmap.depthMetricMinIndex': codeDefaults.depthMetricMinIndex,
-    'heatmap.depthMetricMaxIndex': codeDefaults.depthMetricMaxIndex,
-    'heatmap.boxSizeMarketCapRatio': codeDefaults.boxSizeMarketCapRatio,
-    'heatmap.stockLabelModeIndex': codeDefaults.stockLabelModeIndex,
-    'heatmap.stockLabelEnabled': codeDefaults.stockLabelModeIndex !== 0,
-    'heatmap.decimalPlacesIndex': codeDefaults.decimalPlacesIndex,
-    'heatmap.strongIndustryColor': codeDefaults.strongIndustryColor,
-    'heatmap.topPickDepth': codeDefaults.topPickDepth,
-    'heatmap.topPickCount': codeDefaults.topPickCount,
-    'heatmap.topPickEnabled': codeDefaults.topPickCount !== 0,
+    tierRangeMinValue: defaultMin,
+    tierRangeMaxValue: defaultMax,
+    sectorFilterEnabled: codeDefaults.sectorFilterEnabled,
+    sectorLevelEnabled: codeDefaults.sectorLevelEnabled,
+    selectedMaxDepth: codeDefaults.maxDepth,
+    activeDepthMetric: codeDefaults.depthMetric,
+    depthMetricEnabled: true,
+    depthMetricMinIndex: codeDefaults.depthMetricMinIndex,
+    depthMetricMaxIndex: codeDefaults.depthMetricMaxIndex,
+    boxSizeMarketCapRatio: codeDefaults.boxSizeMarketCapRatio,
+    stockLabelModeIndex: codeDefaults.stockLabelModeIndex,
+    stockLabelEnabled: codeDefaults.stockLabelModeIndex !== 0,
+    decimalPlacesIndex: codeDefaults.decimalPlacesIndex,
+    strongIndustryColor: codeDefaults.strongIndustryColor,
+    topPickDepth: codeDefaults.topPickDepth,
+    topPickCount: codeDefaults.topPickCount,
+    topPickEnabled: codeDefaults.topPickCount !== 0,
   }
   for (const [key, value] of Object.entries(profileSettings ?? {})) {
     if (key === 'excludedSectorKeys' || key === 'excludedSectorNames' || key === 'strongIndustryColor') continue
-    preferences[`heatmap.${key}`] = value
+    preferences[key] = value
   }
   const exclusionKey = profile === 'marketry' ? 'excludedSectorKeys' : 'excludedSectorNames'
   const savedKeys = new Set(Array.isArray(profileSettings?.[exclusionKey]) ? profileSettings[exclusionKey] as string[] : [])
@@ -164,7 +164,7 @@ export default function AdminDefaultPage() {
   const isAdmin = isAdminSession(session)
   const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
   const [isShareOpen, setIsShareOpen] = useState(false)
-  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settings-panel-open', true)
+  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
   const { isOnLeft: isSettingsOnLeft, toggleSide: toggleSettingsSide } = useSettingsPanelSide()
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle')
   const screenshotRef = useRef<HTMLDivElement>(null)

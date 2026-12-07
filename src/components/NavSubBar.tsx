@@ -110,7 +110,7 @@ export default function NavSubBar({ actions, onReselectCurrent, staticMode = fal
   const gateVersion = useSyncExternalStore(subscribeSettingsStorageGate, getSettingsStorageGateVersion, () => 0)
   useLayoutEffect(() => {
     let left = false
-    try { left = JSON.parse(readSettingStorage('settings-panel-on-left') ?? 'false') === true } catch { left = false }
+    try { left = JSON.parse(readSettingStorage('settingsPanel.onLeft') ?? 'false') === true } catch { left = false }
     document.documentElement.dataset.settingsLeft = String(left)
   }, [gateVersion])
   useEffect(() => {

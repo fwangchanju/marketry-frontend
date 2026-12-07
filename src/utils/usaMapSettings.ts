@@ -31,7 +31,8 @@ export const USA_MAP_FIXED = {
 
 // 미국 지도 설정을 서버에 저장하는 이름 — 일본 지도처럼 설정창의 저장 버튼으로 올라가고 계정에 저장된다.
 // 항목마다 저장 이름을 따로 둬서 설정창 항목의 저장 안 한 변경 점이 항목별로 찍힌다. 'usa.'로 시작하는 이름은 임시값 범위도 따로 센다.
-export const USA_MAP_SETTING_PREFIX = 'usa.map.'
+// 내 기준 저장 이름의 앞머리(시장.모드.항목 규칙, settingsSchema.ts). MARKETRY는 snapshotSettingKey가 usa.marketry.로 바꾼다.
+export const USA_MAP_SETTING_PREFIX = 'usa.mine.'
 export const usaMapSettingKey = (name: keyof typeof USA_MAP_DEFAULTS) => `${USA_MAP_SETTING_PREFIX}${name}`
 
 // 설정창 항목이 한국 설정 이름으로 적어 둔 변경 점 이름을 미국 지도 저장 이름으로 바꾼다.

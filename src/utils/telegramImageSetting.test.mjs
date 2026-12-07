@@ -15,7 +15,7 @@ test('발송값이 없거나 일반 화면이면 기존 관리자 설정을 사�
 
 test('저장 전에는 렌더러 소유자 설정과 기존 범위의 실제 값을 표시한다', () => {
   const legacy = {
-    preferences: { 'heatmap.boxSizeMarketCapRatio': 70, 'heatmap.tierRangeMinIndex': 1, 'heatmap.tierRangeMaxIndex': 1 },
+    preferences: { 'korea.marketry.boxSizeMarketCapRatio': 70, 'korea.marketry.tierRangeMinIndex': 1, 'korea.marketry.tierRangeMaxIndex': 1 },
     tiers: [
       { id: 1, label: '소형주', thresholdValue: 0, isExcludedByDefault: true },
       { id: 2, label: '중형주', thresholdValue: 500_000_000_000, isExcludedByDefault: false },
@@ -24,8 +24,8 @@ test('저장 전에는 렌더러 소유자 설정과 기존 범위의 실제 값
     excludedSectors: [['b8993daa-26f1-4c1d-b09c-a2b03b2d4709', '금융 > 지주']],
   }
   const result = legacyTelegramImageValues(legacy)
-  assert.equal(result.preferences['heatmap.boxSizeMarketCapRatio'], 70)
-  assert.equal(result.preferences['heatmap.tierRangeMinValue'], 500_000_000_000)
-  assert.equal(result.preferences['heatmap.tierRangeMaxValue'], 5_000_000_000_000)
+  assert.equal(result.preferences.boxSizeMarketCapRatio, 70)
+  assert.equal(result.preferences.tierRangeMinValue, 500_000_000_000)
+  assert.equal(result.preferences.tierRangeMaxValue, 5_000_000_000_000)
   assert.deepEqual(result.excludedSectors, [['b8993daa-26f1-4c1d-b09c-a2b03b2d4709', '금융 > 지주']])
 })

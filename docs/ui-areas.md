@@ -75,7 +75,8 @@
 
 - **이름 규칙(2026-12-07 정리)**: 아래 표의 한 뜻에는 한 이름만 쓴다. 세 시장이 함께 쓰는 부품에는 시장 이름을 붙이지 않고, 한 시장만 쓰는 것에만 `Korea`·`Snapshot`·`Japan`·`Usa`를 붙인다. MOBILE 전용 부품은 `Mobile`로 시작하고 PC는 접두어를 붙이지 않는다. `Phone`·`Overseas`·국내/해외 구분 이름은 쓰지 않는다.
 - **주소의 Mode 값**: `?mode=MINE`·`MARKETRY`·`KRX`(2026-12-07부터, 화면 이름 Mode에 맞춤). 옛 `?sheet=` 주소도 계속 열린다(`modeParam.ts`). 같은 자리의 옛 `?mode=stock`(한국 SECTOR를 종목 표로 열기)은 분류 값이 아니라 Mode로 읽지 않는다.
-- **바꾸지 않는 것**: 설정 저장 이름(`heatmap.…`, `japan.map.…` 등), 서버 요청 주소(`/custom/…`)와 그 묶음 이름(`custom`), 방문 집계 값(`CUSTOM`), 텔레그램 캡처가 찾는 표시. 
+- **저장 이름**: 시장.모드.항목(`korea.mine.boxSizeMarketCapRatio`, `japan.marketry.topPickCount`, 세 시장 공통 내 기준 색상 `shared.mine.…`, `settingsSchema.ts`). 브라우저에만 두는 값도 점 이름(`mode.selection`, `settingsPanel.open`, `storageKeys.ts`). 옛 이름은 로그인·첫 접속 때 옮긴다. 코드의 항목 이름(`heatmap.…`)은 저장 이름이 아니다.
+- **바꾸지 않는 것**: 서버 요청 주소(`/custom/…`)와 그 묶음 이름(`custom`), 방문 집계 값(`CUSTOM`), 텔레그램 캡처가 찾는 표시. 
 - 옛 이름이 다시 생기면 시험(`codeNames.test.mjs`)이 막는다.
 
 | 가리키는 것 | 코드 이름 | 화면 이름 |

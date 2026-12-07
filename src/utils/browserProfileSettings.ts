@@ -1,6 +1,6 @@
 // 거래소·MARKETRY 모드 설정을 이 브라우저에 바로 저장하는 도우미(2026-11-16 사용자 결정).
 // 내 기준 모드는 서버에 저장하고, 이 두 모드는 서버에 두지 않는다. 저장소를 인자로 받아 테스트할 수 있게 둔다.
-import { profileFromSettingKey } from './settingsSchema.ts'
+import { isBrowserProfileKey } from './settingsSchema.ts'
 
 const PREFIX = 'settings.browser.v1.'
 
@@ -16,7 +16,7 @@ function defaultStorage(): StorageLike | null {
 
 // 거래소·MARKETRY 키인지 판별한다. 내 기준 키와 그 밖의 키는 false다.
 export function isBrowserSavedSettingKey(key: string): boolean {
-  return profileFromSettingKey(key) !== null
+  return isBrowserProfileKey(key)
 }
 
 // 저장된 값을 읽는다. 없거나 읽기가 막히면 found=false다.

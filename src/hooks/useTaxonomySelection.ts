@@ -4,7 +4,7 @@ import { canReadSettingsStorage, canWriteSettingsStorage, subscribeSettingsStora
 
 export type TaxonomySelection = 'MARKETRY' | 'KRX' | 'MINE'
 
-export const DEFAULT_TAXONOMY_STORAGE_KEY = 'heatmap.taxonomySelection'
+export const DEFAULT_TAXONOMY_STORAGE_KEY = 'mode.selection'
 const CHANGE_EVENT = 'marketry:taxonomy-selection'
 const memorySelections = new Map<string, TaxonomySelection>()
 const memoryOnlyKeys = new Set<string>()
@@ -48,7 +48,7 @@ function setSelection(storageKey: string, next: TaxonomySelection) {
 
 const getServerSelection = () => null
 
-export const MOBILE_TAXONOMY_STORAGE_KEY = 'mobile.taxonomySelection'
+export const MOBILE_TAXONOMY_STORAGE_KEY = 'mobile.modeSelection'
 const noopSelect = () => {}
 
 // MOBILE은 MARKETRY 모드로 고정한다(2026-12-06 사용자 결정). PC에서 고른 모드·주소의 mode 요청과 관계없이 지도·그래프 모두 MARKETRY다.
