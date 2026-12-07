@@ -41,7 +41,7 @@ export function usaRangeInKst(range: string, now: Date = new Date()): string {
   }).join('~')
 }
 
-// 새로고침 칸에 마우스를 올리면 보이는 안내.
+// 새로고침 칸에 마우스를 올리면 보이는 안내. 한국·일본과 같은 양식이다. 5분 칸 값은 그 시각 직전 값이고 2분 뒤에 받아 와 약 2분 늦다(2026-12-07부터).
 export function usaRefreshHelp(): string {
-  return '5분마다 갱신됩니다.'
+  return '5분마다 갱신됩니다.\n시세는 약 2분 지연됩니다.'
 }
