@@ -80,7 +80,7 @@ export default function KoreaSheet() {
     isLoading: isSectorsLoading,
     isError: isSectorsError,
     refetch: refetchSectors,
-  } = useCustomSectors({ enabled: isLoggedIn })
+  } = useCustomSectors({ enabled: isLoggedIn, market: 'KOREA' })
   const {
     data: stockSectors,
     isLoading: isStockSectorsLoading,
@@ -118,10 +118,10 @@ export default function KoreaSheet() {
     [stockCatalog],
   )
 
-  const createSector = useCreateSector()
-  const renameSector = useRenameSector()
-  const reparentSector = useReparentSector()
-  const { remove: removeSector } = useSectorDeleteFlow()
+  const createSector = useCreateSector({ market: 'KOREA' })
+  const renameSector = useRenameSector('KOREA')
+  const reparentSector = useReparentSector('KOREA')
+  const { remove: removeSector } = useSectorDeleteFlow('KOREA')
   // 내 기준 시작 안내·첫 그룹 안내는 세 시장이 같은 훅을 쓴다(시장마다 그룹이 없을 때만 뜬다).
   const { withFirstGroupGuide } = useMineSetupGuide({
     market: 'KOREA',
@@ -163,7 +163,7 @@ export default function KoreaSheet() {
       editItems={mode === 'stock' ? ['bulk', 'excel', 'reset'] : []}
       readOnlyNote={null}
       // MARKETRY 분류 업데이트·롤백(관리자 탭)은 종목 화면에만 둔다(2026-11-19 사용자 결정).
-      publishControls={isAdmin && sheet === 'MINE' && mode === 'stock' ? <MarketryPublishControls /> : null}
+      publishControls={isAdmin && sheet === 'MINE' && mode === 'stock' ? <MarketryPublishControls market="KOREA" /> : null}
       isCaptureReady={!isPageLoading && (mode !== 'stock' || !isStockSectorsLoading)}
       isMineEmpty={!isReadOnlySheet && isLoggedIn && !isSectorsLoading && !isSectorsError && !isStockSectorsLoading && !isStockSectorsError && (stockSectors?.items ?? []).every(item => item.sectorId == null)}
       mineSetupPath={SECTOR_KOREA}
