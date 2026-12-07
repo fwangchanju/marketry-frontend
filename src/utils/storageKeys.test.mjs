@@ -22,6 +22,9 @@ test('옛 브라우저 저장 이름을 지금 이름으로 바꾼다', () => {
   assert.equal(renameStorageKey('settings.browser.v1.heatmap.profile.marketry.japan.map.topPickCount'), 'settings.browser.v1.japan.marketry.topPickCount')
   assert.equal(renameStorageKey('treemap.taxonomySelection'), null)
   assert.equal(renameStorageKey('marketMap.taxonomySelection'), null)
+  assert.equal(renameStorageKey('marketry-screenshot-capture:mobile'), 'screenshot.capture.mobile')
+  assert.equal(renameStorageKey('settings-sidebar-on-left'), null)
+  assert.equal(renameStorageKey('marketry:custom-sector-order'), null)
   assert.equal(renameStorageKey('visit.ignore'), 'visit.ignore')
 })
 
@@ -40,10 +43,16 @@ test('처음 한 번 옮기고, 새 이름 값이 있으면 그 값을 남긴다
     'settingsPanel.onLeft': 'true',
     'settings.browser.v1.korea.exchange.boxSizeMarketCapRatio': '45',
     'visit.ignore': '1',
-    [STORAGE_VERSION_KEY]: '1',
+    [STORAGE_VERSION_KEY]: '2',
   })
   // 두 번째에는 아무것도 하지 않는다.
   storage.setItem('settings-panel-open', 'false')
   migrateBrowserStorage(storage)
   assert.equal(storage.getItem('settings-panel-open'), 'false')
+})
+
+test('1번까지 옮긴 브라우저도 2번에서 남은 옛 이름을 마저 옮긴다', () => {
+  const storage = memoryStorage({ [STORAGE_VERSION_KEY]: '1', 'marketry-screenshot-capture:frames': '{"a":1}', 'settings-sidebar-on-left': 'true', 'mode.selection': '"MINE"' })
+  migrateBrowserStorage(storage)
+  assert.deepEqual(storage.dump(), { 'screenshot.capture.frames': '{"a":1}', 'mode.selection': '"MINE"', [STORAGE_VERSION_KEY]: '2' })
 })

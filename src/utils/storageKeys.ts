@@ -4,7 +4,7 @@ import { renameSettingKey } from './settingsSchema.ts'
 // 설정 값은 settingsSchema.ts의 시장.모드.항목 규칙을 따르고, 거래소·MARKETRY 값은 settings.browser.v1. 아래에 둔다.
 // 옛 이름은 처음 한 번 migrateBrowserStorage가 옮긴다(옮긴 뒤에는 storage.version으로 다시 돌지 않는다).
 export const STORAGE_VERSION_KEY = 'storage.version'
-export const STORAGE_VERSION = 1
+export const STORAGE_VERSION = 2
 
 const RENAMED: Readonly<Record<string, string>> = {
   'heatmap.taxonomySelection': 'mode.selection',
@@ -19,6 +19,10 @@ const RENAMED: Readonly<Record<string, string>> = {
   'marketry:mobile-map-guide-hidden-until': 'mobile.mapGuideHiddenUntil',
 }
 const TAB_PREFIX_OLD = 'marketry:settings-panel-tab:'
+const SCREENSHOT_PREFIX_OLD = 'marketry-screenshot-capture:'
+export const SCREENSHOT_PREFIX = 'screenshot.capture.'
+// 더는 쓰지 않는 옛 값(이름이 바뀐 옛 설정창 위치, 옛 업종 순서)
+const RETIRED = new Set(['settings-sidebar-on-left', 'marketry:custom-sector-order'])
 export const SETTINGS_TAB_PREFIX = 'settingsPanel.tab.'
 const BROWSER_SETTING_PREFIX = 'settings.browser.v1.'
 
@@ -26,6 +30,8 @@ const BROWSER_SETTING_PREFIX = 'settings.browser.v1.'
 export function renameStorageKey(key: string): string | null {
   if (Object.hasOwn(RENAMED, key)) return RENAMED[key]
   if (key.startsWith(TAB_PREFIX_OLD)) return SETTINGS_TAB_PREFIX + key.slice(TAB_PREFIX_OLD.length)
+  if (key.startsWith(SCREENSHOT_PREFIX_OLD)) return SCREENSHOT_PREFIX + key.slice(SCREENSHOT_PREFIX_OLD.length)
+  if (RETIRED.has(key)) return null
   if (key.startsWith(BROWSER_SETTING_PREFIX)) {
     const next = renameSettingKey(key.slice(BROWSER_SETTING_PREFIX.length))
     return next === null ? null : BROWSER_SETTING_PREFIX + next
