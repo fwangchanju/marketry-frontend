@@ -16,7 +16,7 @@ const RETIRED = [
   // PC·MOBILE 진입 이름 규칙(Responsive + 시장 + 화면) 밖이던 것
   'ResponsiveSummaryPage', 'ResponsiveGraphPage', 'SnapshotSummaryPage', 'isCustomPagePath', 'MobileMapMarket',
   // 주소의 Mode 값을 sheet로 만들던 도우미(지금은 mode, 옛 sheet는 modeParam이 읽기만 한다)
-  'mineSheetReturnPath', 'hasMineSheetRequest', 'withoutSheetParam', 'requestsMineSheet', 'withSheet', 'sheetParam',
+  'mineSheetReturnPath', 'hasMineSheetRequest', 'withoutSheetParam', 'requestsMineSheet', 'withSheet', 'sheetParam', 'hasMineModeRequest', 'withoutModeParam', 'requestsMineMode', 'canUseMine',
 ]
 
 function codeWithoutStringsAndComments(text) {

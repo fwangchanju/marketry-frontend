@@ -30,7 +30,7 @@ const CLOSE_ONLY_LOCK = {
 export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   const navigate = useNavigate()
   const { index, intradayDelta, graphDepth, routeMarket, tabStorage } = SNAPSHOT_MARKETS[market]
-  const { taxonomy, canUseMine, selectTaxonomy } = useSnapshotTaxonomy()
+  const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy()
   const source = useSnapshotMarketSummary(market, taxonomy)
   const { tree, treeOf, snapshotTimes, snapshotTime, rangeStart, isLoading, isIndexLoading, isError, fixed, settingPrefix, currencyUnit, totalCount, refetchAll } = source
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
@@ -80,7 +80,7 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
       mapPath={mapPath}
       onSelectIndex={() => navigate(mapPath)}
       isCaptureReady={!isAllLoading && !retrySource.isError}
-      panel={{ draftKeyMap: taxonomy === 'MINE' ? snapshotGraphDraftKeyMap(market) : undefined, tabStorageName: tabStorage.graph, onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: canUseMine ? ['MINE'] : undefined, withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY'), showPreferenceActions: taxonomy === 'MINE', stockCountLabel: formatStockCountLabel(shownCount, totalCount) }}
+      panel={{ draftKeyMap: taxonomy === 'MINE' ? snapshotGraphDraftKeyMap(market) : undefined, tabStorageName: tabStorage.graph, onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: ['MINE'], withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY'), showPreferenceActions: taxonomy === 'MINE', stockCountLabel: formatStockCountLabel(shownCount, totalCount) }}
     />
   )
 }

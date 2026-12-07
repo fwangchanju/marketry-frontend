@@ -24,7 +24,7 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
   const { currencyUnit } = SNAPSHOT_MARKETS[market]
   const { data: session } = useSession()
   // 분류 편집은 내 기준에서만 한다. MARKETRY 모드는 MARKETRY 분류를 읽기만 한다.
-  const { taxonomy, canUseMine, selectTaxonomy } = useSnapshotTaxonomy()
+  const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy()
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   const canEdit = session?.authenticated === true && taxonomy === 'MINE'
   const quotes = useMarketQuotes(market)
@@ -55,7 +55,7 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
       isCaptureReady={!isLoading}
       isMineEmpty={taxonomy === 'MINE' && !isLoading && !isError && sectors.length === 0}
       mineSetupPath={snapshotRoute('/sector', market)}
-      panel={{ onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: canUseMine ? ['MINE'] : undefined, withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY') }}
+      panel={{ onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: ['MINE'], withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY') }}
     >
       {slots => (
         <SectorTable

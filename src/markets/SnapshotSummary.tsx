@@ -21,7 +21,7 @@ const SECTION_ORDER: SettingsPanelSectionId[] = ['composition', 'colors']
 
 // 스냅샷 시장의 PC SUMMARY 데이터를 공통 화면에 넘긴다.
 export default function SnapshotSummary({ market }: { market: SnapshotMarket }) {
-  const { taxonomy, canUseMine, selectTaxonomy } = useSnapshotTaxonomy()
+  const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy()
   const source = useSnapshotMarketSummary(market, taxonomy)
   const { tree, isLoading, isIndexLoading, fixed, tabStorageName, settingPrefix, currencyUnit, totalCount } = source
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
@@ -45,7 +45,7 @@ export default function SnapshotSummary({ market }: { market: SnapshotMarket }) 
       colors={{ colorScale, strongIndustryColor, legendSwatches, scaleSection: colorSettings.colorSectionProps, strongSection: colorSettings.strongSectionProps }}
       mapPath={snapshotRoute('/map', market)}
       onSelectIndex={null}
-      panel={{ tabStorageName: tabStorageName, onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: canUseMine ? ['MINE'] : undefined, withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY'), showPreferenceActions: taxonomy === 'MINE', stockCountLabel: formatStockCountLabel(shownCount, totalCount), sectionOrder: SECTION_ORDER }}
+      panel={{ tabStorageName: tabStorageName, onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: ['MINE'], withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY'), showPreferenceActions: taxonomy === 'MINE', stockCountLabel: formatStockCountLabel(shownCount, totalCount), sectionOrder: SECTION_ORDER }}
     />
   )
 }

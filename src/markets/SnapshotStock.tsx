@@ -39,7 +39,7 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
   const { data: session } = useSession()
   const queryClient = useQueryClient()
   // MARKETRY 모드는 운영자가 제시하는 기준이라 모든 항목(종목명 한글·분류)이 수정 불가이고, 관리자는 내 기준 모드에서만 고친다.
-  const { taxonomy, canUseMine, selectTaxonomy } = useSnapshotTaxonomy()
+  const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy()
   const canEdit = session?.authenticated === true && taxonomy === 'MINE'
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   const quotesQuery = useMarketQuotes(market)
@@ -69,7 +69,7 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
       isCaptureReady={!isLoading}
       isMineEmpty={taxonomy === 'MINE' && !isLoading && !isError && (categories.data ?? []).length === 0}
       mineSetupPath={snapshotRoute('/sector', market)}
-      panel={{ onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: canUseMine ? ['MINE'] : undefined, withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY') }}
+      panel={{ onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: ['MINE'], withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY') }}
     >
       {/* 모드를 바꾸면 선택·검색·필터·변경 내역을 새로 시작한다(모든 시장이 같다). */}
       {slots => <SnapshotStockTable key={taxonomy} market={market} stockCodes={stocks.codes} categories={categories.data} classifications={classifications.data} sectorIdByCode={data.sectorIdByCode} names={namesQuery.data} quotes={quotesQuery.data?.quotes} quotesTime={quotesQuery.data?.snapshotTime ?? null} krwRate={krwRate} rateNote={rateNote} canEdit={canEdit} slots={slots} />}

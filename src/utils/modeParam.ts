@@ -24,15 +24,5 @@ export function mineModeReturnPath(pathname: string, search = '', hash = ''): st
   return `${pathname}?${params.toString()}${hash}`
 }
 
-export function hasMineModeRequest(search: string): boolean {
-  const mode = modeParam(new URLSearchParams(search))
-  return mode === 'MINE' || mode === 'MYMAP'
-}
-
-export function withoutModeParam(search: string): string {
-  const rest = deleteModeParam(new URLSearchParams(search)).toString()
-  return rest ? `?${rest}` : ''
-}
-
 // 내 기준으로 여는 주소(시장 메뉴·사용 방법 바로 가기).
 export const withMineMode = (path: string) => `${path}?mode=MINE`

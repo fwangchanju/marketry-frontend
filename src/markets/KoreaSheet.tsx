@@ -1,17 +1,16 @@
 import { KoreaMineStock, KoreaReadOnlyStock } from '@/markets/KoreaStock'
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useNewStockNotice } from '@/hooks/useNewStockNotice'
 import { customMenu } from '@/utils/marketMenu'
 import { useLocation, useSearchParams } from 'react-router-dom'
-import { deleteModeParam, mineModeReturnPath, modeParam } from '@/utils/modeParam'
 import SectorTable from '@/components/SectorTable'
 import MarketryPublishControls from '@/components/MarketryPublishControls'
 import { MARKET_LABEL } from '@/utils/marketOptions'
 import ReadOnlyTaxonomySheet from '@/components/ReadOnlyTaxonomySheet'
-import { useTaxonomySelection, type TaxonomySelection } from '@/hooks/useTaxonomySelection'
+import { useModeSelection } from '@/hooks/useModeSelection'
 import { useCustomSectors, useStockSectors } from '@/hooks/useHeatmapCustom'
 import { useHeatmap, useStockCatalog } from '@/hooks/useHeatmap'
-import { useSession, useIsLoggedIn } from '@/hooks/useSession'
+import { useSession } from '@/hooks/useSession'
 import { useLoginGate } from '@/hooks/useLoginGate'
 import { useMineSetupGuide } from '@/hooks/useMineSetupGuide'
 import { isAdminSession } from '@/utils/adminAccess'
@@ -26,48 +25,21 @@ import { getProtectedSectorHint } from '@/utils/protectedSector'
 
 // 한국 SECTOR·STOCK의 데이터와 편집 동작을 공통 화면에 넘긴다. 누구든 로그인하면 자신의 분류를 고칠 수 있고,
 // 비로그인도 MARKETRY·거래소 분류는 읽을 수 있다. 내 분류를 누르면 로그인 팝업이 뜬다.
+const KOREA_MODES = ['MARKETRY', 'KRX', 'MINE'] as const
+
 export default function KoreaSheet() {
-  const { pathname, search, hash } = useLocation()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const { pathname, search } = useLocation()
+  const [searchParams] = useSearchParams()
   // /sector/korea는 섹터 화면이고, /stock/korea는 종목 화면이다.
   const mode = pathname === STOCK_KOREA || searchParams.get('mode') === 'stock' ? 'stock' : 'sector'
   // 분류 시트 — 내 분류(mine)만 편집할 수 있다. ?mode=krx는 읽기 전용 KRX 시트, ?mode=marketry는 올린
   // MARKETRY를 읽기 전용으로 보여준다(MARKETRY는 내 분류에서 올려서 바꾼다).
   // 예전 주소(?mode=nxt·?sheet=nxt)는 KRX 시트로 연다.
-  const { data: session, isLoading: isSessionLoading } = useSession()
+  const { data: session } = useSession()
   const isAdmin = isAdminSession(session)
-  const isLoggedIn = useIsLoggedIn()
   const { requireLogin } = useLoginGate()
-  // 로그인 여부가 확정된 비로그인 — 세션을 확인하는 동안은 아직 모르므로 내 분류 선택을 그대로 둔다.
-  const isGuestKnown = !isSessionLoading && !isLoggedIn
-  // 주소의 Mode 값(?mode=, 옛 ?sheet=)은 대소문자를 가리지 않는다(예전 소문자 주소도 열린다).
-  const urlMode = modeParam(searchParams)
-  const [selectedTaxonomy, setSelectedTaxonomy] = useTaxonomySelection()
-  const urlTaxonomy =
-    urlMode === 'KRX' || urlMode === 'NXT' ? 'KRX' : urlMode === 'MARKETRY' || urlMode === 'MINE' ? urlMode : urlMode === 'MYMAP' ? 'MINE' : null
-  const chosenTaxonomy = urlTaxonomy ?? selectedTaxonomy
-  // 내 분류는 로그인이 필요하다 — 비로그인에게는 MARKETRY로 보이고, 브라우저에 저장한 선택 자체는 보존한다(지도·그래프 페이지와 같다).
-  const taxonomy = isGuestKnown && chosenTaxonomy === 'MINE' ? 'MARKETRY' : chosenTaxonomy
+  const { taxonomy, isWaitingForSession, select: handleSelectTaxonomy, isLoggedIn, isSessionLoading } = useModeSelection({ allowed: KOREA_MODES })
   const isReadOnlyTaxonomy = taxonomy !== 'MINE'
-  // 비로그인이 내 분류를 누르면 로그인 안내만 띄우고, 보던 분류에 그대로 머문다.
-  const handleSelectTaxonomy = (next: TaxonomySelection) => {
-    if (next === 'MINE' && isGuestKnown) {
-      requireLogin(mineModeReturnPath(pathname, search, hash))
-      return
-    }
-    setSelectedTaxonomy(next)
-    setSearchParams(previous => deleteModeParam(previous))
-  }
-  // 기존 시트 링크는 처음부터 적용하고 브라우저 공통 선택으로 옮겨 URL이 이후 선택을 덮지 않게 한다.
-  useEffect(() => {
-    if (!urlTaxonomy) return
-    // 모든 Mode 주소는 로그인 여부가 확정된 뒤에 처리한다. 확인 전에는 브라우저 저장이 막혀 있어 선택이 저장된 옛 값으로 되돌아간다(2026-12-07).
-    // 내 분류 주소는 비로그인이면 선택을 옮기지 않고 팝업만 띄운다.
-    if (isSessionLoading) return
-    if (urlTaxonomy === 'MINE' && isGuestKnown) requireLogin(mineModeReturnPath(pathname, search, hash))
-    else setSelectedTaxonomy(urlTaxonomy)
-    setSearchParams(previous => deleteModeParam(previous), { replace: true })
-  }, [urlTaxonomy, urlMode, isSessionLoading, isGuestKnown, pathname, search, hash, requireLogin, setSelectedTaxonomy, setSearchParams])
   const {
     data: sectors,
     isLoading: isSectorsLoading,
@@ -83,7 +55,7 @@ export default function KoreaSheet() {
 
   // 선택한 분류에 맞는 최종 갱신 시각을 가져오며 거래소 시트에서는 본문 데이터도 함께 쓴다.
   // 비로그인에게는 시트가 마켓트리·거래소뿐이라 지도 조회는 항상 열려 있다. 내 분류는 로그인과 세션 확인을 마친 뒤에만 받는다.
-  const canReadTaxonomy = isLoggedIn || taxonomy !== 'MINE'
+  const canReadTaxonomy = (isLoggedIn || taxonomy !== 'MINE') && !isWaitingForSession
   const {
     data: taxonomyMap,
     isLoading: isTaxonomyLoading,
