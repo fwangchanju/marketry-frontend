@@ -51,10 +51,10 @@ const marketKey = (market: ClassificationMarket) => (market === 'KOREA' ? [] : [
 export const customHeatmapKeys = {
   all: ['custom-heatmap'] as const,
   // 한국 키는 시장을 붙이지 않아 지금 캐시와 같다. 일본·미국은 시장을 붙여 나눈다.
-  sectors: (market: ClassificationMarket = 'KOREA') => [...customHeatmapKeys.all, 'sectors', ...marketKey(market)] as const,
+  sectors: (market: ClassificationMarket) => [...customHeatmapKeys.all, 'sectors', ...marketKey(market)] as const,
   sectorDeletePreview: (id: number) => [...customHeatmapKeys.all, 'sector-delete-preview', id] as const,
-  snapshots: (market: ClassificationMarket = 'KOREA') => [...customHeatmapKeys.all, 'snapshots', ...marketKey(market)] as const,
-  currentSnapshot: (market: ClassificationMarket = 'KOREA') => [...customHeatmapKeys.all, 'current-snapshot', ...marketKey(market)] as const,
+  snapshots: (market: ClassificationMarket) => [...customHeatmapKeys.all, 'snapshots', ...marketKey(market)] as const,
+  currentSnapshot: (market: ClassificationMarket) => [...customHeatmapKeys.all, 'current-snapshot', ...marketKey(market)] as const,
   stockSectors: () => [...customHeatmapKeys.all, 'stock-sectors'] as const,
   stockAssignments: (market: ClassificationMarket) => [...customHeatmapKeys.all, 'stock-assignments', market] as const,
   scale: () => [...customHeatmapKeys.all, 'scale'] as const,

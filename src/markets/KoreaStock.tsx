@@ -85,8 +85,8 @@ export function KoreaMineStock({ items, sectors, sectorStats, snapshotTime, slot
   slots: SheetSlots
 }) {
   const isAdmin = isAdminSession(useSession().data)
-  const assignStock = useAssignStockSector()
-  const assignStocks = useBulkAssignStockSector()
+  const assignStock = useAssignStockSector('KOREA')
+  const assignStocks = useBulkAssignStockSector({ market: 'KOREA' })
   const updateAlias = useUpdateStockAlias()
   const rows = useMemo(() => {
     const byId = new Map(buildSectorOptions(sectors).map(option => [option.id, option]))
@@ -128,7 +128,7 @@ export function KoreaMineStock({ items, sectors, sectorStats, snapshotTime, slot
       editor={editor}
       slots={slots}
       marketValueTime={snapshotTime}
-      extras={context => <KoreaStockFiles sectorIdByCode={sectorIdByCode} exportLine={koreaExportLine} sectors={sectors} excelContainer={slots.excel} resetContainer={slots.reset} {...context} />}
+      extras={context => <KoreaStockFiles market="KOREA" sectorIdByCode={sectorIdByCode} exportLine={koreaExportLine} sectors={sectors} excelContainer={slots.excel} resetContainer={slots.reset} {...context} />}
     />
   )
 }

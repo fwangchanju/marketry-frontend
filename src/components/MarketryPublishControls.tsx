@@ -57,12 +57,12 @@ function createPublicationLabel(now: Date) {
 }
 
 // 관리자 전용 — 내 분류를 MARKETRY로 올리고, 이전 버전으로 되돌린다. 다른 사용자의 데이터는 건드리지 않는다.
-export default function MarketryPublishControls({ market = 'KOREA', onChanged }: {
-  // 어느 시장의 MARKETRY를 올리고 되돌리는지. 기본은 한국이다.
-  market?: ClassificationMarket
+export default function MarketryPublishControls({ market, onChanged }: {
+  // 어느 시장의 MARKETRY를 올리고 되돌리는지. 빠뜨리면 빌드가 막는다(한국으로 조용히 처리하지 않게).
+  market: ClassificationMarket
   // 올리거나 되돌린 뒤 그 시장 화면의 자료를 다시 받게 한다. 없으면 한국 지도 자료를 다시 받는다.
   onChanged?: () => Promise<unknown>
-} = {}) {
+}) {
   const queryClient = useQueryClient()
   // 올리거나 되돌리는 중이면 true.
   const [isBusy, setIsBusy] = useState(false)

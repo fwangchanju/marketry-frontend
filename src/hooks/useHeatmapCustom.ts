@@ -34,7 +34,7 @@ interface StockSectorListResponse {
 }
 
 // 내 기준 지도·그래프 데이터를 다시 받게 한다. 한국은 지도 응답을, 일본·미국은 종목 배정 목록을 다시 받는다.
-export function invalidateCustomTaxonomy(queryClient: ReturnType<typeof useQueryClient>, market: ClassificationMarket = 'KOREA') {
+export function invalidateCustomTaxonomy(queryClient: ReturnType<typeof useQueryClient>, market: ClassificationMarket) {
   if (market !== 'KOREA') {
     // 설정창 맨 아래 내 기준 수정 시각도 다시 받는다.
     void queryClient.invalidateQueries({ queryKey: ['overseas-time', market] })
@@ -47,8 +47,8 @@ export function invalidateCustomTaxonomy(queryClient: ReturnType<typeof useQuery
   })
 }
 
-export function useCustomSectors(options?: { enabled?: boolean; market?: ClassificationMarket }) {
-  const market = options?.market ?? 'KOREA'
+export function useCustomSectors(options: { enabled?: boolean; market: ClassificationMarket }) {
+  const market = options.market
   return useQuery({
     queryKey: customHeatmapKeys.sectors(market),
     queryFn: () => getSectors(market),
@@ -57,7 +57,7 @@ export function useCustomSectors(options?: { enabled?: boolean; market?: Classif
   })
 }
 
-export function useResetCustomClassification(market: ClassificationMarket = 'KOREA') {
+export function useResetCustomClassification(market: ClassificationMarket) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: () => resetCustomClassification(market),
@@ -70,16 +70,16 @@ export function useResetCustomClassification(market: ClassificationMarket = 'KOR
   })
 }
 
-export function useSectorDeletePreview(market: ClassificationMarket = 'KOREA') {
+export function useSectorDeletePreview(market: ClassificationMarket) {
   return useMutation({
     mutationFn: (id: number) => getSectorDeletePreview(id, market),
     meta: { skipGlobalError: true },
   })
 }
 
-export function useCreateSector(options?: { skipGlobalError?: boolean; deferInvalidation?: boolean; market?: ClassificationMarket }) {
+export function useCreateSector(options: { skipGlobalError?: boolean; deferInvalidation?: boolean; market: ClassificationMarket }) {
   const queryClient = useQueryClient()
-  const market = options?.market ?? 'KOREA'
+  const market = options.market
   return useMutation({
     meta: { failure: '그룹을 추가하지 못했습니다.', skipGlobalError: options?.skipGlobalError },
     mutationFn: ({ name, parentId }: { name: string; parentId: number | null }) => createSector(name, parentId, market),
@@ -94,7 +94,7 @@ export function useCreateSector(options?: { skipGlobalError?: boolean; deferInva
   })
 }
 
-export function useRenameSector(market: ClassificationMarket = 'KOREA') {
+export function useRenameSector(market: ClassificationMarket) {
   const queryClient = useQueryClient()
   return useMutation({
     meta: { failure: '그룹명을 바꾸지 못했습니다.' },
@@ -106,7 +106,7 @@ export function useRenameSector(market: ClassificationMarket = 'KOREA') {
   })
 }
 
-export function useReparentSector(market: ClassificationMarket = 'KOREA') {
+export function useReparentSector(market: ClassificationMarket) {
   const queryClient = useQueryClient()
   return useMutation({
     meta: { failure: '그룹을 옮기지 못했습니다.' },
@@ -118,7 +118,7 @@ export function useReparentSector(market: ClassificationMarket = 'KOREA') {
   })
 }
 
-export function useDeleteSector(market: ClassificationMarket = 'KOREA') {
+export function useDeleteSector(market: ClassificationMarket) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, expectedMoveCount }: { id: number; expectedMoveCount: number }) => deleteSector(id, expectedMoveCount, market),
@@ -132,7 +132,7 @@ export function useDeleteSector(market: ClassificationMarket = 'KOREA') {
   })
 }
 
-export function useSnapshots(market: ClassificationMarket = 'KOREA') {
+export function useSnapshots(market: ClassificationMarket) {
   return useQuery({
     queryKey: customHeatmapKeys.snapshots(market),
     queryFn: () => getSnapshots(market),
@@ -140,7 +140,7 @@ export function useSnapshots(market: ClassificationMarket = 'KOREA') {
   })
 }
 
-export function useCurrentSnapshot(market: ClassificationMarket = 'KOREA') {
+export function useCurrentSnapshot(market: ClassificationMarket) {
   return useQuery({
     queryKey: customHeatmapKeys.currentSnapshot(market),
     queryFn: () => getCurrentSnapshot(market),
@@ -148,7 +148,7 @@ export function useCurrentSnapshot(market: ClassificationMarket = 'KOREA') {
   })
 }
 
-export function useSaveSnapshot(market: ClassificationMarket = 'KOREA') {
+export function useSaveSnapshot(market: ClassificationMarket) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (label: string) => saveSnapshot(label, market),
@@ -159,7 +159,7 @@ export function useSaveSnapshot(market: ClassificationMarket = 'KOREA') {
   })
 }
 
-export function useOverwriteSnapshot(market: ClassificationMarket = 'KOREA') {
+export function useOverwriteSnapshot(market: ClassificationMarket) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, label }: { id: number; label: string }) => overwriteSnapshot(id, label, market),
@@ -170,7 +170,7 @@ export function useOverwriteSnapshot(market: ClassificationMarket = 'KOREA') {
   })
 }
 
-export function useRestoreSnapshot(market: ClassificationMarket = 'KOREA') {
+export function useRestoreSnapshot(market: ClassificationMarket) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => restoreSnapshot(id, market),
@@ -182,7 +182,7 @@ export function useRestoreSnapshot(market: ClassificationMarket = 'KOREA') {
   })
 }
 
-export function useDeleteSnapshot(market: ClassificationMarket = 'KOREA') {
+export function useDeleteSnapshot(market: ClassificationMarket) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => deleteSnapshot(id, market),
@@ -211,7 +211,7 @@ function patchStockSectorId(queryClient: ReturnType<typeof useQueryClient>, stoc
   if (!deferInvalidation) invalidateCustomTaxonomy(queryClient, market)
 }
 
-export function useAssignStockSector(market: ClassificationMarket = 'KOREA') {
+export function useAssignStockSector(market: ClassificationMarket) {
   const queryClient = useQueryClient()
   return useMutation({
     meta: { failure: '종목의 그룹을 바꾸지 못했습니다.' },
@@ -221,9 +221,9 @@ export function useAssignStockSector(market: ClassificationMarket = 'KOREA') {
   })
 }
 
-export function useBulkAssignStockSector(options?: { skipGlobalError?: boolean; deferInvalidation?: boolean; market?: ClassificationMarket }) {
+export function useBulkAssignStockSector(options: { skipGlobalError?: boolean; deferInvalidation?: boolean; market: ClassificationMarket }) {
   const queryClient = useQueryClient()
-  const market = options?.market ?? 'KOREA'
+  const market = options.market
   return useMutation({
     meta: { failure: '종목의 그룹을 바꾸지 못했습니다.', skipGlobalError: options?.skipGlobalError },
     mutationFn: ({ stockCodes, sectorId }: { stockCodes: string[]; sectorId: number | null }) =>

@@ -183,7 +183,7 @@ export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMark
     const path = findSectorPath(rootNodes, sectorId)
     setExcludedSectorNames(prev => new Map(prev).set(sectorId, path ? path.join(' > ') : sectorName))
     // 서버에는 내 분류(본인 데이터)일 때만 저장한다. MARKETRY는 이 브라우저, 비로그인은 이 탭에만 남는다.
-    if (isCustom) registerExcludedSector(sectorId).catch(e => console.error('섹터 제외 실패', e))
+    if (isCustom) registerExcludedSector(sectorId, 'KOREA').catch(e => console.error('섹터 제외 실패', e))
   }
   const remove = (sectorId: number) => {
     setExcludedSectorNames(prev => {
@@ -191,7 +191,7 @@ export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMark
       next.delete(sectorId)
       return next
     })
-    if (isCustom) unregisterExcludedSector(sectorId).catch(e => console.error('섹터 제외 해제 실패', e))
+    if (isCustom) unregisterExcludedSector(sectorId, 'KOREA').catch(e => console.error('섹터 제외 해제 실패', e))
   }
   // 텔레그램 이미지 설정에 남길 [고정 키, 이름].
   const snapshotExcludedSectors = Array.from(snapshotExcludedSectorNames.entries()).flatMap(([id, name]) => {
