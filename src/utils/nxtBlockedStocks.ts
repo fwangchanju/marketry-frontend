@@ -21,8 +21,9 @@ export function formatNxtBlockedLine(stocks: readonly NxtBlockedStockLike[]): st
   if (stocks.length === 0) return null
   const named = stocks.slice(0, MAX_NAMED_STOCKS).map(stock => {
     const label = ORDER_WARNING_LABELS[stock.orderWarning]
-    return label ? `${stock.stockName}(${label})` : stock.stockName
+    return label ? `${stock.stockName}[${label}]` : stock.stockName
   })
   const rest = stocks.length - named.length
-  return `NXT 불가: ${named.join(', ')}${rest > 0 ? ` 외 ${rest}종목` : ''}`
+  // 회색 보충 줄은 괄호로 감싸는 양식이라, 안쪽 사유는 겹치지 않게 대괄호로 쓴다.
+  return `(NXT 불가: ${named.join(', ')}${rest > 0 ? ` 외 ${rest}종목` : ''})`
 }
