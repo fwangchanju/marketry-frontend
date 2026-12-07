@@ -233,6 +233,9 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       // 오른쪽 끝은 라이브러리 fixRightEdge를 쓰면 빈칸 5개까지 없어져서, 아래에서 빈칸 5개를 넘지 않게 직접 되돌린다.
       // 날짜 줄 글자 폭은 실제 글자("3월", "2026년")에 맞춰 잡는다. 라이브러리 기본(8글자)은 실제보다 넓어 거래일이 적은 달의 "n월"이 자주 빠졌다.
       timeScale: { borderVisible: false, rightOffset: RIGHT_OFFSET_BARS, rightBarStaysOnScroll: true, fixLeftEdge: true, lockVisibleTimeRangeOnResize: true, tickMarkMaxCharacterLength: TICK_MARK_CHARACTERS, tickMarkFormatter, minBarSpacing: MIN_BAR_SPACING },
+      // 터치로 밀고 놓았을 때 미끄러지지 않게 한다. 미끄러지는 동안은 라이브러리가 매 프레임 위치를 다시 정해 빈칸 5개 되돌리기가 먹지 않아서,
+      // MOBILE에서 빈칸 너머로 밀렸다가 멈춘 뒤에 제자리로 돌아왔다(2026-12-07 사용자 제보). 마우스는 원래 미끄러지지 않는다.
+      kineticScroll: { touch: false },
       crosshair: {
         mode: 0,
         // 커서 십자선은 현재가 선과 같은 점선으로 그린다(기본 큰 점선은 너무 눈에 띈다, 2026-11-20 사용자 결정).
