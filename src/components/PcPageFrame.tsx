@@ -30,7 +30,7 @@ export default function PcPageFrame({ toolbar, infoPanel, children, noScreenshot
   const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
   const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
   // 열림 상태는 다른 화면의 설정창과 같은 저장값을 쓴다.
-  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settings-panel-open', true)
+  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
   return (
     <div className="flex h-screen select-none flex-col overflow-hidden bg-ui-background text-ui-white">
       <NavBar />

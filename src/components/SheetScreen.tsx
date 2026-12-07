@@ -69,7 +69,7 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
   const [emptyMessageArea, setEmptyMessageArea] = useState<HTMLDivElement | null>(null)
   const screenshotRef = useRef<HTMLDivElement>(null)
   useEffect(() => { setEmptyMessageArea(screenshotRef.current) }, [])
-  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settings-panel-open', true)
+  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
   const { target: screenshotTarget, isOpen: isShareOpen, open: openScreenshot, close: closeScreenshot, copy, copyLabel, isCopying } = useScreenshotShare()
   const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
   const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()

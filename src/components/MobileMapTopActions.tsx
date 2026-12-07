@@ -27,7 +27,7 @@ const ROW_CLASS = '-mx-2 flex items-center rounded-none border-0 px-4 py-1 text-
 const ICON_BUTTON_CLASS = 'flex h-[44px] w-[40px] items-center justify-center border-0 bg-transparent p-0 text-ui-text disabled:opacity-30'
 
 // 사용 방법 창은 처음 들어오면 자동으로 한 번 뜬다. "하루 동안 보지 않기"를 고르고 닫으면 그동안 띄우지 않는다(이 브라우저에만 저장, 2026-11-27 사용자 결정 7일→하루).
-const GUIDE_HIDDEN_UNTIL_KEY = 'marketry:mobile-map-guide-hidden-until'
+const GUIDE_HIDDEN_UNTIL_KEY = 'mobile.mapGuideHiddenUntil'
 const GUIDE_HIDE_DAYS = 1
 // 한 번 열어 본 뒤에는 페이지를 넘길 때마다 다시 띄우지 않는다(새로 고침 전까지).
 const guideMemory = { autoShown: false }

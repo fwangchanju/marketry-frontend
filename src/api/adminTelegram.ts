@@ -1,3 +1,4 @@
+import { telegramPreferenceItems } from '@/utils/telegramImageSetting'
 import { z } from 'zod'
 import client from './client'
 import type { TelegramImageSetting, TelegramImageValues } from '@/hooks/useTelegramImageSetting'
@@ -44,8 +45,13 @@ export function sendUsaTelegramReportOnce() {
   return client.post('/admin/telegram-settings/send-usa-once').then(() => undefined)
 }
 
+// 옛 발송값('heatmap.' 앞머리)도 항목 이름으로 읽는다.
+function withTelegramItems(setting: TelegramImageSetting): TelegramImageSetting {
+  return setting.values ? { ...setting, values: { ...setting.values, preferences: telegramPreferenceItems(setting.values.preferences) } } : setting
+}
+
 export function getTelegramImageSetting(signal?: AbortSignal) {
-  return client.get<TelegramImageSetting>('/admin/telegram-image-setting', { signal }).then(response => response.data)
+  return client.get<TelegramImageSetting>('/admin/telegram-image-setting', { signal }).then(response => withTelegramItems(response.data))
 }
 
 export type TelegramImageLegacySetting = { preferences: Record<string, unknown>; excludedSectors: Array<[string, string]>; tiers: MarketValueTierItem[] }

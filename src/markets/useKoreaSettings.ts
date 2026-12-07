@@ -76,7 +76,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const [routeMarket] = useRouteAwareMarket('heatmap.market', 'ALL_STOCK')
   const market = options?.readOnlyTelegramSnapshot ? 'ALL_STOCK' : routeMarket
   // 기존 계정 설정은 브라우저 선택이 없을 때만 기본값으로 사용한다. 새 선택은 세 페이지가 localStorage로 공유한다.
-  const [savedIsCustom] = usePageSetting('heatmap.isCustom', defaults.isCustom)
+  const [savedIsCustom] = usePageSetting('korea.isCustom', defaults.isCustom)
   // Mode 선택은 세 시장 공통(useModeSelection). 자기 저장 키를 쓰는 화면(MOBILE·관리 기본값)과 텔레그램 판은 주소의 Mode 값을 받지 않는다.
   const { selection: selectedTaxonomy, isWaitingForSession, isSessionLoading, select: selectMode } = useModeSelection({
     allowed: KOREA_MODES,
@@ -176,7 +176,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const [topPickEnabled, setTopPickEnabled] = usePageSetting(profileKey('heatmap.topPickEnabled'), topPickCount !== 0)
   const selectedTopPickCount = topPickCount || 2
   // 설정 사이드바 열림 상태. 이 브라우저에 저장해 페이지를 옮기거나 새로고침해도 마지막 상태를 유지한다.
-  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settings-panel-open', true)
+  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
   const taxonomy: TaxonomyKey = isMarketry ? 'MARKETRY' : isCustom ? 'MINE' : nxtOnly ? 'NXT' : 'KRX'
   const exclusionStore = useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMarketry, usesCustomTree, isLoggedIn, isHeatmapSuccess, readOnly: options?.readOnlyTelegramSnapshot ?? false, isTelegramCapture, sectorFilterEnabled })
   const excludedCountsReady = Boolean(data) && !isError && !isHeatmapLoading && !isWaitingForSession && !isCloseWaiting && isMarketValueTierRangeReady
@@ -321,23 +321,23 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     settingsModalProps,
     telegramImageValues: {
       preferences: {
-        'heatmap.tierRangeMinValue': valueTiers[tierRangeMinIndex]?.thresholdValue ?? 0,
-        'heatmap.tierRangeMaxValue': valueTiers[tierRangeMaxIndex + 1]?.thresholdValue ?? null,
-        'heatmap.sectorFilterEnabled': sectorFilterEnabled,
-        'heatmap.sectorLevelEnabled': sectorLevelEnabled,
-        'heatmap.selectedMaxDepth': selectedMaxDepth,
-        'heatmap.activeDepthMetric': storedDepthMetric,
-        'heatmap.depthMetricEnabled': depthMetricEnabled,
-        'heatmap.depthMetricMinIndex': depthMetricMinIndex,
-        'heatmap.depthMetricMaxIndex': depthMetricMaxIndex,
-        'heatmap.boxSizeMarketCapRatio': boxSizeMarketCapRatio,
-        'heatmap.stockLabelModeIndex': stockLabelModeIndex,
-        'heatmap.stockLabelEnabled': stockLabelEnabled,
-        'heatmap.decimalPlacesIndex': decimalPlacesIndex,
-        'heatmap.strongIndustryColor': strongIndustryColor,
-        'heatmap.topPickDepth': topPickDepth,
-        'heatmap.topPickCount': topPickCount,
-        'heatmap.topPickEnabled': topPickEnabled,
+        tierRangeMinValue: valueTiers[tierRangeMinIndex]?.thresholdValue ?? 0,
+        tierRangeMaxValue: valueTiers[tierRangeMaxIndex + 1]?.thresholdValue ?? null,
+        sectorFilterEnabled: sectorFilterEnabled,
+        sectorLevelEnabled: sectorLevelEnabled,
+        selectedMaxDepth: selectedMaxDepth,
+        activeDepthMetric: storedDepthMetric,
+        depthMetricEnabled: depthMetricEnabled,
+        depthMetricMinIndex: depthMetricMinIndex,
+        depthMetricMaxIndex: depthMetricMaxIndex,
+        boxSizeMarketCapRatio: boxSizeMarketCapRatio,
+        stockLabelModeIndex: stockLabelModeIndex,
+        stockLabelEnabled: stockLabelEnabled,
+        decimalPlacesIndex: decimalPlacesIndex,
+        strongIndustryColor: strongIndustryColor,
+        topPickDepth: topPickDepth,
+        topPickCount: topPickCount,
+        topPickEnabled: topPickEnabled,
       },
       excludedSectors: exclusionStore.snapshotExcludedSectors,
     },

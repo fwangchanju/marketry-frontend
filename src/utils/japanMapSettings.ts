@@ -33,7 +33,8 @@ export const JAPAN_MAP_FIXED = {
 
 // 일본 지도 설정을 서버에 저장하는 이름 — 한국 지도처럼 설정창의 저장 버튼으로 올라가고 계정에 저장된다.
 // 일본 지도 설정은 항목마다 저장 이름을 따로 둔다. 설정창 항목의 저장 안 한 변경 점이 항목별로 찍히게 하기 위해서다.
-export const JAPAN_MAP_SETTING_PREFIX = 'japan.map.'
+// 내 기준 저장 이름의 앞머리(시장.모드.항목 규칙, settingsSchema.ts). MARKETRY는 snapshotSettingKey가 japan.marketry.로 바꾼다.
+export const JAPAN_MAP_SETTING_PREFIX = 'japan.mine.'
 export const japanMapSettingKey = (name: keyof typeof JAPAN_MAP_DEFAULTS) => `${JAPAN_MAP_SETTING_PREFIX}${name}`
 
 // 설정창 항목이 한국 설정 이름으로 적어 둔 변경 점 이름을 일본 지도 저장 이름으로 바꾼다.
@@ -85,27 +86,27 @@ export function japanMapManagedDefaults(profiles: Record<string, unknown> | unde
   return { ...JAPAN_MAP_DEFAULTS, ...pickMapPreferenceValues(profiles?.japan) }
 }
 
-// 기본값 화면(관리자)이 보여 주는 모양 — 한국 MARKETRY·거래소와 같은 줄을 쓰도록 같은 이름('heatmap.*')으로 옮긴다.
+// 기본값 화면(관리자)이 보여 주는 모양 — 한국 MARKETRY·거래소와 같은 줄을 쓰도록 같은 항목 이름으로 옮긴다.
 // 일본 지도에 없는 항목(시가총액 범위, 업종 제외)은 전체·없음으로 둔다.
 export function japanMapDisplayValues(preferences: SnapshotMapPreferences): { preferences: Record<string, unknown>; excludedSectors: Array<[string, string]> } {
   return {
     preferences: {
-      'heatmap.tierRangeMinValue': 0,
-      'heatmap.tierRangeMaxValue': null,
-      'heatmap.sectorLevelEnabled': preferences.sectorLevelEnabled,
-      'heatmap.selectedMaxDepth': preferences.maxDepth,
-      'heatmap.activeDepthMetric': preferences.activeDepthMetric,
-      'heatmap.depthMetricEnabled': preferences.depthMetricEnabled,
-      'heatmap.depthMetricMinIndex': preferences.depthMetricMinIndex,
-      'heatmap.depthMetricMaxIndex': preferences.depthMetricMaxIndex,
-      'heatmap.boxSizeMarketCapRatio': preferences.boxSizeMarketCapRatio,
-      'heatmap.stockLabelEnabled': preferences.stockLabelEnabled,
-      'heatmap.stockLabelModeIndex': preferences.stockLabelModeIndex,
-      'heatmap.decimalPlacesIndex': preferences.decimalPlaces,
-      'heatmap.strongIndustryColor': JAPAN_MAP_FIXED.strongIndustryColor,
-      'heatmap.topPickEnabled': preferences.topPickEnabled,
-      'heatmap.topPickDepth': preferences.topPickDepth,
-      'heatmap.topPickCount': preferences.topPickCount,
+      tierRangeMinValue: 0,
+      tierRangeMaxValue: null,
+      sectorLevelEnabled: preferences.sectorLevelEnabled,
+      selectedMaxDepth: preferences.maxDepth,
+      activeDepthMetric: preferences.activeDepthMetric,
+      depthMetricEnabled: preferences.depthMetricEnabled,
+      depthMetricMinIndex: preferences.depthMetricMinIndex,
+      depthMetricMaxIndex: preferences.depthMetricMaxIndex,
+      boxSizeMarketCapRatio: preferences.boxSizeMarketCapRatio,
+      stockLabelEnabled: preferences.stockLabelEnabled,
+      stockLabelModeIndex: preferences.stockLabelModeIndex,
+      decimalPlacesIndex: preferences.decimalPlaces,
+      strongIndustryColor: JAPAN_MAP_FIXED.strongIndustryColor,
+      topPickEnabled: preferences.topPickEnabled,
+      topPickDepth: preferences.topPickDepth,
+      topPickCount: preferences.topPickCount,
     },
     excludedSectors: [],
   }

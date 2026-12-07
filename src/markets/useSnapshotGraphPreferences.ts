@@ -11,7 +11,7 @@ export function useSnapshotGraphPreferences(market: SnapshotMarket, taxonomy: Sn
   const prefix = SNAPSHOT_MARKETS[market].graphSettingPrefix
   const keyOf = (name: string) => snapshotSettingKey(`${prefix}${name}`, taxonomy)
   const [graphMode, setGraphMode] = usePageSetting<'current' | 'delta'>(keyOf('graphMode'), 'current')
-  const [groupDepth, setGroupDepth] = usePageSetting(keyOf('groupDepth'), 1)
+  const [groupDepth, setGroupDepth] = usePageSetting(keyOf('graphDepth'), 1)
   const [avgChangeRateUseSimple, setAvgChangeRateUseSimple] = usePageSetting(keyOf('avgChangeRateUseSimple'), false)
   const [beforeMinutes, setBeforeMinutes] = useTransientSetting(`${prefix}beforeMinutes`, 15)
   return { graphMode, setGraphMode, groupDepth, setGroupDepth, avgChangeRateUseSimple, setAvgChangeRateUseSimple, beforeMinutes, setBeforeMinutes }
@@ -20,5 +20,5 @@ export function useSnapshotGraphPreferences(market: SnapshotMarket, taxonomy: Sn
 // 설정창 항목이 적어 둔 변경 점 이름을 이 시장의 저장 이름으로 바꾼다.
 export function snapshotGraphDraftKeyMap(market: SnapshotMarket): Readonly<Record<string, string>> {
   const prefix = SNAPSHOT_MARKETS[market].graphSettingPrefix
-  return { 'groupPage.depth': `${prefix}groupDepth`, 'groupPage.graphMode': `${prefix}graphMode`, 'heatmap.avgChangeRateUseSimple': `${prefix}avgChangeRateUseSimple` }
+  return { 'groupPage.depth': `${prefix}graphDepth`, 'groupPage.graphMode': `${prefix}graphMode`, 'heatmap.avgChangeRateUseSimple': `${prefix}avgChangeRateUseSimple` }
 }

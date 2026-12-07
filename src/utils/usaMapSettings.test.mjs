@@ -5,9 +5,9 @@ import { draftScopeOfKeyMap } from './settingsDraft.ts'
 import { JAPAN_MAP_DRAFT_KEY_MAP } from './japanMapSettings.ts'
 import { USA_MAP_DEFAULTS, USA_MAP_DRAFT_KEY_MAP, USA_MAP_SETTING_PREFIX, usaMapManagedDefaults, usaMapSettingKey } from './usaMapSettings.ts'
 
-test('미국 지도 설정 저장 이름은 usa.map.으로 시작한다', () => {
-  assert.equal(USA_MAP_SETTING_PREFIX, 'usa.map.')
-  assert.equal(usaMapSettingKey('maxDepth'), 'usa.map.maxDepth')
+test('미국 지도 내 기준 저장 이름은 usa.mine.으로 시작한다', () => {
+  assert.equal(USA_MAP_SETTING_PREFIX, 'usa.mine.')
+  assert.equal(usaMapSettingKey('maxDepth'), 'usa.mine.maxDepth')
 })
 
 test('설정 항목마다 변경 점 이름 표에 미국 저장 이름이 하나씩 있다', () => {

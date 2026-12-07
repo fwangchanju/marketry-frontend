@@ -30,7 +30,7 @@ export function useMapStockChart({
   marketLabel: string
 }) {
   const openChartPage = useOpenStockChart()
-  const [chosenTrigger, setStockChartTrigger] = useLocalPersistedState<StockChartTrigger>('marketry:stock-chart-trigger', 'rightClick')
+  const [chosenTrigger, setStockChartTrigger] = useLocalPersistedState<StockChartTrigger>('chart.trigger', 'rightClick')
   // 종목 정보가 마우스 올리기이면 우클릭 팝업이 없어서, 우클릭을 골라 둔 상태여도 원 클릭으로 연다.
   const stockChartTrigger: StockChartTrigger = stockPopupOnHover && chosenTrigger === 'rightClick' ? 'click' : chosenTrigger
   const openStockChart = (stock: { code: string; name: string }) => openChartPage(market, stock, { sectorPath: findStockSectorPath(sectorNodes, stock.code) ?? [], marketLabel })
@@ -39,5 +39,5 @@ export function useMapStockChart({
 
 // 종목 정보를 여는 방식(우클릭·마우스 올리기). 종목 차트와 같이 모드·시장과 상관없이 하나이고, 로그인한 사용자만 이 브라우저에 저장한다.
 export function useStockPopupOnHover(defaultValue: boolean) {
-  return useLocalPersistedState('marketry:stock-popup-on-hover', defaultValue)
+  return useLocalPersistedState('chart.popupOnHover', defaultValue)
 }

@@ -2620,7 +2620,7 @@ export default function SettingsPanel({
     return () => clearTimeout(timer)
   }, [isLoggedIn, preferencesLoaded])
   // 좌우 이동 탭은 "Mode" 줄(앞에 색 막대가 있는 줄)의 높이에 맞춘다. 그 줄이 없으면 가운데에 둔다.
-  const tabStorageKey = `marketry:settings-panel-tab:${tabStorageName ?? pageLabel ?? 'Settings'}`
+  const tabStorageKey = `settingsPanel.tab.${tabStorageName ?? pageLabel ?? 'Settings'}`
   const [activeSection, setActiveSection] = useState<SettingsPanelSectionId>(() => {
     try {
       return (readSettingStorage(tabStorageKey) as SettingsPanelSectionId | null) ?? sectionOrder?.[0] ?? 'composition'

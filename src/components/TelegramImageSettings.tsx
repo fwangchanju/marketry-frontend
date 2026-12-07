@@ -39,8 +39,8 @@ function ColorValue({ color }: { color: string }) {
 }
 
 function range(values: Record<string, unknown>) {
-  const min = Number(values['heatmap.tierRangeMinValue'] ?? 0)
-  const max = values['heatmap.tierRangeMaxValue'] as number | null
+  const min = Number(values['tierRangeMinValue'] ?? 0)
+  const max = values['tierRangeMaxValue'] as number | null
   if (!min && max == null) return '전체 시가총액'
   if (!min) return `${won(max!)} 미만`
   if (max == null) return `${won(min)} 이상`
@@ -56,23 +56,23 @@ function labels(values: TelegramImageValues, profileLabel: string) {
     return first === last ? first : `${first} ~ ${last}`
   }
   const enabled = (key: string, text: string) => p[key] === false ? '끄기' : text
-  const stock = ['끄기', '종목명', '등락률', '종목명 + 등락률'][Number(p['heatmap.stockLabelModeIndex']) || 3] ?? '-'
-  const top = `${depth(p['heatmap.topPickDepth'])} · ${Number(p['heatmap.topPickCount']) || 2}개`
-  const lastDepth = profileLabel === '거래소' ? '대분류' : p['heatmap.selectedMaxDepth'] == null ? '소분류' : depth(Number(p['heatmap.selectedMaxDepth']) - 1)
-  const metric = p['heatmap.activeDepthMetric']
+  const stock = ['끄기', '종목명', '등락률', '종목명 + 등락률'][Number(p['stockLabelModeIndex']) || 3] ?? '-'
+  const top = `${depth(p['topPickDepth'])} · ${Number(p['topPickCount']) || 2}개`
+  const lastDepth = profileLabel === '거래소' ? '대분류' : p['selectedMaxDepth'] == null ? '소분류' : depth(Number(p['selectedMaxDepth']) - 1)
+  const metric = p['activeDepthMetric']
   const resolvedMetric = Array.isArray(metric) ? (metric[0] === 0 && metric[1] === 1 ? 'simpleAvgChangeRate' : ['weightedAvgChangeRate', 'simpleAvgChangeRate', 'upDownCount', 'marketValue'][metric[0]] ?? 'simpleAvgChangeRate') : metric === 'avgChangeRate' || metric === null ? 'simpleAvgChangeRate' : String(metric)
   return [
-    range(p), '', enabled('heatmap.sectorLevelEnabled', lastDepth === '대분류' ? '대분류' : `대분류 ~ ${lastDepth}`),
-    enabled('heatmap.depthMetricEnabled', METRICS[resolvedMetric] ?? '-'),
-    depthRange(p['heatmap.depthMetricMinIndex'], p['heatmap.depthMetricMaxIndex']),
-    `${p['heatmap.boxSizeMarketCapRatio']}%`, enabled('heatmap.stockLabelEnabled', stock),
-    ['정수', '소수 첫째자리', '소수 둘째자리'][Number(p['heatmap.decimalPlacesIndex'])] ?? '-',
-    String(p['heatmap.strongIndustryColor'] ?? '-'), enabled('heatmap.topPickEnabled', top),
+    range(p), '', enabled('sectorLevelEnabled', lastDepth === '대분류' ? '대분류' : `대분류 ~ ${lastDepth}`),
+    enabled('depthMetricEnabled', METRICS[resolvedMetric] ?? '-'),
+    depthRange(p['depthMetricMinIndex'], p['depthMetricMaxIndex']),
+    `${p['boxSizeMarketCapRatio']}%`, enabled('stockLabelEnabled', stock),
+    ['정수', '소수 첫째자리', '소수 둘째자리'][Number(p['decimalPlacesIndex'])] ?? '-',
+    String(p['strongIndustryColor'] ?? '-'), enabled('topPickEnabled', top),
   ]
 }
 
 function exclusionNames(value: TelegramImageValues) {
-  return value.preferences['heatmap.sectorFilterEnabled'] === false ? [] : value.excludedSectors.map(([, name]) => name).sort(compareKoreanText)
+  return value.preferences['sectorFilterEnabled'] === false ? [] : value.excludedSectors.map(([, name]) => name).sort(compareKoreanText)
 }
 
 function Exclusions({ value }: { value: TelegramImageValues }) {
@@ -94,10 +94,10 @@ function SettingValue({ value, index, profileLabel }: { value: TelegramImageValu
 function hasDifferentValue(saved: TelegramImageValues | null, current: TelegramImageValues | null, index: number, profileLabel: string) {
   if (!saved || !current) return false
   if (index === 1) {
-    const keys = (value: TelegramImageValues) => value.preferences['heatmap.sectorFilterEnabled'] === false ? [] : value.excludedSectors.map(([key]) => key).sort()
+    const keys = (value: TelegramImageValues) => value.preferences['sectorFilterEnabled'] === false ? [] : value.excludedSectors.map(([key]) => key).sort()
     return JSON.stringify(keys(saved)) !== JSON.stringify(keys(current))
   }
-  if (index === 8) return String(saved.preferences['heatmap.strongIndustryColor'] ?? '').toLowerCase() !== String(current.preferences['heatmap.strongIndustryColor'] ?? '').toLowerCase()
+  if (index === 8) return String(saved.preferences['strongIndustryColor'] ?? '').toLowerCase() !== String(current.preferences['strongIndustryColor'] ?? '').toLowerCase()
   return labels(saved, profileLabel)[index] !== labels(current, profileLabel)[index]
 }
 
@@ -129,7 +129,7 @@ export default function TelegramImageSettings({
   const currentExclusionsTriggerRef = useRef<HTMLSpanElement>(null)
   const exclusionsPopupRef = useRef<HTMLDivElement>(null)
   const names = ['시가총액 범위', '그룹 제외', '그룹 분류 깊이', '그룹 지표', '지표 표시 단계', '박스 크기', '박스 내 표기', '등락률 소수점', '강조 색상', '상위 그룹 강조']
-  const hasMoreExclusions = (value: TelegramImageValues | null) => Boolean(value && value.preferences['heatmap.sectorFilterEnabled'] !== false && value.excludedSectors.length > 0)
+  const hasMoreExclusions = (value: TelegramImageValues | null) => Boolean(value && value.preferences['sectorFilterEnabled'] !== false && value.excludedSectors.length > 0)
   const popupValue = exclusionsColumn === 'saved' ? saved : current
   const popupNames = popupValue ? exclusionNames(popupValue) : []
   useEffect(() => {

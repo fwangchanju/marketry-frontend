@@ -5,12 +5,16 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import './index.css'
 import App from './App.tsx'
 import queryClient from './api/queryClient.ts'
+import { migrateBrowserStorage } from './utils/storageKeys.ts'
 
 async function enableMocking() {
   if (import.meta.env.MODE !== 'mock') return
   const { worker } = await import('./mocks/browser')
   await worker.start({ onUnhandledRequest: 'bypass' })
 }
+
+// 옛 이름으로 저장된 브라우저 값을 화면이 읽기 전에 옮긴다(storageKeys.ts).
+migrateBrowserStorage()
 
 enableMocking().then(() => {
   createRoot(document.getElementById('root')!).render(

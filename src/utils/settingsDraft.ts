@@ -74,9 +74,11 @@ const MINE_COLOR_KEYS = new Set(Object.values(MINE_COLOR_SETTING_KEYS))
 
 function scopeForKey(key: string): DraftScope {
   if (MINE_COLOR_KEYS.has(key)) return 'mineColor'
+  // 일본·미국 MARKETRY 값은 예전처럼 MARKETRY 범위로 센다(이 브라우저에 바로 저장되는 값).
+  if (/^(japan|usa)\.marketry\./.test(key)) return 'marketry'
   if (key.startsWith('japan.')) return 'japan'
   if (key.startsWith('usa.')) return 'usa'
-  const match = key.match(/^heatmap\.profile\.(exchange|marketry|mine)\./)
+  const match = key.match(/^korea\.(exchange|marketry|mine)\./)
   return match ? match[1] as SettingsProfile : 'common'
 }
 
