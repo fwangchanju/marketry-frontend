@@ -61,8 +61,9 @@ export default function KoreaSheet() {
   // 기존 시트 링크는 처음부터 적용하고 브라우저 공통 선택으로 옮겨 URL이 이후 선택을 덮지 않게 한다.
   useEffect(() => {
     if (!urlTaxonomy) return
-    // 내 분류 주소는 로그인 여부가 확정된 뒤에 처리한다 — 비로그인이면 선택을 옮기지 않고 팝업만 띄운다.
-    if (urlTaxonomy === 'MINE' && isSessionLoading) return
+    // 모든 Mode 주소는 로그인 여부가 확정된 뒤에 처리한다. 확인 전에는 브라우저 저장이 막혀 있어 선택이 저장된 옛 값으로 되돌아간다(2026-12-07).
+    // 내 분류 주소는 비로그인이면 선택을 옮기지 않고 팝업만 띄운다.
+    if (isSessionLoading) return
     if (urlTaxonomy === 'MINE' && isGuestKnown) requireLogin(mineModeReturnPath(pathname, search, hash))
     else setSelectedTaxonomy(urlTaxonomy)
     setSearchParams(previous => deleteModeParam(previous), { replace: true })
