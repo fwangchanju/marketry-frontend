@@ -23,7 +23,7 @@ import { createPortal } from 'react-dom'
 const EXCEL_MARKET_NAME: Record<ClassificationMarket, string> = { KOREA: '한국', JAPAN: '일본', USA: '미국' }
 
 // 내 기준의 엑셀(간편 업종 분류)과 초기화. 설정창 자리에 그린다. 시장마다 다른 것은 종목 칸(exportLine)뿐이다.
-export default function KoreaStockFiles({ market, sectorIdByCode, exportLine, sectors, rows, excelContainer, resetContainer, pushHistory, clearHistory }: {
+export default function StockFiles({ market, sectorIdByCode, exportLine, sectors, rows, excelContainer, resetContainer, pushHistory, clearHistory }: {
   // 어느 시장의 내 기준인지. 빠뜨리면 빌드가 막는다(한국으로 조용히 처리하지 않게).
   market: ClassificationMarket
   // 분류할 수 있는 종목과 지금 업종(없으면 null).

@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { useNewStockNotice } from '@/hooks/useNewStockNotice'
 import { customMenu } from '@/utils/marketMenu'
 import { useLocation, useSearchParams } from 'react-router-dom'
-import { mineSheetReturnPath } from '@/utils/mineSheetReturn'
+import { deleteModeParam, mineModeReturnPath, modeParam } from '@/utils/modeParam'
 import SectorTable from '@/components/SectorTable'
 import MarketryPublishControls from '@/components/MarketryPublishControls'
 import { MARKET_LABEL } from '@/utils/marketOptions'
@@ -31,50 +31,42 @@ export default function KoreaSheet() {
   const [searchParams, setSearchParams] = useSearchParams()
   // /sector/korea는 섹터 화면이고, /stock/korea는 종목 화면이다.
   const mode = pathname === STOCK_KOREA || searchParams.get('mode') === 'stock' ? 'stock' : 'sector'
-  // 분류 시트 — 내 분류(mine)만 편집할 수 있다. ?sheet=krx는 읽기 전용 KRX 시트, ?sheet=marketry는 올린
+  // 분류 시트 — 내 분류(mine)만 편집할 수 있다. ?mode=krx는 읽기 전용 KRX 시트, ?mode=marketry는 올린
   // MARKETRY를 읽기 전용으로 보여준다(MARKETRY는 내 분류에서 올려서 바꾼다).
-  // 예전 주소(?sheet=nxt)는 KRX 시트로 연다.
+  // 예전 주소(?mode=nxt·?sheet=nxt)는 KRX 시트로 연다.
   const { data: session, isLoading: isSessionLoading } = useSession()
   const isAdmin = isAdminSession(session)
   const isLoggedIn = useIsLoggedIn()
   const { requireLogin } = useLoginGate()
   // 로그인 여부가 확정된 비로그인 — 세션을 확인하는 동안은 아직 모르므로 내 분류 선택을 그대로 둔다.
   const isGuestKnown = !isSessionLoading && !isLoggedIn
-  // 주소의 sheet 값은 대소문자를 가리지 않는다(예전 소문자 주소도 열린다).
-  const sheetParam = searchParams.get('sheet')?.toUpperCase() ?? null
+  // 주소의 Mode 값(?mode=, 옛 ?sheet=)은 대소문자를 가리지 않는다(예전 소문자 주소도 열린다).
+  const urlMode = modeParam(searchParams)
   const [selectedTaxonomy, setSelectedTaxonomy] = useTaxonomySelection()
-  const explicitSheet =
-    sheetParam === 'KRX' || sheetParam === 'NXT' ? 'KRX' : sheetParam === 'MARKETRY' || sheetParam === 'MINE' ? sheetParam : sheetParam === 'MYMAP' ? 'MINE' : null
-  const chosenSheet = explicitSheet ?? selectedTaxonomy
+  const urlTaxonomy =
+    urlMode === 'KRX' || urlMode === 'NXT' ? 'KRX' : urlMode === 'MARKETRY' || urlMode === 'MINE' ? urlMode : urlMode === 'MYMAP' ? 'MINE' : null
+  const chosenTaxonomy = urlTaxonomy ?? selectedTaxonomy
   // 내 분류는 로그인이 필요하다 — 비로그인에게는 MARKETRY로 보이고, 브라우저에 저장한 선택 자체는 보존한다(지도·그래프 페이지와 같다).
-  const sheet = isGuestKnown && chosenSheet === 'MINE' ? 'MARKETRY' : chosenSheet
-  const isReadOnlySheet = sheet !== 'MINE'
+  const taxonomy = isGuestKnown && chosenTaxonomy === 'MINE' ? 'MARKETRY' : chosenTaxonomy
+  const isReadOnlyTaxonomy = taxonomy !== 'MINE'
   // 비로그인이 내 분류를 누르면 로그인 안내만 띄우고, 보던 분류에 그대로 머문다.
-  const handleSelectSheet = (next: TaxonomySelection) => {
+  const handleSelectTaxonomy = (next: TaxonomySelection) => {
     if (next === 'MINE' && isGuestKnown) {
-      requireLogin(mineSheetReturnPath(pathname, search, hash))
+      requireLogin(mineModeReturnPath(pathname, search, hash))
       return
     }
     setSelectedTaxonomy(next)
-    setSearchParams(previous => {
-      const params = new URLSearchParams(previous)
-      params.delete('sheet')
-      return params
-    })
+    setSearchParams(previous => deleteModeParam(previous))
   }
   // 기존 시트 링크는 처음부터 적용하고 브라우저 공통 선택으로 옮겨 URL이 이후 선택을 덮지 않게 한다.
   useEffect(() => {
-    if (!explicitSheet) return
+    if (!urlTaxonomy) return
     // 내 분류 주소는 로그인 여부가 확정된 뒤에 처리한다 — 비로그인이면 선택을 옮기지 않고 팝업만 띄운다.
-    if (explicitSheet === 'MINE' && isSessionLoading) return
-    if (explicitSheet === 'MINE' && isGuestKnown) requireLogin(mineSheetReturnPath(pathname, search, hash))
-    else setSelectedTaxonomy(explicitSheet)
-    setSearchParams(previous => {
-      const params = new URLSearchParams(previous)
-      params.delete('sheet')
-      return params
-    }, { replace: true })
-  }, [explicitSheet, sheetParam, isSessionLoading, isGuestKnown, pathname, search, hash, requireLogin, setSelectedTaxonomy, setSearchParams])
+    if (urlTaxonomy === 'MINE' && isSessionLoading) return
+    if (urlTaxonomy === 'MINE' && isGuestKnown) requireLogin(mineModeReturnPath(pathname, search, hash))
+    else setSelectedTaxonomy(urlTaxonomy)
+    setSearchParams(previous => deleteModeParam(previous), { replace: true })
+  }, [urlTaxonomy, urlMode, isSessionLoading, isGuestKnown, pathname, search, hash, requireLogin, setSelectedTaxonomy, setSearchParams])
   const {
     data: sectors,
     isLoading: isSectorsLoading,
@@ -90,13 +82,13 @@ export default function KoreaSheet() {
 
   // 선택한 분류에 맞는 최종 갱신 시각을 가져오며 거래소 시트에서는 본문 데이터도 함께 쓴다.
   // 비로그인에게는 시트가 마켓트리·거래소뿐이라 지도 조회는 항상 열려 있다. 내 분류는 로그인과 세션 확인을 마친 뒤에만 받는다.
-  const canReadSheet = isLoggedIn || sheet !== 'MINE'
+  const canReadTaxonomy = isLoggedIn || taxonomy !== 'MINE'
   const {
     data: taxonomyMap,
     isLoading: isTaxonomyLoading,
     isError: isTaxonomyError,
     refetch: refetchTaxonomy,
-  } = useHeatmap('ALL_STOCK', sheet, false, { enabled: canReadSheet, includeSuspended: true })
+  } = useHeatmap('ALL_STOCK', taxonomy, false, { enabled: canReadTaxonomy, includeSuspended: true })
 
   // 업종별 시가총액 합·종목 수(필터 전 전체 종목 기준) — MARKETRY·거래소 업종 표와 같은 계산이다. 내 분류 업종 표의 숫자 칸·기본 순서와 업종 선택 목록의 "시가총액 순"에 쓴다.
   const sectorStats = useMemo(() => buildSectorStats(taxonomyMap?.items), [taxonomyMap])
@@ -108,7 +100,7 @@ export default function KoreaSheet() {
     isLoading: isStockCatalogLoading,
     isError: isStockCatalogError,
     refetch: refetchStockCatalog,
-  } = useStockCatalog({ enabled: isReadOnlySheet || mode === 'stock' })
+  } = useStockCatalog({ enabled: isReadOnlyTaxonomy || mode === 'stock' })
   const stockMarkets = useMemo(
     () => new Map((stockCatalog ?? []).map(item => [item.stockCode, item.market])),
     [stockCatalog],
@@ -126,7 +118,7 @@ export default function KoreaSheet() {
   const { withFirstGroupGuide } = useMineSetupGuide({
     market: 'KOREA',
     sectors,
-    isActive: !isReadOnlySheet && isLoggedIn && !isSectorsLoading,
+    isActive: !isReadOnlyTaxonomy && isLoggedIn && !isSectorsLoading,
     stockPath: `${STOCK_KOREA}${search}`,
     mapPath: '/map/korea',
     assignedSectorIds: mode === 'stock' && !isStockSectorsLoading && stockSectors ? stockSectors.items.map(item => item.sectorId ?? null) : undefined,
@@ -137,7 +129,7 @@ export default function KoreaSheet() {
     () => (stockSectors ? new Map(stockSectors.items.map(item => [item.stockCode, item.sectorId ?? null])) : undefined),
     [stockSectors],
   )
-  useNewStockNotice({ market: 'KOREA', sectors, sectorIdByCode: mineSectorIdByCode, isActive: mode === 'stock' && !isReadOnlySheet && isLoggedIn && !isSectorsLoading && !isStockSectorsLoading })
+  useNewStockNotice({ market: 'KOREA', sectors, sectorIdByCode: mineSectorIdByCode, isActive: mode === 'stock' && !isReadOnlyTaxonomy && isLoggedIn && !isSectorsLoading && !isStockSectorsLoading })
 
   // 세션 확인 중이거나(로그인 여부를 아직 모름) 로그인 사용자의 섹터 목록을 받아오는 동안은 본문 자리에 로딩 원만 보여준다 —
   // 비로그인용 안내와 실제 표가 뒤섞여 잠깐 보였다 사라지는 걸 막는다. 위쪽 바·툴바·설정창은 그대로 두어서(다른 페이지처럼)
@@ -145,35 +137,35 @@ export default function KoreaSheet() {
   const isPageLoading = isSessionLoading || (isLoggedIn && isSectorsLoading)
 
   const isStock = mode === 'stock'
-  const isSheetLoading = isReadOnlySheet ? isTaxonomyLoading || (isStock && isStockCatalogLoading) : isStock && isStockSectorsLoading
-  const isSheetError = isReadOnlySheet ? isTaxonomyError || (isStock && isStockCatalogError) : isSectorsError || (isStock && isStockSectorsError)
+  const isSheetLoading = isReadOnlyTaxonomy ? isTaxonomyLoading || (isStock && isStockCatalogLoading) : isStock && isStockSectorsLoading
+  const isSheetError = isReadOnlyTaxonomy ? isTaxonomyError || (isStock && isStockCatalogError) : isSectorsError || (isStock && isStockSectorsError)
   const retrySheet = () => {
-    if (isReadOnlySheet) { void refetchTaxonomy(); if (isStock) void refetchStockCatalog() }
+    if (isReadOnlyTaxonomy) { void refetchTaxonomy(); if (isStock) void refetchStockCatalog() }
     else { void refetchSectors(); if (isStock) void refetchStockSectors() }
   }
   return (
     <SheetScreen
       page={mode === 'stock' ? 'STOCK' : 'SECTOR'}
       label={MARKET_LABEL.ALL_STOCK}
-      menu={customMenu(mode === 'stock' ? 'stock' : 'sector', 'KOREA', true, sheet === 'MINE')}
-      taxonomy={sheet}
+      menu={customMenu(mode === 'stock' ? 'stock' : 'sector', 'KOREA', true, taxonomy === 'MINE')}
+      taxonomy={taxonomy}
       // 내 분류의 업종 목록을 받지 못하면 표를 그리지 않는다 — 비어 있다고 오해하거나 분류 선택지 없이 반쪽 표에서 고치지 않게 한다.
       state={isPageLoading || isSheetLoading ? { status: 'loading' } : isSheetError ? { status: 'error', retry: retrySheet } : { status: 'ready' }}
-      canEdit={!isReadOnlySheet}
+      canEdit={!isReadOnlyTaxonomy}
       editItems={mode === 'stock' ? ['bulk', 'excel', 'reset'] : []}
       readOnlyNote={null}
       // MARKETRY 분류 업데이트·롤백(관리자 탭)은 종목 화면에만 둔다(2026-11-19 사용자 결정).
-      publishControls={isAdmin && sheet === 'MINE' && mode === 'stock' ? <MarketryPublishControls market="KOREA" /> : null}
+      publishControls={isAdmin && taxonomy === 'MINE' && mode === 'stock' ? <MarketryPublishControls market="KOREA" /> : null}
       isCaptureReady={!isPageLoading && (mode !== 'stock' || !isStockSectorsLoading)}
-      isMineEmpty={!isReadOnlySheet && isLoggedIn && !isSectorsLoading && !isSectorsError && !isStockSectorsLoading && !isStockSectorsError && (stockSectors?.items ?? []).every(item => item.sectorId == null)}
+      isMineEmpty={!isReadOnlyTaxonomy && isLoggedIn && !isSectorsLoading && !isSectorsError && !isStockSectorsLoading && !isStockSectorsError && (stockSectors?.items ?? []).every(item => item.sectorId == null)}
       mineSetupPath={SECTOR_KOREA}
-      panel={{ onRequestLogin: () => requireLogin(pathname), snapshotTime: taxonomyMap?.taxonomyUpdatedAt, onSelectTaxonomy: next => handleSelectSheet(next === 'KRX' || next === 'NXT' ? 'KRX' : next) }}
+      panel={{ onRequestLogin: () => requireLogin(pathname), snapshotTime: taxonomyMap?.taxonomyUpdatedAt, onSelectTaxonomy: next => handleSelectTaxonomy(next === 'KRX' || next === 'NXT' ? 'KRX' : next) }}
     >
-      {slots => mode === 'stock' ? (isReadOnlySheet
-        ? <KoreaReadOnlyStock key={sheet} data={taxonomyMap} isExchange={sheet !== 'MARKETRY'} markets={stockMarkets} industries={stockIndustries} slots={slots} />
+      {slots => mode === 'stock' ? (isReadOnlyTaxonomy
+        ? <KoreaReadOnlyStock key={taxonomy} data={taxonomyMap} isExchange={taxonomy !== 'MARKETRY'} markets={stockMarkets} industries={stockIndustries} slots={slots} />
         : <KoreaMineStock items={stockSectors?.items ?? []} sectors={sectors ?? []} sectorStats={sectorStats} snapshotTime={stockSectors?.snapshotTime ?? null} slots={slots} />
-      ) : isReadOnlySheet ? (
-        <ReadOnlyTaxonomySheet data={taxonomyMap} source={sheet === 'MARKETRY' ? 'MARKETRY' : 'KRX'} toolbarContainer={slots.toolbar} />
+      ) : isReadOnlyTaxonomy ? (
+        <ReadOnlyTaxonomySheet data={taxonomyMap} source={taxonomy === 'MARKETRY' ? 'MARKETRY' : 'KRX'} toolbarContainer={slots.toolbar} />
       ) : (
         <SectorTable
           sectors={sectors ?? []}

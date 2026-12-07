@@ -1,16 +1,16 @@
 import { useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { MarketId } from '@/markets/marketContract'
-import { MOBILE_MARKET_OPTIONS, type MobileMapMarket } from '@/utils/mobileMarketRoutes'
+import { MOBILE_MARKET_OPTIONS, type RouteMarket } from '@/utils/mobileMarketRoutes'
 
 // 종목 차트 화면(CHART) 주소 — /chart/korea/005930, /chart/japan/7203, /chart/usa/AAPL(2026-11-27 사용자 결정).
 // 지도·제외 종목 팝업 등 어디서 차트를 열든 이 화면으로 이동하고, 닫기·뒤로가기로 원래 화면에 돌아간다.
-export const CHART_MARKETS: readonly MobileMapMarket[] = ['korea', 'japan', 'usa']
+export const CHART_MARKETS: readonly RouteMarket[] = ['korea', 'japan', 'usa']
 
 // 화면 데이터의 시장(KOREA·JAPAN·USA) → 차트 주소의 시장. 공통 화면이 시장 이름으로 갈라지지 않게 여기서 바꾼다.
-export const CHART_MARKET_OF: Record<MarketId, MobileMapMarket> = { KOREA: 'korea', JAPAN: 'japan', USA: 'usa' }
+export const CHART_MARKET_OF: Record<MarketId, RouteMarket> = { KOREA: 'korea', JAPAN: 'japan', USA: 'usa' }
 
-export function chartRoute(market: MobileMapMarket, stockCode: string): string {
+export function chartRoute(market: RouteMarket, stockCode: string): string {
   return `/chart/${market}/${encodeURIComponent(stockCode)}`
 }
 
@@ -23,7 +23,7 @@ export interface ChartRouteState {
   mapPath?: string
 }
 
-export function defaultMapPath(market: MobileMapMarket): string {
+export function defaultMapPath(market: RouteMarket): string {
   return (MOBILE_MARKET_OPTIONS.find(option => option.key === market) ?? MOBILE_MARKET_OPTIONS[0]).path
 }
 
@@ -31,7 +31,7 @@ export function defaultMapPath(market: MobileMapMarket): string {
 export function useOpenStockChart() {
   const navigate = useNavigate()
   const location = useLocation()
-  return useCallback((market: MobileMapMarket, stock: { code: string; name: string }, options?: { sectorPath?: string[]; marketLabel?: string }) => {
+  return useCallback((market: RouteMarket, stock: { code: string; name: string }, options?: { sectorPath?: string[]; marketLabel?: string }) => {
     const mapPath = location.pathname.startsWith('/map/') ? location.pathname : defaultMapPath(market)
     const state: ChartRouteState = { stockName: stock.name, sectorPath: options?.sectorPath ?? [], marketLabel: options?.marketLabel, mapPath }
     navigate(chartRoute(market, stock.code), { state })

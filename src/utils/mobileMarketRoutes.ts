@@ -4,30 +4,31 @@ import type { MarketFlag } from '@/utils/marketFlag'
 import { MARKET_LABEL } from '@/utils/marketOptions'
 import { snapshotMarketInfo } from '@/utils/markets'
 
-export type MobileMapMarket = 'korea' | 'japan' | 'usa'
+// 주소에 쓰는 시장 이름(/map/korea 등). PC·MOBILE·CHART가 함께 쓴다.
+export type RouteMarket = 'korea' | 'japan' | 'usa'
 
-export const MOBILE_MARKET_OPTIONS: { key: MobileMapMarket; label: string; path: string; graphPath: string; summaryPath: string }[] = [
+export const MOBILE_MARKET_OPTIONS: { key: RouteMarket; label: string; path: string; graphPath: string; summaryPath: string }[] = [
   { key: 'korea', label: '한국', path: '/map/korea', graphPath: '/graph/korea', summaryPath: '/summary/korea' },
   { key: 'japan', label: '일본', path: '/map/japan', graphPath: '/graph/japan', summaryPath: '/summary/japan' },
   { key: 'usa', label: '미국', path: '/map/usa', graphPath: '/graph/usa', summaryPath: '/summary/usa' },
 ]
 
 // 지금 보던 페이지 종류를 그대로 두고 나라만 바꾼 주소(종목 지도는 종목 지도로, 그룹 등락률은 그룹 등락률로).
-export function mobileMarketPath(market: MobileMapMarket, pathname: string): string {
+export function mobileMarketPath(market: RouteMarket, pathname: string): string {
   const option = MOBILE_MARKET_OPTIONS.find(item => item.key === market) ?? MOBILE_MARKET_OPTIONS[0]
   if (pathname.startsWith('/summary/')) return option.summaryPath
   if (pathname.startsWith('/graph/')) return option.graphPath
   return option.path
 }
 
-export function adjacentMobileMarket(current: MobileMapMarket, direction: 'next' | 'previous'): MobileMapMarket {
+export function adjacentMobileMarket(current: RouteMarket, direction: 'next' | 'previous'): RouteMarket {
   const count = MOBILE_MARKET_OPTIONS.length
   const index = Math.max(0, MOBILE_MARKET_OPTIONS.findIndex(item => item.key === current))
   return MOBILE_MARKET_OPTIONS[(index + (direction === 'next' ? 1 : count - 1)) % count].key
 }
 
 // 위아래로 밀 때 따라오는 다음 판에 보이는 국기와 시장 이름(툴바 시장 배지와 같은 글자).
-export const MOBILE_MARKET_BADGE: Record<MobileMapMarket, { flag: MarketFlag; label: string }> = {
+export const MOBILE_MARKET_BADGE: Record<RouteMarket, { flag: MarketFlag; label: string }> = {
   korea: { flag: 'KR', label: MARKET_LABEL.ALL_STOCK },
   japan: { flag: 'JP', label: snapshotMarketInfo('JAPAN').badgeLabel },
   usa: { flag: 'US', label: snapshotMarketInfo('USA').badgeLabel },

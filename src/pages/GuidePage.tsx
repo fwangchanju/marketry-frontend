@@ -4,6 +4,7 @@ import { InfoPageHeading, InfoSection } from '@/components/InfoDocument'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 import { SECTOR_KOREA } from '@/utils/customRoutes'
+import { withMineMode } from '@/utils/modeParam'
 
 const destinations = [
   { label: '국내증시 히트맵', to: '/map/korea' },
@@ -58,11 +59,11 @@ export default function GuidePage() {
           <IndustryGroupingExample />
           <div className="!mt-12 space-y-3">
             <p>또 다른 새로운 접근 방식이 있다면, 직접 그룹을 분류해 보세요.</p>
-            {/* 커스텀 화면의 기존 주소 규칙(?sheet=MINE): 로그인했으면 내 기준으로 열고, 비로그인이면 로그인 안내를 띄운다. 모바일은 커스텀 화면이 없어 안내만 한다. */}
+            {/* 섹터 화면의 주소 규칙(?mode=MINE): 로그인했으면 내 기준으로 열고, 비로그인이면 로그인 안내를 띄운다. 모바일은 커스텀 화면이 없어 안내만 한다. */}
             {isNarrow ? (
               <p className="text-ui-muted">내 그룹 설정은 PC 화면에서 할 수 있습니다.</p>
             ) : (
-              <Link to={`${SECTOR_KOREA}?sheet=MINE`} className="inline-flex min-h-11 items-center border border-brand px-3 text-sm font-bold text-brand hover:bg-brand/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
+              <Link to={withMineMode(SECTOR_KOREA)} className="inline-flex min-h-11 items-center border border-brand px-3 text-sm font-bold text-brand hover:bg-brand/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
                 내 그룹 설정하기<span aria-hidden="true" className="ml-2">↗</span>
               </Link>
             )}

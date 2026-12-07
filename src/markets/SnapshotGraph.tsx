@@ -4,7 +4,7 @@ import GraphScreen from '@/components/GraphScreen'
 import { useSnapshotColorSettings } from '@/markets/useSnapshotColorSettings'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
 import { useSnapshotSectorExclusion } from '@/markets/useSnapshotSectorExclusion'
-import { useSnapshotSheet } from '@/markets/useSnapshotSheet'
+import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import { useSnapshotTierRange } from '@/markets/useSnapshotTierRange'
 import type { MarketIndexBar } from '@/markets/marketContract'
 import { snapshotMarketData } from '@/markets/snapshotMarketData'
@@ -29,16 +29,16 @@ const CLOSE_ONLY_LOCK = {
 // 스냅샷 시장의 PC GRAPH 데이터를 공통 화면에 넘긴다.
 export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   const navigate = useNavigate()
-  const { index, intradayDelta, graphDepth, sheetMarket, tabStorage } = SNAPSHOT_MARKETS[market]
-  const { sheet, canUseMine, selectSheet } = useSnapshotSheet()
-  const source = useSnapshotMarketSummary(market, sheet)
+  const { index, intradayDelta, graphDepth, routeMarket, tabStorage } = SNAPSHOT_MARKETS[market]
+  const { taxonomy, canUseMine, selectTaxonomy } = useSnapshotTaxonomy()
+  const source = useSnapshotMarketSummary(market, taxonomy)
   const { tree, treeOf, snapshotTimes, snapshotTime, rangeStart, isLoading, isIndexLoading, isError, fixed, settingPrefix, currencyUnit, totalCount, refetchAll } = source
-  const publishedAt = useSnapshotPublishedAt(market, sheet)
-  const preferences = useSnapshotGraphPreferences(market, sheet)
+  const publishedAt = useSnapshotPublishedAt(market, taxonomy)
+  const preferences = useSnapshotGraphPreferences(market, taxonomy)
   const { beforeMinutes } = preferences
   const tierRange = useSnapshotTierRange(settingPrefix, currencyUnit)
-  const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, sheet === 'MINE' ? market : null)
-  const colorSettings = useSnapshotColorSettings({ isMine: sheet === 'MINE', fixed, participantScope: sheetMarket })
+  const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
+  const colorSettings = useSnapshotColorSettings({ isMine: taxonomy === 'MINE', fixed, participantScope: routeMarket })
   const { colorScale, strongIndustryColor, legendSwatches } = colorSettings
   const showDelta = intradayDelta && rangeStart === null && preferences.graphMode === 'delta'
   // N분 전 시세가 저장돼 있을 때만 비교한다. 없으면 비교 막대가 비어 안내 문구를 보여 준다.
@@ -58,7 +58,7 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   const shownCount = useMemo(() => countVisibleItems(tree, sectorExclusion.excludedIds, tierRange.excludedMarketValueTiers), [tree, sectorExclusion.excludedIds, tierRange.excludedMarketValueTiers])
   const isAllLoading = isLoading || isIndexLoading || beforeQuotes.isLoading || indexNow.isLoading || indexBefore.isLoading
   const retrySource = { ...source, isError: isError || beforeQuotes.isError, refetchAll: () => Promise.all([refetchAll(), ...(beforeTime === null ? [] : [beforeQuotes.refetch()])]) }
-  const marketData = snapshotMarketData(retrySource, sheet, resolveHeatmapColor(8, colorScale), isAllLoading)
+  const marketData = snapshotMarketData(retrySource, taxonomy, resolveHeatmapColor(8, colorScale), isAllLoading)
   const mapPath = snapshotRoute('/map', market)
   return (
     <GraphScreen
@@ -71,7 +71,7 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
         beforeNodes, deltaIndexBars, deltaLock: intradayDelta ? null : CLOSE_ONLY_LOCK,
       }}
       menu={marketMenu('/graph', market, true)}
-      taxonomy={sheet}
+      taxonomy={taxonomy}
       filters={{
         valueRange: { ...tierRange, excluded: tierRange.excludedMarketValueTiers },
         sectorExclusion,
@@ -80,7 +80,7 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
       mapPath={mapPath}
       onSelectIndex={() => navigate(mapPath)}
       isCaptureReady={!isAllLoading && !retrySource.isError}
-      panel={{ draftKeyMap: sheet === 'MINE' ? snapshotGraphDraftKeyMap(market) : undefined, tabStorageName: tabStorage.graph, onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: canUseMine ? ['MINE'] : undefined, withoutMiddle: true, onSelectTaxonomy: next => selectSheet(next === 'MINE' ? 'MINE' : 'MARKETRY'), showPreferenceActions: sheet === 'MINE', stockCountLabel: formatStockCountLabel(shownCount, totalCount) }}
+      panel={{ draftKeyMap: taxonomy === 'MINE' ? snapshotGraphDraftKeyMap(market) : undefined, tabStorageName: tabStorage.graph, onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: canUseMine ? ['MINE'] : undefined, withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY'), showPreferenceActions: taxonomy === 'MINE', stockCountLabel: formatStockCountLabel(shownCount, totalCount) }}
     />
   )
 }

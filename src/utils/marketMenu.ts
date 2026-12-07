@@ -2,6 +2,7 @@ import type { MarketQuery } from '@/types/api'
 import { MARKET_OPTIONS } from '@/utils/marketOptions'
 import { marketRoute } from '@/utils/marketRoute'
 import { SNAPSHOT_MARKET_LIST, snapshotRoute, type SnapshotMarket } from '@/utils/markets'
+import { withMineMode } from '@/utils/modeParam'
 
 // 시장 배지를 누르면 열리는 목록. 한국 시장(KOREA·KOSPI·KOSDAQ)을 기본으로 하고,
 // 특별 회원·관리자(includeSnapshotMarkets)에게만 일본·미국을 더한다. 상단 메뉴의 일본·미국 항목과 같은 조건이다.
@@ -19,14 +20,14 @@ export function marketMenu(basePath: '/map' | '/graph' | '/summary', current: Ma
 
 // 섹터·종목 화면의 목록. KOREA는 /sector/korea·/stock/korea이고, 일본·미국은 같은 종류의 주소를 쓴다.
 // 상단 메뉴와 같이 특별 회원·관리자에게만 일본·미국을 더한다(일본·미국 화면에서는 항상 보인다).
-// 내 기준 모드(?sheet=MINE)에서 다른 시장으로 옮겨도 내 기준이 유지되도록, isMine이면 모든 항목 주소에 ?sheet=MINE을 붙인다.
+// 내 기준 모드(?mode=MINE)에서 다른 시장으로 옮겨도 내 기준이 유지되도록, isMine이면 모든 항목 주소에 ?mode=MINE을 붙인다.
 export function customMenu(kind: 'sector' | 'stock', current: 'KOREA' | SnapshotMarket, includeSnapshotMarkets: boolean, isMine = false) {
-  const withSheet = (path: string) => (isMine ? `${path}?sheet=MINE` : path)
-  const items = [{ label: 'KOREA', to: withSheet(`/${kind}/korea`), active: current === 'KOREA', indent: false, special: false }]
+  const withMode = (path: string) => (isMine ? withMineMode(path) : path)
+  const items = [{ label: 'KOREA', to: withMode(`/${kind}/korea`), active: current === 'KOREA', indent: false, special: false }]
   if (!includeSnapshotMarkets) return items
   return [
     ...items,
-    ...SNAPSHOT_MARKET_LIST.map(market => ({ label: market.menuLabel, to: withSheet(snapshotRoute(`/${kind}`, market.id)), active: current === market.id, special: false })),
+    ...SNAPSHOT_MARKET_LIST.map(market => ({ label: market.menuLabel, to: withMode(snapshotRoute(`/${kind}`, market.id)), active: current === market.id, special: false })),
   ]
 }
 

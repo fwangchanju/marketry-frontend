@@ -4,7 +4,7 @@ import ChangeRateBar from '@/components/ChangeRateBar'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import EmptyMessage, { CustomPageBadgeLink, EmptyLogoMessage, EMPTY_DATA_MESSAGE, EMPTY_FILTER_MESSAGE, EMPTY_MINE_MESSAGE } from '@/components/EmptyMessage'
 import MainAreaLoading from '@/components/MainAreaLoading'
-import MarketToolbarContent from '@/components/MarketToolbarContent'
+import MarketToolbar from '@/components/MarketToolbar'
 import NavBar from '@/components/NavBar'
 import NavBarPageActions from '@/components/NavBarPageActions'
 import NavSubBar from '@/components/NavSubBar'
@@ -97,7 +97,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
         {/* 스크린샷은 메인 영역만 찍어 설정창을 제외한다. */}
         <div ref={rowRef} className="main-settings-row relative z-10 flex min-h-0 flex-1 overflow-hidden bg-ui-background text-ui-white">
           <div ref={screenshotRef} data-main-area data-captureid={CAPTURE_ID.SECTOR} data-capture-ready={isCaptureReady} className="mt-[4px] flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
-            <Toolbar><MarketToolbarContent page="GRAPH" market={market} menu={menu} right={<TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />} /></Toolbar>
+            <Toolbar><MarketToolbar page="GRAPH" market={market} menu={menu} right={<TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />} /></Toolbar>
             <div className="relative flex min-h-0 flex-1">
               {features.timeWindowNotice}
               <div className="flex min-h-0 w-full flex-1 flex-col pt-4 pb-[19.5px]">

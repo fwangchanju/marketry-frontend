@@ -3,8 +3,8 @@ import { SNAPSHOT_MAX_DEPTH, useSnapshotSectors } from '@/markets/snapshotSector
 import { useSectorDeleteFlow } from '@/hooks/useSectorDeleteFlow'
 import { useCreateSector, useRenameSector, useReparentSector } from '@/hooks/useHeatmapCustom'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
-import { useSnapshotSheet } from '@/markets/useSnapshotSheet'
-import { useSnapshotClassificationData } from '@/markets/useSnapshotClassificationData'
+import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
+import { useSnapshotClassification } from '@/markets/useSnapshotClassification'
 import { customMenu } from '@/utils/marketMenu'
 import SectorTable from '@/components/SectorTable'
 import { useSession } from '@/hooks/useSession'
@@ -24,13 +24,13 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
   const { currencyUnit } = SNAPSHOT_MARKETS[market]
   const { data: session } = useSession()
   // 분류 편집은 내 기준에서만 한다. MARKETRY 모드는 MARKETRY 분류를 읽기만 한다.
-  const { sheet, canUseMine, selectSheet } = useSnapshotSheet()
-  const publishedAt = useSnapshotPublishedAt(market, sheet)
-  const canEdit = session?.authenticated === true && sheet === 'MINE'
+  const { taxonomy, canUseMine, selectTaxonomy } = useSnapshotTaxonomy()
+  const publishedAt = useSnapshotPublishedAt(market, taxonomy)
+  const canEdit = session?.authenticated === true && taxonomy === 'MINE'
   const quotes = useMarketQuotes(market)
   const stocks = useMarketStocks(market)
   const stockCodes = stocks.codes
-  const { categories, classifications } = useSnapshotClassificationData(market, sheet)
+  const { categories, classifications } = useSnapshotClassification(market, taxonomy)
   // 편집은 한국과 같은 훅에 시장만 넘긴다. 삭제도 한국처럼 서버가 옮길 종목 수를 세어 확인한다.
   const create = useCreateSector({ market })
   const rename = useRenameSector(market)
@@ -45,17 +45,17 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
     <SheetScreen
       page="SECTOR"
       label={snapshotMarketInfo(market).badgeLabel}
-      menu={customMenu('sector', market, true, sheet === 'MINE')}
-      taxonomy={sheet}
+      menu={customMenu('sector', market, true, taxonomy === 'MINE')}
+      taxonomy={taxonomy}
       state={isLoading ? { status: 'loading' } : isError ? { status: 'error', retry } : { status: 'ready' }}
       canEdit={canEdit}
       editItems={[]}
       readOnlyNote={null}
       publishControls={null}
       isCaptureReady={!isLoading}
-      isMineEmpty={sheet === 'MINE' && !isLoading && !isError && sectors.length === 0}
+      isMineEmpty={taxonomy === 'MINE' && !isLoading && !isError && sectors.length === 0}
       mineSetupPath={snapshotRoute('/sector', market)}
-      panel={{ onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: canUseMine ? ['MINE'] : undefined, withoutMiddle: true, onSelectTaxonomy: next => selectSheet(next === 'MINE' ? 'MINE' : 'MARKETRY') }}
+      panel={{ onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: canUseMine ? ['MINE'] : undefined, withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY') }}
     >
       {slots => (
         <SectorTable

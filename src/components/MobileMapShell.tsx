@@ -6,7 +6,7 @@ import MobileMapTopActions from '@/components/MobileMapTopActions'
 import { useDisableScreenZoom, useMobilePageSwipe } from '@/hooks/useMobilePageSwipe'
 import Popup, { type PopupState } from '@/components/Popup'
 import { TOOLBAR_SIDE_GUTTER } from '@/utils/mobilePathBar'
-import { adjacentMobileMarket, MOBILE_MARKET_BADGE, mobileMarketPath, type MobileMapMarket } from '@/utils/mobileMarketRoutes'
+import { adjacentMobileMarket, MOBILE_MARKET_BADGE, mobileMarketPath, type RouteMarket } from '@/utils/mobileMarketRoutes'
 import MarketFlagIcon from '@/components/MarketFlagIcon'
 import { holdCountrySwipeArrival } from '@/utils/mobileSwipeArrivalOverlay'
 
@@ -37,7 +37,7 @@ export default function MobileMapShell({ pageTitle, boxSizeDisabled = false, fra
   frameHeight: number
   frame: ReactNode
   toolbar?: ReactNode
-  current: MobileMapMarket
+  current: RouteMarket
   boxSize: number
   onChangeBoxSize: (value: number) => void
   // 왼쪽으로 밀 때 오른쪽에서 따라오는 다음 화면 미리보기, 오른쪽으로 밀 때 왼쪽에서 따라오는 이전 화면 미리보기.
@@ -156,7 +156,7 @@ export default function MobileMapShell({ pageTitle, boxSizeDisabled = false, fra
 // 손을 뗀 뒤 판이 미끄러지는 동안에는 판과 같은 전환으로 따라 움직인다.
 const COUNTRY_BADGE_HALF_HEIGHT = 50
 
-function CountryPane({ direction, market, visible, height, transition }: { direction: 'next' | 'previous'; market: MobileMapMarket; visible: number; height: number; transition?: string }) {
+function CountryPane({ direction, market, visible, height, transition }: { direction: 'next' | 'previous'; market: RouteMarket; visible: number; height: number; transition?: string }) {
   const badge = MOBILE_MARKET_BADGE[market]
   const center = Math.max(visible / 2, Math.min(COUNTRY_BADGE_HALF_HEIGHT, visible - COUNTRY_BADGE_HALF_HEIGHT))
   const top = direction === 'next' ? center : height - center

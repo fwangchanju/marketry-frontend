@@ -3,7 +3,7 @@ import ToolbarPopup from '@/components/ToolbarPopup'
 import PopupHeader from '@/components/PopupHeader'
 import { DROPDOWN_SCROLL_CLASS, DROPDOWN_SNAP_ITEM_CLASS } from '@/components/dropdownStyle'
 import { useOpenStockChart } from '@/utils/chartRoute'
-import type { MobileMapMarket } from '@/utils/mobileMarketRoutes'
+import type { RouteMarket } from '@/utils/mobileMarketRoutes'
 import type { ExcludedStock } from '@/utils/rangeChangeRate'
 
 // 제외 종목 목록에서 한 번에 보이는 줄 수와 한 줄 높이(rem, h-6). 넘치면 스크롤한다(팝업 크기는 예전 10줄 그대로).
@@ -14,7 +14,7 @@ interface Props {
   // 기준일 지도에 없어서 계산에서 뺀 종목.
   excludedStocks: ExcludedStock[]
   // 종목명을 누르면 여는 종목 차트 화면의 시장.
-  chartMarket: MobileMapMarket
+  chartMarket: RouteMarket
 }
 
 // 동그라미 안에 빼기가 있는 아이콘 — "제외"를 뜻한다.

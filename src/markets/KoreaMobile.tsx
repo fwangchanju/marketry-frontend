@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import MobileMarketScreen from '@/components/MobileMarketScreen'
+import MobileScreen from '@/components/MobileScreen'
 import { limitDepth } from '@/hooks/useFilteredHeatmap'
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
 import { koreaMarketData } from '@/markets/koreaMarketData'
@@ -20,7 +20,7 @@ export default function KoreaMobile({ mode }: { mode: 'sector' | 'graph' }) {
   // 종목 지도(/map)가 최상위에서 쓰는 것과 같은 트리·단계 제한을 쓴다.
   const groups = useMemo(() => (maxDepth != null && maxDepth > 0 ? limitDepth(filteredRootNodes, maxDepth) : filteredRootNodes).map(toDisplayGroup), [filteredRootNodes, maxDepth])
   return (
-    <MobileMarketScreen
+    <MobileScreen
       mode={mode}
       data={{
         market: koreaMarketData(settings, index.indexBars, isLoading),
@@ -38,7 +38,7 @@ export default function KoreaMobile({ mode }: { mode: 'sector' | 'graph' }) {
         },
         routes: { summary: marketRoute('/summary', market), graph: marketRoute('/graph', market), map: marketRoute('/map', market) },
         menus: { summary: marketMenu('/summary', market, true), graph: marketMenu('/graph', market, true) },
-        sheetMarket: 'korea',
+        routeMarket: 'korea',
         chartMarket: 'korea',
         onSelectIndex: key => navigate(marketRoute('/graph', key === 'market-index:KOSPI' ? 'KOSPI' : 'KOSDAQ'), { replace: true }),
       }}

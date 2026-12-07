@@ -21,6 +21,6 @@ export function legacyCustomTarget(pathname: string): string | null {
 }
 
 // 섹터·스톡 화면(새 주소와 옛 주소)인지. 방문 집계 분류와 숫자 모양 규칙이 쓴다.
-export function isCustomPagePath(pathname: string): boolean {
+export function isSheetPagePath(pathname: string): boolean {
   return pathname === '/custom' || pathname.startsWith('/custom/') || pathname.startsWith('/sector/') || pathname.startsWith('/stock/')
 }
