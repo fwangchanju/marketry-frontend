@@ -1,4 +1,5 @@
 import { readSettingStorage, writeSettingStorage } from '@/utils/settingsStorageGate'
+import { SCREENSHOT_PREFIX } from '@/utils/storageKeys'
 import { BUTTON_ACCENT_CLASS, BUTTON_BASE_CLASS } from '@/components/buttonStyles'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { metricPageFromPath, reportClientMetric } from '@/utils/clientMetrics'
@@ -32,7 +33,7 @@ interface Props {
 // 마지막으로 고른 캡처 범위를 이 브라우저에만 남긴다(서버에는 보내지 않는다). 페이지 종류마다 고를 수 있는 버튼이 달라서(지도: 모바일, 서머리: 항목별) 종류별로 따로 둔다.
 // 저장된 값이 지금 페이지에 없는 버튼이면 기본(전체 화면)으로 연다. 접근이 막힌 환경에서는 저장 없이 기본값으로 동작한다.
 function captureChoiceKey(hasMobile: boolean, hasFrames: boolean) {
-  return `marketry-screenshot-capture:${hasMobile ? 'mobile' : hasFrames ? 'frames' : 'full'}`
+  return `${SCREENSHOT_PREFIX}${hasMobile ? 'mobile' : hasFrames ? 'frames' : 'full'}`
 }
 
 function readSavedCapture(key: string, hasMobile: boolean, frameIds: string[]): string | null {
