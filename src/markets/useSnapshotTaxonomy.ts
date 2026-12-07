@@ -22,11 +22,13 @@ export function useSnapshotTaxonomy(storageKey?: string) {
   const canUseMine = true
   const explicit = modeParam(searchParams)
   const urlChoice = explicit === 'MINE' || explicit === 'MARKETRY' ? explicit : null
+  // 로그인 확인이 끝난 뒤에 처리한다. 확인 전에는 브라우저 저장이 막혀 있어(settingsStorageGate) 선택이 메모리에만 들어갔다가,
+  // 확인이 끝나면 저장된 옛 선택으로 되돌아간다(2026-12-07 운영에서 확인).
   useEffect(() => {
-    if (urlChoice === null) return
+    if (urlChoice === null || isSessionLoading) return
     setSelected(urlChoice)
     setSearchParams(previous => deleteModeParam(previous), { replace: true })
-  }, [urlChoice, setSelected, setSearchParams])
+  }, [urlChoice, isSessionLoading, setSelected, setSearchParams])
   const mobileMarketryLocked = useIsMobileMarketryLocked(storageKey)
   const taxonomy: SnapshotTaxonomy = !mobileMarketryLocked && session?.authenticated === true && (urlChoice ?? selected) === 'MINE' ? 'MINE' : 'MARKETRY'
   const selectTaxonomy = useCallback((next: SnapshotTaxonomy) => {

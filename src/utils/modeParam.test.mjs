@@ -31,3 +31,11 @@ test('Mode 값을 지우면 다른 주소 값은 남는다', () => {
   assert.equal(withoutModeParam('?market=KOSPI&mode=MINE'), '?market=KOSPI')
   assert.equal(withMineMode('/sector/japan'), '/sector/japan?mode=MINE')
 })
+
+test('주소의 Mode 값은 로그인 확인이 끝난 뒤에 처리한다(확인 전에는 저장이 막혀 옛 선택으로 되돌아감)', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const snapshot = await readFile(new URL('../markets/useSnapshotTaxonomy.ts', import.meta.url), 'utf8')
+  const korea = await readFile(new URL('../markets/KoreaSheet.tsx', import.meta.url), 'utf8')
+  assert.match(snapshot, /if \(urlChoice === null \|\| isSessionLoading\) return/)
+  assert.match(korea, /if \(!urlTaxonomy\) return\n(?:\s*\/\/.*\n)*\s*if \(isSessionLoading\) return/)
+})
