@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { getHeatmap, getSnapshotDays, getStockCatalog, getPriceAdjustments, getTradingDayGap, type ChangeRateMode, type SnapshotDay } from '@/api/heatmap'
+import { getHeatmap, getSnapshotDays, getStockCatalog, getNxtBlockedStocks, getPriceAdjustments, getTradingDayGap, type ChangeRateMode, type SnapshotDay } from '@/api/heatmap'
 import { heatmapKeys } from './queryKeys'
 import { MARKET_DATA_CACHE, STATIC_REFERENCE_CACHE } from './cacheConfig'
 import type { MarketQuery } from '@/types/api'
@@ -77,5 +77,16 @@ export function useStockCatalog(options?: { enabled?: boolean }) {
     queryFn: getStockCatalog,
     enabled: options?.enabled ?? true,
     ...STATIC_REFERENCE_CACHE,
+  })
+}
+
+// NXT 단독 시간대 팝업의 '오늘 거래 불가' 줄. 서버 값은 아침 7시 동기화 때만 바뀌므로 팝업이 뜰 때 한 번 받으면 된다.
+export function useNxtBlockedStocks(options: { enabled: boolean }) {
+  return useQuery({
+    queryKey: heatmapKeys.nxtBlockedStocks(),
+    queryFn: getNxtBlockedStocks,
+    enabled: options.enabled,
+    staleTime: 10 * 60_000,
+    refetchInterval: false,
   })
 }
