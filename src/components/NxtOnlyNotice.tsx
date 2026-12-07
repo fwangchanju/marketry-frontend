@@ -60,9 +60,7 @@ function Notice({ active, window, ready, nodes }: Props) {
       <section role="status" aria-labelledby={titleId} className={`${HINT_BUBBLE_COLOR_CLASS} ${POPUP_SIZE_CLASS} pointer-events-auto select-none`}>
         <h2 id={titleId} className="flex items-center text-base font-bold text-ui-background"><PopupKindBadge kind="정보" />{window.fromMinutes < 12 * 60 ? '프리마켓' : '애프터마켓'}</h2>
         <p className="mt-3 break-keep text-sm leading-relaxed text-ui-background">
-          지금은 NXT 종목만 표시됩니다.
-          <br />
-          <span className="text-[var(--ui-control)]">(총 {toCount(stockTotal)}종목이며, 설정에 따라 다를 수 있습니다.)</span>
+          지금은 NXT 종목 {toCount(stockTotal)}개만 표시됩니다.
           {blockedLine && <><br /><span className="text-[var(--ui-control)]">{blockedLine}</span></>}
           {window.fromMinutes >= 12 * 60 && <><br />종가 확인은 상단 애프터마켓 배지 우측 버튼을 이용해 주세요.</>}
         </p>
