@@ -130,6 +130,7 @@ export const handlers = [
   }),
   // 공개 기본값 — 로그인 사용자는 아래 /custom/value-tiers, /custom/scale로 각자 값을 받는다.
   http.get('/api/map/value-tiers', () => HttpResponse.json(data.marketValueTiers)),
+  http.get('/api/map/nxt-blocked-stocks', () => HttpResponse.json([{ stockCode: '053800', stockName: '안랩', orderWarning: '5' }])),
   http.get('/api/map/stock-catalog', () =>
     HttpResponse.json(
       data.customStockSectors.map(({ stockCode, market, nxtEnabled, industryName }) => ({

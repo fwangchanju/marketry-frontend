@@ -3,7 +3,9 @@ import { useLocation } from 'react-router-dom'
 import PopupKindBadge from '@/components/PopupKindBadge'
 import { HINT_BUBBLE_COLOR_CLASS, POPUP_SIZE_CLASS } from '@/components/hintBubbleStyle'
 import type { HeatmapSectorNode } from '@/types/api'
+import { useNxtBlockedStocks } from '@/hooks/useHeatmap'
 import { toCount } from '@/utils/format'
+import { formatNxtBlockedLine } from '@/utils/nxtBlockedStocks'
 import { collectItems } from '@/utils/sectorAverage'
 import type { NxtOnlyWindow } from '@/utils/tradingWindow'
 
@@ -44,6 +46,9 @@ function Notice({ active, window, ready, nodes }: Props) {
   const shown = active && Boolean(window) && ready && !dismissed
   const span = useMainAreaSpan(anchorRef, shown)
   const stockTotal = useMemo(() => nodes.reduce((sum, node) => sum + collectItems(node).length, 0), [nodes])
+  // 못 받았거나 막힌 종목이 없으면 줄을 넣지 않는다 — 팝업은 예전 모양 그대로다.
+  const { data: blockedStocks } = useNxtBlockedStocks({ enabled: shown })
+  const blockedLine = blockedStocks ? formatNxtBlockedLine(blockedStocks) : null
   if (!active || !window || !ready || dismissed) return null
   return (
     <div
@@ -58,6 +63,7 @@ function Notice({ active, window, ready, nodes }: Props) {
           지금은 NXT 종목만 표시됩니다.
           <br />
           <span className="text-[var(--ui-control)]">(총 {toCount(stockTotal)}종목이며, 설정에 따라 다를 수 있습니다.)</span>
+          {blockedLine && <><br /><span className="text-[var(--ui-control)]">{blockedLine}</span></>}
           {window.fromMinutes >= 12 * 60 && <><br />종가 확인은 상단 애프터마켓 배지 우측 버튼을 이용해 주세요.</>}
         </p>
         <div className="mt-auto flex justify-end pt-3">

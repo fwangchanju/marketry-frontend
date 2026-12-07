@@ -194,6 +194,14 @@ export const StockCatalogItemSchema = z.object({
 })
 export type StockCatalogItem = z.infer<typeof StockCatalogItemSchema>
 
+// GET /map/nxt-blocked-stocks 응답 (백엔드 NxtBlockedStock) — NXT에서 거래되다가 투자 유의 지정으로 막힌 종목. 시가총액 큰 순서.
+export const NxtBlockedStockSchema = z.object({
+  stockCode: z.string(),
+  stockName: z.string(),
+  orderWarning: z.string(),
+})
+export type NxtBlockedStock = z.infer<typeof NxtBlockedStockSchema>
+
 // PATCH /custom/stock-sectors/bulk 응답. failedStockCodes가 비어있으면 전부 반영된 것.
 export const BulkAssignResponseSchema = z.object({
   failedStockCodes: z.array(z.string()),

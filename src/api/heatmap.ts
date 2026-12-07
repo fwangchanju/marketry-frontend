@@ -7,6 +7,7 @@ import {
   MarketTradingScheduleSchema,
   MarketValueTierListResponseSchema,
   StockCatalogItemSchema,
+  NxtBlockedStockSchema,
   type MarketQuery,
 } from '@/types/api'
 import { z } from 'zod'
@@ -71,6 +72,9 @@ export const getTradingDayGap = (from: string, to: string) =>
 // 로그인 없이 읽는 종목 공통 정보(시장·NXT 거래 가능 여부·거래소 분류명) — 읽기 전용 시트가 쓴다.
 export const getStockCatalog = () =>
   client.get('/map/stock-catalog').then(r => z.array(StockCatalogItemSchema).parse(r.data))
+
+export const getNxtBlockedStocks = () =>
+  client.get('/map/nxt-blocked-stocks').then(r => z.array(NxtBlockedStockSchema).parse(r.data))
 
 export const getMarketValueTiers = () =>
   client.get('/map/value-tiers').then(r => MarketValueTierListResponseSchema.parse(r.data))
