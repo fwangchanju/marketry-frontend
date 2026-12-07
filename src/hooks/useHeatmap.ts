@@ -80,7 +80,7 @@ export function useStockCatalog(options?: { enabled?: boolean }) {
   })
 }
 
-// NXT 단독 시간대 팝업의 '오늘 거래 불가' 줄. 서버 값은 아침 7시 동기화 때만 바뀌므로 팝업이 뜰 때 한 번 받으면 된다.
+// NXT 단독 시간대 팝업의 'NXT 불가' 줄. 서버 값은 아침 7시 동기화 때만 바뀌므로 팝업이 뜰 때 한 번 받으면 된다.
 export function useNxtBlockedStocks(options: { enabled: boolean }) {
   return useQuery({
     queryKey: heatmapKeys.nxtBlockedStocks(),
