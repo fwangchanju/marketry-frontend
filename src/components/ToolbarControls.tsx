@@ -104,9 +104,9 @@ const CHANGE_RATE_OPTIONS = [
   { value: 'afterHours' as const, label: '별도', titlePrefix: '애프터마켓 ', descriptionBefore: '당일 종가', descriptionAfter: '현재가' },
 ]
 
-export function ChangeRateModeSelector({ basis, selectable, onChange }: {
+export function ChangeRateModeSelector({ basis, lockedChoices, onChange }: {
   basis: ChangeRateChoice
-  selectable: boolean
+  lockedChoices: readonly ChangeRateChoice[]
   onChange: (basis: ChangeRateChoice) => void
 }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -114,7 +114,7 @@ export function ChangeRateModeSelector({ basis, selectable, onChange }: {
   const { isMobile } = useMobileToolbar()
   const rootRef = useRef<HTMLSpanElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
-  const options = CHANGE_RATE_OPTIONS.map(option => ({ ...option, locked: option.value === 'afterHours' && !selectable }))
+  const options = CHANGE_RATE_OPTIONS.map(option => ({ ...option, locked: lockedChoices.includes(option.value) }))
 
   useEffect(() => {
     if (!isOpen) return
@@ -204,12 +204,12 @@ export function ChangeRateModeSelector({ basis, selectable, onChange }: {
 // 일본처럼 BASIS가 없는 시장은 basis를 null로 넘기면 시간대 칩만 보인다. 간격·정렬을 바꿀 일이 있으면 여기 한 곳만 고친다.
 export function MarketSessionGroup({ session, basis }: {
   session: ReactNode
-  basis: { visible: boolean; choice: ChangeRateChoice; selectable: boolean; onChange: (basis: ChangeRateChoice) => void } | null
+  basis: { visible: boolean; choice: ChangeRateChoice; lockedChoices: readonly ChangeRateChoice[]; onChange: (basis: ChangeRateChoice) => void } | null
 }) {
   return (
     <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
       {session}
-      {basis?.visible && <ChangeRateModeSelector basis={basis.choice} selectable={basis.selectable} onChange={basis.onChange} />}
+      {basis?.visible && <ChangeRateModeSelector basis={basis.choice} lockedChoices={basis.lockedChoices} onChange={basis.onChange} />}
     </div>
   )
 }

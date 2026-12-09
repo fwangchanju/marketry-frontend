@@ -20,7 +20,7 @@ export function snapshotMarketData(source: SnapshotSource, taxonomy: SnapshotTax
     indexBars,
     state: isLoading ? { status: 'loading' } : isError ? { status: 'error', retry: () => { void refetchAll() } } : { status: 'ready' },
     refresh: { run: () => { void refetchAll() }, isRunning: isFetching, help: refreshHelp },
-    session: <MarketSessionGroup session={sessionChip} basis={{ visible: basis.visible, choice: basis.choice, selectable: true, onChange: basis.onChange }} />,
+    session: <MarketSessionGroup session={sessionChip} basis={{ visible: basis.visible, choice: basis.choice, lockedChoices: basis.lockedChoices, onChange: basis.onChange }} />,
     period: {
       snapshotTime,
       liveSnapshotTime,

@@ -24,7 +24,8 @@ export function useMarketQuotes(market: SnapshotMarket, snapshotTime: string | n
   })
 }
 
-export function useMarketSnapshotTimes(market: SnapshotMarket, enabled = true) {
+// awaitedTime을 주면 그 시각(예: 오늘 종가 줄)이 목록에 들어올 때까지 1분마다 다시 받는다.
+export function useMarketSnapshotTimes(market: SnapshotMarket, enabled = true, awaitedTime: string | null = null) {
   const segment = segmentOf(market)
   return useQuery({
     queryKey: [segment, 'quotes', 'snapshots'],
@@ -32,6 +33,7 @@ export function useMarketSnapshotTimes(market: SnapshotMarket, enabled = true) {
     queryFn: async () => (await client.get<string[]>(`/${segment}/quotes/snapshots`)).data,
     // 새 5분 시세가 쌓이면 달력·종가 줄 목록에도 따라온다.
     ...INFREQUENT_DATA_CACHE,
+    refetchInterval: query => (awaitedTime !== null && !query.state.data?.includes(awaitedTime) ? MARKET_DATA_CACHE.refetchInterval : INFREQUENT_DATA_CACHE.refetchInterval),
   })
 }
 
