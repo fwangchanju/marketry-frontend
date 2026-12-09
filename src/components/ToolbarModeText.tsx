@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronDownIcon } from '@/components/icons/AppIcons'
 import { dropdownPanelClass } from '@/components/dropdownStyle'
@@ -35,7 +35,7 @@ function MarketMenuLabel({ item }: { item: ToolbarModeMenuItem }) {
 
 // 툴바 맨 왼쪽에 지금 보는 화면을 페이지 제목처럼 보여 준다 — 서브 청록색 박스 안에 큰 제목(NIKKEI·K-STOCK·STATS 등)을 둔다.
 // 박스 너비는 110px로 고정해서 어느 페이지든 같다(2026-11-15 105px에서 5px 키움).
-// 제목 글자는 박스 전체가 아니라 꺽쇠 자리를 뺀 왼쪽 칸의 가운데에 둔다. showChevron을 주면(시장·글 페이지를 고르는 배지) 오른쪽 끝에 아래 꺽쇠를 고정하고, 주지 않아도(PROFILE) 같은 자리를 비워 글자 위치가 모든 배지에서 같다. menu를 주면 배지에 마우스를 올리면 그 아래에 시장 목록이 열리고, 마우스가 배지·목록 밖으로 나가면 잠시 뒤 닫힌다(2026-11-18, 클릭으로 열던 방식을 바꿨다). 마우스가 없는 터치 화면은 누르면 열고, 키보드는 Enter·Space로 열고 Esc로 닫는다.
+// 제목 글자는 박스 전체가 아니라 꺽쇠 자리를 뺀 왼쪽 칸의 가운데에 둔다. showChevron을 주면(시장·글 페이지를 고르는 배지) 오른쪽 끝에 아래 꺽쇠를 고정하고, 주지 않아도(PROFILE) 같은 자리를 비워 글자 위치가 모든 배지에서 같다. menu를 주면 배지를 누르면 그 아래에 시장 목록이 열리고, 다시 누르거나 목록 밖을 누르면 닫힌다. 툴바의 다른 배지 팝업과 같게 2026-12-09에 클릭으로 되돌렸다(11/18부터는 마우스를 올리면 열렸다). 키보드는 Enter·Space로 열고 Esc로 닫는다.
 export default function ToolbarModeText({ page, label, showChevron = false, menu }: { page: string; label: string; showChevron?: boolean; menu?: ToolbarModeMenuItem[] }) {
   const { isMobile } = useMobileToolbar()
   const navigate = useNavigate()
@@ -43,24 +43,7 @@ export default function ToolbarModeText({ page, label, showChevron = false, menu
   const slideSelect = useTouchSlideSelect()
   const rootRef = useRef<HTMLDivElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
-  const closeTimerRef = useRef<number | null>(null)
-  // 마우스가 배지와 목록 사이를 지나거나 살짝 벗어나도 바로 닫히지 않게 잠시 기다린다.
-  const cancelClose = useCallback(() => {
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current)
-      closeTimerRef.current = null
-    }
-  }, [])
-  const closeLater = useCallback(() => {
-    cancelClose()
-    closeTimerRef.current = window.setTimeout(() => {
-      closeTimerRef.current = null
-      setIsOpen(false)
-    }, 150)
-  }, [cancelClose])
-  useEffect(() => cancelClose, [cancelClose])
-
-  // 터치·펜은 마우스 올림이 없으므로 누르면 열고, 목록 밖을 누르면 닫는다. 키보드 포커스가 목록 밖으로 나가도 닫는다.
+  // 누르면 열고, 목록 밖을 누르면 닫는다. 키보드 포커스가 목록 밖으로 나가도 닫는다.
   useEffect(() => {
     if (!isOpen) return
     const handlePointerDown = (event: PointerEvent) => {
@@ -78,32 +61,11 @@ export default function ToolbarModeText({ page, label, showChevron = false, menu
     }
   }, [isOpen])
 
-  const handlePointerEnter = (event: ReactPointerEvent) => {
-    if (event.pointerType !== 'mouse') return
-    cancelClose()
-    setIsOpen(true)
-  }
-  const handlePointerLeave = (event: ReactPointerEvent) => {
-    if (event.pointerType !== 'mouse') return
-    closeLater()
-  }
-  // MOBILE에서는 목록이 포털로 옮겨져 루트의 pointerleave가 먼저 일어난다. 목록 위로 들어오면 닫기 예약을 취소한다.
-  const handlePopupPointerEnter = (event: ReactPointerEvent) => {
-    if (event.pointerType !== 'mouse') return
-    cancelClose()
-  }
-  const handlePopupPointerLeave = (event: ReactPointerEvent) => {
-    if (event.pointerType !== 'mouse') return
-    closeLater()
-  }
-
   const isMenu = menu !== undefined && menu.length > 0
   return (
     <div
       ref={rootRef}
       className="font-roboto-latin relative shrink-0"
-      onPointerEnter={isMenu ? handlePointerEnter : undefined}
-      onPointerLeave={isMenu ? handlePointerLeave : undefined}
       onBlur={isMenu ? event => {
         const next = event.relatedTarget as Node | null
         if (!event.currentTarget.contains(next) && !popupRef.current?.contains(next)) setIsOpen(false)
@@ -115,15 +77,13 @@ export default function ToolbarModeText({ page, label, showChevron = false, menu
         tabIndex={isMenu ? 0 : undefined}
         aria-haspopup={isMenu ? 'menu' : undefined}
         aria-expanded={isMenu ? isOpen : undefined}
-        // 마우스는 올리면 열리므로 누르기로 닫지 않는다. 터치·펜(마우스 올림이 없는 입력)만 누르면 열고 닫는다.
-        onClick={isMenu ? event => { if ((event.nativeEvent as PointerEvent).pointerType !== 'mouse') setIsOpen(open => !open) } : undefined}
+        onClick={isMenu ? () => setIsOpen(open => !open) : undefined}
         onKeyDown={isMenu ? event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setIsOpen(open => !open) } } : undefined}
-        className={`toolbar-badge toolbar-mode-badge flex h-6 w-[110px] items-center justify-start border border-[var(--brand)]/50 bg-[var(--brand-surface)] pl-0 pr-1 text-[15px] leading-none font-bold whitespace-nowrap tabular-nums text-ui-white ${isMenu ? 'cursor-pointer' : ''}`}
+        className={`toolbar-badge toolbar-mode-badge flex h-6 w-[110px] items-center justify-start border border-[var(--brand)]/50 pl-0 pr-1 text-[15px] leading-none font-bold whitespace-nowrap tabular-nums text-ui-white ${isMenu ? `cursor-pointer transition-colors hover:bg-brand-surface-hover focus-visible:bg-brand-surface-hover ${isOpen ? 'bg-brand-surface-hover' : 'bg-[var(--brand-surface)]'}` : 'bg-[var(--brand-surface)]'}`}
       >
         <span className="min-w-0 flex-1 justify-center text-center tracking-[0.04em]">{label}</span>
         {showChevron ? <ChevronDownIcon className="ml-auto h-3 w-3 shrink-0" aria-hidden /> : <span aria-hidden className="ml-auto h-3 w-3 shrink-0" />}
       </div>
-      {/* MOBILE에서는 배지·목록 사이 6px를 ToolbarPopup이 벌려 두어 마우스가 틈을 지나도 밖으로 나간 것으로 보지 않는다. */}
       {isMenu && isOpen && (
       <ToolbarPopup
         open
@@ -160,8 +120,6 @@ export default function ToolbarModeText({ page, label, showChevron = false, menu
           role="listbox"
           aria-label="시장 목록"
           className={`w-[110px] overflow-hidden text-sm font-normal tracking-normal ${dropdownPanelClass(isMobile)}`}
-          onPointerEnter={handlePopupPointerEnter}
-          onPointerLeave={handlePopupPointerLeave}
           {...slideSelect}
         >
           {menu.map(item => (
