@@ -34,8 +34,8 @@ export interface SnapshotSource {
   // 장 상태 칩(시세가 아직 없으면 null).
   sessionChip: ReactNode
   refreshHelp: string
-  // 애프터마켓 등락률 기준(종가·합산·별도, 미국). 고를 수 없는 시장이나 시간대면 visible이 false다.
-  basis: { choice: ChangeRateChoice; visible: boolean; onChange: (choice: ChangeRateChoice) => void; isCloseView: boolean }
+  // 애프터마켓 등락률 기준(종가·합산·별도, 미국). 고를 수 없는 시장이나 시간대면 visible이 false다. 그날 종가가 아직 없으면 종가·별도가 lockedChoices에 들어간다.
+  basis: { choice: ChangeRateChoice; visible: boolean; lockedChoices: readonly ChangeRateChoice[]; onChange: (choice: ChangeRateChoice) => void; isCloseView: boolean }
   tabStorageName: string
   // 종목 구성 탭의 시가총액 범위(지도·그래프와 같은 저장 값)와 금액 단위.
   settingPrefix: string

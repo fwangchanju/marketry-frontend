@@ -13,7 +13,7 @@ import { buildSnapshotTree, excludePreviousCloseQuotes, findCloseSnapshotTime, s
 import { snapshotMarketInfo, type SnapshotMarket } from '@/utils/markets'
 import { snapshotSettingKey } from '@/utils/snapshotSettingKey'
 import { latestCloseTime } from '@/utils/snapshotPick'
-import { applyAfterHoursBasis, isAfterHoursBasisVisible } from '@/utils/afterHoursBasis'
+import { afterHoursCloseTime, applyAfterHoursBasis, latestSnapshotTime } from '@/utils/afterHoursBasis'
 import { useTransientSetting } from '@/hooks/useTransientSetting'
 import type { ChangeRateChoice } from '@/api/heatmap'
 import { INFREQUENT_DATA_CACHE } from '@/hooks/cacheConfig'
@@ -30,22 +30,26 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
   const listed = useMarketStocks(market)
   // 이름표에 없는 종목은 번들 목록이면 그 이름, 서버 목록이면 티커로 보인다.
   const stocks = listed.stocks
-  // 날짜·기간은 지도·그래프와 같은 저장소를 쓴다(다른 화면에서 고른 기간이 이어진다).
-  const times = useMarketSnapshotTimes(market)
-  const { selectedTime, rangeStart, isResolving, select, selectRange } = useCrossMarketPeriod(market, times.data)
-  // 애프터마켓 등락률 기준(종가·합산·별도, 한국과 같다). 종가 줄이 있는 날 애프터마켓 시세가 최신일 때만 고를 수 있고, 그 밖에는 합산(전일 종가 대비 최신)이다.
-  // 텔레그램 종가 지도(?capture=mobile&basis=close)는 저장한 선택과 상관없이 종가로 그린다. 종가 줄 목록을 받을 때까지 기다린다.
+  // 애프터마켓인데 그날 종가 줄이 아직 없으면 시각 목록을 1분마다 다시 받는다.
   const { closeClock, hasAfterHoursBasis } = SNAPSHOT_MARKETS[market]
+  const liveQuotes = useMarketQuotes(market, null)
+  const liveSnapshotTime = liveQuotes.data?.snapshotTime ?? null
+  const times = useMarketSnapshotTimes(market, true, hasAfterHoursBasis ? afterHoursCloseTime(liveSnapshotTime, closeClock) : null)
+  // 날짜·기간은 지도·그래프와 같은 저장소를 쓴다(다른 화면에서 고른 기간이 이어진다).
+  const { selectedTime, rangeStart, isResolving, select, selectRange } = useCrossMarketPeriod(market, times.data)
+  // 애프터마켓 등락률 기준(종가·합산·별도, 한국과 같다). 애프터마켓 시세가 최신일 때만 고를 수 있고(종가·별도는 그날 종가 줄이 들어온 뒤), 그 밖에는 합산(전일 종가 대비 최신)이다.
+  // 텔레그램 종가 지도(?capture=mobile&basis=close)는 저장한 선택과 상관없이 종가로 그린다. 종가 줄 목록을 받을 때까지 기다린다.
   const [storedChoice, setStoredChoice] = useTransientSetting<ChangeRateChoice>('heatmap.changeRateMode', 'daily')
   const isCaptureClose = closeClock !== null && isCloseCapture()
-  const basisVisible = hasAfterHoursBasis && selectedTime === null && rangeStart === null && isAfterHoursBasisVisible(times.data, closeClock)
-  const choice: ChangeRateChoice = isCaptureClose ? 'close' : basisVisible ? storedChoice : 'daily'
+  const todayCloseTime = hasAfterHoursBasis && times.data ? afterHoursCloseTime(latestSnapshotTime(times.data, liveSnapshotTime), closeClock) : null
+  const basisVisible = selectedTime === null && rangeStart === null && todayCloseTime !== null
+  const isCloseReady = todayCloseTime !== null && times.data?.includes(todayCloseTime) === true
+  const choice: ChangeRateChoice = isCaptureClose ? 'close' : basisVisible && isCloseReady ? storedChoice : 'daily'
   const closeTime = closeClock !== null && times.data ? latestCloseTime(times.data, closeClock) : null
   const closeViewTime = choice === 'close' && selectedTime === null ? closeTime : null
   const quotes = useMarketQuotes(market, selectedTime ?? closeViewTime, !(isCaptureClose && times.data === undefined))
   const needsClosePrices = choice === 'afterHours' && closeTime !== null
   const closeQuotes = useMarketQuotes(market, closeTime, needsClosePrices)
-  const liveQuotes = useMarketQuotes(market, null)
   const periodQuotes = useMarketPeriodQuotes(market, rangeStart, selectedTime)
   // 기간이면 기간 등락률 시세를, 아니면 고른 날짜(없으면 최신)의 시세를 쓴다.
   const baseQuotes = useMemo(() => {
@@ -65,7 +69,6 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
     return { ...baseQuotes, quotes: baseQuotes.quotes.filter(quote => valid.has(quote.stockCode)) }
   }, [filtersStale, baseQuotes, quotes.data, previousQuotes.data])
   const staleState = staleQuoteQueryState(filtersStale, times.isLoading || previousDay.isLoading, times.isError, previousTime, previousQuotes.isLoading, previousQuotes.isError)
-  const liveSnapshotTime = liveQuotes.data?.snapshotTime ?? null
   const treeOf = useCallback((snapshot: MarketQuoteSnapshot | undefined) => {
     if (!categories.data || !classifications.data || !snapshot?.snapshotTime || !stocks || !names.data) return []
     return buildSnapshotTree(stocks, categories.data, classifications.data, names.data, snapshot.quotes, snapshot.snapshotTime)
@@ -105,7 +108,7 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
     refetchAll: () => Promise.all([...required.map(query => query.refetch()), times.refetch(), ...(previousTime ? [previousQuotes.refetch()] : []), ...(rangeStart ? [periodQuotes.refetch()] : [])]),
     sessionChip: snapshotTime ? session(snapshotTime) : null,
     refreshHelp: refreshHelp(snapshotTime),
-    basis: { choice, visible: basisVisible, onChange: setStoredChoice, isCloseView: closeViewTime !== null },
+    basis: { choice, visible: basisVisible, lockedChoices: isCloseReady ? [] : ['close', 'afterHours'], onChange: setStoredChoice, isCloseView: closeViewTime !== null },
     intradayDelta,
     tabStorageName: 'Home',
     settingPrefix: snapshotSettingKey(settingPrefix, taxonomy),
