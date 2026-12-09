@@ -237,8 +237,8 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
         attributionLogo: false,
       },
       grid: { vertLines: { visible: false }, horzLines: { color: GRID_COLOR } },
-      // 가격 칸 위아래 빈 공간은 10%씩(라이브러리 기본은 위 20%·아래 10%, 2026-11-20 사용자 결정).
-      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.1, bottom: 0.1 } },
+      // 가격 칸 위아래 빈 공간은 5%씩(2026-12-10 사용자 지시, 예전 10%. 라이브러리 기본은 위 20%·아래 10%).
+      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.05, bottom: 0.05 } },
       // 휠로 확대·축소할 때 커서 자리가 아니라 오른쪽 끝을 기준으로 해 마지막 봉과 빈칸 5개 자리는 그대로 두고 왼쪽 끝만 움직인다(2026-12-06 사용자 요청).
       // 첫 봉 왼쪽으로는 빈 공간이 생기지 않게 막고, 창 크기가 바뀌어도 보이던 기간을 그대로 둔다(같은 날 사용자 요청).
       // 오른쪽 끝은 라이브러리 fixRightEdge를 쓰면 빈칸 5개까지 없어져서, 아래에서 빈칸 5개를 넘지 않게 직접 되돌린다.
@@ -312,6 +312,8 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
     }
     // 거래량은 봉과 겹치지 않게 아래 칸(두 번째 판)에 회색 막대로 그린다.
     const volume = chart.addSeries(HistogramSeries, { priceFormat: { type: 'custom', minMove: 1, formatter: (amount: number) => rightAligned(volumeAxisText(amount)) }, color: VOLUME_COLOR, priceLineVisible: false, lastValueVisible: false }, 1)
+    // 위의 여백 5%는 가격 칸만이고, 거래량 칸은 10% 그대로다(여백 설정이 모든 칸에 걸려서 따로 되돌린다).
+    volume.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0.1 } })
     // 임시 봉은 거래량이 없어서 막대를 비워 둔다(주봉·월봉은 확정된 날의 거래량 합을 그대로 보인다).
     volume.setData(bars.map(({ date, volume: amount, provisional }) => (provisional && amount === 0 ? { time: date as Time } : { time: date as Time, value: amount })))
     chart.panes()[1]?.setHeight(isMobile ? MOBILE_VOLUME_PANE_HEIGHT : VOLUME_PANE_HEIGHT)
