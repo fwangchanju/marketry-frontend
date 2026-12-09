@@ -6,6 +6,8 @@ import marketryLogo from '@/assets/marketry-logo.png'
 import marketrySymbol from '@/assets/marketry-symbol-confirmed.png'
 import { MARKETRY_WORDMARK_PATH, MARKETRY_WORDMARK_WIDTH } from '@/components/marketryWordmarkPath'
 
+const MOBILE_TEXT_SCALE = 1.12
+
 interface Props {
   className?: string
   layout?: 'horizontal' | 'stacked' | 'horizontalClean' | 'horizontalMobile'
@@ -42,20 +44,25 @@ export default function MarketryLogo({ className, layout = 'horizontal' }: Props
     const narrowHidden = isPc ? 'logo-pc-text' : undefined
     // PC 상단 줄(2026-12-06 사용자 결정): 나무는 왼쪽 메뉴 칸(80px)의 가운데(40px)를 그대로 두고 1.4배로 키우고,
     // 이름·슬로건은 메인 영역 툴바 첫 배지의 왼쪽 끝(84px)에서 시작한다(13rem 폭 기준 1단위 ≈ 0.103px, 로고 왼쪽 18px).
-    const treeTransform = isPc ? 'translate(211 198) scale(1.4) translate(-211 -198)' : undefined
-    const textX = isPc ? 643 : 495
+    // MOBILE 상단 줄도 같은 비율로 나무를 키우고 글자를 오른쪽으로 옮겨 간격을 벌린다(2026-12-09 사용자 요청). 예전 MOBILE은 나무 1배, 글자 495.
+    const treeTransform = 'translate(211 198) scale(1.4) translate(-211 -198)'
+    const textX = 643
+    // MOBILE은 이름·슬로건을 글자 칸 가운데(세로)를 기준으로 조금 더 키운다(2026-12-09 사용자 요청). 나무는 그대로.
+    const textTransform = isPc ? undefined : `translate(${textX} 200) scale(${MOBILE_TEXT_SCALE}) translate(${-textX} -200)`
     return (
       // 키운 나무가 그림 칸(2025×400) 밖으로 나가도 잘리지 않게 넘침을 보이게 한다(안쪽 svg로 감싸면 그 칸에서 잘린다).
       <svg aria-hidden="true" focusable="false" viewBox="0 0 2025 400" width={2025} height={400} style={{ overflow: 'visible', pointerEvents: isPc ? 'none' : undefined }} className={`block ${className ?? ''}`}>
         <g transform={treeTransform}>
           <image href={marketrySymbol} x={-32} y={-47} width={486} height={486} />
         </g>
-        <g className={narrowHidden} transform={`translate(${textX} 47.5) scale(${1117.5 / MARKETRY_WORDMARK_WIDTH})`}>
-          <path d={MARKETRY_WORDMARK_PATH} fill="var(--ui-white)" fillRule="evenodd" stroke="var(--ui-background)" strokeWidth={41} paintOrder="stroke" />
+        <g transform={textTransform}>
+          <g className={narrowHidden} transform={`translate(${textX} 47.5) scale(${1117.5 / MARKETRY_WORDMARK_WIDTH})`}>
+            <path d={MARKETRY_WORDMARK_PATH} fill="var(--ui-white)" fillRule="evenodd" stroke="var(--ui-background)" strokeWidth={41} paintOrder="stroke" />
+          </g>
+          <text x={textX} y={242.5} dominantBaseline="text-before-edge" fontSize={110} fontWeight={500} fill="var(--ui-white)" className={narrowHidden ? `font-roboto-latin ${narrowHidden}` : "font-roboto-latin"}>
+            Design Your Market
+          </text>
         </g>
-        <text x={textX} y={242.5} dominantBaseline="text-before-edge" fontSize={110} fontWeight={500} fill="var(--ui-white)" className={narrowHidden ? `font-roboto-latin ${narrowHidden}` : "font-roboto-latin"}>
-          Design Your Market
-        </text>
         {isPc && (
           // PC 상단 줄은 링크 칸 전체가 아니라 보이는 나무·글자 자리만 눌린다(2026-12-06 사용자 지시: 글자가 숨으면 그 빈자리는 안 눌리게).
           // 링크(NavBar)와 이 그림은 누름을 받지 않고, 아래 투명 칸만 받는다. 글자 칸은 글자와 같이 숨는다.
