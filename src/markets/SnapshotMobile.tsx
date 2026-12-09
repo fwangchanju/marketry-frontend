@@ -22,10 +22,10 @@ export default function SnapshotMobile({ market, mode }: { market: SnapshotMarke
   // MOBILE은 PC와 모드 선택이 섞이지 않게 자기 저장 이름을 쓴다(한국과 같다).
   const { taxonomy } = useSnapshotTaxonomy('mobile.modeSelection')
   const source = useSnapshotMarketSummary(market, taxonomy)
-  const { tree, isLoading, isIndexLoading, isIndexFetching, fixed, settingPrefix, currencyUnit } = source
+  const { tree, isLoading, isIndexLoading, isIndexFetching, settingPrefix, currencyUnit } = source
   const tierRange = useSnapshotTierRange(settingPrefix, currencyUnit)
   const { excludedIds: excludedSectorIds } = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
-  const { colorScale, strongIndustryColor } = useSnapshotColorSettings({ isMine: taxonomy === 'MINE', fixed, participantScope: 'mine' })
+  const { colorScale, strongIndustryColor } = useSnapshotColorSettings({ isMine: taxonomy === 'MINE', participantScope: 'mine' })
   const { filteredRootNodes } = useFilteredHeatmap(tree, excludedSectorIds, tierRange.excludedMarketValueTiers, FILTERS)
   const groups = useMemo(() => filteredRootNodes.map(toDisplayGroup), [filteredRootNodes])
   return (

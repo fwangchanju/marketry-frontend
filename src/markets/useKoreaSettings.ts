@@ -12,6 +12,7 @@ import { usePageSetting } from '@/hooks/usePageSetting'
 import { useRouteAwareMarket } from '@/hooks/useRouteAwareMarket'
 import { useIsLoggedIn } from '@/hooks/useSession'
 import { useColorScaleSettings } from '@/hooks/useColorScaleSettings'
+import { buildMarketColors } from '@/markets/marketColors'
 import {
   useFilteredHeatmap,
   type StockChangeFilter,
@@ -101,6 +102,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // 0은 동일 크기, 100은 시가총액 비례이며 중간값은 시가총액 차이를 거듭제곱으로 압축한다.
   const [storedBoxSizeMarketCapRatio, setBoxSizeMarketCapRatio] = usePageSetting(profileKey('heatmap.boxSizeMarketCapRatio'), profileDefaults.boxSizeMarketCapRatio)
   // 등락률 색상·강조 색상 설정은 한국·일본·미국이 같은 훅을 쓴다(useColorScaleSettings).
+  const colorSettings = useColorScaleSettings({ settingsProfile, isTelegramCapture })
   const {
     strongIndustryColor,
     setStrongIndustryColor,
@@ -113,7 +115,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     legendSwatches,
     colorScale,
     colorEditorPanelProps,
-  } = useColorScaleSettings({ settingsProfile, isTelegramCapture })
+  } = colorSettings
   const boxSizeMarketCapRatio = Math.max(0, Math.min(100, Math.round(storedBoxSizeMarketCapRatio)))
   const [storedDepthMetric, setStoredDepthMetric] = usePageSetting<StoredDepthMetric>(
     profileKey('heatmap.activeDepthMetric'),
@@ -394,6 +396,8 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     boxSizeMarketCapRatio,
     strongIndustryColor,
     onChangeStrongIndustryColor: setStrongIndustryColor,
+    // 화면에 넘기는 색상 묶음. 일본·미국과 같은 함수로 만든다.
+    colors: buildMarketColors(colorSettings, settingsProfile === 'mine'),
     onChangeBoxSizeMarketCapRatio: (value: number) => setBoxSizeMarketCapRatio(Math.max(0, Math.min(100, Math.round(value)))),
     topPickSectorKeys,
     // URL 쿼리(avgMode/sectorFilter)로 값을 직접 세팅해야 하는 페이지용 — 토글(prev => !prev)과 달리

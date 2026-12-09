@@ -12,12 +12,13 @@ import { marketMenu } from '@/utils/marketMenu'
 import { marketRoute } from '@/utils/marketRoute'
 import { collectItems } from '@/utils/sectorAverage'
 import { normalizeMobileBoxSizeRatio } from '@/utils/sectorLayoutWeights'
+import { koreaPanel } from '@/markets/marketPanel'
 
 // 한국 MAP의 데이터와 한국에만 있는 기능을 공통 화면에 넘긴다.
 export default function KoreaMap() {
   const isLoggedIn = useIsLoggedIn()
   const settings = useKoreaSettings({ allowChangeRateMode: true })
-  const { settingsModalProps, colorEditorPanelProps, market, isCustom, isMarketry, taxonomy, changeRateChoice, data, isLoading, rootNodes, filteredRootNodes, maxDepth, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, boxSizeMarketCapRatio, onChangeBoxSizeMarketCapRatio, topPickSectorKeys, strongIndustryColor, onChangeStrongIndustryColor, onChangeAvgChangeRateUseSimple, onChangeSectorFilterEnabled, boxLabelMinAreaPercent, stockLabelMode, stockPopupOnHover, setStockPopupOnHover, decimalPlaces, colorScale, excludedMarketValueTiers, stockChangeFilter, onChangeStockChangeFilter, sectorChangeFilter, setSectorChangeFilter, sectorChangeDepth, setSectorChangeDepth, sectorChangeMaxDepth } = settings
+  const { settingsModalProps, market, isCustom, isMarketry, taxonomy, changeRateChoice, data, isLoading, rootNodes, filteredRootNodes, maxDepth, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, boxSizeMarketCapRatio, onChangeBoxSizeMarketCapRatio, topPickSectorKeys, onChangeAvgChangeRateUseSimple, onChangeSectorFilterEnabled, boxLabelMinAreaPercent, stockLabelMode, stockPopupOnHover, setStockPopupOnHover, decimalPlaces, excludedMarketValueTiers, stockChangeFilter, onChangeStockChangeFilter, sectorChangeFilter, setSectorChangeFilter, sectorChangeDepth, setSectorChangeDepth, sectorChangeMaxDepth } = settings
   const [searchParams, setSearchParams] = useSearchParams()
   // 지수는 MOBILE의 그룹 등락률 미리보기에만 쓰므로 그때만 받는다.
   const isMobile = useIsNarrowScreen() && searchParams.get('capture') !== 'mobile'
@@ -78,14 +79,10 @@ export default function KoreaMap() {
         valueRange: { tiers: settingsModalProps.tiers, minIndex: settingsModalProps.tierRangeMinIndex, maxIndex: settingsModalProps.tierRangeMaxIndex, setRange: settingsModalProps.onChangeTierRange, excluded: excludedMarketValueTiers },
         sectorExclusion: settings.sectorExclusion,
       }}
-      colors={{
-        colorScale, strongIndustryColor, legendSwatches: settingsModalProps.legendSwatches,
-        scaleSection: { ...settingsModalProps, colorEditorProps: colorEditorPanelProps, fixed: settingsModalProps.taxonomy !== 'MINE' },
-        strongSection: { color: strongIndustryColor, onChange: onChangeStrongIndustryColor, fixed: settingsModalProps.taxonomy !== 'MINE' },
-      }}
+      colors={settings.colors}
       routes={{ summary: marketRoute('/summary', market), graph: marketRoute('/graph', market) }}
       routeMarket="korea"
-      panel={{ ...settingsModalProps, snapshotTime: data?.taxonomyUpdatedAt }}
+      panel={koreaPanel({ selectTaxonomy: settingsModalProps.onSelectTaxonomy, snapshotTime: data?.taxonomyUpdatedAt })}
     />
   )
 }

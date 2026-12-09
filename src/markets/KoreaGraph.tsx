@@ -15,6 +15,7 @@ import { collectAllItems, filterTreeByExclusions } from '@/hooks/useFilteredHeat
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
 import { marketRoute } from '@/utils/marketRoute'
 import type { Market } from '@/types/api'
+import { koreaPanel } from '@/markets/marketPanel'
 
 type GraphViewMode = 'current' | 'delta'
 const INDEX_NAMES: Record<Market, string> = { KOSPI: '코스피', KOSDAQ: '코스닥' }
@@ -26,7 +27,7 @@ export default function KoreaGraph() {
   const [searchParams, setSearchParams] = useSearchParams()
   const settings = useKoreaSettings({ allowChangeRateMode: true })
   const { excludedIds: excludedSectorIds } = settings.sectorExclusion
-  const { settingsModalProps, strongIndustryColor, onChangeStrongIndustryColor, colorEditorPanelProps, avgChangeRateUseSimple, onChangeAvgChangeRateUseSimple, market, source, nxtOnly, changeRateMode, data, rangeStartTime, isLoading: isBaseLoading, isError, isHeatmapSuccess, isMarketValueTierRangeReady, isRefetchingHeatmap, onChangeSectorFilterEnabled, excludedMarketValueTiers, colorScale, settingsProfile } = settings
+  const { settingsModalProps, avgChangeRateUseSimple, onChangeAvgChangeRateUseSimple, market, source, nxtOnly, changeRateMode, data, rangeStartTime, isLoading: isBaseLoading, isError, isHeatmapSuccess, isMarketValueTierRangeReady, isRefetchingHeatmap, onChangeSectorFilterEnabled, excludedMarketValueTiers, settingsProfile } = settings
   const [graphMode, setGraphMode] = usePageSetting<GraphViewMode>(profileSettingKey(settingsProfile, 'groupPage.graphMode'), 'current')
   // 막대 하나가 가리키는 업종 분류 깊이(1=대분류, 2=중분류, 3=소분류). 하위 단계가 없는 분류(거래소)는 대분류만 고를 수 있다.
   const [groupDepth, setGroupDepth] = usePageSetting<number>(profileSettingKey(settingsProfile, 'groupPage.depth'), 1)
@@ -138,15 +139,12 @@ export default function KoreaGraph() {
         valueRange: { tiers: settingsModalProps.tiers, minIndex: settingsModalProps.tierRangeMinIndex, maxIndex: settingsModalProps.tierRangeMaxIndex, setRange: settingsModalProps.onChangeTierRange, excluded: excludedMarketValueTiers },
         sectorExclusion: settings.sectorExclusion,
       }}
-      colors={{
-        colorScale, strongIndustryColor, legendSwatches: settingsModalProps.legendSwatches,
-        scaleSection: { ...settingsModalProps, colorEditorProps: colorEditorPanelProps, fixed: settingsModalProps.taxonomy !== 'MINE' },
-        strongSection: { color: strongIndustryColor, onChange: onChangeStrongIndustryColor, fixed: settingsModalProps.taxonomy !== 'MINE' },
-      }}
+      colors={settings.colors}
       mapPath={marketRoute('/map', market)}
       onSelectIndex={index => { if (index === 'KOSPI' || index === 'KOSDAQ') navigate(marketRoute('/map', index)) }}
       isCaptureReady={isDataCaptureReady}
-      panel={{ ...settingsModalProps, stockCountLabel, snapshotTime: data?.taxonomyUpdatedAt }}
+      panel={koreaPanel({ selectTaxonomy: settingsModalProps.onSelectTaxonomy, snapshotTime: data?.taxonomyUpdatedAt })}
+      stockCountLabel={stockCountLabel}
     />
   )
 }

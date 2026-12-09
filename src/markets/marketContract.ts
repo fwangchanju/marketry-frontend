@@ -9,6 +9,7 @@ import type { HeatmapSectorNode, MarketValueTierItem } from '@/types/api'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import type { MarketValueExclusions } from '@/utils/marketValueTier'
 import type { ExcludedSectorRow } from '@/utils/sectorExclusion'
+import type { TaxonomyKey } from '@/utils/taxonomyNames'
 
 // 모든 시장이 화면에 넘겨야 하는 것. 화면은 이 모양만 알고 어느 시장인지, 시세가 어디서 오는지 묻지 않는다.
 // 필수 항목에 ?(생략 가능)를 붙이지 않는다 — 한 시장이라도 빠뜨리면 빌드가 실패해야 한다.
@@ -127,4 +128,19 @@ export interface MarketMap {
   topPick: ComponentProps<typeof SettingsTopPickSection>
   // 지수를 받거나 다시 받는 중(그룹 등락률 미리보기가 기다린다).
   isIndexPending: boolean
+}
+
+// 설정창의 MODE 칸과 저장 동작. 모든 시장이 모든 칸을 채운다 — 하나라도 빠뜨리면 빌드가 실패한다(2026-12-09).
+// 예전에는 시장마다 설정창 속성을 마음대로 골라 넘겨서, 한 시장에서 값이 빠져도 알 수 없었다(일본·미국 강조 색상).
+export interface MarketPanel {
+  // 고를 수 있는 모드. null이면 MARKETRY·거래소·내 기준 세 칸을 모두 연다(한국).
+  // 있으면 기본 모드(only)와 추가로 여는 모드(also)만 고를 수 있고, withoutMiddle이면 가운데 칸을 비운다(일본·미국).
+  modeLimit: { only: TaxonomyKey; also: readonly TaxonomyKey[]; withoutMiddle: boolean } | null
+  selectTaxonomy: (taxonomy: TaxonomyKey) => void
+  // MODE 아래에 보이는 분류 최종 변경 시각.
+  snapshotTime: string | null
+  // 설정창 항목이 한국 설정 이름으로 적어 둔 변경 점을 이 시장의 저장 이름으로 찾는다. 한국은 null.
+  draftKeyMap: Readonly<Record<string, string>> | null
+  // 고른 탭을 기억하는 이름. null이면 화면 이름(Map·Graph·Summary)을 쓴다.
+  tabStorageName: string | null
 }

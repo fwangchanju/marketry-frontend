@@ -19,6 +19,7 @@ import { snapshotRoute, type SnapshotMarket } from '@/utils/markets'
 import { countVisibleItems } from '@/utils/sectorExclusion'
 import { subtractMinutesFromSnapshotTime } from '@/utils/snapshotTime'
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
+import { snapshotPanel } from '@/markets/marketPanel'
 
 // 종가만 저장되는 시장은 장중 비교를 쓸 수 없다.
 const CLOSE_ONLY_LOCK = {
@@ -32,14 +33,14 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   const { index, intradayDelta, graphDepth, routeMarket, tabStorage } = SNAPSHOT_MARKETS[market]
   const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy()
   const source = useSnapshotMarketSummary(market, taxonomy)
-  const { tree, treeOf, snapshotTimes, snapshotTime, rangeStart, isLoading, isIndexLoading, isError, fixed, settingPrefix, currencyUnit, totalCount, refetchAll } = source
+  const { tree, treeOf, snapshotTimes, snapshotTime, rangeStart, isLoading, isIndexLoading, isError, settingPrefix, currencyUnit, totalCount, refetchAll } = source
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   const preferences = useSnapshotGraphPreferences(market, taxonomy)
   const { beforeMinutes } = preferences
   const tierRange = useSnapshotTierRange(settingPrefix, currencyUnit)
   const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
-  const colorSettings = useSnapshotColorSettings({ isMine: taxonomy === 'MINE', fixed, participantScope: routeMarket })
-  const { colorScale, strongIndustryColor, legendSwatches } = colorSettings
+  const colorSettings = useSnapshotColorSettings({ isMine: taxonomy === 'MINE', participantScope: routeMarket })
+  const { colorScale } = colorSettings
   const showDelta = intradayDelta && rangeStart === null && preferences.graphMode === 'delta'
   // N분 전 시세가 저장돼 있을 때만 비교한다. 없으면 비교 막대가 비어 안내 문구를 보여 준다.
   const beforeTime = useMemo(() => {
@@ -76,11 +77,12 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
         valueRange: { ...tierRange, excluded: tierRange.excludedMarketValueTiers },
         sectorExclusion,
       }}
-      colors={{ colorScale, strongIndustryColor, legendSwatches, scaleSection: colorSettings.colorSectionProps, strongSection: colorSettings.strongSectionProps }}
+      colors={colorSettings}
       mapPath={mapPath}
       onSelectIndex={() => navigate(mapPath)}
       isCaptureReady={!isAllLoading && !retrySource.isError}
-      panel={{ draftKeyMap: taxonomy === 'MINE' ? snapshotGraphDraftKeyMap(market) : undefined, tabStorageName: tabStorage.graph, onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: ['MINE'], withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY'), showPreferenceActions: taxonomy === 'MINE', stockCountLabel: formatStockCountLabel(shownCount, totalCount) }}
+      panel={snapshotPanel({ taxonomy, selectTaxonomy, snapshotTime: publishedAt, draftKeyMap: snapshotGraphDraftKeyMap(market), tabStorageName: tabStorage.graph })}
+      stockCountLabel={formatStockCountLabel(shownCount, totalCount)}
     />
   )
 }

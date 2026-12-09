@@ -3,7 +3,6 @@ import type { MarketScreenData } from '@/markets/marketContract'
 import type { ReactNode } from 'react'
 import type { CurrencyUnit } from '@/utils/currencyUnit'
 import type { HeatmapSectorNode } from '@/types/api'
-import type { JAPAN_MAP_FIXED } from '@/utils/japanMapSettings'
 import type { SnapshotMarket } from '@/utils/markets'
 import type { ChangeRateChoice } from '@/api/heatmap'
 
@@ -37,8 +36,6 @@ export interface SnapshotSource {
   refreshHelp: string
   // 애프터마켓 등락률 기준(종가·합산·별도, 미국). 고를 수 없는 시장이나 시간대면 visible이 false다.
   basis: { choice: ChangeRateChoice; visible: boolean; onChange: (choice: ChangeRateChoice) => void; isCloseView: boolean }
-  // 설정 화면이 없는 고정 값(색상).
-  fixed: { colorScale: (typeof JAPAN_MAP_FIXED)['colorScale']; strongIndustryColor: string }
   tabStorageName: string
   // 종목 구성 탭의 시가총액 범위(지도·그래프와 같은 저장 값)와 금액 단위.
   settingPrefix: string

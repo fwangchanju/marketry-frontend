@@ -10,6 +10,7 @@ import { collectAllItems, filterTreeByExclusions } from '@/hooks/useFilteredHeat
 import { marketRoute } from '@/utils/marketRoute'
 import { marketMenu } from '@/utils/marketMenu'
 import type { MarketQuery } from '@/types/api'
+import { koreaPanel } from '@/markets/marketPanel'
 
 // 서머리 배치
 // 한국 SUMMARY의 데이터와 한국에만 있는 기능(코스피·코스닥, 애프터마켓, 시간대 필터, 거래소 분류)을 공통 화면에 넘긴다.
@@ -25,7 +26,7 @@ export default function KoreaSummary() {
   const { excludedIds: excludedSectorIds } = settings.sectorExclusion
   const {
     settingsModalProps, data, rootNodes, isLoading: isBaseLoading, pinnedSnapshotTime, rangeStartTime, 
-    changeRateMode, changeRateChoice, colorScale, strongIndustryColor, onChangeStrongIndustryColor, colorEditorPanelProps, excludedMarketValueTiers,
+    changeRateMode, changeRateChoice, excludedMarketValueTiers,
     market, 
   } = settings
 
@@ -54,16 +55,11 @@ export default function KoreaSummary() {
         valueRange: { tiers: settingsModalProps.tiers, minIndex: settingsModalProps.tierRangeMinIndex, maxIndex: settingsModalProps.tierRangeMaxIndex, setRange: settingsModalProps.onChangeTierRange, excluded: excludedMarketValueTiers },
         sectorExclusion: settings.sectorExclusion,
       }}
-      colors={{
-        colorScale,
-        strongIndustryColor,
-        legendSwatches: settingsModalProps.legendSwatches,
-        scaleSection: { ...settingsModalProps, colorEditorProps: colorEditorPanelProps, fixed: settingsModalProps.taxonomy !== 'MINE' },
-        strongSection: { color: strongIndustryColor, onChange: onChangeStrongIndustryColor, fixed: settingsModalProps.taxonomy !== 'MINE' },
-      }}
+      colors={settings.colors}
       mapPath={marketRoute('/map', market)}
       onSelectIndex={handleSelectIndex}
-      panel={{ tabStorageName: 'Home', ...settingsModalProps, stockCountLabel, snapshotTime: data?.taxonomyUpdatedAt }}
+      panel={koreaPanel({ selectTaxonomy: settingsModalProps.onSelectTaxonomy, snapshotTime: data?.taxonomyUpdatedAt, tabStorageName: 'Home' })}
+      stockCountLabel={stockCountLabel}
     />
   )
 }
