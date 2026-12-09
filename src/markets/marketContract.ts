@@ -117,8 +117,6 @@ export interface MarketMap {
   heatmap: Pick<HeatmapProps, 'marketValueDepthRange' | 'weightedAvgDepthRange' | 'simpleAvgDepthRange' | 'upDownCountDepthRange' | 'tile' | 'canExclude' | 'labelMinAreaPercent' | 'stockLabelMode' | 'decimalPlaces' | 'topPickSectorKeys'> & { stretch: HeatmapProps['stretch'] | null }
   boxSizeRatio: number
   setBoxSizeRatio: (ratio: number) => void
-  // 캡처(텔레그램 포함)가 쓰는 박스 크기. MOBILE 화면은 자기 값을 쓴다.
-  captureBoxSizeRatio: number
   // 캡처를 찍기 전에 화면이 멈췄는지 보는 값. 툴바 시각처럼 움직이는 표시가 바뀌면 다시 기다린다.
   captureSettleKey: string
   stockPopupOnHover: boolean

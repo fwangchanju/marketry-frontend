@@ -4,14 +4,12 @@ import MapScreen from '@/components/MapScreen'
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 import { useIsLoggedIn } from '@/hooks/useSession'
-import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { koreaMarketData } from '@/markets/koreaMarketData'
 import { useKoreaIndexBars } from '@/markets/useKoreaIndexBars'
 import { mapStretchFor, mapTileMethod } from '@/utils/mapStretch'
 import { marketMenu } from '@/utils/marketMenu'
 import { marketRoute } from '@/utils/marketRoute'
 import { collectItems } from '@/utils/sectorAverage'
-import { normalizeMobileBoxSizeRatio } from '@/utils/sectorLayoutWeights'
 import { koreaPanel } from '@/markets/marketPanel'
 
 // 한국 MAP의 데이터와 한국에만 있는 기능을 공통 화면에 넘긴다.
@@ -24,7 +22,6 @@ export default function KoreaMap() {
   const isMobile = useIsNarrowScreen() && searchParams.get('capture') !== 'mobile'
   const index = useKoreaIndexBars(settings, isMobile)
   // 캡처는 MOBILE 화면과 같은 박스 크기(저장값이 없으면 시총 비례)로 찍는다.
-  const [storedMobileBoxSizeRatio] = useLocalPersistedState<number>('mobile.boxSizeMarketCapRatio', 100)
   // 스크린샷 URL의 avgMode/sectorFilter를 반영하고, 소비한 쿼리 파라미터를 주소에서 지운다.
   // 옛 스크린샷 URL의 ?market=은 /map·/group 리다이렉트(App.tsx LegacyMarketRedirect)가 이미 경로로 옮겼다.
   // 여기서 지우는 market은 경로가 있는 주소에 붙어 온 값뿐이다 — 마켓은 경로가 정하므로 지우기만 한다.
@@ -65,7 +62,6 @@ export default function KoreaMap() {
         heatmap: { marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch: mapStretchFor(taxonomy), tile: mapTileMethod(), canExclude: isCustom || isMarketry || !isLoggedIn, labelMinAreaPercent: boxLabelMinAreaPercent, stockLabelMode, decimalPlaces, topPickSectorKeys },
         boxSizeRatio: boxSizeMarketCapRatio,
         setBoxSizeRatio: onChangeBoxSizeMarketCapRatio,
-        captureBoxSizeRatio: normalizeMobileBoxSizeRatio(storedMobileBoxSizeRatio),
         captureSettleKey: `${data?.snapshotTime}|${changeRateChoice}`,
         stockPopupOnHover, setStockPopupOnHover,
         changeFilters: { stockChangeFilter, onChangeStockChangeFilter, sectorChangeFilter, onChangeSectorChangeFilter: setSectorChangeFilter, sectorChangeDepth, onChangeSectorChangeDepth: setSectorChangeDepth, maxSelectableDepth: sectorChangeMaxDepth, noDataLimited: settingsModalProps.taxonomy === 'KRX' || settingsModalProps.taxonomy === 'NXT' },
