@@ -24,7 +24,7 @@ import { useDefaultPreferences } from '@/hooks/useDefaultPreferences'
 import type { DepthMetric, StockLabelMode } from '@/utils/heatmapTypes'
 import { useKoreaQuotes } from '@/markets/useKoreaQuotes'
 import { useStockChangeFilter } from '@/markets/stockChangeFilter'
-import { useKoreaStockIndexRates } from '@/markets/useKoreaStockIndexRates'
+import { isKoreaRegularSnapshot, useKoreaStockIndexRates } from '@/markets/useKoreaStockIndexRates'
 import { useKoreaSectorExclusionStore } from '@/markets/useKoreaSectorExclusionStore'
 import { useSectorExclusion } from '@/hooks/useSectorExclusion'
 import { useTopPickSectorKeys } from '@/hooks/useTopPickSectorKeys'
@@ -194,6 +194,8 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const stockChangeIndex = useKoreaStockIndexRates({
     snapshotTime: data?.snapshotTime ?? null,
     available: rangeStartTime === undefined && changeRateMode === 'daily',
+    // 한국 정규장은 09:00~15:40 칸(15:35 종가 칸 포함)이다. 종가 보기는 시각과 상관없이 정규장 종가끼리 비교한다.
+    regular: changeRateChoice === 'close' || isKoreaRegularSnapshot(data?.snapshotTime ?? null),
     enabled: isMapPage && stockChangeEnabled,
   })
   const stockChange = useStockChangeFilter(name => profileKey(`heatmap.${name}`), stockChangeIndex, isMapPage)
