@@ -85,7 +85,7 @@ export default function KoreaMap() {
       }}
       routes={{ summary: marketRoute('/summary', market), graph: marketRoute('/graph', market) }}
       routeMarket="korea"
-      panel={{ ...settingsModalProps, strongIndustryColor, snapshotTime: data?.taxonomyUpdatedAt }}
+      panel={{ ...settingsModalProps, snapshotTime: data?.taxonomyUpdatedAt }}
     />
   )
 }
