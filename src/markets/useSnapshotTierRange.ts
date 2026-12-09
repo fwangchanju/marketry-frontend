@@ -27,5 +27,3 @@ export function useSnapshotTierRange(settingPrefix: string, unit: CurrencyUnit) 
   }, [tiers, minIndex, maxIndex])
   return { tiers, minIndex, maxIndex, setRange, excludedMarketValueTiers }
 }
-
-export type SnapshotTierRange = ReturnType<typeof useSnapshotTierRange>

@@ -3,35 +3,11 @@ import SectorTable from '@/components/SectorTable'
 import type { SectorItem } from '@/types/api'
 import type { SectorStats } from '@/utils/sectorOrder'
 import { useMemo, type ReactNode } from 'react'
-import { SortIcon } from '@/components/icons/AppIcons'
 import { SEARCH_MAX_LENGTH } from '@/utils/sectorSearch'
 import type { HeatmapResponse } from '@/types/api'
 
-// 이 시트 전용 색 — MARKETRY 표(커스텀 종목 표)의 강조색·노란 화살표를 가져다 쓰지 않는다. MARKETRY 색을 바꿔도
-// 이 시트가 따라 바뀌지 않도록 색은 전부 여기 모아 두었다. 시트 색을 바꿀 때도 여기만 고치면 된다.
-// Tailwind는 완성된 클래스 이름만 인식하므로, 클래스를 문자열로 조립하지 말고 아래처럼 통째로 적는다.
-const COLOR = {
-  headerBg: 'bg-[var(--ui-panel)]',
-  headerText: 'text-ui-white',
-  rowDivider: 'border-ui-border',
-  sortActive: 'text-[var(--brand)]',
-  sortInactive: 'text-ui-muted',
-  sortHover: 'hover:text-ui-text',
-} as const
 
 export type SortDirection = 'asc' | 'desc'
-
-// 글자 옆에 ⇅ 정렬 아이콘이 붙는 머리글 글자 — 업종 표(내 기준·MARKETRY·거래소)의 한 줄 머리글이 같이 쓴다.
-export function SortLabel({ label, active, direction, onClick }: { label: string; active: boolean; direction: SortDirection; onClick: () => void }) {
-  return (
-    <button type="button" className="group/sort inline-flex cursor-pointer select-none items-center border-0 bg-transparent p-0 align-middle text-inherit hover:text-[var(--brand)]" onClick={onClick}>
-      {label}
-      <span className={`ml-1 inline-flex align-middle group-hover/sort:text-[var(--brand)] ${active ? COLOR.sortActive : COLOR.sortInactive}`}>
-        <SortIcon active={active} direction={direction} className="h-3.5 w-3.5" />
-      </span>
-    </button>
-  )
-}
 
 interface SectorRow {
   sectorName: string

@@ -51,14 +51,6 @@ export function isLocalAutoLoginEnabled(): boolean {
 // 자동 로그인(원래 계정)이 일어나면 꺼진다. 버튼이 "테스트 회원으로 바꾸기"와 "원래 계정으로 돌아가기" 중 무엇을 할지 정하는 데 쓴다.
 const TEST_MEMBER_STORAGE_KEY = 'dev.testMemberActive'
 
-export function isTestMemberActive(): boolean {
-  try {
-    return localStorage.getItem(TEST_MEMBER_STORAGE_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
 export function setTestMemberActive(active: boolean): void {
   try {
     if (active) localStorage.setItem(TEST_MEMBER_STORAGE_KEY, '1')

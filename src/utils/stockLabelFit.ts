@@ -6,18 +6,14 @@ import { USA_LABEL_SPLITS } from './usaLabelBreaks.ts'
 
 export const MIN_FONT = 10
 export const LABEL_LINE_HEIGHT = 1.25
-// 박스 크기에 맞춘 종목명 기준 글자 크기(px) — PC 종목 박스와 모바일 종목 지도가 같이 쓴다.
-export function stockBaseFontPx(width: number, height: number): number {
-  return Math.max(12, Math.min(30, Math.min(width, height) / 5))
-}
 export const RATE_FONT_SCALE = 0.85
 // 박스 넓이(가로·세로의 기하평균)에 맞춘 글자 크기 — 넓이가 같으면 박스 모양이 달라도 글자가 비슷하다(60→12px … 300 이상→32px, 제곱근 곡선).
-// 박스 넓이는 이미 시총 반영 비율을 담고 있어서, 비율을 바꿔도 박스와 글자의 관계는 그대로다. 짧은 변 기준(위 함수)만으로는 가로로 긴 박스가 여유가 있어도 작게 보였다.
+// 박스 넓이는 이미 시총 반영 비율을 담고 있어서, 비율을 바꿔도 박스와 글자의 관계는 그대로다. 짧은 변 기준(짧은 변 ÷ 5)만으로는 가로로 긴 박스가 여유가 있어도 작게 보였다.
 // 높이의 90% 안에 한 줄(등락률을 보이면 그 줄까지)이 들어가는 크기를 넘지 않는다. 출발값만 키우고 폭에 안 들어가면 fitStockLabel이 지금처럼 줄인다.
 const FIT_MAX_FONT = 32
 export function stockFitBaseFontPx(width: number, height: number, withRate: boolean): number {
   const maxFont = FIT_MAX_FONT
-  // 짧은 변 기준 출발값도 이 함수에서는 상한을 32px로 둔다(위 함수는 모바일 종목 지도와 같이 쓰므로 30px 그대로).
+  // 짧은 변 기준 출발값(짧은 변 ÷ 5)도 상한을 32px로 둔다.
   const base = Math.max(12, Math.min(maxFont, Math.min(width, height) / 5))
   const span = Math.sqrt(width * height)
   const byArea = span > 300

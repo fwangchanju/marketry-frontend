@@ -1,8 +1,3 @@
-// 첫날과 마지막 날을 유지하면서 거래일 순서에 따라 최대 다섯 지점을 고른다.
-export function sampleTrendDays<T>(days: readonly T[]): T[] {
-  if (days.length <= 5) return [...days]
-  return Array.from({ length: 5 }, (_, index) => days[Math.round(index * (days.length - 1) / 4)])
-}
 
 // 기간이 길면 모든 거래일의 지도를 받지 않도록 균등 간격으로 최대 limit개만 고른다. 첫날과 마지막 날은 항상 포함한다.
 export function sampleDaysUpTo<T>(days: readonly T[], limit: number): T[] {
