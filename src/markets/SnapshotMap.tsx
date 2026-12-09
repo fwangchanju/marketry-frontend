@@ -95,7 +95,6 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
         heatmap: { marketValueDepthRange: metricRange('marketValue'), weightedAvgDepthRange: metricRange('weightedAvgChangeRate'), simpleAvgDepthRange: metricRange('simpleAvgChangeRate'), upDownCountDepthRange: metricRange('upDownCount'), stretch: null, tile: mapTileMethod(), canExclude: true, labelMinAreaPercent: fixed.boxLabelMinAreaPercent, stockLabelMode: preferences.stockLabelEnabled ? STOCK_LABEL_MODES[preferences.stockLabelModeIndex] ?? 'both' : 'off', decimalPlaces: preferences.decimalPlaces, topPickSectorKeys },
         boxSizeRatio: preferences.boxSizeMarketCapRatio,
         setBoxSizeRatio,
-        captureBoxSizeRatio: preferences.boxSizeMarketCapRatio,
         captureSettleKey: snapshotTime ?? '',
         stockPopupOnHover, setStockPopupOnHover,
         changeFilters: { stockChangeFilter, onChangeStockChangeFilter: setStockChangeFilter, sectorChangeFilter, onChangeSectorChangeFilter: setSectorChangeFilter, sectorChangeDepth, onChangeSectorChangeDepth: setSectorChangeDepth, maxSelectableDepth: availableMaxDepth, noDataLimited: false },

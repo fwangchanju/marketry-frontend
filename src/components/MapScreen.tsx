@@ -133,7 +133,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   panel: MarketPanel
 }) {
   const { label, tree: rootNodes, state, indexBars, isMineEmpty, features, currencyUnit } = market
-  const { filteredNodes: filteredRootNodes, maxDepth, heatmap, boxSizeRatio, captureBoxSizeRatio, stockPopupOnHover, scope } = map
+  const { filteredNodes: filteredRootNodes, maxDepth, heatmap, boxSizeRatio, stockPopupOnHover, scope } = map
   const { valueRange, sectorExclusion } = filters
   const { colorScale, strongIndustryColor, legendSwatches } = colors
   const { marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch, tile, canExclude, labelMinAreaPercent, stockLabelMode, decimalPlaces, topPickSectorKeys } = heatmap
@@ -309,7 +309,9 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                   weightedAvgDepthRange,
                   simpleAvgDepthRange,
                   upDownCountDepthRange,
-                  boxSizeMarketCapRatio: isMobileMapFrame ? mobileBoxSizeRatio : captureBoxSizeRatio,
+                  // 실제 MOBILE 화면만 폰 전용 박스 크기를 쓴다. 캡처(텔레그램·캡처 창 MOBILE)는 PC와 같은 설정창 박스 크기를 쓴다 —
+                  // 11/21에 판을 같이 쓰는 캡처까지 폰 값(처음값 100%)으로 바뀌어 기본값 화면의 박스 크기가 텔레그램에 안 먹혔다(2026-12-09).
+                  boxSizeMarketCapRatio: isMobileMapFrame ? mobileBoxSizeRatio : boxSizeRatio,
                   currencyUnit,
                   stretch: stretch ?? undefined,
                   tile,
