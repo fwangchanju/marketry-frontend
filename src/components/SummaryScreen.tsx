@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ComponentProps } from 'react'
+import { useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ChangeRateBar from '@/components/ChangeRateBar'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
@@ -10,7 +10,7 @@ import NavSubBar from '@/components/NavSubBar'
 import OverviewMap, { type OverviewMapItem } from '@/components/OverviewMap'
 import RankBars from '@/components/RankBars'
 import ScreenshotModal from '@/components/ScreenshotModal'
-import SettingsPanel, { SettingsColorSection, SettingsExcludeSection, SettingsMarketValueSection, SettingsPanelGroup, SettingsStrongIndustryColorSection } from '@/components/SettingsPanel'
+import SettingsPanel, { SettingsColorSection, SettingsExcludeSection, SettingsMarketValueSection, SettingsPanelGroup, SettingsStrongIndustryColorSection, type SettingsPanelSectionId } from '@/components/SettingsPanel'
 import Spinner from '@/components/Spinner'
 import { HiddenSummaryCaptureFrames, SortableSummaryScreenFrames } from '@/components/SummaryFrame'
 import MarketToolbar from '@/components/MarketToolbar'
@@ -21,7 +21,8 @@ import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
 import { useScreenshotShare } from '@/hooks/useScreenshotShare'
 import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import { useSummaryFrameOrder } from '@/hooks/useSummaryFrameOrder'
-import type { MarketColors, MarketFilters, MarketScreenData } from '@/markets/marketContract'
+import type { MarketColors, MarketFilters, MarketPanel, MarketScreenData } from '@/markets/marketContract'
+import { settingsPanelPropsOf } from '@/markets/marketPanel'
 import { frameBadgeStyle } from '@/utils/frameBadge'
 import type { marketMenu } from '@/utils/marketMenu'
 import { buildRankChart } from '@/utils/rankChart'
@@ -31,13 +32,10 @@ import { summarizeSector } from '@/utils/sectorAverage'
 import { GROUP_CHANGE_FRAME, MARKET_MAP_FRAME, frameCaptureOptionsFor } from '@/utils/summaryFrames'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
 
-type SettingsPanelProps = ComponentProps<typeof SettingsPanel>
-// 설정창에서 시장·모드마다 다른 값. 배치와 항목은 이 화면이 정한다.
-// 설정창의 모드 강조색(strongIndustryColor)은 화면이 colors에서 직접 넣는다. 시장마다 따로 넘기다 일본·미국에서 빠진 적이 있어(2026-12-09) 시장 쪽에서는 넘길 수 없게 뺀다.
-export type SummaryPanelProps = Omit<SettingsPanelProps, 'children' | 'pageLabel' | 'taxonomyAtBottom' | 'isOpen' | 'onOpenChange' | 'isOnLeft' | 'onToggleSide' | 'taxonomy' | 'strongIndustryColor'>
+const SECTION_ORDER: SettingsPanelSectionId[] = ['composition', 'colors']
 
 // 모든 시장의 PC SUMMARY. 시장 이름을 보고 갈라지지 않고 넘겨받은 값만 그린다.
-export default function SummaryScreen({ market, menu, taxonomy, filters, colors, mapPath, onSelectIndex, panel }: {
+export default function SummaryScreen({ market, menu, taxonomy, filters, colors, mapPath, onSelectIndex, panel, stockCountLabel }: {
   market: MarketScreenData
   menu: ReturnType<typeof marketMenu>
   taxonomy: TaxonomyKey
@@ -46,7 +44,10 @@ export default function SummaryScreen({ market, menu, taxonomy, filters, colors,
   mapPath: string
   // 지수 막대를 누르면 여는 화면이 있는 시장만 준다.
   onSelectIndex: ((market: 'KOSPI' | 'KOSDAQ') => void) | null
-  panel: SummaryPanelProps
+  // 설정창의 MODE 칸·저장 동작. 강조색·종목 수·탭 배치는 이 화면이 직접 넣는다.
+  panel: MarketPanel
+  // 설정창 제목 옆 "보이는 종목/전체 종목".
+  stockCountLabel: string
 }) {
   const navigate = useNavigate()
   const { tree, indexBars, state, period, isMineEmpty, features } = market
@@ -116,7 +117,7 @@ export default function SummaryScreen({ market, menu, taxonomy, filters, colors,
           <DisclaimerFooter captureFullWidthAlign rightContent={<ChangeRateBar swatches={legendSwatches} />} />
         </div>
         <div className={`flex shrink-0 pt-[4px] ${isOnLeft ? 'order-first' : ''}`}>
-          <SettingsPanel {...panel} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Summary" taxonomyAtBottom isOpen={isSettingsOpen} onOpenChange={setIsSettingsOpen} isOnLeft={isOnLeft} onToggleSide={toggleSide}>
+          <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} sectionOrder={SECTION_ORDER} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Summary" taxonomyAtBottom isOpen={isSettingsOpen} onOpenChange={setIsSettingsOpen} isOnLeft={isOnLeft} onToggleSide={toggleSide}>
             <SettingsPanelGroup section="composition">
               <SettingsMarketValueSection isCustom={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} showDivider={false} currencyUnit={market.currencyUnit} />
               <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />

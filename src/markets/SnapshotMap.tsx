@@ -20,6 +20,7 @@ import { SNAPSHOT_MARKETS } from '@/markets/snapshotMarkets'
 import { useSnapshotMapPreferences } from '@/markets/useSnapshotMapPreferences'
 import { useSnapshotMarketSummary } from '@/markets/useSnapshotMarketSummary'
 import type { SnapshotMarket } from '@/utils/markets'
+import { snapshotPanel } from '@/markets/marketPanel'
 
 const STOCK_LABEL_MODES = ['off', 'nameOnly', 'rateOnly', 'both'] as const
 
@@ -33,8 +34,8 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   const tierRange = useSnapshotTierRange(settingPrefix, currencyUnit)
   const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
-  const colorSettings = useSnapshotColorSettings({ isMine: taxonomy === 'MINE', fixed, participantScope: routeMarket })
-  const { colorScale, strongIndustryColor, legendSwatches } = colorSettings
+  const colorSettings = useSnapshotColorSettings({ isMine: taxonomy === 'MINE', participantScope: routeMarket })
+  const { colorScale } = colorSettings
   // 공통 설정 탭의 값은 저장하지 않고 이 화면 메모리에만 둔다(한국 지도와 같다).
   // 시장(일본·미국)과 모드(MARKETRY·내 기준)마다 따로 기억한다. 한국 지도와 같은 방식이다. 종목 정보·종목 차트는 모드·시장과 상관없이 하나로 쓰고, 로그인한 사용자만 이 브라우저에 저장한다.
   const experimentKey = (name: string) => `overseas.experiment.${market}.${taxonomy}.${name}`
@@ -107,10 +108,10 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
         valueRange: { ...tierRange, excluded: tierRange.excludedMarketValueTiers },
         sectorExclusion,
       }}
-      colors={{ colorScale, strongIndustryColor, legendSwatches, scaleSection: colorSettings.colorSectionProps, strongSection: colorSettings.strongSectionProps }}
+      colors={colorSettings}
       routes={{ summary: snapshotRoute('/summary', market), graph: snapshotRoute('/graph', market) }}
       routeMarket={routeMarket}
-      panel={{ draftKeyMap: taxonomy === 'MINE' ? mapDraftKeyMap : undefined, tabStorageName: tabStorage.map, onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: ['MINE'], withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY'), showPreferenceActions: taxonomy === 'MINE' }}
+      panel={snapshotPanel({ taxonomy, selectTaxonomy, snapshotTime: publishedAt, draftKeyMap: mapDraftKeyMap, tabStorageName: tabStorage.map })}
     />
   )
 }

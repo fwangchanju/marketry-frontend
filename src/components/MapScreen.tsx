@@ -1,6 +1,6 @@
 import MainAreaLoading from '@/components/MainAreaLoading'
 import { revealMobileCapture } from '@/utils/revealMobileCapture'
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSettled } from '@/hooks/useSettled'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 import MobileSectorMapFrame from '@/components/MobileSectorMapFrame'
@@ -56,7 +56,8 @@ import type { HeatmapSectorNode, HeatmapItem } from '@/types/api'
 import MarketToolbar from '@/components/MarketToolbar'
 import Toolbar from '@/components/Toolbar'
 import type { RouteMarket } from '@/utils/mobileMarketRoutes'
-import type { MarketColors, MarketFilters, MarketMap, MarketScreenData } from '@/markets/marketContract'
+import type { MarketColors, MarketFilters, MarketMap, MarketPanel, MarketScreenData } from '@/markets/marketContract'
+import { settingsPanelPropsOf } from '@/markets/marketPanel'
 import type { marketMenu } from '@/utils/marketMenu'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
 
@@ -117,8 +118,6 @@ function findRawNodeByPath(nodes: HeatmapSectorNode[], path: string[]): HeatmapS
   }
   return node
 }
-// 설정창의 모드 강조색(strongIndustryColor)은 화면이 colors에서 직접 넣는다. 시장마다 따로 넘기다 일본·미국에서 빠진 적이 있어(2026-12-09) 시장 쪽에서는 넘길 수 없게 뺀다.
-export type MapPanelProps = Omit<ComponentProps<typeof SettingsPanel>, 'children' | 'pageLabel' | 'taxonomyAtBottom' | 'isOpen' | 'onOpenChange' | 'isOnLeft' | 'onToggleSide' | 'taxonomy' | 'sectionOrder' | 'stockCountLabel' | 'strongIndustryColor'>
 
 // 모든 시장의 MAP — PC, MOBILE 종목 지도, 텔레그램 캡처. 시장 이름을 보고 갈라지지 않고 넘겨받은 값만 그린다.
 export default function MapScreen({ market, map, menu, taxonomy, filters, colors, routes, routeMarket, panel }: {
@@ -130,7 +129,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   colors: MarketColors
   routes: { summary: string; graph: string }
   routeMarket: RouteMarket
-  panel: MapPanelProps
+  // 설정창의 MODE 칸·저장 동작. 강조색·종목 수·탭 배치는 이 화면이 직접 넣는다.
+  panel: MarketPanel
 }) {
   const { label, tree: rootNodes, state, indexBars, isMineEmpty, features, currencyUnit } = market
   const { filteredNodes: filteredRootNodes, maxDepth, heatmap, boxSizeRatio, captureBoxSizeRatio, stockPopupOnHover, scope } = map
@@ -494,7 +494,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           {/* 설정창 위쪽 여백 4px — 헤더를 위로 3px 늘리고 아래 구분선 위치는 유지한다. */}
           <div className={`flex shrink-0 pt-[4px] ${isSettingsOnLeft ? 'order-first' : ''}`}>
             <SettingsPanel
-              {...panel}
+              {...settingsPanelPropsOf(panel)}
               taxonomy={taxonomy}
               strongIndustryColor={strongIndustryColor}
               isOpen={isSettingsOpen}
@@ -506,7 +506,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
               taxonomyAtBottom
               stockCountLabel={formatStockCountLabel(visibleItems.length, totalItemCount)}
               onSelectTaxonomy={next => {
-                panel.onSelectTaxonomy?.(next)
+                panel.selectTaxonomy(next)
                 reset()
               }}
             >

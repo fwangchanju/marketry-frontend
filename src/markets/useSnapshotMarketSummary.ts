@@ -20,7 +20,7 @@ import { INFREQUENT_DATA_CACHE } from '@/hooks/cacheConfig'
 
 // 스냅샷 목록으로 시세를 주는 시장의 SUMMARY 데이터. 시장마다 다른 값은 SNAPSHOT_MARKETS에서만 온다.
 export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: SnapshotTaxonomy, hideStaleQuotes = false): SnapshotSource {
-  const { hidesStaleQuotes, currencyUnit, settingPrefix, fixed, intradayDelta, session, refreshHelp } = SNAPSHOT_MARKETS[market]
+  const { hidesStaleQuotes, currencyUnit, settingPrefix, intradayDelta, session, refreshHelp } = SNAPSHOT_MARKETS[market]
   const { routeSegment, badgeLabel } = snapshotMarketInfo(market)
   // 내 기준 모드(관리자)는 MARKETRY에 올리기 전 사본 분류로 그린다.
   const { categories, classifications } = useSnapshotClassification(market, taxonomy)
@@ -94,7 +94,6 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
     sessionChip: snapshotTime ? session(snapshotTime) : null,
     refreshHelp: refreshHelp(snapshotTime),
     basis: { choice, visible: basisVisible, onChange: setStoredChoice, isCloseView: closeViewTime !== null },
-    fixed,
     intradayDelta,
     tabStorageName: 'Home',
     settingPrefix: snapshotSettingKey(settingPrefix, taxonomy),
