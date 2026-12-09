@@ -31,7 +31,8 @@ const DEPTH_NAMES = ['대분류', '중분류', '소분류']
 const SECTION_ORDER: SettingsPanelSectionId[] = ['graph', 'composition', 'colors']
 const noop = () => {}
 
-export type GraphPanelProps = Omit<ComponentProps<typeof SettingsPanel>, 'children' | 'pageLabel' | 'taxonomyAtBottom' | 'isOpen' | 'onOpenChange' | 'isOnLeft' | 'onToggleSide' | 'taxonomy' | 'sectionOrder'>
+// 설정창의 모드 강조색(strongIndustryColor)은 화면이 colors에서 직접 넣는다. 시장마다 따로 넘기다 일본·미국에서 빠진 적이 있어(2026-12-09) 시장 쪽에서는 넘길 수 없게 뺀다.
+export type GraphPanelProps = Omit<ComponentProps<typeof SettingsPanel>, 'children' | 'pageLabel' | 'taxonomyAtBottom' | 'isOpen' | 'onOpenChange' | 'isOnLeft' | 'onToggleSide' | 'taxonomy' | 'sectionOrder' | 'strongIndustryColor'>
 
 // 모든 시장의 PC GRAPH. 시장 이름을 보고 갈라지지 않고 넘겨받은 값만 그린다.
 export default function GraphScreen({ market, graph, menu, taxonomy, filters, colors, mapPath, onSelectIndex, isCaptureReady, panel }: {
@@ -136,7 +137,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
             <DisclaimerFooter rightContent={<ChangeRateBar swatches={legendSwatches} />} />
           </div>
           <div className={`flex shrink-0 pt-[4px] ${isOnLeft ? 'order-first' : ''}`}>
-            <SettingsPanel {...panel} taxonomy={taxonomy} pageLabel="Graph" sectionOrder={SECTION_ORDER} taxonomyAtBottom isOpen={isSettingsOpen} onOpenChange={setIsSettingsOpen} isOnLeft={isOnLeft} onToggleSide={toggleSide}>
+            <SettingsPanel {...panel} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Graph" sectionOrder={SECTION_ORDER} taxonomyAtBottom isOpen={isSettingsOpen} onOpenChange={setIsSettingsOpen} isOnLeft={isOnLeft} onToggleSide={toggleSide}>
               <SettingsPanelGroup section="composition">
                 <SettingsMarketValueSection isCustom={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} showDivider={false} currencyUnit={market.currencyUnit} />
                 <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />

@@ -117,7 +117,8 @@ function findRawNodeByPath(nodes: HeatmapSectorNode[], path: string[]): HeatmapS
   }
   return node
 }
-export type MapPanelProps = Omit<ComponentProps<typeof SettingsPanel>, 'children' | 'pageLabel' | 'taxonomyAtBottom' | 'isOpen' | 'onOpenChange' | 'isOnLeft' | 'onToggleSide' | 'taxonomy' | 'sectionOrder' | 'stockCountLabel'>
+// 설정창의 모드 강조색(strongIndustryColor)은 화면이 colors에서 직접 넣는다. 시장마다 따로 넘기다 일본·미국에서 빠진 적이 있어(2026-12-09) 시장 쪽에서는 넘길 수 없게 뺀다.
+export type MapPanelProps = Omit<ComponentProps<typeof SettingsPanel>, 'children' | 'pageLabel' | 'taxonomyAtBottom' | 'isOpen' | 'onOpenChange' | 'isOnLeft' | 'onToggleSide' | 'taxonomy' | 'sectionOrder' | 'stockCountLabel' | 'strongIndustryColor'>
 
 // 모든 시장의 MAP — PC, MOBILE 종목 지도, 텔레그램 캡처. 시장 이름을 보고 갈라지지 않고 넘겨받은 값만 그린다.
 export default function MapScreen({ market, map, menu, taxonomy, filters, colors, routes, routeMarket, panel }: {
@@ -495,6 +496,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
             <SettingsPanel
               {...panel}
               taxonomy={taxonomy}
+              strongIndustryColor={strongIndustryColor}
               isOpen={isSettingsOpen}
               onOpenChange={setIsSettingsOpen}
               isOnLeft={isSettingsOnLeft}
