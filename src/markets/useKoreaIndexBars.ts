@@ -1,4 +1,4 @@
-import { closeChangeRate } from '@/utils/indexChange'
+import { closeChangeRate, indexHiddenReason } from '@/utils/indexChange'
 import type { MarketIndexBar, MarketScreenData } from '@/markets/marketContract'
 import { useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -68,7 +68,15 @@ export function useKoreaIndexBars({ market, pinnedSnapshotTime, rangeStartTime, 
     staleTime: 60_000,
   })
   // 실시간 요약 지수는 최신 일간 보기에서만 쓴다. 과거 날짜·기간 보기에는 조회한 해당 날짜/기간의 지수 추이를 쓴다.
-  const isLatestDailyView = pinnedSnapshotTime === undefined && rangeStartTime === undefined && changeRateMode === 'daily' && changeRateChoice === 'daily'
+  // 애프터 합산(daily)과 종가(close)는 기준이 전일 종가로 같아 지수(정규장 등락률)를 보인다. 애프터 별도는 뺀다(2026-12-09 사용자 결정 — 예전에는 종가 보기도 뺐다).
+  const isLatestDailyView = pinnedSnapshotTime === undefined && rangeStartTime === undefined && changeRateMode === 'daily' && (changeRateChoice === 'daily' || changeRateChoice === 'close')
+  // 보고 있는 시각이 정규장 전(NXT 프리마켓, 09:00 앞)이면 지수 막대를 뺀다 — 그때 지수 값은 0이라 업종 막대와 기준이 다르다(indexHiddenReason).
+  // 정규장 시작이 늦춰진 날(수능 등)의 09:00 이후 대기 시간은 가리지 못한다. 기간 보기는 날짜 단위라 그대로다.
+  const viewedTime = pinnedSnapshotTime ?? marketSummary?.marketOverviews.snapshotTime ?? null
+  const hiddenReason = indexHiddenReason({
+    isPremarket: rangeStartTime === undefined && viewedTime !== null && viewedTime.slice(11, 16) < '09:00',
+    isAfterHoursOnly: changeRateMode === 'afterHours',
+  })
   // 코스피·코스닥 서머리에는 그 시장의 지수 막대만 넣는다(그래프 화면과 같다). 전체 서머리에는 둘 다 넣는다.
   const indexBars = useMemo(() => {
     const barOf = (indexMarket: 'KOSPI' | 'KOSDAQ', name: string): MarketIndexBar => {
@@ -82,12 +90,13 @@ export function useKoreaIndexBars({ market, pinnedSnapshotTime, rangeStartTime, 
         : isLatestDailyView
           ? marketSummary?.marketOverviews.items.find(candidate => candidate.market === indexMarket)?.changeRate
           : undefined
+      if (hiddenReason !== null) return { key, name, value: null, reason: hiddenReason }
       return value === undefined ? { key, name, value: null, reason: '이 보기의 지수 값이 없습니다.' } : { key, name, value }
     }
     const kospi = barOf('KOSPI', '코스피')
     const kosdaq = barOf('KOSDAQ', '코스닥')
     return (market === 'KOSPI' ? [kospi] : market === 'KOSDAQ' ? [kosdaq] : [kospi, kosdaq]) as MarketScreenData['indexBars']
-  }, [marketSummary, historicalIndexData, indexEndDate, pinnedSnapshotTime, isLatestDailyView, market])
+  }, [marketSummary, historicalIndexData, indexEndDate, pinnedSnapshotTime, isLatestDailyView, market, hiddenReason])
   return {
     indexBars,
     isLoading: (isLatestDailyView && isMarketSummaryLoading) || (pinnedSnapshotTime !== undefined && isHistoricalIndexLoading),

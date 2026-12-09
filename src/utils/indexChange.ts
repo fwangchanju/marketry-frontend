@@ -46,6 +46,18 @@ export function intradayRateAt(quotes: readonly IntradayIndexQuote[] | undefined
   return found ? found.changeRate : null
 }
 
+// 지수 막대를 빼야 하는 보기(세 시장 공통 규칙, 2026-12-09 사용자 결정). 빼야 하면 그 이유, 아니면 null이다.
+// - 프리마켓: 지수는 정규장에만 움직인다. 이때 받는 지수 값은 미국은 전날 등락률, 한국은 0이라 업종 막대(전일 종가 → 지금)와 기준이 다르다.
+// - 애프터 별도(그날 종가 → 지금): 지수에는 같은 기준 값이 없다.
+// 정규장·애프터 합산·종가 보기는 지수를 정규장 등락률로 보인다.
+export const INDEX_HIDDEN_PREMARKET = '프리마켓에는 지수가 움직이지 않아 막대를 빼고 보입니다.'
+export const INDEX_HIDDEN_AFTER_HOURS_ONLY = '애프터 별도 기준에는 같은 기준의 지수 값이 없습니다.'
+export function indexHiddenReason({ isPremarket, isAfterHoursOnly }: { isPremarket: boolean; isAfterHoursOnly: boolean }): string | null {
+  if (isAfterHoursOnly) return INDEX_HIDDEN_AFTER_HOURS_ONLY
+  if (isPremarket) return INDEX_HIDDEN_PREMARKET
+  return null
+}
+
 // 그래프의 지수 막대 값. 지금 보기는 장중 값이 있으면 그것을, 없으면 종가 기준 값(dailyRate)을 쓴다.
 // "N분 전 대비"는 지금과 N분 전의 장중 값이 모두 있을 때만 그 차이를 쓴다. 한쪽이라도 없으면 막대를 만들지 않는다.
 export function graphIndexValue({ showDelta, nowRate, beforeRate, dailyRate }: { showDelta: boolean; nowRate: number | null; beforeRate: number | null; dailyRate: number | null }): number | null {
