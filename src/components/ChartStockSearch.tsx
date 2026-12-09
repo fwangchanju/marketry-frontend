@@ -10,6 +10,8 @@ import { createStockMatcher } from '@/utils/stockSearch'
 
 // 한 번에 보이는 결과 줄 수. 결과 개수는 제한하지 않는다(그룹 이름으로 찾으면 그룹 전체가 나와야 한다).
 const VISIBLE_ROWS = 10
+// 검색어 없이 누르기만 했을 때 보여 주는 종목 수 — 시가총액 상위(2026-12-09 사용자 요청).
+const DEFAULT_ROWS = 30
 // 검색어 길이 한도 — 종목 하나를 찾는 칸이라 쉼표로 여러 개를 잇지 않는다.
 const QUERY_MAX_LENGTH = 30
 
@@ -40,12 +42,13 @@ export default function ChartStockSearch({ market, nodes, marketLabel, mapPath }
   // 결과는 시가총액 큰 순서 — 'ㅎㄷ'처럼 짧게 쳐도 큰 종목이 먼저 나온다.
   const rows = useMemo(() => (nodes ? collectRows(nodes).sort((a, b) => b.marketValue - a.marketValue) : []), [nodes])
   const results = useMemo(() => {
-    if (query.trim() === '') return []
+    if (query.trim() === '') return rows.slice(0, DEFAULT_ROWS)
     // 분류 이름(대·중·소분류)으로도 찾는다 — '삼성 그룹'을 치면 그 그룹 종목이 모두 나온다(STOCK 표 검색과 같다).
     const matches = createStockMatcher<SearchRow>(query, row => ({ name: row.name, code: row.code, alias: row.alias, labels: row.sectorPath }))
     return rows.filter(matches)
   }, [rows, query])
-  const showList = isOpen && query.trim() !== ''
+  // 검색창을 누르면 검색어가 없어도 시가총액 상위 종목 목록이 열린다.
+  const showList = isOpen && rows.length > 0
 
   const select = (row: SearchRow) => {
     setQuery('')
@@ -58,7 +61,8 @@ export default function ChartStockSearch({ market, nodes, marketLabel, mapPath }
     listRef.current?.querySelectorAll('[role="option"]')[next]?.scrollIntoView({ block: 'nearest' })
   }
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') { setIsOpen(false); return }
+    // Esc는 목록만 닫는다. 차트 화면의 'Esc로 닫기'까지 퍼지면 화면을 떠나므로 여기서 멈춘다.
+    if (event.key === 'Escape') { event.stopPropagation(); setIsOpen(false); return }
     if (!showList || results.length === 0) return
     if (event.key === 'ArrowDown') { event.preventDefault(); moveActive(Math.min(results.length - 1, activeIndex + 1)) }
     else if (event.key === 'ArrowUp') { event.preventDefault(); moveActive(Math.max(0, activeIndex - 1)) }
@@ -69,7 +73,9 @@ export default function ChartStockSearch({ market, nodes, marketLabel, mapPath }
     <div
       className="relative flex h-full items-center"
       onKeyDown={handleKeyDown}
-      onFocus={() => setIsOpen(true)}
+      onFocus={() => { setIsOpen(true); setActiveIndex(0) }}
+      // 이미 포커스가 있는 검색창을 다시 눌러도(고른 뒤·Esc 뒤) 목록이 열린다.
+      onPointerDown={event => { if ((event.target as HTMLElement).tagName === 'INPUT') setIsOpen(true) }}
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsOpen(false) }}
     >
       <SearchBar
@@ -86,8 +92,16 @@ export default function ChartStockSearch({ market, nodes, marketLabel, mapPath }
           role="listbox"
           aria-label="종목 검색 결과"
           className={`absolute left-0 top-full z-50 w-[320px] text-sm font-normal ${DROPDOWN_PANEL_CLASS} ${DROPDOWN_SCROLL_CLASS}`}
-          style={{ marginTop: DROPDOWN_GAP_PX, maxHeight: dropdownListMaxHeight(VISIBLE_ROWS, DROPDOWN_ROW_PX, 2) }}
+          style={{ marginTop: DROPDOWN_GAP_PX, maxHeight: dropdownListMaxHeight(VISIBLE_ROWS + 1, DROPDOWN_ROW_PX, 2), scrollPaddingTop: DROPDOWN_ROW_PX }}
         >
+          {/* 칸 이름 머리줄(세 나라 공통) — 아래 줄과 같은 칸 폭이고, 목록을 내려도 맨 위에 남는다. */}
+          {results.length > 0 && (
+            <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-ui-border bg-[var(--ui-panel)] px-3 text-xs text-ui-muted" style={{ height: DROPDOWN_ROW_PX }}>
+              <span className="w-[140px] shrink-0">종목명</span>
+              <span className="min-w-0 flex-1">분류</span>
+              <span className="w-[52px] shrink-0 text-right">코드</span>
+            </div>
+          )}
           {results.length === 0 ? (
             <div className="flex items-center px-3 text-ui-muted" style={{ height: DROPDOWN_ROW_PX }}>검색 결과가 없습니다.</div>
           ) : results.map((row, index) => (
@@ -103,10 +117,10 @@ export default function ChartStockSearch({ market, nodes, marketLabel, mapPath }
               className={`flex w-full items-center gap-2 text-left ${DROPDOWN_ITEM_CLASS} ${DROPDOWN_SNAP_ITEM_CLASS} ${index === activeIndex ? 'bg-ui-white/10' : 'bg-transparent'}`}
               style={{ height: DROPDOWN_ROW_PX }}
             >
-              <span className="min-w-0 truncate text-ui-white">{row.alias ?? row.name}</span>
-              {/* 왜 나왔는지 알 수 있게 종목이 속한 마지막 분류 이름을 코드 앞에 흐리게 둔다. */}
-              <span className="ml-auto min-w-0 truncate text-xs text-ui-muted">{row.sectorPath.at(-1)}</span>
-              <span className="shrink-0 text-xs text-ui-muted tabular-nums">{row.code}</span>
+              <span className="w-[140px] shrink-0 truncate text-ui-white">{row.name}</span>
+              {/* 왜 나왔는지 알 수 있게 종목이 속한 마지막 분류 이름을 코드 앞에 흐리게 둔다. 세 칸은 줄마다 시작 위치가 같다(종목명 140px, 분류 이름은 남는 폭, 코드는 오른쪽 끝). */}
+              <span className="min-w-0 flex-1 truncate text-xs text-ui-muted">{row.sectorPath.at(-1)}</span>
+              <span className="w-[52px] shrink-0 text-right text-xs text-ui-muted tabular-nums">{row.code}</span>
             </button>
           ))}
         </div>
