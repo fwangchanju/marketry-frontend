@@ -42,6 +42,9 @@ export interface PopupState extends PopupContent {
   mapBounds: { left: number; right: number; top: number; bottom: number }
 }
 
+// 팝업 제목 줄 오른쪽 아이콘 칸(그룹 제외·들어가기·종목 차트) — 크림색 바탕에서 경계가 흐려 보여 팝업 옛 외곽선 색으로 테두리를 둔다(2026-12-09 사용자 요청).
+const POPUP_ICON_BUTTON_CLASS = 'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--ui-popup-border)] bg-ui-selection p-0 text-ui-surface outline-none transition-colors hover:bg-ui-selection-hover'
+
 interface Props {
   popup: PopupState | null
   onExcludeSector: (sectorId: number, sectorName: string) => void
@@ -259,12 +262,12 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
 
   return (
     <>
-      {/* MOBILE은 외곽선 없이 둥근 크림색 카드 + 뒤 화면 어둡게(툴바 팝업과 같은 막, 2026-11-27 사용자 결정). PC는 그대로. */}
+      {/* 외곽선 없이 둥근 크림색 카드(2026-11-27 MOBILE, 2026-12-09 PC도 같게 사용자 결정). 뒤 화면 어둡게(툴바 팝업과 같은 막)는 MOBILE만 — PC는 마우스를 올리면 뜨는 팝업이라 어둡게 하지 않는다. */}
       {mobileEnlarged && <div aria-hidden="true" className={MOBILE_POPUP_BACKDROP_CLASS} />}
       <div
         ref={elRef}
         data-heatmap-popup
-        className={`invisible ${mobileEnlarged ? `absolute ${MOBILE_POPUP_Z_CLASS} box-border cursor-pointer rounded-[9px] border-0 shadow-2xl` : 'fixed z-[9999] w-max break-words border border-[var(--ui-popup-border)] shadow-lg'} select-none px-2 py-1 text-left text-base text-ui-background ${popup.tooltip ? 'pointer-events-none' : ''}`}
+        className={`invisible ${mobileEnlarged ? `absolute ${MOBILE_POPUP_Z_CLASS} box-border cursor-pointer` : 'fixed z-[9999] w-max break-words'} rounded-[9px] border-0 shadow-2xl select-none px-2 py-1 text-left text-base text-ui-background ${popup.tooltip ? 'pointer-events-none' : ''}`}
         onPointerDown={mobileEnlarged ? () => { pressedRef.current = true } : undefined}
         onClickCapture={mobileEnlarged ? event => {
           const pressed = pressedRef.current
@@ -295,8 +298,7 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
             <button
               type="button"
               aria-label={`${excludeSector.name} 제외`}
-              data-hint="그룹 제외"
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-ui-selection p-0 text-ui-surface outline-none transition-colors hover:bg-ui-selection-hover"
+              className={POPUP_ICON_BUTTON_CLASS}
               onClick={async () => {
                 // 확인 창이 뜨는 동안 우클릭 팝업은 먼저 닫는다(두 창이 겹쳐 보이지 않게).
                 onClose()
@@ -313,7 +315,7 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
             <button
               type="button"
               aria-label={`${enterSector} 들어가기`}
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-ui-selection p-0 text-ui-surface outline-none transition-colors hover:bg-ui-selection-hover"
+              className={POPUP_ICON_BUTTON_CLASS}
               onClick={() => {
                 onClose()
                 onEnterSector?.(enterSector, popup.anchorRect)
@@ -326,8 +328,7 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
             <button
               type="button"
               aria-label={`${chartStock.name} 차트`}
-              data-hint="종목 차트"
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-ui-selection p-0 text-ui-surface outline-none transition-colors hover:bg-ui-selection-hover"
+              className={POPUP_ICON_BUTTON_CLASS}
               onClick={() => {
                 onClose()
                 onOpenChart?.(chartStock)

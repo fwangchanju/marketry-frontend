@@ -106,8 +106,7 @@ function SectorBox({
         `등락 종목: ▲${advancerCount} ▼${declinerCount} ■${unchangedCount}`,
         `그룹 시총: ${toJoEokDecimal(sector.totalMarketValue / 100_000_000)}${currencySuffix(currencyUnit)}`,
       ],
-      // 위 숫자는 제외한 업종·시가총액 구간을 뺀 종목만으로 계산한 값이다(업종 화면 표는 그룹 안 전체 종목).
-      note: '필터 적용 종목 기준',
+      // 위 숫자는 제외한 업종·시가총액 구간을 뺀 종목만으로 계산한 값이다(업종 화면 표는 그룹 안 전체 종목). 안내 줄은 2026-12-09 사용자 요청으로 뺐다.
       excludeSector: canExclude ? { id: sector.sectorId, name: sector.sectorName } : undefined,
       // 드릴다운으로 들어온 자기 자신(isSelf)은 이미 들어와 있으니 들어가기 아이콘을 두지 않는다.
       enterSector: sector.isSelf ? undefined : sector.sectorName,
