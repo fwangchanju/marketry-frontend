@@ -6,6 +6,7 @@ import MobileMapTopActions from '@/components/MobileMapTopActions'
 import { useDisableScreenZoom, useMobilePageSwipe } from '@/hooks/useMobilePageSwipe'
 import Popup, { type PopupState } from '@/components/Popup'
 import { TOOLBAR_SIDE_GUTTER } from '@/utils/mobilePathBar'
+import { mobileFrameTop, TOOLBAR_BASE_HEIGHT, TOOLBAR_BOTTOM_GAP, TOOLBAR_FIXED_SCALE, toolbarScale } from '@/utils/mobileFrameLayout'
 import { adjacentMobileMarket, MOBILE_MARKET_BADGE, mobileMarketPath, type RouteMarket } from '@/utils/mobileMarketRoutes'
 import MarketFlagIcon from '@/components/MarketFlagIcon'
 import { holdCountrySwipeArrival } from '@/utils/mobileSwipeArrivalOverlay'
@@ -13,16 +14,6 @@ import { holdCountrySwipeArrival } from '@/utils/mobileSwipeArrivalOverlay'
 // MOBILE 지도 공통 화면: 상단 줄(가운데 페이지 이름, 오른쪽 박스 크기·사용 방법) · 가운데 판 · 맨 아래 툴바 줄.
 // 종목·업종·그래프 화면이 같은 틀을 쓴다. 툴바는 판 밖에 두고, 화면 폭에 맞춰 판 가로폭까지 키운다.
 // 하단 설정 줄은 없앴다(2026-11-27 사용자 결정) — 페이지·나라는 밀어서 바꾸고 박스 크기는 상단 줄로 옮겼다.
-// 툴바 줄 높이. 배지는 MOBILE에서만 위아래로 조금 키운다(index.css의 [data-mobile-toolbar-slot] 규칙, 가로·글자는 PC와 같다).
-const TOOLBAR_BASE_HEIGHT = 41
-// 상단 줄 높이(MobileTopBar).
-const TOP_BAR_HEIGHT = 52
-// 화면 맨 아래 툴바 줄과 화면 끝 사이 여백 — 바닥에 붙인다(툴바 줄 안의 여백만 남김, 2026-11-27 사용자 결정). 아이폰 홈 막대 자리는 따로 더한다.
-const TOOLBAR_BOTTOM_GAP = 0
-// 툴바 슬롯을 한국 기준으로 고정했으므로 세 시장의 자연 폭은 모두 이 값이다. 화면을 읽지 않고 이 상수로 배율을 계산한다.
-const TOOLBAR_REFERENCE_WIDTH = 438
-// 툴바 배지 크기는 시장의 배지 개수와 무관하게 한국 기준으로 고정한다. 좁은 화면에서만 넘치지 않게 줄인다.
-const TOOLBAR_FIXED_SCALE = 0.863
 
 export default function MobileMapShell({ pageTitle, boxSizeDisabled = false, frameHeight, frame, toolbar, current, boxSize, onChangeBoxSize, onSwipe, onBeforeSwipeNavigate, nextPreview, previousPreview, zoomMode, infoPopup, onCloseInfoPopup, navigationKey }: {
   // 상단 줄 가운데에 보이는 지금 페이지 이름(누르기 기능 없음).
@@ -94,10 +85,7 @@ export default function MobileMapShell({ pageTitle, boxSizeDisabled = false, fra
 
   // 화면을 읽지 않고 창 폭과 기준 폭으로만 배율을 정한다. 로딩 중 툴바 내용이 바뀌어도 재측정·재배치가 없다.
   useLayoutEffect(() => {
-    const fit = () => {
-      const available = window.innerWidth - TOOLBAR_SIDE_GUTTER * 2
-      setScale(Math.min(TOOLBAR_FIXED_SCALE, available / TOOLBAR_REFERENCE_WIDTH))
-    }
+    const fit = () => setScale(toolbarScale())
     fit()
     window.addEventListener('resize', fit)
     return () => window.removeEventListener('resize', fit)
@@ -106,7 +94,7 @@ export default function MobileMapShell({ pageTitle, boxSizeDisabled = false, fra
   // 툴바 줄은 화면 맨 아래에 붙이고(엄지 쪽, 2026-11-27 사용자 결정), 판은 상단 줄과 툴바 줄 사이 남는 자리의 가운데에 둔다.
   // 경로 줄은 페이지 내용 안에 있어 따로 빼지 않는다.
   const rowHeight = TOOLBAR_BASE_HEIGHT * scale
-  const frameTop = Math.max(0, (window.innerHeight - TOP_BAR_HEIGHT - rowHeight - TOOLBAR_BOTTOM_GAP - frameHeight) / 2)
+  const frameTop = mobileFrameTop(frameHeight, scale)
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-ui-background">
       <MobileTopBar title={pageTitle} right={<MobileMapTopActions boxSize={boxSize} onChangeBoxSize={onChangeBoxSize} boxSizeDisabled={boxSizeDisabled} />} />

@@ -15,13 +15,13 @@ interface Props {
   onClose: () => void
   // 차트를 닫고 그 분류(null = 전체)의 지도로 이동한다.
   onGoToSector: (sectorName: string | null) => void
-  // 경로 줄을 감쌀 틀 — MOBILE은 MAP 종목 지도와 같은 자리·크기로 맞추려고 판 배율 틀로 감싼다. 없으면 그대로 그린다.
-  wrapPath?: (pathBar: ReactNode) => ReactNode
+  // 경로 줄을 직접 그린다 — MOBILE은 업종 지도·그래프와 같은 MOBILE 경로 줄을 쓴다. 없으면 PC 경로 줄.
+  renderPath?: (crumbs: PathCrumb[]) => ReactNode
 }
 
 // 지도를 그리는 영역 자리에 띄우는 종목 차트 — 위쪽 경로 줄(시장 › 대분류 › 중분류 … 를 지도 경로 줄 모양 그대로 ; 종목명은 아래 차트 첫 줄에 있어 경로 줄에는 쓰지 않는다)과 종목 일봉 차트.
 // 이름을 누르면 차트를 닫고 그 분류의 지도로 이동하고, Esc나 뒤로가기는 지금 보던 지도로 돌아간다.
-export default function StockChartView({ marketLabel, sectors, levelLabels, children, onClose, onGoToSector, wrapPath }: Props) {
+export default function StockChartView({ marketLabel, sectors, levelLabels, children, onClose, onGoToSector, renderPath }: Props) {
   // 차트만 전체화면으로 본다(경로 줄·툴바 없이). 화면 전체 전체화면(오른쪽 위 아이콘)과는 별개다.
   const chartRef = useRef<HTMLDivElement>(null)
   const [isChartFullscreen, setIsChartFullscreen] = useState(false)
@@ -46,7 +46,7 @@ export default function StockChartView({ marketLabel, sectors, levelLabels, chil
   ]
   return (
     <>
-      {wrapPath ? wrapPath(<PathBar crumbs={crumbs} ariaLabel="종목 차트 경로" />) : <PathBar crumbs={crumbs} ariaLabel="종목 차트 경로" />}
+      {renderPath ? renderPath(crumbs) : <PathBar crumbs={crumbs} ariaLabel="종목 차트 경로" />}
       <div ref={chartRef} className="relative flex min-h-0 flex-1 flex-col bg-ui-background">
         <ChartFullscreenContext.Provider value={{ isFullscreen: isChartFullscreen, toggle: toggleChartFullscreen }}>{children}</ChartFullscreenContext.Provider>
       </div>

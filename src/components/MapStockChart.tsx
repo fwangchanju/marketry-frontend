@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { PathCrumb } from '@/components/PathBar'
 import StockCandleChart from '@/components/StockCandleChart'
 import StockChartView from '@/components/StockChartView'
 import type { ChartStock } from '@/hooks/useStockChart'
@@ -13,7 +14,7 @@ export default function MapStockChart({
   closeChart,
   onGoToRoot,
   onEnterSector,
-  wrapPath,
+  renderPath,
 }: {
   chartStock: ChartStock
   marketLabel: string
@@ -24,8 +25,8 @@ export default function MapStockChart({
   // 전체 지도로 이동 / 분류 이름의 지도로 이동 — 페이지마다 줌아웃·분류 진입 방식이 달라 받는다.
   onGoToRoot: () => void
   onEnterSector: (sectorName: string) => void
-  // 경로 줄을 감쌀 틀(MOBILE 전용).
-  wrapPath?: (pathBar: ReactNode) => ReactNode
+  // 경로 줄을 직접 그린다(MOBILE 전용).
+  renderPath?: (crumbs: PathCrumb[]) => ReactNode
 }) {
   return (
     <StockChartView
@@ -34,7 +35,7 @@ export default function MapStockChart({
       levelLabels={levelLabels}
       onClose={() => closeChart()}
       onGoToSector={name => closeChart(name === null ? onGoToRoot : () => { onEnterSector(name) })}
-      wrapPath={wrapPath}
+      renderPath={renderPath}
     >
       <StockCandleChart stockCode={chartStock.code} stockName={chartStock.name} market={market} />
     </StockChartView>
