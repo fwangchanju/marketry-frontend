@@ -3,8 +3,8 @@ import { useLocation } from 'react-router-dom'
 import { useNumberTween } from '@/hooks/useNumberTween'
 import { MARKET_MAP_SNAPSHOT_PLACEHOLDER_ISO, toSnapshotTimeOnlyLabel } from '@/utils/format'
 
-// 5분 단위로 바뀌어 숫자가 5칸만 지나가므로 2.5초에 걸쳐 올려 눈에 띄게 한다(2026-11-27 사용자 지시, 예전 1초).
-const CLOCK_TWEEN_MS = 2500
+// 5분 단위로 바뀌어 숫자가 5칸만 지나가므로 2초에 걸쳐 올려 눈에 띄게 한다(2026-12-10 사용자 지시, 1초 → 2.5초 → 2초).
+const CLOCK_TWEEN_MS = 2000
 const CLOCK_FLASH_AFTER_MS = 500
 
 const pad = (value: number) => String(value).padStart(2, '0')
