@@ -1,4 +1,5 @@
 import KindBadge from '@/components/KindBadge'
+import { ChevronRightIcon } from '@/components/icons/AppIcons'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { appConfirm } from '@/utils/appDialogBus'
@@ -14,6 +15,8 @@ export interface PopupContent {
   excludeSector?: { id: number; name: string }
   // 종목 팝업이 가리키는 종목 — Popup에 onOpenChart가 있을 때만 제목 줄 오른쪽에 차트 아이콘을 둔다(업종의 휴지통 자리와 같은 방식).
   chartStock?: { code: string; name: string }
+  // 그룹 팝업이 가리키는 그룹 이름 — Popup에 onEnterSector가 있을 때만(MOBILE 종목 지도) 제목 줄 오른쪽에 들어가기(›) 아이콘을 둔다.
+  enterSector?: string
   // 우클릭한 섹터/종목 박스를 식별하는 키('sector-<id>' | 'stock-<code>') — 팝업이 떠 있는 동안
   // 해당 박스에만 초록 하이라이트를 붙이는 데 쓴다(Heatmap.highlightedKey).
   targetKey: string
@@ -43,19 +46,21 @@ interface Props {
   popup: PopupState | null
   onExcludeSector: (sectorId: number, sectorName: string) => void
   onOpenChart?: (stock: { code: string; name: string }) => void
+  // 그룹으로 들어간다 — MOBILE 종목 지도는 한 번 누르기로 들어가지 않고 그룹 팝업의 › 아이콘으로만 들어간다(2026-12-09 사용자 결정).
+  onEnterSector?: (sectorName: string, anchorRect: PopupAnchorRect) => void
   onClose: () => void
   // 실제 MOBILE 화면에서만 true. 툴바 줄 팝업과 같은 배율·클램프로 키운다. 캡처·미리보기·PC는 false.
   mobileEnlarged?: boolean
 }
 
-export default function Popup({ popup, onExcludeSector, onOpenChart, onClose, mobileEnlarged = false }: Props) {
+export default function Popup({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose, mobileEnlarged = false }: Props) {
   // popup이 null이면 PopupBody를 트리에서 아예 뺀다 — 이래야 popup이 바뀔 때마다(닫혔다 다시 열릴
   // 때마다) PopupBody가 실제로 언마운트·재마운트되어 confirming/위치 계산 state가 매번 새로 시작한다.
   // Popup 자신은 부모가 항상 렌더하는 컴포넌트라 여기 직접 훅을 두면 그 state가 다음 팝업까지
   // 이어져버린다.
   if (!popup) return null
   return createPortal(
-    <PopupBody popup={popup} onExcludeSector={onExcludeSector} onOpenChart={onOpenChart} onClose={onClose} mobileEnlarged={mobileEnlarged} />,
+    <PopupBody popup={popup} onExcludeSector={onExcludeSector} onOpenChart={onOpenChart} onEnterSector={onEnterSector} onClose={onClose} mobileEnlarged={mobileEnlarged} />,
     document.body,
   )
 }
@@ -121,11 +126,12 @@ interface PopupBodyProps {
   popup: PopupState
   onExcludeSector: (sectorId: number, sectorName: string) => void
   onOpenChart?: (stock: { code: string; name: string }) => void
+  onEnterSector?: (sectorName: string, anchorRect: PopupAnchorRect) => void
   onClose: () => void
   mobileEnlarged: boolean
 }
 
-function PopupBody({ popup, onExcludeSector, onOpenChart, onClose, mobileEnlarged }: PopupBodyProps) {
+function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose, mobileEnlarged }: PopupBodyProps) {
   const elRef = useRef<HTMLDivElement>(null)
   // MOBILE 팝업이 떠 있을 때 바깥을 누르면 팝업만 닫고, 그 누름이 아래 업종·종목까지 눌려 이동하지 않게 한다(2026-11-27 사용자 제보).
   useEffect(() => {
@@ -248,6 +254,7 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onClose, mobileEnlarge
 
   const excludeSector = popup.excludeSector
   const chartStock = onOpenChart && !popup.tooltip ? popup.chartStock : undefined
+  const enterSector = onEnterSector && !popup.tooltip ? popup.enterSector : undefined
   const isSectorPopup = popup.targetKey.startsWith('sector:')
 
   return (
@@ -300,6 +307,19 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onClose, mobileEnlarge
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
                 <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v7m4-7v7" />
               </svg>
+            </button>
+          )}
+          {enterSector && (
+            <button
+              type="button"
+              aria-label={`${enterSector} 들어가기`}
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-ui-selection p-0 text-ui-surface outline-none transition-colors hover:bg-ui-selection-hover"
+              onClick={() => {
+                onClose()
+                onEnterSector?.(enterSector, popup.anchorRect)
+              }}
+            >
+              <ChevronRightIcon className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
           {chartStock && (

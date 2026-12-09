@@ -91,10 +91,10 @@ export default function MobileMapShell({ pageTitle, boxSizeDisabled = false, fra
     return () => window.removeEventListener('resize', fit)
   }, [])
 
-  // 툴바 줄은 화면 맨 아래에 붙이고(엄지 쪽, 2026-11-27 사용자 결정), 판은 상단 줄과 툴바 줄 사이 남는 자리의 가운데에 둔다.
+  // 툴바 줄은 화면 맨 아래에 붙이고(엄지 쪽, 2026-11-27 사용자 결정), 판은 경로 줄 위 여백이 늘 같도록 위쪽에 둔다(남는 높이는 판 아래로).
   // 경로 줄은 페이지 내용 안에 있어 따로 빼지 않는다.
   const rowHeight = TOOLBAR_BASE_HEIGHT * scale
-  const frameTop = mobileFrameTop(frameHeight, scale)
+  const frameTop = mobileFrameTop()
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-ui-background">
       <MobileTopBar title={pageTitle} right={<MobileMapTopActions boxSize={boxSize} onChangeBoxSize={onChangeBoxSize} boxSizeDisabled={boxSizeDisabled} />} />
