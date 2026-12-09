@@ -56,11 +56,18 @@ const MOBILE_VOLUME_PANE_HEIGHT = 70
 const TIME_AXIS_HEIGHT = 28
 // 마지막 봉과 오른쪽 가격축 사이에 비워 둘 봉 칸 수.
 const RIGHT_OFFSET_BARS = 5
-// 가격축 왼쪽 끝에서 축 숫자가 시작하는 거리(라이브러리 기본 눈금 길이+여백) — 직접 그리는 가격 배지 글자를 축 숫자 줄에 맞춘다.
-const PRICE_TEXT_INSET = 9
-// 직접 그리는 배지의 글자 좌우 여백과 높이.
-const BADGE_PADDING_X = 6
+// 가격축 왼쪽 끝에서 축 숫자가 시작하는 거리(라이브러리 눈금 자리 5px, 안쪽 여백은 vite.config.ts에서 0으로 뺐다) — 직접 그리는 가격 배지 글자를 축 숫자 줄에 맞춘다.
+const PRICE_TEXT_INSET = 5
+// 직접 그리는 날짜 배지의 높이.
 const BADGE_HEIGHT = 22
+// 가격 배지(현재가·커서) — 축 너비를 다 채우지 않고 자기 숫자에 맞춘 칸을 축 오른쪽 끝에 붙인다. 숫자 상하좌우가 약 4px로 보이게 한다.
+// 축 너비에 맞추면 축에서 가장 긴 숫자(거래량 등)에 따라 왼쪽이 들쭉날쭉 비었다(2026-12-09 사용자 요청). 칸 왼쪽 남는 자리는 축 바탕색으로 덮어 뒤 눈금 숫자를 가린다.
+const PRICE_BADGE_PAD_X = 4
+const PRICE_BADGE_PAD_TOP = 3
+const PRICE_BADGE_PAD_BOTTOM = 2
+const PRICE_BADGE_LINE_GAP = 4
+// 배지 위아래로 축 바탕을 이만큼 더 덮어, 배지에 반쯤 걸친 눈금 숫자가 삐져나와 보이지 않게 한다.
+const PRICE_BADGE_COVER_Y = 8
 
 // 숨긴 이동평균선(일수 목록)의 처음 값 — 모두 보인다. 매 렌더 새 배열을 넘기지 않게 상수로 둔다.
 const NO_HIDDEN_AVERAGES: number[] = []
@@ -596,11 +603,13 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
           <div
             key={order === 0 ? 'last' : 'cursor'}
             aria-hidden="true"
-            className="pointer-events-none absolute z-10 flex flex-col items-end whitespace-nowrap leading-none text-ui-white"
-            style={{ fontSize: priceBadges.fontSize, left: priceBadges.textLeft - PRICE_TEXT_INSET, width: priceBadges.axisWidth, top: badge.top - BADGE_HEIGHT / 2, height: badge.sub ? BADGE_HEIGHT * 2 : BADGE_HEIGHT, paddingLeft: 0, paddingRight: Math.max(BADGE_PADDING_X, priceBadges.labelRight === null ? priceBadges.axisWidth - PRICE_TEXT_INSET - priceBadges.textWidth : priceBadges.textLeft - PRICE_TEXT_INSET + priceBadges.axisWidth - priceBadges.labelRight), backgroundColor: badge.color }}
+            className="pointer-events-none absolute z-10 flex justify-end whitespace-nowrap leading-none text-ui-white"
+            style={{ fontSize: priceBadges.fontSize, left: priceBadges.textLeft - PRICE_TEXT_INSET, width: priceBadges.axisWidth, top: badge.top - PRICE_BADGE_PAD_TOP - priceBadges.fontSize / 2 - PRICE_BADGE_COVER_Y, padding: `${PRICE_BADGE_COVER_Y}px 0`, backgroundColor: AXIS_BACKGROUND }}
           >
-            <span className="flex shrink-0 items-center font-medium" style={{ height: BADGE_HEIGHT }}>{badge.text}</span>
-            {badge.sub && <span className="flex shrink-0 items-center font-medium" style={{ height: BADGE_HEIGHT - 4 }}>{badge.sub}</span>}
+            <div className="flex flex-col items-end" style={{ padding: `${PRICE_BADGE_PAD_TOP}px ${PRICE_BADGE_PAD_X}px ${PRICE_BADGE_PAD_BOTTOM}px`, rowGap: PRICE_BADGE_LINE_GAP, backgroundColor: badge.color }}>
+              <span className="shrink-0 font-medium" style={{ height: priceBadges.fontSize }}>{badge.text}</span>
+              {badge.sub && <span className="shrink-0 font-medium" style={{ height: priceBadges.fontSize }}>{badge.sub}</span>}
+            </div>
           </div>
         ))}
         {hoverAt && shownBar && hoverIndex !== null && (
