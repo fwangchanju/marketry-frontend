@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react'
 import type ChangeRateBar from '@/components/ChangeRateBar'
 import type Heatmap from '@/components/Heatmap'
-import type { MapChangeFilterSections } from '@/components/MapSettingsSections'
+import type { StockChangeSectionState } from '@/markets/stockChangeFilter'
 import type { SettingsColorSection, SettingsSectorLevelSection, SettingsStrongIndustryColorSection, SettingsTopPickSection } from '@/components/SettingsPanel'
 import type { CurrencyUnit } from '@/utils/currencyUnit'
 import type { FilteredHeatmapSectorNode } from '@/hooks/useFilteredHeatmap'
@@ -121,7 +121,7 @@ export interface MarketMap {
   captureSettleKey: string
   stockPopupOnHover: boolean
   setStockPopupOnHover: (onHover: boolean) => void
-  changeFilters: ComponentProps<typeof MapChangeFilterSections>
+  changeFilters: StockChangeSectionState
   sectorLevel: ComponentProps<typeof SettingsSectorLevelSection>
   topPick: ComponentProps<typeof SettingsTopPickSection>
   // 지수를 받거나 다시 받는 중(그룹 등락률 미리보기가 기다린다).

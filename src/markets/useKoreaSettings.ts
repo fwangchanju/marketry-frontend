@@ -15,8 +15,6 @@ import { useColorScaleSettings } from '@/hooks/useColorScaleSettings'
 import { buildMarketColors } from '@/markets/marketColors'
 import {
   useFilteredHeatmap,
-  type StockChangeFilter,
-  type SectorChangeFilter,
 } from '@/hooks/useFilteredHeatmap'
 import { useMarketValueTierRange } from '@/hooks/useMarketValueTierRange'
 import { isTelegramMapCapture, useTelegramCaptureSetting } from '@/hooks/useTelegramImageSetting'
@@ -25,6 +23,8 @@ import { useCustomPreferences } from '@/hooks/useCustomPreferences'
 import { useDefaultPreferences } from '@/hooks/useDefaultPreferences'
 import type { DepthMetric, StockLabelMode } from '@/utils/heatmapTypes'
 import { useKoreaQuotes } from '@/markets/useKoreaQuotes'
+import { useStockChangeFilter } from '@/markets/stockChangeFilter'
+import { useKoreaStockIndexRates } from '@/markets/useKoreaStockIndexRates'
 import { useKoreaSectorExclusionStore } from '@/markets/useKoreaSectorExclusionStore'
 import { useSectorExclusion } from '@/hooks/useSectorExclusion'
 import { useTopPickSectorKeys } from '@/hooks/useTopPickSectorKeys'
@@ -161,12 +161,6 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   } = useMarketValueTierRange(true, settingsProfile)
   // 섹터 제외를 목록별로 켜고 끄는 게 아니라, 제외 적용 자체를 통째로 켜고 끄는 마스터 스위치.
   const [sectorFilterEnabled, setSectorFilterEnabled] = usePageSetting(profileKey('heatmap.sectorFilterEnabled'), profileDefaults.sectorFilterEnabled)
-  const [stockChangeFilter, setStockChangeFilter] = useTransientSetting<StockChangeFilter>(profileKey('heatmap.stockChangeFilter'), profileDefaults.stockChangeFilter)
-  // 공통 설정 탭의 업종 등락 방향·깊이는 저장하지 않는다(새로고침하면 기본값).
-  const [storedSectorChangeFilter, setSectorChangeFilter] = useTransientSetting<SectorChangeFilter>(profileKey('heatmap.sectorChangeFilter'), profileDefaults.sectorChangeFilter)
-  const sectorChangeFilter: SectorChangeFilter = storedSectorChangeFilter === 'rising' || storedSectorChangeFilter === 'falling' ? storedSectorChangeFilter : 'all'
-  const [storedSectorChangeDepth, setSectorChangeDepth] = useTransientSetting(profileKey('heatmap.sectorChangeDepth'), profileDefaults.sectorChangeDepth)
-  const sectorChangeDepth = Number.isInteger(storedSectorChangeDepth) && storedSectorChangeDepth >= 0 ? storedSectorChangeDepth : 0
   // null = 제한 없음(전체 뎁스 표시). 슬라이더의 실제 상한(availableMaxDepth)은 트리 계산 후에 나온다.
   // 기본값 2(렌더러 스크린샷 기준 화면에 맞춤).
   const [selectedMaxDepth, setMaxDepth] = usePageSetting<number | null>(profileKey('heatmap.selectedMaxDepth'), profileDefaults.maxDepth)
@@ -194,17 +188,16 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   })
   const excludedSectorIds = exclusionStore.excludedIds
 
-  // 거래소(KRX·NXT) 분류는 대분류(0)만 있다. 1-2 업종 등락 방향의 단계도 저장값은 두고 여기서만 따라간다.
-  // 업종 등락 방향의 업종 단계는 지금 그려지는 업종 단계(2-1 업종 분류 깊이)를 넘을 수 없다. 거래소 분류는 대분류만 있고, 업종 단계를 끄면 대분류만 그려진다.
-  // 저장된 값은 건드리지 않고 여기서만 따라간다(깊이를 다시 늘리면 원래 값이 살아난다). 설정창에 보이는 선택값과 실제로 적용되는 값이 같아야 한다.
-  const sectorChangeMaxDepth = Math.max(1, usesCustomTree ? (maxDepth ?? 3) : 1)
-  const effectiveSectorChangeDepth = Math.min(sectorChangeDepth, sectorChangeMaxDepth - 1)
-  const directionFilters = useMemo(() => ({
-    stockChangeFilter: pathname.startsWith('/map/') ? stockChangeFilter : 'all' as StockChangeFilter,
-    sectorChangeFilter: pathname.startsWith('/map/') ? sectorChangeFilter : 'all' as SectorChangeFilter,
-    sectorChangeDepth: effectiveSectorChangeDepth,
-    sectorUseSimpleAverage: selectedDepthMetric === 'simpleAvgChangeRate',
-  }), [pathname, stockChangeFilter, sectorChangeFilter, effectiveSectorChangeDepth, selectedDepthMetric])
+  // 종목 등락 방향은 지도에서만 적용한다. 지수 기준은 하루 등락률(종가 보기 포함)일 때만 고를 수 있다.
+  const isMapPage = pathname.startsWith('/map/')
+  const [stockChangeEnabled] = useTransientSetting(profileKey('heatmap.stockChangeEnabled'), false)
+  const stockChangeIndex = useKoreaStockIndexRates({
+    snapshotTime: data?.snapshotTime ?? null,
+    available: rangeStartTime === undefined && changeRateMode === 'daily',
+    enabled: isMapPage && stockChangeEnabled,
+  })
+  const stockChange = useStockChangeFilter(name => profileKey(`heatmap.${name}`), stockChangeIndex, isMapPage)
+  const directionFilters = useMemo(() => ({ stockChange: stockChange.rule }), [stockChange.rule])
 
   const { filteredRootNodes, availableMaxDepth } = useFilteredHeatmap(
     rootNodes,
@@ -378,13 +371,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     isMarketValueTierRangeReady,
     rootNodes,
     filteredRootNodes,
-    stockChangeFilter,
-    onChangeStockChangeFilter: setStockChangeFilter,
-    sectorChangeFilter,
-    sectorChangeDepth: effectiveSectorChangeDepth,
-    setSectorChangeFilter,
-    setSectorChangeDepth,
-    sectorChangeMaxDepth,
+    stockChangeSection: stockChange.section,
     availableMaxDepth,
     // 선택한 업종 단계는 KRX와 MARKETRY 분류에 동일하게 적용한다.
     maxDepth,

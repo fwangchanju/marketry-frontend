@@ -908,7 +908,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   padding-top: 12px;
 }
 
-.settings-panel-tab-content :is(.settings-first-depth-level, .settings-second-depth-metric, .settings-third-depth-range, .settings-second-sector-change, .settings-third-stock-change, .settings-second-stock-label, .settings-third-text-threshold, .settings-fourth-decimal-places, .settings-second-strong-color, .settings-market-value, .settings-first-stock-size, .settings-first-color, .settings-second-top-pick, .settings-fourth-exclude, .settings-second-exclude, .settings-text-threshold-item, .settings-plain-button-item, .settings-ops-item, .settings-item) {
+.settings-panel-tab-content :is(.settings-first-depth-level, .settings-second-depth-metric, .settings-third-depth-range, .settings-third-stock-change, .settings-second-stock-label, .settings-third-text-threshold, .settings-fourth-decimal-places, .settings-second-strong-color, .settings-market-value, .settings-first-stock-size, .settings-first-color, .settings-second-top-pick, .settings-fourth-exclude, .settings-second-exclude, .settings-text-threshold-item, .settings-plain-button-item, .settings-ops-item, .settings-item) {
   box-sizing: border-box;
   height: 180px;
   min-height: 180px;
@@ -1044,7 +1044,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   margin-bottom: auto;
 }
 
-.settings-panel-tab-content :is(.settings-second-sector-change, .settings-third-stock-change):not(.hidden) {
+.settings-panel-tab-content .settings-third-stock-change:not(.hidden) {
   display: flex;
   flex-direction: column;
 }
@@ -1054,7 +1054,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   padding-bottom: 12px;
 }
 
-.settings-panel-tab-content :is(.settings-second-sector-change, .settings-third-stock-change) > [role="radiogroup"] {
+.settings-panel-tab-content .settings-third-stock-change > [role="radiogroup"] {
   margin-top: auto;
   margin-bottom: auto;
 }
@@ -1123,7 +1123,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   overscroll-behavior-y: contain;
 }
 
-.settings-panel-tab-content[data-align-second-heading] :is(.settings-first-depth-level, .settings-second-depth-metric, .settings-third-depth-range, .settings-second-top-pick, .settings-second-sector-change, .settings-third-stock-change, .settings-fourth-exclude, .settings-second-exclude, .settings-second-stock-label, .settings-third-text-threshold, .settings-fourth-decimal-places, .settings-second-strong-color) {
+.settings-panel-tab-content[data-align-second-heading] :is(.settings-first-depth-level, .settings-second-depth-metric, .settings-third-depth-range, .settings-second-top-pick, .settings-third-stock-change, .settings-fourth-exclude, .settings-second-exclude, .settings-second-stock-label, .settings-third-text-threshold, .settings-fourth-decimal-places, .settings-second-strong-color) {
   margin-top: 0;
   padding-top: 4px;
   border-color: transparent;
@@ -1135,11 +1135,11 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 }
 
 /* 항목 구분선 — 각 탭의 두 번째 이후 항목 제목 위에 긋는다. */
-.settings-panel-tab-content :is(.settings-second-depth-metric, .settings-third-depth-range, .settings-second-top-pick, .settings-second-sector-change, .settings-third-stock-change, .settings-fourth-exclude, .settings-second-exclude, .settings-second-stock-label, .settings-third-text-threshold, .settings-fourth-decimal-places, .settings-second-strong-color) {
+.settings-panel-tab-content :is(.settings-second-depth-metric, .settings-third-depth-range, .settings-second-top-pick, .settings-third-stock-change, .settings-fourth-exclude, .settings-second-exclude, .settings-second-stock-label, .settings-third-text-threshold, .settings-fourth-decimal-places, .settings-second-strong-color) {
   position: relative;
 }
 
-.settings-panel-tab-content :is(.settings-second-depth-metric, .settings-third-depth-range, .settings-second-top-pick, .settings-second-sector-change, .settings-third-stock-change, .settings-fourth-exclude, .settings-second-exclude, .settings-second-stock-label, .settings-third-text-threshold, .settings-fourth-decimal-places, .settings-second-strong-color)::before {
+.settings-panel-tab-content :is(.settings-second-depth-metric, .settings-third-depth-range, .settings-second-top-pick, .settings-third-stock-change, .settings-fourth-exclude, .settings-second-exclude, .settings-second-stock-label, .settings-third-text-threshold, .settings-fourth-decimal-places, .settings-second-strong-color)::before {
   content: "";
   display: block;
   position: absolute;

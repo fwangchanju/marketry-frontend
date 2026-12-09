@@ -4,9 +4,8 @@ import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import { useSnapshotColorSettings } from '@/markets/useSnapshotColorSettings'
 import { useSnapshotSectorExclusion } from '@/markets/useSnapshotSectorExclusion'
 import { marketMenu } from '@/utils/marketMenu'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useStockPopupOnHover } from '@/hooks/useStockChart'
-import { useTransientSetting } from '@/hooks/useTransientSetting'
 import { useSnapshotTierRange } from '@/markets/useSnapshotTierRange'
 import { useFilteredHeatmap } from '@/hooks/useFilteredHeatmap'
 import { resolveHeatmapColor } from '@/utils/heatmapColorScale'
@@ -19,6 +18,7 @@ import { snapshotMarketData } from '@/markets/snapshotMarketData'
 import { SNAPSHOT_MARKETS } from '@/markets/snapshotMarkets'
 import { useSnapshotMapPreferences } from '@/markets/useSnapshotMapPreferences'
 import { useSnapshotMarketSummary } from '@/markets/useSnapshotMarketSummary'
+import { useStockChangeFilter } from '@/markets/stockChangeFilter'
 import type { SnapshotMarket } from '@/utils/markets'
 import { snapshotPanel } from '@/markets/marketPanel'
 
@@ -39,11 +39,17 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   // 공통 설정 탭의 값은 저장하지 않고 이 화면 메모리에만 둔다(한국 지도와 같다).
   // 시장(일본·미국)과 모드(MARKETRY·내 기준)마다 따로 기억한다. 한국 지도와 같은 방식이다. 종목 정보·종목 차트는 모드·시장과 상관없이 하나로 쓰고, 로그인한 사용자만 이 브라우저에 저장한다.
   const experimentKey = (name: string) => `overseas.experiment.${market}.${taxonomy}.${name}`
-  const [stockChangeFilter, setStockChangeFilter] = useTransientSetting<'all' | 'rising' | 'falling'>(experimentKey('stockChangeFilter'), 'all')
-  const [sectorChangeFilter, setSectorChangeFilter] = useTransientSetting<'all' | 'rising' | 'falling'>(experimentKey('sectorChangeFilter'), 'all')
-  const [sectorChangeDepth, setSectorChangeDepth] = useTransientSetting(experimentKey('sectorChangeDepth'), 0)
+  // 종목 등락 방향의 지수 기준 — 모든 종목을 그 시장 지수(닛케이·S&P500) 하나와 비교한다. 지수 막대와 같은 값이다(종가 칸은 종가 기준 값).
+  // 애프터 기준 등락률은 지수에 같은 기준 값이 없어 비교하지 않는다.
+  const indexRate = source.basis.choice === 'afterHours' ? null : source.indexBars[0]?.value ?? null
+  const indexRateOf = useCallback(() => indexRate, [indexRate])
+  const stockChangeIndex = useMemo(() => (
+    indexRate !== null ? { rateOf: indexRateOf, reason: '' }
+      : { rateOf: null, reason: source.basis.choice === 'afterHours' ? '애프터 기준 등락률을 보는 동안에는\n지수와 비교할 수 없습니다.' : source.isIndexLoading ? '지수 값을 불러오는 중입니다.' : '이 시각의 지수 값이 없습니다.' }
+  ), [indexRate, indexRateOf, source.basis.choice, source.isIndexLoading])
+  const stockChange = useStockChangeFilter(experimentKey, stockChangeIndex)
   const [stockPopupOnHover, setStockPopupOnHover] = useStockPopupOnHover(fixed.stockPopupOnHover)
-  const directionFilters = useMemo(() => ({ stockChangeFilter, sectorChangeFilter, sectorChangeDepth, sectorUseSimpleAverage: false }), [stockChangeFilter, sectorChangeFilter, sectorChangeDepth])
+  const directionFilters = useMemo(() => ({ stockChange: stockChange.rule }), [stockChange.rule])
   const { filteredRootNodes, availableMaxDepth } = useFilteredHeatmap(tree, sectorExclusion.excludedIds, tierRange.excludedMarketValueTiers, directionFilters)
   const topPickMaxSelectableDepth = preferences.maxDepth === null ? Math.max(mapDepth, availableMaxDepth) : preferences.maxDepth
   const topPickSectorKeys = useTopPickSectorKeys({ nodes: filteredRootNodes, enabled: preferences.topPickEnabled, depth: preferences.topPickDepth, maxDepth: topPickMaxSelectableDepth, count: preferences.topPickCount, metric: preferences.activeDepthMetric })
@@ -97,7 +103,7 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
         setBoxSizeRatio,
         captureSettleKey: snapshotTime ?? '',
         stockPopupOnHover, setStockPopupOnHover,
-        changeFilters: { stockChangeFilter, onChangeStockChangeFilter: setStockChangeFilter, sectorChangeFilter, onChangeSectorChangeFilter: setSectorChangeFilter, sectorChangeDepth, onChangeSectorChangeDepth: setSectorChangeDepth, maxSelectableDepth: availableMaxDepth, noDataLimited: false },
+        changeFilters: stockChange.section,
         sectorLevel, topPick,
         isIndexPending: isIndexLoading || isIndexFetching,
       }}

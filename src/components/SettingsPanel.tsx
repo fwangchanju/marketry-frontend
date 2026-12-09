@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'
 import type { DepthMetric } from '@/utils/heatmapTypes'
 import { HINT_BUBBLE_CLASS } from '@/components/hintBubbleStyle'
-import type { StockChangeFilter, SectorChangeFilter } from '@/hooks/useFilteredHeatmap'
+import type { StockChangeBasis, StockChangeDirection, StockChangeSectionState } from '@/markets/stockChangeFilter'
 import { hexToHsl, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import HeatmapColorThresholdEditorPanel, { type ColorThresholdEditorProps } from '@/components/HeatmapColorThresholdEditorPanel'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
@@ -2036,104 +2036,64 @@ export function SettingsMarketValueSection({
   )
 }
 
-const DIRECTION_OPTIONS: { value: StockChangeFilter; label: string }[] = [
-  { value: 'all', label: '전체' },
-  { value: 'rising', label: '상승' },
-  { value: 'falling', label: '하락' },
-]
+const DIRECTION_OPTIONS: Record<StockChangeBasis, { value: StockChangeDirection; label: string }[]> = {
+  zero: [{ value: 'rising', label: '상승' }, { value: 'falling', label: '하락' }],
+  index: [{ value: 'rising', label: '지수 위' }, { value: 'falling', label: '지수 아래' }],
+}
 
-// 지도 페이지 공통 설정 탭(특별 회원 전용)의 "업종 등락 방향" — 항목 높이 180px, 제목 번호는 settings-plain-content가 매긴다.
-// 값은 저장하지 않고 이 탭의 메모리에만 둔다(useTransientSetting).
-export function SettingsSectorChangeSection({
-  value,
-  onChange,
-  depth,
-  onChangeDepth,
-  maxSelectableDepth,
-  noDataLimited = false,
-}: {
-  value: SectorChangeFilter
-  onChange: (value: SectorChangeFilter) => void
-  depth: number
-  onChangeDepth: (depth: number) => void
-  maxSelectableDepth: number
-  // 분류에 하위 단계 데이터가 없어 막힌 경우(KRX·NXT) — 안내 문구가 달라진다.
-  noDataLimited?: boolean
-}) {
+// 종목 구성 탭의 "종목 등락 방향" — 제목 오른쪽 스위치로 켜고 끈다(끄면 전체 종목). 켜면 상승·하락 중 하나를 고른다.
+// 버튼 줄 위 오른쪽의 선택창으로 기준을 0%와 지수 중에서 고른다. 지수면 버튼이 `지수 위`·`지수 아래`로 바뀐다.
+// 값은 저장하지 않고 이 탭의 메모리에만 둔다(시장·모드마다 따로). 항목 높이 180px, 제목 번호는 탭의 번호를 이어서 매긴다.
+export function SettingsStockChangeSection({
+  enabled,
+  onToggle,
+  direction,
+  onChangeDirection,
+  basis,
+  onChangeBasis,
+  indexUnavailableReason,
+}: StockChangeSectionState) {
+  const options = DIRECTION_OPTIONS[basis]
   return (
-    <div className="settings-second-sector-change settings-admin-item h-[180px] text-sm text-ui-white">
-      <p className="flex items-center text-[15px]">
-        <span className="settings-plain-title">그룹 등락 방향</span>
-        <SettingNotSavedMark />
-      </p>
-      <SettingDescription>상승·하락 그룹만 표시</SettingDescription>
-      <div className="settings-button-area flex flex-col justify-center">
-        {/* 전체·상승·하락 버튼 줄은 버튼 영역의 가운데에 두고, 단계 드롭박스는 그 바로 위 오른쪽 끝에 얹는다(버튼 위치에 영향을 주지 않는다). */}
+    <div className="settings-third-stock-change settings-admin-item h-[180px] text-sm text-ui-white">
+      <div className="flex max-w-full items-center justify-between text-[15px] leading-[22px]">
+        <span className={`flex items-center gap-1 ${enabled ? 'text-ui-white' : 'text-ui-muted'}`}>
+          <span className="settings-plain-title">종목 등락 방향</span>
+          <SettingNotSavedMark />
+        </span>
+        <ToggleSwitch checked={enabled} onChange={onToggle} label="종목 등락 방향" hideLabel />
+      </div>
+      <SettingDescription dimmed={!enabled}>기준보다 오르거나 내린 종목만 표시</SettingDescription>
+      <div className={`settings-button-area flex flex-col justify-center ${enabled ? '' : 'opacity-35'}`}>
+        {/* 상승·하락 버튼 줄은 버튼 영역의 가운데에 두고, 기준 선택창은 그 바로 위 오른쪽 끝에 버튼 한 칸 너비로 얹는다(버튼 위치에 영향을 주지 않는다). */}
         <div className="relative max-w-full settings-control-inset">
-          <div className="absolute bottom-full right-0 mb-2 grid w-full grid-cols-3 gap-[6px]">
+          <div className="absolute bottom-full right-0 mb-2 grid w-full grid-cols-2 gap-[6px]">
             <SettingsDropdown
-              options={DEPTH_LABELS.map((label, index) => ({
-                key: String(index),
-                label,
-                disabled: index >= maxSelectableDepth,
-                hint: noDataLimited ? `현재 ${label} 데이터가 없어 비활성화되어 있습니다.` : `**${settingNumber('depthLevel')}) 그룹 분류 깊이**에서\n더 깊은 그룹 단계를 선택하면\n활성화됩니다.`,
-              }))}
-              value={String(depth)}
-              onChange={key => onChangeDepth(Number(key))}
-              ariaLabel="그룹 등락 방향 그룹 단계"
+              options={[
+                { key: 'zero', label: '0%' },
+                { key: 'index', label: '지수', disabled: indexUnavailableReason !== null, hint: indexUnavailableReason ?? undefined },
+              ]}
+              value={basis}
+              onChange={key => onChangeBasis(key)}
+              ariaLabel="종목 등락 방향 기준"
+              disabled={!enabled}
               compact
               brandChevron
               centerLabel
-              className="col-start-3 w-full"
+              className="col-start-2 w-full"
             />
           </div>
-          <div role="radiogroup" aria-label="그룹 등락 방향 필터" className="relative grid grid-cols-3 gap-[6px]">
-            <SlidingHighlight count={DIRECTION_OPTIONS.length} index={DIRECTION_OPTIONS.findIndex(option => option.value === value)} className="rounded-[4px] bg-brand-surface" />
-            {DIRECTION_OPTIONS.map(option => (
+          <div role="radiogroup" aria-label="종목 등락 방향 필터" aria-disabled={!enabled} className="relative grid grid-cols-2 gap-[6px]">
+            <SlidingHighlight count={options.length} index={options.findIndex(option => option.value === direction)} className="rounded-[4px] bg-brand-surface" />
+            {options.map(option => (
               <button
                 key={option.value}
                 type="button"
                 role="radio"
-                aria-checked={value === option.value}
-                onClick={() => onChange(option.value)}
-                className="settings-choice-hover relative z-10 min-h-[25px] rounded-[4px] border-0 bg-transparent px-1 py-1 text-[13px]/4 font-medium text-ui-white transition-colors duration-[500ms]"
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>        </div>
-      </div>
-    </div>
-  )
-}
-
-// 공통 설정 탭(특별 회원 전용)의 "종목 등락 방향" — 업종 등락 방향·종목 정보와 같은 운영자 항목 모양이다(높이 180px, 버튼 영역 가운데).
-export function SettingsStockChangeSection({
-  value,
-  onChange,
-}: {
-  value: StockChangeFilter
-  onChange: (value: StockChangeFilter) => void
-}) {
-  return (
-    <div className="settings-third-stock-change settings-admin-item h-[180px] text-sm text-ui-white">
-      <p className="flex items-center text-[15px]">
-        <span className="settings-plain-title">종목 등락 방향</span>
-        <SettingNotSavedMark />
-      </p>
-      <SettingDescription>상승·하락 종목만 표시</SettingDescription>
-      <div className="settings-button-area flex flex-col justify-center">
-        <div className="relative max-w-full settings-control-inset">
-          <div role="radiogroup" aria-label="종목 등락 방향 필터" className="relative grid grid-cols-3 gap-[6px]">
-            <SlidingHighlight count={DIRECTION_OPTIONS.length} index={DIRECTION_OPTIONS.findIndex(option => option.value === value)} className="rounded-[4px] bg-brand-surface" />
-            {DIRECTION_OPTIONS.map(option => (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={value === option.value}
-                onClick={() => onChange(option.value)}
-                className="settings-choice-hover relative z-10 min-h-[25px] rounded-[4px] border-0 bg-transparent px-1 py-1 text-[13px]/4 font-medium text-ui-white transition-colors duration-[500ms]"
+                aria-checked={direction === option.value}
+                disabled={!enabled}
+                onClick={() => onChangeDirection(option.value)}
+                className="settings-choice-hover relative z-10 min-h-[25px] rounded-[4px] border-0 bg-transparent px-1 py-1 text-[13px]/4 font-medium text-ui-white transition-colors duration-[500ms] disabled:cursor-not-allowed"
               >
                 {option.label}
               </button>

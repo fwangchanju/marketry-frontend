@@ -3,14 +3,22 @@ import type { HeatmapSectorNode, HeatmapItem } from '@/types/api'
 import { computeSectorAverage } from '@/utils/sectorAverage'
 import { isMarketValueExcluded } from '@/utils/marketValueTier'
 
-export type StockChangeFilter = 'all' | 'rising' | 'falling'
-export type SectorChangeFilter = StockChangeFilter
+// 종목 등락 방향 — 기준(0% 또는 지수)보다 오른 종목만, 또는 내린 종목만 남긴다. 기준과 같은 종목은 어느 쪽에도 넣지 않는다.
+// 기준을 모르는 종목(비교할 지수 값이 없음)은 뺀다.
+export interface StockChangeRule {
+  direction: 'rising' | 'falling'
+  baselineOf: (item: HeatmapItem) => number | null
+}
 
 interface DirectionFilters {
-  stockChangeFilter: StockChangeFilter
-  sectorChangeFilter: SectorChangeFilter
-  sectorChangeDepth: number
-  sectorUseSimpleAverage: boolean
+  stockChange: StockChangeRule | null
+}
+
+function passesStockChange(item: HeatmapItem, rule: StockChangeRule | null): boolean {
+  if (rule === null) return true
+  const baseline = rule.baselineOf(item)
+  if (baseline === null) return false
+  return rule.direction === 'rising' ? item.changeRate > baseline : item.changeRate < baseline
 }
 
 // 필터링(섹터 제외/시가총액 구간/등락 방향)까지 반영된 뒤에도 화면이 필요로 하는 등락률 평균 두 개를 들고
@@ -31,33 +39,25 @@ function filterNodes(
   excludedSectorIds: ReadonlySet<number>,
   excludedMarketValueTiers: Set<string>,
   filters: DirectionFilters,
-  depth = 0,
 ): FilteredHeatmapSectorNode[] {
   const result: FilteredHeatmapSectorNode[] = []
   for (const node of nodes) {
     if (excludedSectorIds.has(node.sectorId)) continue
 
-    // 업종은 선택한 업종 단계에서만 판정한다. 종목 방향과 독립적으로 유지하기 위해
-    // 해당 업종의 원래 평균(시총 구간 제외는 반영)을 먼저 사용한다.
+    // 해당 업종의 원래 평균(시총 구간 제외는 반영).
     const originalAverage = computeSectorAverage(node, excludedMarketValueTiers)
-    if (filters.sectorChangeFilter !== 'all' && depth === filters.sectorChangeDepth) {
-      const directionValue = filters.sectorUseSimpleAverage ? originalAverage.simpleAvg : originalAverage.weightedAvg
-      if (directionValue === null || (filters.sectorChangeFilter === 'rising' ? directionValue <= 0 : directionValue >= 0)) continue
-    }
-
-    // 선택 단계보다 위에 직접 속한 종목은 선택된 업종에 속하지 않으므로 표시하지 않는다.
-    const items = filters.sectorChangeFilter !== 'all' && depth < filters.sectorChangeDepth ? [] : node.items.filter(
+    const items = node.items.filter(
       item => item.totalMarketValue > 0 && !isMarketValueExcluded(item, excludedMarketValueTiers) &&
-        (filters.stockChangeFilter === 'all' || (filters.stockChangeFilter === 'rising' ? item.changeRate > 0 : item.changeRate < 0)),
+        passesStockChange(item, filters.stockChange),
     )
-    const children = filterNodes(node.children, excludedSectorIds, excludedMarketValueTiers, filters, depth + 1)
+    const children = filterNodes(node.children, excludedSectorIds, excludedMarketValueTiers, filters)
     const totalMarketValue =
       items.reduce((sum, item) => sum + item.totalMarketValue, 0) +
       children.reduce((sum, child) => sum + child.totalMarketValue, 0)
     if (totalMarketValue <= 0) continue
 
     // 전체 모드는 기존 집계 규칙을 보존한다. 등락 필터가 켜진 동안에는 화면에 남은 종목으로 계산한다.
-    const { weightedAvg, simpleAvg } = filters.stockChangeFilter === 'all' && filters.sectorChangeFilter === 'all'
+    const { weightedAvg, simpleAvg } = filters.stockChange === null
       ? originalAverage
       : (() => {
           const visibleItems = [...items, ...children.flatMap(collectAllItems)]
@@ -91,10 +91,7 @@ export function filterTreeByExclusions(
   excludedMarketValueTiers: Set<string>,
 ): FilteredHeatmapSectorNode[] {
   return filterNodes(nodes, excludedSectorIds, excludedMarketValueTiers, {
-    stockChangeFilter: 'all',
-    sectorChangeFilter: 'all',
-    sectorChangeDepth: 0,
-    sectorUseSimpleAverage: false,
+    stockChange: null,
   })
 }
 
