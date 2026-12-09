@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import PathBar, { type PathCrumb } from '@/components/PathBar'
-import { MOBILE_PATH_CANVAS_ZOOM, mobilePathBarLeftShift } from '@/utils/mobilePathBar'
+import MobileFramePathBar from '@/components/MobileFramePathBar'
+import type { PathCrumb } from '@/components/PathBar'
 import { MAP_MOBILE_CAPTURE_FRAME_HEIGHT, SUMMARY_CAPTURE_FRAME_WIDTH } from '@/utils/screenshotToPreview'
 
 const FRAME_PADDING = 4
@@ -17,13 +17,7 @@ export default function MobileSectorMapFrame({ scale, crumbs, accentColor, child
   return (
     <div style={{ width: `${SUMMARY_CAPTURE_FRAME_WIDTH}px`, height: `${MAP_MOBILE_CAPTURE_FRAME_HEIGHT}px`, padding: `${FRAME_PADDING}px`, boxSizing: 'border-box', transform: `scale(${scale})`, transformOrigin: 'top left' }} className="relative bg-ui-background">
       <div className="flex h-full min-h-0 flex-col bg-ui-background p-1">
-        {crumbs && (
-          <div style={{ zoom: MOBILE_PATH_CANVAS_ZOOM }}>
-            <header className="shrink-0 bg-ui-background px-3 py-0" style={{ transform: `translateX(-${mobilePathBarLeftShift(FRAME_PADDING)}px)` }}>
-              <PathBar variant="mobile" currentAria="location" accentColor={accentColor} crumbs={crumbs} />
-            </header>
-          </div>
-        )}
+        {crumbs && <MobileFramePathBar crumbs={crumbs} framePadding={FRAME_PADDING} accentColor={accentColor} />}
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       </div>
     </div>
