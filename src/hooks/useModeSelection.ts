@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useLoginGate } from '@/hooks/useLoginGate'
 import { useSession } from '@/hooks/useSession'
-import { useIsMobileMarketryLocked, useTaxonomySelection, type TaxonomySelection } from '@/hooks/useTaxonomySelection'
+import { useIsMobileModeScreen, useTaxonomySelection, type TaxonomySelection } from '@/hooks/useTaxonomySelection'
 import { deleteModeParam, mineModeReturnPath, modeParam } from '@/utils/modeParam'
 
 type ModeSelectionOptions = {
@@ -25,7 +25,7 @@ function urlModeFor(raw: string | null, allowed: readonly TaxonomySelection[]): 
 // - 내 기준은 로그인이 필요하다. 비로그인에게는 MARKETRY로 보이고, 저장해 둔 선택은 그대로 둔다. 비로그인이 내 기준을 고르면 로그인 창을 연다.
 // - 주소의 Mode 값(?mode=, 옛 ?sheet=)은 로그인 확인이 끝난 뒤에 저장하고 주소에서 지운다. 확인 전에는 저장이 막혀 있어(settingsStorageGate)
 //   그 전에 저장하면 확인 뒤 옛 선택으로 되돌아간다. 비로그인의 내 기준 주소는 선택을 바꾸지 않고 로그인 창만 연다.
-// - MOBILE은 MARKETRY로 고정이라(useTaxonomySelection) 주소 값도 받지 않는다.
+// - MOBILE은 폰 전용 저장 칸에서 MARKETRY·내 기준만 고르고(useTaxonomySelection, 설정 창 MODE) 주소 값은 받지 않는다.
 export function useModeSelection({ allowed, defaultSelection = 'MARKETRY', storageKey, readsUrl = true }: ModeSelectionOptions) {
   const { data: session, isLoading: isSessionLoading } = useSession()
   const isLoggedIn = session?.authenticated === true
@@ -34,8 +34,8 @@ export function useModeSelection({ allowed, defaultSelection = 'MARKETRY', stora
   const { pathname, search, hash } = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const [stored, setStored] = useTaxonomySelection(defaultSelection, storageKey)
-  const mobileLocked = useIsMobileMarketryLocked(storageKey)
-  const urlMode = readsUrl && !storageKey && !mobileLocked ? urlModeFor(modeParam(searchParams), allowed) : null
+  const isMobileMode = useIsMobileModeScreen(storageKey)
+  const urlMode = readsUrl && !storageKey && !isMobileMode ? urlModeFor(modeParam(searchParams), allowed) : null
 
   useEffect(() => {
     if (!urlMode || isSessionLoading) return

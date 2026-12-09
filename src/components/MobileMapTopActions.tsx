@@ -4,6 +4,8 @@ import { useLocation } from 'react-router-dom'
 import ProfileAvatar from '@/components/ProfileAvatar'
 import { CheckIcon } from '@/components/icons/AppIcons'
 import { useLoginGate } from '@/hooks/useLoginGate'
+import { useModeSelection } from '@/hooks/useModeSelection'
+import { MOBILE_TAXONOMY_STORAGE_KEY, type TaxonomySelection } from '@/hooks/useTaxonomySelection'
 import { useLogout, useSession } from '@/hooks/useSession'
 import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_SCALE, MOBILE_POPUP_TOUCH_VARS, MOBILE_POPUP_Z_CLASS, mobilePopupMinWidth, mobilePopupTopBelowHeader } from '@/utils/mobilePopupScale'
 import PopupHeader, { PopupListDot } from '@/components/PopupHeader'
@@ -17,8 +19,15 @@ import { MOBILE_BALANCED_BOX_SIZE_RATIO, normalizeMobileBoxSizeRatio } from '@/u
 // 2026-12-06 사용자 결정: 예전 두 아이콘(박스 크기·사용 방법)을 합치고, 폰에 없던 로그인을 넣는다. 로그인은 방식이 셋이라 판에서 로그인 창을 띄운다.
 // 하단 설정 줄을 없앤 2026-11-27부터 박스 크기는 상단 줄에 있다. 마켓은 위아래 밀기와 툴바 시장 배지로 바꾼다.
 
+// MOBILE Mode — 세 나라 모두 MARKETRY·내 기준 둘(거래소는 없다). 폰 전용 저장 칸에 기억한다(2026-12-09 사용자 결정).
+const MOBILE_MODES = ['MARKETRY', 'MINE'] as const
+const MODE_OPTIONS: { value: TaxonomySelection; label: string }[] = [
+  { value: 'MARKETRY', label: 'MARKETRY' },
+  { value: 'MINE', label: '내 기준' },
+]
 const BOX_OPTIONS: { value: number; label: string }[] = [
-  { value: 100, label: '시가총액 비례' },
+  // 2026-12-09 사용자 요청으로 '시가총액 비례' → '시가총액'.
+  { value: 100, label: '시가총액' },
   { value: MOBILE_BALANCED_BOX_SIZE_RATIO, label: '균형 조정' },
   { value: 0, label: '동일 크기' },
 ]
@@ -97,6 +106,9 @@ function SettingsPopup({ boxSize, onChangeBoxSize, boxSizeDisabled, onOpenGuide,
   }, [onClose, triggerRef])
   const normalized = normalizeMobileBoxSizeRatio(boxSize)
   const slideSelect = useTouchSlideSelect()
+  const modeSlideSelect = useTouchSlideSelect()
+  // 비로그인이 내 기준을 누르면 로그인 창을 띄우고 화면은 MARKETRY 그대로다(useModeSelection).
+  const mode = useModeSelection({ allowed: MOBILE_MODES, defaultSelection: 'MARKETRY', storageKey: MOBILE_TAXONOMY_STORAGE_KEY, readsUrl: false })
   return createPortal(
     <>
     <div aria-hidden="true" className={MOBILE_POPUP_BACKDROP_CLASS} />
@@ -116,9 +128,20 @@ function SettingsPopup({ boxSize, onChangeBoxSize, boxSizeDisabled, onOpenGuide,
           <button type="button" onClick={() => { onClose(); void requireLogin(`${pathname}${search}${hash}`, { hideMessage: true }) }} className="h-8 w-full rounded-[5px] border-0 bg-brand-surface text-[13px] font-semibold text-ui-white">로그인</button>
         )}
       </div>
+      {/* MODE — BOX SIZE 위, 같은 양식(2026-12-09 사용자 결정). */}
+      <div className="px-2 pb-1 pt-1 text-[11px] leading-none text-ui-muted">MODE</div>
+      <div role="radiogroup" aria-label="모드" className="flex flex-col" {...modeSlideSelect}>
+        {MODE_OPTIONS.map(option => (
+          <button key={option.value} type="button" data-slide-item role="radio" aria-checked={mode.taxonomy === option.value} onClick={() => { onClose(); mode.select(option.value) }} className={`${ROW_CLASS} ${POPUP_ROW_IDLE_CLASS}`}>
+            <PopupListDot />
+            <span className="flex-1">{option.label}</span>
+            {mode.taxonomy === option.value && <CheckIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--brand)]" />}
+          </button>
+        ))}
+      </div>
       {/* 고른 박스 크기는 줄 바탕 대신 오른쪽 체크로 보인다(2026-12-06 사용자 지시, 이 판만. 툴바 팝업은 바탕 그대로). */}
       {/* 박스 크기 — 박스가 없는 화면(그룹 등락률)에서는 흐리게 막는다(2026-11-27 사용자 결정, 예전 아이콘을 막던 것과 같음). */}
-      <div className="px-2 pb-1 pt-1 text-[11px] leading-none text-ui-muted">BOX SIZE</div>
+      <div className="px-2 pb-1 pt-3 text-[11px] leading-none text-ui-muted">BOX SIZE</div>
       <div role="radiogroup" aria-label="박스 크기" aria-disabled={boxSizeDisabled || undefined} className={`flex flex-col ${boxSizeDisabled ? 'pointer-events-none opacity-40' : ''}`} {...slideSelect}>
         {BOX_OPTIONS.map(option => (
           <button key={option.value} type="button" data-slide-item role="radio" aria-checked={normalized === option.value} disabled={boxSizeDisabled} onClick={() => { onChangeBoxSize(option.value); onClose() }} className={`${ROW_CLASS} ${POPUP_ROW_IDLE_CLASS}`}>
