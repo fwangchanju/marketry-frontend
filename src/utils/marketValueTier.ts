@@ -32,12 +32,3 @@ export function marketValueSliderSteps(tiers: MarketValueTierItem[]): MarketValu
 export function defaultExcludedTierLabels(tiers: MarketValueTierItem[]): Set<string> {
   return new Set(tiers.filter(tier => tier.isExcludedByDefault).map(tier => tier.label))
 }
-
-// 오름차순 정렬된 tiers 배열의 [minIndex, maxIndex] 구간(포함) 밖에 있는 등급만 제외 대상으로 변환한다.
-export function tierRangeToExcludedLabels(
-  tiers: MarketValueTierItem[],
-  minIndex: number,
-  maxIndex: number,
-): Set<string> {
-  return new Set(tiers.filter((_, index) => index < minIndex || index > maxIndex).map(tier => tier.label))
-}

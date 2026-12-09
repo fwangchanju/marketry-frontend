@@ -50,14 +50,12 @@ const MarketOverviewTrendItemSchema = z.object({
   date: z.string(),
   changeRate: z.number(),
 })
-export type MarketOverviewTrendItem = z.infer<typeof MarketOverviewTrendItemSchema>
 
 const MarketSectorTrendItemSchema = z.object({
   date: z.string(),
   sectorName: z.string(),
   changeRate: z.number(),
 })
-export type MarketSectorTrendItem = z.infer<typeof MarketSectorTrendItemSchema>
 
 // ─── Market summary (/summary) ─────────────────────────────────────────
 
@@ -230,13 +228,6 @@ export const SectorDeletePreviewSchema = z.object({
   subSectorNames: z.array(z.string()).default([]),
 })
 export type SectorDeletePreview = z.infer<typeof SectorDeletePreviewSchema>
-
-export const SnapshotItemSchema = z.object({
-  id: z.number(),
-  label: z.string(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-})
 
 // ─── Auth ──────────────────────────────────────────────────────────────────
 

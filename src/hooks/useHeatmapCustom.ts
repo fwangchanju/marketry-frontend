@@ -8,12 +8,6 @@ import {
   reparentSector,
   getSectorDeletePreview,
   deleteSector,
-  getSnapshots,
-  getCurrentSnapshot,
-  saveSnapshot,
-  overwriteSnapshot,
-  restoreSnapshot,
-  deleteSnapshot,
   assignStockSector,
   updateStockAlias,
   bulkAssignStockSector,
@@ -129,64 +123,6 @@ export function useDeleteSector(market: ClassificationMarket) {
       invalidateCustomTaxonomy(queryClient, market)
     },
     meta: { skipGlobalError: true },
-  })
-}
-
-export function useSnapshots(market: ClassificationMarket) {
-  return useQuery({
-    queryKey: customHeatmapKeys.snapshots(market),
-    queryFn: () => getSnapshots(market),
-    ...STATIC_REFERENCE_CACHE,
-  })
-}
-
-export function useCurrentSnapshot(market: ClassificationMarket) {
-  return useQuery({
-    queryKey: customHeatmapKeys.currentSnapshot(market),
-    queryFn: () => getCurrentSnapshot(market),
-    ...STATIC_REFERENCE_CACHE,
-  })
-}
-
-export function useSaveSnapshot(market: ClassificationMarket) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (label: string) => saveSnapshot(label, market),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: customHeatmapKeys.snapshots(market) })
-      queryClient.invalidateQueries({ queryKey: customHeatmapKeys.currentSnapshot(market) })
-    },
-  })
-}
-
-export function useOverwriteSnapshot(market: ClassificationMarket) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, label }: { id: number; label: string }) => overwriteSnapshot(id, label, market),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: customHeatmapKeys.snapshots(market) })
-      queryClient.invalidateQueries({ queryKey: customHeatmapKeys.currentSnapshot(market) })
-    },
-  })
-}
-
-export function useRestoreSnapshot(market: ClassificationMarket) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (id: number) => restoreSnapshot(id, market),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: customHeatmapKeys.sectors(market) })
-      queryClient.invalidateQueries({ queryKey: customHeatmapKeys.currentSnapshot(market) })
-      invalidateCustomTaxonomy(queryClient, market)
-    },
-  })
-}
-
-export function useDeleteSnapshot(market: ClassificationMarket) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (id: number) => deleteSnapshot(id, market),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: customHeatmapKeys.snapshots(market) }),
   })
 }
 

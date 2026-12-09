@@ -3,7 +3,6 @@ import client from './client'
 import {
   SectorItemSchema,
   SectorDeletePreviewSchema,
-  SnapshotItemSchema,
   StockSectorListItemSchema,
   BulkAssignResponseSchema,
   snapshotResponseSchema,
@@ -16,7 +15,6 @@ import {
 import { z } from 'zod'
 
 const sectorListResponseSchema = z.array(SectorItemSchema)
-const snapshotListResponseSchema = z.array(SnapshotItemSchema)
 const stockSectorListResponseSchema = snapshotResponseSchema(StockSectorListItemSchema)
 const classificationUploadResponseSchema = z.object({
   createdSectorCount: z.number(),
@@ -48,23 +46,6 @@ export const getSectorDeletePreview = (id: number, market: ClassificationMarket)
 // expectedMoveCount는 미리보기에서 확인한 이동 종목 수다 — 지금 수와 다르면 서버가 삭제하지 않고 409로 다시 확인하게 한다.
 export const deleteSector = (id: number, expectedMoveCount: number, market: ClassificationMarket) =>
   client.delete(`/custom/sectors/${id}`, { params: { expectedMoveCount, ...marketParams(market) } })
-
-export const getSnapshots = (market: ClassificationMarket) => client.get('/custom/snapshots', { params: marketParams(market) }).then(r => snapshotListResponseSchema.parse(r.data))
-
-export const getCurrentSnapshot = (market: ClassificationMarket) =>
-  client.get('/custom/snapshots/current', { params: marketParams(market) }).then(r => SnapshotItemSchema.nullable().parse(r.data))
-
-export const saveSnapshot = (label: string, market: ClassificationMarket) =>
-  client.post('/custom/snapshots', { label }, { params: marketParams(market) }).then(r => SnapshotItemSchema.parse(r.data))
-
-export const overwriteSnapshot = (id: number, label: string, market: ClassificationMarket) =>
-  client.patch(`/custom/snapshots/${id}`, { label }, { params: marketParams(market) }).then(r => SnapshotItemSchema.parse(r.data))
-
-export const restoreSnapshot = (id: number, market: ClassificationMarket) =>
-  client.post(`/custom/snapshots/${id}/restore`, undefined, { params: marketParams(market) })
-
-export const deleteSnapshot = (id: number, market: ClassificationMarket) =>
-  client.delete(`/custom/snapshots/${id}`, { params: marketParams(market) })
 
 // sectorId가 null이면 종목을 내 기준 분류에서 뺀다(대분류 "(없음)" — 표에는 "-", 지도에는 안 나온다).
 export const assignStockSector = (stockCode: string, sectorId: number | null, market: ClassificationMarket) =>

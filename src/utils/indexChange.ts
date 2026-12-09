@@ -50,8 +50,8 @@ export function intradayRateAt(quotes: readonly IntradayIndexQuote[] | undefined
 // - 프리마켓: 지수는 정규장에만 움직인다. 이때 받는 지수 값은 미국은 전날 등락률, 한국은 0이라 업종 막대(전일 종가 → 지금)와 기준이 다르다.
 // - 애프터 별도(그날 종가 → 지금): 지수에는 같은 기준 값이 없다.
 // 정규장·애프터 합산·종가 보기는 지수를 정규장 등락률로 보인다.
-export const INDEX_HIDDEN_PREMARKET = '프리마켓에는 지수가 움직이지 않아 막대를 빼고 보입니다.'
-export const INDEX_HIDDEN_AFTER_HOURS_ONLY = '애프터 별도 기준에는 같은 기준의 지수 값이 없습니다.'
+const INDEX_HIDDEN_PREMARKET = '프리마켓에는 지수가 움직이지 않아 막대를 빼고 보입니다.'
+const INDEX_HIDDEN_AFTER_HOURS_ONLY = '애프터 별도 기준에는 같은 기준의 지수 값이 없습니다.'
 export function indexHiddenReason({ isPremarket, isAfterHoursOnly }: { isPremarket: boolean; isAfterHoursOnly: boolean }): string | null {
   if (isAfterHoursOnly) return INDEX_HIDDEN_AFTER_HOURS_ONLY
   if (isPremarket) return INDEX_HIDDEN_PREMARKET

@@ -6,10 +6,6 @@ export const JAPAN_MARKET_HOLIDAYS_2026: ReadonlySet<string> = new Set([
   '2026-09-23', '2026-10-12', '2026-11-03', '2026-11-23', '2026-12-31',
 ])
 
-// 달력에서 옮겨 다닐 수 있는 달의 범위 — 휴장일을 확인한 해까지만 연다.
-export const JAPAN_CALENDAR_FIRST_MONTH = '2026-01'
-export const JAPAN_CALENDAR_LAST_MONTH = '2026-12'
-
 export function isJapanMarketClosed(date: string): boolean {
   const weekday = new Date(`${date}T00:00:00`).getDay()
   return weekday === 0 || weekday === 6 || JAPAN_MARKET_HOLIDAYS_2026.has(date)
