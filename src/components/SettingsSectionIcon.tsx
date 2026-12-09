@@ -32,12 +32,11 @@ const ICON_SHAPES: Record<Exclude<SettingsSectionIconName, 'dashboard' | 'megaph
   // 상단 Stock 메뉴 아이콘 — 서머리 아이콘(클립보드)과 크기를 맞추려고 stock-single보다 크게 그린다. 설정창 탭은 계속 stock-single을 쓴다.
   'stock-menu': <rect x="5" y="5" width="14" height="14" rx="2" />,
   // 서머리 메뉴 아이콘 — 클립보드 모양(이중 테두리, 위쪽 클립, 줄 여섯 개). 글자 SUMMARY는 24px 아이콘에서 읽히지 않아 그리지 않는다.
+  // 좌측 메뉴 SUMMARY — 화면처럼 좌우로 나눈 박스에 양쪽 같은 줄(2026-12-09 사용자 결정, 예전 클립보드 모양을 바꿨다). 왼쪽을 칸으로 나누면 MAP 아이콘과 닮아 줄만 둔다.
   home: (
     <>
-      <rect x="3" y="3.5" width="18" height="18.5" rx="1.5" />
-      <rect x="5.5" y="5.5" width="13" height="16" rx="1" />
-      <rect x="8.5" y="1.5" width="7" height="4" rx="1.5" />
-      <path d="M8 9h8M8 11h8M8 13h8M8 15h8M8 17h8M8 19h8" />
+      <rect x="3" y="4" width="18" height="16" rx="1.5" />
+      <path d="M12 4v16M5.5 8h4M5.5 11h4M5.5 14h4M5.5 17h4M14.5 8h4M14.5 11h4M14.5 14h4M14.5 17h4" />
     </>
   ),
   'bar-chart': (
