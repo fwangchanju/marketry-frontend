@@ -17,6 +17,8 @@ import { applyAfterHoursBasis, isAfterHoursBasisVisible } from '@/utils/afterHou
 import { useTransientSetting } from '@/hooks/useTransientSetting'
 import type { ChangeRateChoice } from '@/api/heatmap'
 import { INFREQUENT_DATA_CACHE } from '@/hooks/cacheConfig'
+import { indexHiddenReason } from '@/utils/indexChange'
+import { usaSessionAt } from '@/utils/usaMarketSession'
 
 // 스냅샷 목록으로 시세를 주는 시장의 SUMMARY 데이터. 시장마다 다른 값은 SNAPSHOT_MARKETS에서만 온다.
 export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: SnapshotTaxonomy, hideStaleQuotes = false): SnapshotSource {
@@ -69,7 +71,17 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
     return buildSnapshotTree(stocks, categories.data, classifications.data, names.data, snapshot.quotes, snapshot.snapshotTime)
   }, [categories.data, classifications.data, names.data, stocks])
   const tree = useMemo(() => treeOf(shownQuotes), [treeOf, shownQuotes])
-  const index = useSnapshotMarketIndex(market, snapshotTime, liveSnapshotTime, rangeStart, times.data)
+  const rawIndex = useSnapshotMarketIndex(market, snapshotTime, liveSnapshotTime, rangeStart, times.data)
+  // 프리마켓(미국만 있다)과 애프터 별도 보기에서는 지수 막대를 뺀다(indexHiddenReason). 기간 보기는 날짜 단위라 그대로다.
+  const indexHidden = indexHiddenReason({
+    isPremarket: market === 'USA' && rangeStart === null && snapshotTime !== null && usaSessionAt(snapshotTime) === '프리마켓',
+    isAfterHoursOnly: choice === 'afterHours',
+  })
+  const index = useMemo(() => (indexHidden === null ? rawIndex : {
+    ...rawIndex,
+    graphIndexItems: [],
+    indexBars: rawIndex.indexBars.map(bar => ({ key: bar.key, name: bar.name, value: null, reason: indexHidden })) as typeof rawIndex.indexBars,
+  }), [rawIndex, indexHidden])
   const required = [quotes, categories, classifications, names, listed, ...(needsClosePrices ? [closeQuotes] : [])]
   return {
     market,
