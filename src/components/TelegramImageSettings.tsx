@@ -13,11 +13,12 @@ import marketrySymbol from '@/assets/marketry-symbol-confirmed.png'
 import krxLogo from '@/assets/krx-logo.png'
 
 const DEPTHS = ['대분류', '중분류', '소분류']
-const TABS: { label: string; icon: SettingsSectionIconName }[] = [
-  ...Array.from({ length: 2 }, () => ({ label: '종목 구성', icon: 'composition' as const })),
-  ...Array.from({ length: 3 }, () => ({ label: '그룹 분류', icon: 'industry' as const })),
-  ...Array.from({ length: 3 }, () => ({ label: '종목 박스', icon: 'stock-display' as const })),
-  ...Array.from({ length: 2 }, () => ({ label: '색상', icon: 'colors' as const })),
+// 설정창 탭과 같은 묶음 — rows는 아래 names의 번호다. 상위 그룹 강조는 그룹 분류, 강조 색상은 공통 설정에 둔다(2026-12-09 색상 탭 정리).
+const TABS: { label: string; icon: SettingsSectionIconName; rows: number[] }[] = [
+  { label: '종목 구성', icon: 'composition', rows: [0, 1] },
+  { label: '그룹 분류', icon: 'industry', rows: [2, 3, 4, 9] },
+  { label: '종목 박스', icon: 'stock-display', rows: [5, 6, 7] },
+  { label: '공통 설정', icon: 'experiment', rows: [8] },
 ]
 const METRICS: Record<string, string> = {
   weightedAvgChangeRate: '시총 가중 등락률', simpleAvgChangeRate: '동일 가중 등락률',
@@ -168,14 +169,12 @@ export default function TelegramImageSettings({
             ? <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center"><MarketFlagIcon flag={profileLabel === '일본' ? 'JP' : 'US'} /></span>
             : <img src={profileLabel === '거래소' ? krxLogo : marketrySymbol} alt="" aria-hidden="true" className="h-10 w-10 shrink-0 object-contain" style={profileLabel === '거래소' ? { clipPath: 'circle(44.7% at 53% 50.4%)' } : undefined} />}{profileLabel}</h3>
         </section>
-        {[0, 2, 5, 8].map((start, groupIndex) => {
-          const end = [2, 5, 8, names.length][groupIndex]
-          const tab = TABS[start]
+        {TABS.map(tab => {
           return <section key={tab.label} aria-label={tab.label} className="rounded-md border border-ui-border bg-ui-background/50 p-3">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-ui-white"><SettingsSectionIcon icon={tab.icon} className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />{tab.label}<span className="h-px flex-1 bg-ui-border" /></h3>
             <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] gap-x-2 text-center text-xs font-semibold text-ui-muted"><span>항목</span><span>설정값</span><span>현재값</span></div>
-            {names.slice(start, end).map((name, offset) => {
-              const index = start + offset
+            {tab.rows.map(index => {
+              const name = names[index]
               const isDifferent = hasDifferentValue(saved, current, index, profileLabel)
               return <div key={name} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] gap-2 border-t border-ui-border/50 py-2">
                 <span className={LABEL_CLASS}>{name}</span>

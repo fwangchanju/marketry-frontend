@@ -43,7 +43,8 @@ export function MapExperimentSections({
   onChangeStockMoveEnabled: (enabled: boolean) => void
 }): ReactNode {
   return (
-    <div className="settings-plain-content">
+    // 공통 설정 탭에서 색상 두 항목 뒤에 이어진다 — 번호는 탭 번호(settings-section)를 이어서 3), 4), 5)로 매긴다.
+    <div className="settings-plain-content settings-section-plain-items">
       <SettingsStockPopupSection stockPopupOnHover={stockPopupOnHover} onChangeStockPopupOnHover={onChangeStockPopupOnHover} />
       <SettingsStockChartSection trigger={stockChartTrigger} onChangeTrigger={onChangeStockChartTrigger} rightClickDisabled={stockPopupOnHover} />
       <SettingsStockMoveSection

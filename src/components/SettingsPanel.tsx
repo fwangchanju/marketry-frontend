@@ -34,7 +34,7 @@ import { REFRESH_FEEDBACK_MIN_DURATION_MS } from '@/utils/uiFeedback'
 import { appAlert, appConfirm } from '@/utils/appDialogBus'
 import { isAdminSession } from '@/utils/adminAccess'
 
-export type SettingsPanelSectionId = 'custom' | 'composition' | 'industry' | 'stockDisplay' | 'colors' | 'adminOps' | 'adminManage' | 'adminBanner' | 'special' | 'graph'
+export type SettingsPanelSectionId = 'custom' | 'composition' | 'industry' | 'stockDisplay' | 'adminOps' | 'adminManage' | 'adminBanner' | 'special' | 'graph'
 const ADMIN_ONLY_SECTIONS: ReadonlySet<string> = new Set(['adminOps', 'adminManage', 'adminBanner'])
 const SPECIAL_SECTIONS: ReadonlySet<string> = new Set(['special'])
 
@@ -198,9 +198,9 @@ function useSettingDraftDot(
 // 설정창 탭에 속한 항목들의 저장 이름 — 항목 제목의 변경 점과 같은 이름이다. 탭 아이콘 우상단 점이 이 중 하나라도 바뀌었는지 본다.
 const SECTION_DRAFT_KEYS: Partial<Record<SettingsPanelSectionId, readonly string[]>> = {
   composition: ['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue', 'heatmap.sectorFilterEnabled', 'heatmap.excludedSectorKeys'],
-  industry: ['heatmap.selectedMaxDepth', 'heatmap.sectorLevelEnabled', 'heatmap.activeDepthMetric', 'heatmap.depthMetricEnabled', 'heatmap.depthMetricMinIndex', 'heatmap.depthMetricMaxIndex'],
+  industry: ['heatmap.selectedMaxDepth', 'heatmap.sectorLevelEnabled', 'heatmap.activeDepthMetric', 'heatmap.depthMetricEnabled', 'heatmap.depthMetricMinIndex', 'heatmap.depthMetricMaxIndex', 'heatmap.topPickEnabled', 'heatmap.topPickDepth', 'heatmap.topPickCount'],
   stockDisplay: ['heatmap.boxSizeMarketCapRatio', 'heatmap.stockLabelEnabled', 'heatmap.stockLabelModeIndex', 'heatmap.decimalPlacesIndex'],
-  colors: ['heatmap.colorCustomOn', 'heatmap.colorScale', 'heatmap.strongIndustryColor', 'heatmap.topPickEnabled', 'heatmap.topPickDepth', 'heatmap.topPickCount'],
+  special: ['heatmap.colorCustomOn', 'heatmap.colorScale', 'heatmap.strongIndustryColor'],
   graph: ['groupPage.depth', 'groupPage.graphMode', 'heatmap.avgChangeRateUseSimple'],
 }
 
@@ -236,18 +236,18 @@ function SettingTitle({ className = '', draftKeys, children }: { className?: str
 }
 
 const SETTINGS_SECTIONS: { id: SettingsPanelSectionId; label: string; icon: SettingsSectionIconName }[] = [
-  // 종목 박스가 맨 앞이다(2026-11-19 사용자 결정). 탭 번호는 이 순서에서 만들어지므로 순서를 바꾸면 안내 말풍선의 번호도 따라간다.
-  { id: 'stockDisplay', label: '종목 박스', icon: 'stock-display' },
+  // 종목 구성이 맨 앞이다(2026-12-09 사용자 결정 — 시가총액 범위·등락 방향을 박스 크기보다 자주 바꾼다. 11/19에는 종목 박스가 맨 앞이었다).
+  // 탭 번호는 이 순서에서 만들어지므로 순서를 바꾸면 안내 말풍선의 번호도 따라간다.
   { id: 'composition', label: '종목 구성', icon: 'composition' },
+  { id: 'stockDisplay', label: '종목 박스', icon: 'stock-display' },
   { id: 'industry', label: '그룹 분류', icon: 'industry' },
-  { id: 'colors', label: '색상', icon: 'colors' },
+  // 공통 설정 탭 — 한국·일본·미국이 같이 쓰는 값(등락률 색상·강조 색상·종목 정보·종목 차트·종목 이동). 2026-12-09에 색상 탭을 없애고 이 자리로 옮겼다.
+  { id: 'special', label: '공통 설정', icon: 'experiment' },
   { id: 'graph', label: '그래프', icon: 'bar-chart' },
   // 관리자 전용 탭 — 번호 참조가 있는 기존 설정은 순서를 유지한다.
   // 커스텀 페이지의 MARKETRY 분류 업데이트·롤백 탭. 화면 이름은 어드민 페이지의 탭과 같은 "관리자"지만 서로 다른 페이지에 있어 한 설정창에 같이 뜨지 않는다.
   { id: 'adminOps', label: '관리자', icon: 'member' },
   { id: 'adminManage', label: '관리자', icon: 'member' },
-  // 공통 설정 탭 — 안 쓰는 기능·시험 중인 기능을 모아 두는 탭이다. 보이는 것도 쓰는 것도 특별 회원과 운영자뿐이다.
-  { id: 'special', label: '공통 설정', icon: 'experiment' },
   { id: 'custom', label: '커스텀', icon: 'custom-edit' },
   // 배너 관리 전용 탭 — 기존 탭 번호를 바꾸지 않도록 뒤에 둔다.
   { id: 'adminBanner', label: '배너', icon: 'ad' },
@@ -276,9 +276,9 @@ const SETTING_ITEM_POSITIONS: Partial<Record<SettingItemId, { section: SettingsP
   boxSize: { section: 'stockDisplay', item: 1 },
   boxLabel: { section: 'stockDisplay', item: 2 },
   decimalPlaces: { section: 'stockDisplay', item: 3 },
-  colorScale: { section: 'colors', item: 1 },
-  strongColor: { section: 'colors', item: 2 },
-  topPick: { section: 'colors', item: 3 },
+  topPick: { section: 'industry', item: 4 },
+  colorScale: { section: 'special', item: 1 },
+  strongColor: { section: 'special', item: 2 },
   bannerList: { section: 'adminBanner', item: 1 },
   bannerUnpublished: { section: 'adminBanner', item: 2 },
   bannerEnded: { section: 'adminBanner', item: 3 },
@@ -2639,7 +2639,7 @@ export default function SettingsPanel({
   const menuSections = plainContent && plainTabLabel
     ? [{ id: 'plain' as const, label: plainTabLabel, icon: plainTabIcon ?? null }]
     : availableSections
-  const isNonScrollingSection = !taxonomyAtBottom && (selectedSection?.id === 'industry' || selectedSection?.id === 'colors')
+  const isNonScrollingSection = !taxonomyAtBottom && (selectedSection?.id === 'industry')
 
   // 닫혀있을 땐 아예 렌더링하지 않는다(트리거 버튼은 더 이상 이 컴포넌트가 아니라 호출부가 따로 그린다).
   if (!isOpen && !mounted) return null
@@ -2740,13 +2740,13 @@ export default function SettingsPanel({
                   writeSettingStorage(tabStorageKey, section.id)
                 }}
                 className={`group relative box-border flex h-full min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-1 border-0 bg-transparent px-1 py-[5px] text-[12px] leading-tight transition-[color,opacity] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[var(--accent)] ${
-                    ADMIN_ONLY_SECTIONS.has(section.id) ? selected ? 'text-admin-only' : 'text-admin-only/50 hover:text-admin-only' : SPECIAL_SECTIONS.has(section.id) ? selected ? 'text-[var(--sub-purple)]' : 'text-[var(--sub-purple)] opacity-50 hover:opacity-100 focus-visible:opacity-100' : selected ? 'text-brand' : 'text-ui-muted hover:text-ui-white'
+                    ADMIN_ONLY_SECTIONS.has(section.id) ? selected ? 'text-admin-only' : 'text-admin-only/50 hover:text-admin-only' : selected ? 'text-brand' : 'text-ui-muted hover:text-ui-white'
                 }`}
               >
                 <span className="relative inline-flex shrink-0">
                   {icon ? <SettingsSectionIcon
                   icon={icon}
-                  className={`${SETTINGS_PANEL_TAB_ICON_CLASS} transition-colors ${icon === 'industry' ? 'scale-90' : icon === 'ad' ? 'scale-[1.2]' : ''} ${ADMIN_ONLY_SECTIONS.has(section.id) ? selected ? 'text-admin-only' : 'text-admin-only/50 group-hover:text-admin-only group-focus-visible:text-admin-only' : SPECIAL_SECTIONS.has(section.id) ? 'text-[var(--sub-purple)]' : ''}`}
+                  className={`${SETTINGS_PANEL_TAB_ICON_CLASS} transition-colors ${icon === 'industry' ? 'scale-90' : icon === 'ad' ? 'scale-[1.2]' : ''} ${ADMIN_ONLY_SECTIONS.has(section.id) ? selected ? 'text-admin-only' : 'text-admin-only/50 group-hover:text-admin-only group-focus-visible:text-admin-only' : ''}`}
                   strokeWidth={icon === 'industry' ? 1.22 : icon === 'ad' ? 0.92 : 1.1}
                 /> : <span aria-hidden="true" className={`${SETTINGS_PANEL_TAB_ICON_CLASS} shrink-0`} />}
                   {section.id !== 'plain' && <SettingTabDot sectionId={section.id} profile={settingsProfile} dotsEnabled={showPreferenceActions} keyMap={draftKeyMap ?? null} />}
@@ -2754,7 +2754,7 @@ export default function SettingsPanel({
                 <span className="max-w-full truncate font-bold">{section.id === 'plain' ? section.label : sectionLabelOverrides?.[section.id] ?? section.label}</span>
                 <span
                   aria-hidden="true"
-                  className={`absolute bottom-0 left-1/2 h-0.5 w-10 -translate-x-1/2 ${ADMIN_ONLY_SECTIONS.has(section.id) ? 'bg-admin-only' : SPECIAL_SECTIONS.has(section.id) ? 'bg-[var(--sub-purple)]' : 'bg-brand'} transition-opacity ${selected ? 'opacity-100' : 'opacity-0'}`}
+                  className={`absolute bottom-0 left-1/2 h-0.5 w-10 -translate-x-1/2 ${ADMIN_ONLY_SECTIONS.has(section.id) ? 'bg-admin-only' : 'bg-brand'} transition-opacity ${selected ? 'opacity-100' : 'opacity-0'}`}
                 />
               </button>
             )
@@ -2785,7 +2785,7 @@ export default function SettingsPanel({
             data-align-second-heading={taxonomyAtBottom || undefined}
             aria-busy={waitingForPreferences || undefined}
             inert={waitingForPreferences || undefined}
-            className={`${waitingForPreferences ? 'opacity-35 transition-opacity' : ''} settings-section-list settings-panel-tab-content px-[22px] text-sm ${selectedSection.id === 'graph' || selectedSection.id === 'custom' || selectedSection.id === 'adminOps' || selectedSection.id === 'adminManage' || selectedSection.id === 'adminBanner' ? 'settings-plain-content pt-3' : ''} ${ADMIN_ONLY_SECTIONS.has(selectedSection.id) ? 'settings-admin-section' : SPECIAL_SECTIONS.has(selectedSection.id) ? 'settings-special-section' : ''} ${
+            className={`${waitingForPreferences ? 'opacity-35 transition-opacity' : ''} settings-section-list settings-panel-tab-content px-[22px] text-sm ${selectedSection.id === 'graph' || selectedSection.id === 'custom' || selectedSection.id === 'adminOps' || selectedSection.id === 'adminManage' || selectedSection.id === 'adminBanner' ? 'settings-plain-content pt-3' : ''} ${ADMIN_ONLY_SECTIONS.has(selectedSection.id) ? 'settings-admin-section' : ''} ${
               isNonScrollingSection ? 'pb-2' : 'pb-8'
             }`}
           >
