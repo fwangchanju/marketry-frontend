@@ -242,8 +242,9 @@ export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevi
   const onPointerMoveCapture = (event: PointerEvent<HTMLElement>) => {
     const start = startRef.current
     if (!start || start.pointerId !== event.pointerId || settling) return
-    // 판 밖에서 마우스 버튼을 뗐으면 끌기를 끝낸다.
-    if (start.mouse && event.buttons === 0) { onPointerCancelCapture(event); return }
+    // 마우스 버튼이 이미 떨어졌으면 그 자리에서 뗀 것으로 끝낸다(판 밖에서 뗐을 때). 맥 크롬은 손을 떼기 직전 움직임을
+    // 버튼 없는 상태로 보내기도 해서, 취소로 끝내면 충분히 끈 밀기도 제자리로 돌아갔다(2026-12-09 실제 마우스로 확인).
+    if (start.mouse && event.buttons === 0) { onPointerUpCapture(event); return }
     let dx = event.clientX - start.x
     let dy = event.clientY - start.y
     // 마우스로 위아래를 끌면 손가락과 같이 나라 이동이다(PC 브라우저에서 MOBILE 화면을 확인할 때). 아래로 끌기는 받지 않는다(손가락은 브라우저 새로고침).
