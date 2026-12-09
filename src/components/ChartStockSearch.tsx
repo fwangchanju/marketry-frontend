@@ -99,7 +99,7 @@ export default function ChartStockSearch({ market, nodes, marketLabel, mapPath }
             <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-ui-border bg-[var(--ui-panel)] px-3 text-xs text-ui-muted" style={{ height: DROPDOWN_ROW_PX }}>
               <span className="w-[140px] shrink-0">종목명</span>
               <span className="min-w-0 flex-1">분류</span>
-              <span className="w-[52px] shrink-0 text-right">코드</span>
+              <span className="w-[52px] shrink-0">코드</span>
             </div>
           )}
           {results.length === 0 ? (
@@ -118,9 +118,9 @@ export default function ChartStockSearch({ market, nodes, marketLabel, mapPath }
               style={{ height: DROPDOWN_ROW_PX }}
             >
               <span className="w-[140px] shrink-0 truncate text-ui-white">{row.name}</span>
-              {/* 왜 나왔는지 알 수 있게 종목이 속한 마지막 분류 이름을 코드 앞에 흐리게 둔다. 세 칸은 줄마다 시작 위치가 같다(종목명 140px, 분류 이름은 남는 폭, 코드는 오른쪽 끝). */}
+              {/* 왜 나왔는지 알 수 있게 종목이 속한 마지막 분류 이름을 코드 앞에 흐리게 둔다. 세 칸은 줄마다 시작 위치가 같다(종목명 140px, 분류 이름은 남는 폭, 코드 52px, 모두 왼쪽 정렬). */}
               <span className="min-w-0 flex-1 truncate text-xs text-ui-muted">{row.sectorPath.at(-1)}</span>
-              <span className="w-[52px] shrink-0 text-right text-xs text-ui-muted tabular-nums">{row.code}</span>
+              <span className="w-[52px] shrink-0 text-xs text-ui-muted tabular-nums">{row.code}</span>
             </button>
           ))}
         </div>
