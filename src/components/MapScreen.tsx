@@ -515,13 +515,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
               <SettingsPanelGroup section="composition">
                 <SettingsMarketValueSection isCustom={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} showDivider={false} currencyUnit={currencyUnit} />
                 <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
-                <MapChangeFilterSections
-                  {...map.changeFilters}
-                  onChangeStockChangeFilter={value => {
-                    map.changeFilters.onChangeStockChangeFilter(value)
-                    reset()
-                  }}
-                />
+                <MapChangeFilterSections {...map.changeFilters} onAfterChange={reset} />
               </SettingsPanelGroup>
               <SettingsPanelGroup section="industry">
                 <SettingsSectorLevelSection {...map.sectorLevel} showStockDisplay={false} />

@@ -14,7 +14,7 @@ import { toDisplayGroup } from '@/utils/mobileMapHeatmap'
 import { mapTileMethod } from '@/utils/mapStretch'
 import { snapshotRoute, type SnapshotMarket } from '@/utils/markets'
 
-const FILTERS = { stockChangeFilter: 'all' as const, sectorChangeFilter: 'all' as const, sectorChangeDepth: 0, sectorUseSimpleAverage: false }
+const FILTERS = { stockChange: null }
 const NO_TOP_PICKS = new Set<string>()
 
 // 스냅샷 시장의 MOBILE 업종 지도·그룹 등락률 데이터를 공통 화면에 넘긴다.

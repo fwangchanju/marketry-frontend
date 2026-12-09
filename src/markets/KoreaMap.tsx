@@ -16,7 +16,7 @@ import { koreaPanel } from '@/markets/marketPanel'
 export default function KoreaMap() {
   const isLoggedIn = useIsLoggedIn()
   const settings = useKoreaSettings({ allowChangeRateMode: true })
-  const { settingsModalProps, market, isCustom, isMarketry, taxonomy, changeRateChoice, data, isLoading, rootNodes, filteredRootNodes, maxDepth, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, boxSizeMarketCapRatio, onChangeBoxSizeMarketCapRatio, topPickSectorKeys, onChangeAvgChangeRateUseSimple, onChangeSectorFilterEnabled, boxLabelMinAreaPercent, stockLabelMode, stockPopupOnHover, setStockPopupOnHover, decimalPlaces, excludedMarketValueTiers, stockChangeFilter, onChangeStockChangeFilter, sectorChangeFilter, setSectorChangeFilter, sectorChangeDepth, setSectorChangeDepth, sectorChangeMaxDepth } = settings
+  const { settingsModalProps, market, isCustom, isMarketry, taxonomy, changeRateChoice, data, isLoading, rootNodes, filteredRootNodes, maxDepth, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, boxSizeMarketCapRatio, onChangeBoxSizeMarketCapRatio, topPickSectorKeys, onChangeAvgChangeRateUseSimple, onChangeSectorFilterEnabled, boxLabelMinAreaPercent, stockLabelMode, stockPopupOnHover, setStockPopupOnHover, decimalPlaces, excludedMarketValueTiers, stockChangeSection } = settings
   const [searchParams, setSearchParams] = useSearchParams()
   // 지수는 MOBILE의 그룹 등락률 미리보기에만 쓰므로 그때만 받는다.
   const isMobile = useIsNarrowScreen() && searchParams.get('capture') !== 'mobile'
@@ -64,7 +64,7 @@ export default function KoreaMap() {
         setBoxSizeRatio: onChangeBoxSizeMarketCapRatio,
         captureSettleKey: `${data?.snapshotTime}|${changeRateChoice}`,
         stockPopupOnHover, setStockPopupOnHover,
-        changeFilters: { stockChangeFilter, onChangeStockChangeFilter, sectorChangeFilter, onChangeSectorChangeFilter: setSectorChangeFilter, sectorChangeDepth, onChangeSectorChangeDepth: setSectorChangeDepth, maxSelectableDepth: sectorChangeMaxDepth, noDataLimited: settingsModalProps.taxonomy === 'KRX' || settingsModalProps.taxonomy === 'NXT' },
+        changeFilters: stockChangeSection,
         sectorLevel: settingsModalProps,
         topPick: settingsModalProps,
         isIndexPending: index.isLoading || index.isFetching,
