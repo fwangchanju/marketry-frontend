@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import PathBar, { type PathCrumb } from '@/components/PathBar'
-import { ChartFullscreenContext } from '@/components/chartFullscreenContext'
 
 interface Props {
   // 지도 경로 줄 맨 앞과 같은 시장 이름(K-STOCK·S&P 500 등).
@@ -22,20 +21,9 @@ interface Props {
 // 지도를 그리는 영역 자리에 띄우는 종목 차트 — 위쪽 경로 줄(시장 › 대분류 › 중분류 … 를 지도 경로 줄 모양 그대로 ; 종목명은 아래 차트 첫 줄에 있어 경로 줄에는 쓰지 않는다)과 종목 일봉 차트.
 // 이름을 누르면 차트를 닫고 그 분류의 지도로 이동하고, Esc나 뒤로가기는 지금 보던 지도로 돌아간다.
 export default function StockChartView({ marketLabel, sectors, levelLabels, children, onClose, onGoToSector, renderPath }: Props) {
-  // 차트만 전체화면으로 본다(경로 줄·툴바 없이). 화면 전체 전체화면(오른쪽 위 아이콘)과는 별개다.
-  const chartRef = useRef<HTMLDivElement>(null)
-  const [isChartFullscreen, setIsChartFullscreen] = useState(false)
+  // 차트만 전체화면으로 보는 아이콘은 PC·MOBILE 모두 뺐다(2026-12-09 사용자 결정). 화면 전체 전체화면(PC 오른쪽 위 아이콘)은 그대로다.
   useEffect(() => {
-    const syncFullscreen = () => setIsChartFullscreen(document.fullscreenElement === chartRef.current)
-    document.addEventListener('fullscreenchange', syncFullscreen)
-    return () => document.removeEventListener('fullscreenchange', syncFullscreen)
-  }, [])
-  const toggleChartFullscreen = () => {
-    if (document.fullscreenElement) void document.exitFullscreen()
-    else void chartRef.current?.requestFullscreen()
-  }
-  useEffect(() => {
-    // 전체화면 중에는 Esc가 전체화면부터 끝내야 하므로 차트를 닫지 않는다.
+    // 화면 전체 전체화면 중에는 Esc가 전체화면부터 끝내야 하므로 차트를 닫지 않는다.
     const closeOnEscape = (e: KeyboardEvent) => { if (e.key === 'Escape' && document.fullscreenElement === null) onClose() }
     document.addEventListener('keydown', closeOnEscape)
     return () => document.removeEventListener('keydown', closeOnEscape)
@@ -47,9 +35,7 @@ export default function StockChartView({ marketLabel, sectors, levelLabels, chil
   return (
     <>
       {renderPath ? renderPath(crumbs) : <PathBar crumbs={crumbs} ariaLabel="종목 차트 경로" />}
-      <div ref={chartRef} className="relative flex min-h-0 flex-1 flex-col bg-ui-background">
-        <ChartFullscreenContext.Provider value={{ isFullscreen: isChartFullscreen, toggle: toggleChartFullscreen }}>{children}</ChartFullscreenContext.Provider>
-      </div>
+      <div className="relative flex min-h-0 flex-1 flex-col bg-ui-background">{children}</div>
     </>
   )
 }

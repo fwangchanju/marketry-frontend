@@ -1,13 +1,12 @@
 import MapStockChart from '@/components/MapStockChart'
 import MobileFramePathBar from '@/components/MobileFramePathBar'
 import MobileTopBar from '@/components/MobileTopBar'
-import { CloseIcon } from '@/components/icons/AppIcons'
 import type { ChartStock } from '@/hooks/useStockChart'
 import { mobileFrameTop } from '@/utils/mobileFrameLayout'
 import { SUMMARY_CAPTURE_FRAME_WIDTH } from '@/utils/screenshotToPreview'
 
 // MOBILE 종목 차트 화면(CHART, /chart/시장/종목코드)의 전체 화면 틀. 810px 판을 축소한 지도 자리에 그리면 글자가 너무 작아지므로
-// 화면 전체를 쓴다. PC 차트와 같은 MapStockChart(경로 줄·일봉 차트)를 쓰고, 닫기·뒤로가기로 들어온 화면에, 경로 이름으로 그 업종의 지도로 간다.
+// 화면 전체를 쓴다. PC 차트와 같은 MapStockChart(경로 줄·일봉 차트)를 쓰고, 뒤로가기로 들어온 화면에, 경로 이름으로 그 업종의 지도로 간다.
 // 업종 지도 판의 바깥 여백과 같은 값.
 const CHART_FRAME_PADDING = 4
 
@@ -30,19 +29,8 @@ export default function MobileMapStockChart({
 }) {
   return (
     <div role="dialog" aria-modal="true" aria-label="종목 차트" data-mobile-stock-chart className="fixed inset-0 z-[100] flex flex-col overflow-hidden bg-ui-background">
-      <MobileTopBar
-        title="CHART"
-        right={
-          <button
-            type="button"
-            aria-label="차트 닫기"
-            onClick={() => closeChart()}
-            className="flex h-11 w-11 items-center justify-center border-0 bg-transparent text-ui-white"
-          >
-            <CloseIcon aria-hidden="true" className="h-5 w-5" />
-          </button>
-        }
-      />
+      {/* 상단 줄 오른쪽 닫기(X) 아이콘은 뺐다 — 나갈 때는 뒤로가기·경로 이름·로고를 쓴다(2026-12-09 사용자 결정). */}
+      <MobileTopBar title="CHART" />
       <MapStockChart
         chartStock={chartStock}
         marketLabel={marketLabel}
