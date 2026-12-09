@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'
 import type { DepthMetric } from '@/utils/heatmapTypes'
 import { HINT_BUBBLE_CLASS } from '@/components/hintBubbleStyle'
-import type { StockChangeBasis, StockChangeDirection, StockChangeSectionState } from '@/markets/stockChangeFilter'
+import type { StockChangeDirection, StockChangeSectionState } from '@/markets/stockChangeFilter'
 import { hexToHsl, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import HeatmapColorThresholdEditorPanel, { type ColorThresholdEditorProps } from '@/components/HeatmapColorThresholdEditorPanel'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
@@ -70,7 +70,7 @@ function SettingNotSavedMark() {
     <span
       role="img"
       aria-label="저장되지 않는 항목"
-      data-hint="저장되지 않습니다. 새로고침하면 처음으로 돌아갑니다"
+      data-hint={"저장되지 않습니다.\n새로고침하면 처음으로 돌아갑니다."}
       className="ml-1 inline-flex h-4 w-4 shrink-0 items-center justify-center align-middle text-ui-muted"
     >
       <NotSavedIcon aria-hidden="true" strokeWidth={1.8} className="h-3.5 w-3.5" />
@@ -2036,13 +2036,14 @@ export function SettingsMarketValueSection({
   )
 }
 
-const DIRECTION_OPTIONS: Record<StockChangeBasis, { value: StockChangeDirection; label: string }[]> = {
-  zero: [{ value: 'rising', label: '상승' }, { value: 'falling', label: '하락' }],
-  index: [{ value: 'rising', label: '지수 위' }, { value: 'falling', label: '지수 아래' }],
-}
+// 버튼은 기준과 상관없이 상승·하락이다. 기준은 선택창의 `0% 대비`·`지수 대비`가 말해 준다(2026-12-09 사용자 결정).
+const DIRECTION_OPTIONS: { value: StockChangeDirection; label: string }[] = [
+  { value: 'rising', label: '상승' },
+  { value: 'falling', label: '하락' },
+]
 
 // 종목 구성 탭의 "종목 등락 방향" — 제목 오른쪽 스위치로 켜고 끈다(끄면 전체 종목). 켜면 상승·하락 중 하나를 고른다.
-// 버튼 줄 위 오른쪽의 선택창으로 기준을 0%와 지수 중에서 고른다. 지수면 버튼이 `지수 위`·`지수 아래`로 바뀐다.
+// 같은 줄 맨 왼쪽 선택창으로 기준을 `0% 대비`·`지수 대비` 중에서 고른다.
 // 값은 저장하지 않고 이 탭의 메모리에만 둔다(시장·모드마다 따로). 항목 높이 180px, 제목 번호는 탭의 번호를 이어서 매긴다.
 export function SettingsStockChangeSection({
   enabled,
@@ -2053,37 +2054,34 @@ export function SettingsStockChangeSection({
   onChangeBasis,
   indexUnavailableReason,
 }: StockChangeSectionState) {
-  const options = DIRECTION_OPTIONS[basis]
+  const options = DIRECTION_OPTIONS
   return (
     <div className="settings-third-stock-change settings-admin-item h-[180px] text-sm text-ui-white">
       <div className="flex max-w-full items-center justify-between text-[15px] leading-[22px]">
         <span className={`flex items-center gap-1 ${enabled ? 'text-ui-white' : 'text-ui-muted'}`}>
-          <span className="settings-plain-title">종목 등락 방향</span>
+          <span className="settings-plain-title">등락 방향</span>
           <SettingNotSavedMark />
         </span>
         <ToggleSwitch checked={enabled} onChange={onToggle} label="종목 등락 방향" hideLabel />
       </div>
       <SettingDescription dimmed={!enabled}>기준보다 오르거나 내린 종목만 표시</SettingDescription>
       <div className={`settings-button-area flex flex-col justify-center ${enabled ? '' : 'opacity-35'}`}>
-        {/* 상승·하락 버튼 줄은 버튼 영역의 가운데에 두고, 기준 선택창은 그 바로 위 오른쪽 끝에 버튼 한 칸 너비로 얹는다(버튼 위치에 영향을 주지 않는다). */}
-        <div className="relative max-w-full settings-control-inset">
-          <div className="absolute bottom-full right-0 mb-2 grid w-full grid-cols-2 gap-[6px]">
-            <SettingsDropdown
-              options={[
-                { key: 'zero', label: '0%' },
-                { key: 'index', label: '지수', disabled: indexUnavailableReason !== null, hint: indexUnavailableReason ?? undefined },
-              ]}
-              value={basis}
-              onChange={key => onChangeBasis(key)}
-              ariaLabel="종목 등락 방향 기준"
-              disabled={!enabled}
-              compact
-              brandChevron
-              centerLabel
-              className="col-start-2 w-full"
-            />
-          </div>
-          <div role="radiogroup" aria-label="종목 등락 방향 필터" aria-disabled={!enabled} className="relative grid grid-cols-2 gap-[6px]">
+        {/* 한 줄 세 칸 — [기준 ▾][상승][하락]. 높이는 버튼과 같은 25px, 기준 칸은 `지수 대비`가 잘리지 않게 넓히고 상승·하락은 좁힌다(2:1:1). 왼쪽부터 "0% 대비 상승"처럼 읽히게 기준을 맨 왼쪽에 둔다(2026-12-09 사용자 결정). */}
+        <div className="relative grid max-w-full grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-[6px] settings-control-inset">
+          <SettingsDropdown
+            options={[
+              { key: 'zero', label: '0% 대비' },
+              { key: 'index', label: '지수 대비', disabled: indexUnavailableReason !== null, hint: indexUnavailableReason ?? undefined },
+            ]}
+            value={basis}
+            onChange={key => onChangeBasis(key)}
+            ariaLabel="종목 등락 방향 기준"
+            disabled={!enabled}
+            brandChevron
+            centerLabel
+            className="w-full"
+          />
+          <div role="radiogroup" aria-label="종목 등락 방향 필터" aria-disabled={!enabled} className="relative col-span-2 grid grid-cols-2 gap-[6px]">
             <SlidingHighlight count={options.length} index={options.findIndex(option => option.value === direction)} className="rounded-[4px] bg-brand-surface" />
             {options.map(option => (
               <button
