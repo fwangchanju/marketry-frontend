@@ -69,7 +69,8 @@ export default function PathBar({
             </button>
           )
         }
-        return <span key={crumb.key} className={INLINE_LINK_CLASS}>{crumb.label}{backIcon}</span>
+        // 누를 수 없는 이름(캡처 화면, MOBILE 종목 지도) — 양식은 같은 variant의 버튼과 같다.
+        return <span key={crumb.key} className={mobile ? MOBILE_LINK_CLASS : INLINE_LINK_CLASS}>{crumb.label}{backIcon}</span>
       })}
     </nav>
   )

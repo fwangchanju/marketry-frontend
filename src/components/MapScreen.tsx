@@ -295,6 +295,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
             >
               {isMobileMapFrame ? null : <div data-map-mobile-toolbar-placeholder className="main-toolbar relative mt-[3px] mb-0 h-7 w-full shrink-0 bg-ui-background/70" />}
               <MobileMapHeatmapFrame
+                mobilePath={isMobileMapFrame}
+                onGoToDepth={isMobileMapFrame ? handleGoToDepth : undefined}
                 path={path}
                 marketLabel={label}
                 strongIndustryColor={strongIndustryColor}
@@ -302,7 +304,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                   groups,
                   selfSectorName: isFullyFlattened ? FLAT_GROUP_NAME : (currentNode?.sectorName ?? null),
                   depth: path.length,
-                  onSelectSector: () => {},
+                  // 실제 MOBILE 화면은 그룹 팝업의 › 아이콘으로 그룹에 들어가고, 경로 줄 이름·뒤로가기로 올라온다(2026-12-09 사용자 결정). 캡처는 그대로 움직이지 않는다.
+                  onSelectSector: isMobileMapFrame ? enterSector : () => {},
                   onExcludeSector: () => {},
                   heightClassName: 'min-h-0 flex-1',
                   marketValueDepthRange,
@@ -330,8 +333,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                   decimalPlaces,
                   topPickSectorKeys,
                   strongIndustryColor,
-                  zoomOutRequestDepth: null,
-                  onZoomOutComplete: () => {},
+                  zoomOutRequestDepth: isMobileMapFrame ? zoomOutRequestDepth : null,
+                  onZoomOutComplete: isMobileMapFrame ? handleZoomOutComplete : () => {},
                   captureRowMetric,
                 }}
               />

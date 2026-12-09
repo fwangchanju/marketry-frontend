@@ -3,7 +3,7 @@ import { SUMMARY_CAPTURE_FRAME_WIDTH } from '@/utils/screenshotToPreview'
 export const TOOLBAR_SIDE_GUTTER = 6
 // px-3(0.75rem)과 p-1(0.25rem)은 rem 기반이라 480px 이하에서 루트 글자 크기가 80%로 줄면 함께 작아진다.
 // 계산값을 쓰지 않으면 좁은 폭에서 막대가 툴바 첫 배지 왼쪽에 닿지 않는다.
-function remPixels(rem: number) {
+export function remPixels(rem: number) {
   return rem * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
 }
 const PATH_NAV_LEFT_PADDING_REM = 0.75
