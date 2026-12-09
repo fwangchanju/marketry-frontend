@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { MarketId } from '@/markets/marketContract'
+import { SNAPSHOT_MARKET_LIST } from '@/utils/markets'
 import { MOBILE_MARKET_OPTIONS, type RouteMarket } from '@/utils/mobileMarketRoutes'
 
 // 종목 차트 화면(CHART) 주소 — /chart/korea/005930, /chart/japan/7203, /chart/usa/AAPL(2026-11-27 사용자 결정).
@@ -9,6 +10,17 @@ export const CHART_MARKETS: readonly RouteMarket[] = ['korea', 'japan', 'usa']
 
 // 화면 데이터의 시장(KOREA·JAPAN·USA) → 차트 주소의 시장. 공통 화면이 시장 이름으로 갈라지지 않게 여기서 바꾼다.
 export const CHART_MARKET_OF: Record<MarketId, RouteMarket> = { KOREA: 'korea', JAPAN: 'japan', USA: 'usa' }
+
+// CHART 배지 목록 — 다른 화면의 시장 목록과 같은 KOREA·JAPAN·USA이고, 고르면 그 나라의 시가총액 1위 종목 차트로 간다(/chart/시장이 종목을 골라 옮긴다).
+export function chartMarketMenu(current: RouteMarket) {
+  return [
+    { label: 'KOREA', to: '/chart/korea', active: current === 'korea', indent: false, special: false },
+    ...SNAPSHOT_MARKET_LIST.map(market => ({ label: market.menuLabel, to: `/chart/${market.routeSegment}`, active: current === market.routeSegment, special: false })),
+  ]
+}
+
+// CHART 화면의 Info 패널.
+export const CHART_INFO_PANEL = { title: 'Chart', tabLabel: 'CHART', description: '종목의 일봉 차트입니다.', icon: 'line-chart' } as const
 
 export function chartRoute(market: RouteMarket, stockCode: string): string {
   return `/chart/${market}/${encodeURIComponent(stockCode)}`

@@ -37,6 +37,8 @@ const BASE_LINKS: MenuLink[] = [
   { to: marketRoute('/map', 'ALL_STOCK'), label: 'Map', icon: 'composition' },
   { to: marketRoute('/graph', 'ALL_STOCK'), label: 'Graph', icon: 'bar-chart' },
 ]
+// 종목 차트 화면(CHART) — 지금 보는 나라의 시가총액 1위 종목 차트로 간다(/chart/시장이 종목을 골라 옮긴다, 2026-12-09 사용자 결정).
+const CHART_LINK: MenuLink = { to: '/chart/korea', label: 'Chart', icon: 'line-chart' }
 // 비로그인에게도 열려 있다 — 마켓트리·거래소 시트는 읽고, 내 분류는 비어 있으며 수정하려 할 때 로그인 팝업이 뜬다.
 // 예전 Custom 메뉴를 Sector·Stock 두 메뉴로 나눴다. 주소는 /sector/korea·/stock/korea(일본은 /sector/japan·/stock/japan)다. 옛 /custom 주소는 새 주소로 이동한다.
 // 일반 회원은 누르면 바로 한국 화면으로 가고, 특별 회원은 KOREA / JAPAN 목록이 열린다.
@@ -59,11 +61,12 @@ const NAV_TAB_CLASS = `${FONT_NAV_TAB.replace('text-lg', 'text-[15px]')} inline-
 // 아이콘 중심이 글자 대문자 높이의 중심보다 약 1.4px 낮아서 그만큼 올린다(-translate-y-[1.4px]). 선 굵기는 화면에서 모두 약 1.35px가 되도록 잘린 크기에 맞춰 정한다(굵기 × 잘린 변 ÷ 18).
 const NAV_ICON_PX = 24
 const NAV_ICON_STROKE_PX = 1.35
-type NavIconName = Extract<SettingsSectionIconName, 'stock-menu' | 'home' | 'composition' | 'bar-chart' | 'custom-edit' | 'member' | 'industry' | 'stock-single'>
+type NavIconName = Extract<SettingsSectionIconName, 'stock-menu' | 'home' | 'composition' | 'bar-chart' | 'custom-edit' | 'member' | 'industry' | 'stock-single' | 'line-chart'>
 const NAV_ICON_EXTENT: Record<NavIconName, { cx: number; cy: number; size: number; px?: number }> = {
   home: { cx: 12, cy: 12, size: 18 },
   composition: { cx: 12, cy: 12, size: 16 },
   'bar-chart': { cx: 12, cy: 12, size: 18 },
+  'line-chart': { cx: 12, cy: 12, size: 18 },
   'custom-edit': { cx: 12.31, cy: 12.69, size: 18.62 },
   member: { cx: 12, cy: 12.5, size: 17 },
   industry: { cx: 12, cy: 12, size: 20 },
@@ -141,7 +144,10 @@ export default function NavSubBar({ actions, onReselectCurrent, staticMode = fal
   })
   // 좌측 세로 메뉴는 서머리를 세 번째 자리로 옮긴다(Map·Graph·Summary). 상단 메뉴 순서는 그대로다.
   const orderedBaseLinks = vertical ? [baseLinks[1], baseLinks[2], baseLinks[0]] : baseLinks
-  const links = isAdmin ? [...orderedBaseLinks, ...customLinks, ADMIN_LINK] : [...orderedBaseLinks, ...customLinks]
+  // CHART는 보는 화면 묶음의 끝(세로 메뉴에서는 Summary 아래)에 둔다.
+  const chartLink = snapshotSegment ? { ...CHART_LINK, to: `/chart/${snapshotSegment}` } : CHART_LINK
+  const viewLinks = [...orderedBaseLinks, chartLink]
+  const links = isAdmin ? [...viewLinks, ...customLinks, ADMIN_LINK] : [...viewLinks, ...customLinks]
   const currentFlag = flagForPath(location.pathname)
   const [openTo, setOpenTo] = useState<string | null>(null)
   // 목록은 누르면 열려 그대로 있고, 메뉴 밖을 누르면 닫는다. 메뉴 사이 빈 곳도 메뉴 밖이다.
@@ -157,6 +163,7 @@ export default function NavSubBar({ actions, onReselectCurrent, staticMode = fal
   const isLinkActive = (to: string) => {
     if (to === marketRoute('/map', 'ALL_STOCK')) return location.pathname.startsWith('/map/')
     if (to === marketRoute('/graph', 'ALL_STOCK')) return location.pathname.startsWith('/graph/')
+    if (to.startsWith('/chart/')) return location.pathname.startsWith('/chart/')
     if (to === SECTOR_KOREA) return location.pathname.startsWith('/sector/')
     if (to === STOCK_KOREA) return location.pathname.startsWith('/stock/')
     if (to === ADMIN_LINK.to) return location.pathname.startsWith('/admin')

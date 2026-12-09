@@ -34,6 +34,7 @@ const SourcePage = lazy(() => import('./pages/SourcePage'))
 const ContactPage = lazy(() => import('./pages/ContactPage'))
 const GuidePage = lazy(() => import('./pages/GuidePage'))
 const StockChartPage = lazy(() => import('./pages/StockChartPage'))
+const ChartTopStockRedirect = lazy(() => import('./pages/ChartTopStockRedirect'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'))
@@ -218,6 +219,8 @@ export default function App() {
           {/* Google OAuth 동의 화면에 등록하는 공개 페이지 — 로그인 여부와 무관하게 누구나 볼 수 있다. */}
           {/* 종목 차트 화면(/chart/korea/005930 등) — 지도·제외 종목 팝업에서 종목 차트를 열면 이 화면으로 온다. 누구나 볼 수 있다. */}
           <Route path="/chart/:market/:code" element={<StockChartPage />} />
+          {/* CHART 배지 목록에서 나라를 고르면 그 나라의 시가총액 1위 종목 차트로 옮긴다. */}
+          <Route path="/chart/:market" element={<ChartTopStockRedirect />} />
           <Route path="/info" element={<Navigate to="/info/guide" replace />} />
           <Route path="/info/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/info/terms" element={<TermsPage />} />
