@@ -18,7 +18,8 @@ import { snapshotMarketData } from '@/markets/snapshotMarketData'
 import { SNAPSHOT_MARKETS } from '@/markets/snapshotMarkets'
 import { useSnapshotMapPreferences } from '@/markets/useSnapshotMapPreferences'
 import { useSnapshotMarketSummary } from '@/markets/useSnapshotMarketSummary'
-import { useStockChangeFilter } from '@/markets/stockChangeFilter'
+import { INDEX_OUTSIDE_REGULAR_REASON, useStockChangeFilter } from '@/markets/stockChangeFilter'
+import { isUsaRegularSnapshot } from '@/utils/usaMarketSession'
 import type { SnapshotMarket } from '@/utils/markets'
 import { snapshotPanel } from '@/markets/marketPanel'
 
@@ -41,12 +42,14 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   const experimentKey = (name: string) => `overseas.experiment.${market}.${taxonomy}.${name}`
   // 종목 등락 방향의 지수 기준 — 모든 종목을 그 시장 지수(닛케이·S&P500) 하나와 비교한다. 지수 막대와 같은 값이다(종가 칸은 종가 기준 값).
   // 애프터 기준 등락률은 지수에 같은 기준 값이 없어 비교하지 않는다.
-  const indexRate = source.basis.choice === 'afterHours' ? null : source.indexBars[0]?.value ?? null
+  // 미국 프리·애프터 시각(종가 보기 제외)도 막는다. 일본은 프리·애프터가 없다.
+  const isOutsideRegular = market === 'USA' && !source.basis.isCloseView && snapshotTime !== null && !isUsaRegularSnapshot(snapshotTime)
+  const indexRate = source.basis.choice === 'afterHours' || isOutsideRegular ? null : source.indexBars[0]?.value ?? null
   const indexRateOf = useCallback(() => indexRate, [indexRate])
   const stockChangeIndex = useMemo(() => (
     indexRate !== null ? { rateOf: indexRateOf, reason: '' }
-      : { rateOf: null, reason: source.basis.choice === 'afterHours' ? '애프터 기준 등락률을 보는 동안에는\n지수와 비교할 수 없습니다.' : source.isIndexLoading ? '지수 값을 불러오는 중입니다.' : '이 시각의 지수 값이 없습니다.' }
-  ), [indexRate, indexRateOf, source.basis.choice, source.isIndexLoading])
+      : { rateOf: null, reason: source.basis.choice === 'afterHours' ? '애프터 기준 등락률을 보는 동안에는\n지수와 비교할 수 없습니다.' : isOutsideRegular ? INDEX_OUTSIDE_REGULAR_REASON : source.isIndexLoading ? '지수 값을 불러오는 중입니다.' : '이 시각의 지수 값이 없습니다.' }
+  ), [indexRate, indexRateOf, source.basis.choice, isOutsideRegular, source.isIndexLoading])
   const stockChange = useStockChangeFilter(experimentKey, stockChangeIndex)
   const [stockPopupOnHover, setStockPopupOnHover] = useStockPopupOnHover(fixed.stockPopupOnHover)
   const directionFilters = useMemo(() => ({ stockChange: stockChange.rule }), [stockChange.rule])

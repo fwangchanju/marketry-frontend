@@ -20,6 +20,13 @@ export function usaSessionAt(snapshotTime: string): UsaSession {
   return '장 마감'
 }
 
+// 지수와 종목을 같은 시간대 값으로 비교할 수 있는 시각인지 — 정규장과 16:00 종가 줄만이다.
+// 프리마켓의 지수 값은 전날 등락률이고 애프터의 지수는 종가에 멈춰 있다.
+export function isUsaRegularSnapshot(snapshotTime: string): boolean {
+  const session = usaSessionAt(snapshotTime)
+  return session === '정규장' || session === '장 마감'
+}
+
 const pad = (value: number) => String(value).padStart(2, '0')
 
 // 그 날짜의 현지 마감 16:00이 한국 시각으로 몇 시인지. 서머타임이면 05:00, 아니면 06:00이고 둘 다 다음 날이다.
