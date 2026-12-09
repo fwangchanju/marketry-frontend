@@ -1,12 +1,10 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CandlestickSeries, ColorType, HistogramSeries, LineSeries, LineStyle, createChart, TickMarkType, type ISeriesApi, type Logical, type Time } from 'lightweight-charts'
 import { getJapanStockDailyCandles, getStockDailyCandles, getUsaStockDailyCandles, type StockDailyCandle } from '@/api/stockChart'
 import EmptyMessage, { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
 import MainAreaLoading from '@/components/MainAreaLoading'
 import Spinner from '@/components/Spinner'
-import { MaximizeIcon, MinimizeIcon } from '@/components/icons/AppIcons'
-import { ChartFullscreenContext } from '@/components/chartFullscreenContext'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 
@@ -183,7 +181,6 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
   const [interval, setInterval] = useState<Interval>('day')
   // 마우스를 올린 봉의 순서. 없으면 가장 최근 봉 값을 보인다.
   const [hoverIndex, setHoverIndex] = useState<number | null>(null)
-  const fullscreen = useContext(ChartFullscreenContext)
   const isMobile = useIsNarrowScreen()
   // 숨긴 이동평균선 — 일봉 버튼 옆 표시를 눌러 켜고 끈다. 로그인한 사용자만 이 브라우저에 기억한다(2026-11-20 사용자 요청).
   const [hiddenAverages, setHiddenAverages] = useLocalPersistedState<number[]>('chart.hiddenAverages', NO_HIDDEN_AVERAGES)
@@ -566,18 +563,6 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
               </button>
             ))}
           </div>
-          {/* 차트만 전체 화면 — 봉 단위 줄 오른쪽 끝(2026-11-20 사용자 결정: 경로 줄에서 옮김). */}
-          {fullscreen && (
-            <button
-              type="button"
-              aria-label={fullscreen.isFullscreen ? '전체 화면 끄기' : '차트 전체 화면'}
-              data-hint={fullscreen.isFullscreen ? '전체 화면 끄기 (Esc)' : '차트 전체 화면'}
-              onClick={fullscreen.toggle}
-              className="ml-auto flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0 text-ui-text outline-none hover:text-ui-white"
-            >
-              {fullscreen.isFullscreen ? <MinimizeIcon strokeWidth={1.6} className="h-4 w-4" /> : <MaximizeIcon strokeWidth={1.6} className="h-4 w-4" />}
-            </button>
-          )}
         </div>
         {/* 셋째 줄: 마우스를 올린 날(없으면 가장 최근 날)의 값. 차트를 가리지 않게 상자 대신 줄로 보인다(2026-11-20 사용자 결정). 가격은 화폐 단위 없이 앞 봉 종가 대비 등락률을 괄호로 붙인다(2026-11-26 사용자 결정). 날짜는 아래 축 배지와 겹쳐 뺐다. 폭이 좁은 MOBILE은 두 칸씩 두 줄이다. */}
         {shownBar && (

@@ -18,7 +18,7 @@ import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/
 import SettingsPanelSideToggle from '@/components/SettingsPanelSideToggle'
 import { SETTINGS_PANEL_TAB_ICON_CLASS, SettingsPanelHeader, SettingsPanelTabList } from '@/components/SettingsPanelChrome'
 import SettingsDropdown from '@/components/SettingsDropdown'
-import { HistoryIcon, RefreshIcon, ReturnArrowIcon, NotSavedIcon } from '@/components/icons/AppIcons'
+import { CheckIcon, HistoryIcon, RefreshIcon, ReturnArrowIcon, NotSavedIcon } from '@/components/icons/AppIcons'
 import type { MarketValueTierItem } from '@/types/api'
 import { FONT_BAR_TIME_SHAPE } from '@/components/FontStyle'
 import { ACCENT_PALETTE } from '@/utils/accentPalette'
@@ -2417,7 +2417,8 @@ export function SettingsStrongIndustryColorSection({
                 style={{ backgroundColor: option.value }}
                 className={`h-[48px] w-[16px] shrink-0 border border-ui-white/45 p-0 [clip-path:polygon(50%_0,100%_18%,100%_100%,0_100%,0_18%)] disabled:cursor-not-allowed disabled:opacity-35 ${selectedColor === option.value ? 'ring-2 ring-ui-white' : ''}`}
               >
-                {selectedColor === option.value && <svg aria-hidden="true" viewBox="0 0 24 24" className="mx-auto h-3 w-3" fill="none" stroke={hexToHsl(option.value).l > 45 ? 'var(--ui-surface)' : 'var(--ui-white)'} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7" /></svg>}
+                {/* 모양은 사이트 공통 체크 아이콘, 색은 색 칸 위에서 보이도록 밝기에 따라 흰색·검정(2026-12-09 사용자 결정). 칸이 좁아 선은 굵게 둔다. */}
+                {selectedColor === option.value && <CheckIcon aria-hidden="true" className="mx-auto h-3 w-3" stroke={hexToHsl(option.value).l > 45 ? 'var(--ui-surface)' : 'var(--ui-white)'} strokeWidth={3.5} />}
               </button>
               <span
                 role="tooltip"

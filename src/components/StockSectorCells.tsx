@@ -6,6 +6,7 @@ import { SEARCH_MAX_LENGTH } from '@/utils/sectorSearch'
 import { usePopupPosition, type PopupPosition } from '@/hooks/usePopupPosition'
 import { POPUP_WIDTH_PX, SectorOrderToggle } from '@/components/ColumnFilterButton'
 import { DROPDOWN_GAP_PX } from '@/components/dropdownStyle'
+import { CheckIcon } from '@/components/icons/AppIcons'
 
 // 검색어가 자기 이름이나 조상(부모/조부모...) 중 하나에라도 걸리면 매칭으로 본다.
 // 예: "반"으로 검색하면 "반도체"뿐 아니라 그 하위 "메모리"/"파운드리"도 같이 남는다.
@@ -164,7 +165,8 @@ function SectorSearchPopup({
             >
               <span className="min-w-0 flex-1 truncate">{isSingleLevel ? opt.name : opt.label}</span>
               {currentSectorId != null && opt.id === currentSectorId && (
-                <span aria-label="현재 지정됨" className="ml-2 shrink-0 text-[var(--brand)]">✓</span>
+                // 선택 체크는 사이트 공통 — 모양은 공통 체크 아이콘, 색은 브랜드 색(2026-12-09 사용자 결정, MOBILE 설정 창 BOX SIZE와 같음).
+                <CheckIcon role="img" aria-label="현재 지정됨" className="ml-2 h-4 w-4 shrink-0 text-[var(--brand)]" />
               )}
             </button>
           ))

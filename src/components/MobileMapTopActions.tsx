@@ -124,7 +124,8 @@ function SettingsPopup({ boxSize, onChangeBoxSize, boxSizeDisabled, onOpenGuide,
           <button key={option.value} type="button" data-slide-item role="radio" aria-checked={normalized === option.value} disabled={boxSizeDisabled} onClick={() => { onChangeBoxSize(option.value); onClose() }} className={`${ROW_CLASS} ${POPUP_ROW_IDLE_CLASS}`}>
             <PopupListDot />
             <span className="flex-1">{option.label}</span>
-            {normalized === option.value && <CheckIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-ui-white" />}
+            {/* 선택 체크는 사이트 공통 — 모양은 공통 체크 아이콘, 색은 브랜드 색(2026-12-09 사용자 결정, 그룹 고르기 목록과 같음). */}
+            {normalized === option.value && <CheckIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--brand)]" />}
           </button>
         ))}
       </div>
