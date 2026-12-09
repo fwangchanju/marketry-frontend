@@ -30,7 +30,7 @@ test('기존 분류 설정을 세 프로필의 최초 값으로 복사하고 이
   })
 
   assert.equal(result.changed, true)
-  assert.equal(result.preferences['settings.version'], 6)
+  assert.equal(result.preferences['settings.version'], 7)
   assert.equal(result.preferences[profileSettingKey('exchange', 'heatmap.selectedMaxDepth')], 2)
   assert.equal(result.preferences[profileSettingKey('marketry', 'heatmap.selectedMaxDepth')], 1)
   assert.equal(result.preferences[profileSettingKey('mine', 'heatmap.selectedMaxDepth')], 2)
@@ -40,7 +40,7 @@ test('기존 분류 설정을 세 프로필의 최초 값으로 복사하고 이
 })
 
 test('새 스키마는 다시 이관하지 않는다', () => {
-  const raw = { 'settings.version': 6, [profileSettingKey('exchange', 'heatmap.selectedMaxDepth')]: 1 }
+  const raw = { 'settings.version': 7, [profileSettingKey('exchange', 'heatmap.selectedMaxDepth')]: 1 }
   const result = migratePreferences(raw)
   assert.equal(result.changed, false)
   assert.equal(result.preferences, raw)
@@ -53,7 +53,7 @@ test('기존 공통 지도 표시값도 세 프로필로 복사해 전환 시 �
     'heatmap.decimalPlacesIndex': 2,
   })
 
-  assert.equal(result.preferences['settings.version'], 6)
+  assert.equal(result.preferences['settings.version'], 7)
   for (const profile of ['exchange', 'marketry', 'mine']) {
     assert.equal(result.preferences[profileSettingKey(profile, 'heatmap.boxSizeMarketCapRatio')], 45)
     assert.equal(result.preferences[profileSettingKey(profile, 'heatmap.decimalPlacesIndex')], 2)
@@ -79,7 +79,7 @@ test('그래프 페이지의 비교 그래프 켜기와 업종 단계를 세 분
   })
 
   assert.equal(result.changed, true)
-  assert.equal(result.preferences['settings.version'], 6)
+  assert.equal(result.preferences['settings.version'], 7)
   for (const profile of ['exchange', 'marketry', 'mine']) {
     assert.equal(result.preferences[profileSettingKey(profile, 'groupPage.graphMode')], 'delta')
   }
@@ -129,5 +129,21 @@ test('5에서 6으로 옮길 때 이미 새 이름 값이 있으면 그 값을 �
     'treemap.boxSizeMarketCapRatio': 70,
   })
   assert.equal(changed, true)
-  assert.deepEqual(preferences, { 'settings.version': 6, 'korea.mine.topPickCount': 3, 'japan.mine.topPickCount': 2 })
+  assert.deepEqual(preferences, { 'settings.version': 7, 'korea.mine.topPickCount': 3, 'japan.mine.topPickCount': 2 })
+})
+
+test('일본·미국 그래프 설정을 내 기준 값으로 옮기고 옛 값과 이미 있는 내 기준 값은 그대로 둔다', () => {
+  const { preferences } = migratePreferences({
+    'settings.version': 6,
+    'japan.graph.graphDepth': 2,
+    'japan.graph.graphMode': 'delta',
+    'usa.graph.avgChangeRateUseSimple': true,
+    'usa.mine.avgChangeRateUseSimple': false,
+  })
+  assert.equal(preferences['settings.version'], 7)
+  assert.equal(preferences['japan.mine.graphDepth'], 2)
+  assert.equal(preferences['japan.mine.graphMode'], 'delta')
+  assert.equal(preferences['usa.mine.avgChangeRateUseSimple'], false)
+  assert.equal(preferences['japan.graph.graphDepth'], 2)
+  assert.equal(Object.hasOwn(preferences, 'japan.marketry.graphDepth'), false)
 })

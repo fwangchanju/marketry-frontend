@@ -10,7 +10,7 @@
 // 버전이 없는 저장값은 0으로 본다. 현재 버전보다 높은 값(더 새로운 화면에서 저장한 것)은 건드리지 않는다.
 
 export const SETTINGS_VERSION_KEY = 'settings.version'
-export const SETTINGS_SCHEMA_VERSION = 6
+export const SETTINGS_SCHEMA_VERSION = 7
 
 export type SettingsProfile = 'exchange' | 'marketry' | 'mine'
 export const SETTINGS_PROFILES: SettingsProfile[] = ['exchange', 'marketry', 'mine']
@@ -110,7 +110,23 @@ const PROFILED_SETTING_KEYS = [
 // 그래프 페이지의 비교 그래프 켜기와 업종 단계도 분류별로 따로 저장한다(2026-11-11). 기존 공통 값은 세 분류의 처음 값으로 복사한다.
 const GRAPH_PROFILED_SETTING_KEYS = ['groupPage.graphMode', 'groupPage.depth']
 
+// 일본·미국 그래프 설정의 옛 이름(모드 구분 없음). 2026-12-09부터 시장.모드.항목으로 모드마다 따로 저장한다.
+const SNAPSHOT_GRAPH_SETTING_NAMES = ['graphMode', 'graphDepth', 'avgChangeRateUseSimple']
+
 const MIGRATIONS: Record<number, (preferences: Preferences) => Preferences> = {
+  // 일본·미국 그래프 설정을 내 기준 값으로 옮긴다(2026-12-09). 옛 이름 값은 지우지 않는다 — 앞 버전 화면으로 되돌려도 그대로 읽힌다.
+  // MARKETRY 값은 이 브라우저에 따로 저장되므로 옮기지 않고 기본값에서 시작한다.
+  6: preferences => {
+    const next = { ...preferences }
+    for (const market of ['japan', 'usa'] as const) {
+      for (const name of SNAPSHOT_GRAPH_SETTING_NAMES) {
+        const legacy = `${market}.graph.${name}`
+        const target = marketSettingKey(market, 'mine', name)
+        if (Object.hasOwn(preferences, legacy) && !Object.hasOwn(next, target)) next[target] = preferences[legacy]
+      }
+    }
+    return next
+  },
   // 저장 이름을 시장.모드.항목으로 바꾼다(2026-12-07). 같은 새 이름이 이미 있으면 그 값을 남긴다.
   5: preferences => {
     const next: Preferences = {}
