@@ -29,7 +29,7 @@ import { collectAtDepth } from '@/utils/sectorDepth'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
 
 const DEPTH_NAMES = ['대분류', '중분류', '소분류']
-const SECTION_ORDER: SettingsPanelSectionId[] = ['graph', 'composition', 'colors']
+const SECTION_ORDER: SettingsPanelSectionId[] = ['graph', 'composition', 'special']
 const noop = () => {}
 
 // 모든 시장의 PC GRAPH. 시장 이름을 보고 갈라지지 않고 넘겨받은 값만 그린다.
@@ -143,7 +143,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
                 <SettingsMarketValueSection isCustom={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} showDivider={false} currencyUnit={market.currencyUnit} />
                 <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
               </SettingsPanelGroup>
-              <SettingsPanelGroup section="colors">
+              <SettingsPanelGroup section="special">
                 <SettingsColorSection {...colors.scaleSection} />
                 <SettingsStrongIndustryColorSection {...colors.strongSection} />
               </SettingsPanelGroup>

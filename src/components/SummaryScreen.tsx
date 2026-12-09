@@ -32,7 +32,7 @@ import { summarizeSector } from '@/utils/sectorAverage'
 import { GROUP_CHANGE_FRAME, MARKET_MAP_FRAME, frameCaptureOptionsFor } from '@/utils/summaryFrames'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
 
-const SECTION_ORDER: SettingsPanelSectionId[] = ['composition', 'colors']
+const SECTION_ORDER: SettingsPanelSectionId[] = ['composition', 'special']
 
 // 모든 시장의 PC SUMMARY. 시장 이름을 보고 갈라지지 않고 넘겨받은 값만 그린다.
 export default function SummaryScreen({ market, menu, taxonomy, filters, colors, mapPath, onSelectIndex, panel, stockCountLabel }: {
@@ -122,7 +122,7 @@ export default function SummaryScreen({ market, menu, taxonomy, filters, colors,
               <SettingsMarketValueSection isCustom={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} showDivider={false} currencyUnit={market.currencyUnit} />
               <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
             </SettingsPanelGroup>
-            <SettingsPanelGroup section="colors">
+            <SettingsPanelGroup section="special">
               <SettingsColorSection {...colors.scaleSection} />
               <SettingsStrongIndustryColorSection {...colors.strongSection} />
             </SettingsPanelGroup>

@@ -69,7 +69,7 @@ declare global {
 // 종목·업종 헤더와 같은 방식 — 올리면 흰색 35% 덮개가 씌워진다(index.css의 hover와 같은 불투명도).
 // 이동 경로의 이름이 몇 번째 업종 단계인지(0부터) — 마우스가 이미 그 이름 위에 있어서 툴팁에는 이름 대신 단계 이름만 쓴다. 업종은 최대 4단계(대분류·중분류·소분류·세분류)다.
 const LEVEL_LABELS = ['대분류', '중분류', '소분류', '세분류']
-const SECTION_ORDER: SettingsPanelSectionId[] = ['stockDisplay', 'composition', 'industry', 'colors', 'special']
+const SECTION_ORDER: SettingsPanelSectionId[] = ['composition', 'stockDisplay', 'industry', 'special']
 // "업종 단계" 슬라이더가 "끄기"(뎁스 0)일 때만 쓰는 합성 섹터 — 실제 섹터가 아니므로
 // sectorId는 실제 값과 겹치지 않는 sentinel을 쓰고, isSelf로 매칭해 헤더 자체를 안 그리게 한다
 // (드릴다운으로 들어온 섹터의 헤더를 breadcrumb과 중복되지 않게 숨기는 것과 동일한 메커니즘).
@@ -519,17 +519,16 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
               </SettingsPanelGroup>
               <SettingsPanelGroup section="industry">
                 <SettingsSectorLevelSection {...map.sectorLevel} showStockDisplay={false} />
+                <SettingsTopPickSection {...map.topPick} />
               </SettingsPanelGroup>
               <SettingsPanelGroup section="stockDisplay">
                 <SettingsStockSizeSelector marketCapRatio={boxSizeRatio} onChangeMarketCapRatio={map.setBoxSizeRatio} />
                 <SettingsSectorLevelSection {...map.sectorLevel} showTaxonomy={false} showDecimalPlaces />
               </SettingsPanelGroup>
-              <SettingsPanelGroup section="colors">
+              {/* 공통 설정 = 한국·일본·미국이 같이 쓰는 값. 색상 두 개를 맨 앞에 둬서 GRAPH·SUMMARY와 번호가 같다(2026-12-09 사용자 결정). */}
+              <SettingsPanelGroup section="special">
                 <SettingsColorSection {...colors.scaleSection} />
                 <SettingsStrongIndustryColorSection {...colors.strongSection} />
-                <SettingsTopPickSection {...map.topPick} />
-              </SettingsPanelGroup>
-              <SettingsPanelGroup section="special">
                 <MapExperimentSections
                   stockPopupOnHover={stockPopupOnHover}
                   onChangeStockPopupOnHover={map.setStockPopupOnHover}

@@ -1185,14 +1185,19 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   font-variant-numeric: tabular-nums;
   white-space: pre;
 }
-.settings-admin-section .settings-plain-title {
-  color: var(--admin-only);
-  /* 일반 탭의 번호 제목(.settings-section-num)과 같은 22px 줄 높이 — 없으면 15px 글자가 21.43px이 되어 헤더 아래가 어긋난다. */
+/* 공통 설정 탭처럼 번호 제목(.settings-section-num) 뒤에 plain 항목 묶음이 이어지면 탭 번호를 이어서 매긴다. */
+.settings-plain-content.settings-section-plain-items .settings-plain-title::before {
+  counter-increment: settings-section;
+  content: counter(settings-section) ") ";
+}
+/* 공통 설정 탭의 plain 제목 — 보라 표시를 없앤 뒤에도(2026-12-09) 번호 제목(.settings-section-num)과 같은 굵기·22px 줄 높이를 둔다. */
+.settings-plain-content.settings-section-plain-items .settings-plain-title {
   font-weight: 500;
   line-height: 22px;
 }
-.settings-special-section .settings-plain-title {
-  color: var(--sub-purple);
+.settings-admin-section .settings-plain-title {
+  color: var(--admin-only);
+  /* 일반 탭의 번호 제목(.settings-section-num)과 같은 22px 줄 높이 — 없으면 15px 글자가 21.43px이 되어 헤더 아래가 어긋난다. */
   font-weight: 500;
   line-height: 22px;
 }
