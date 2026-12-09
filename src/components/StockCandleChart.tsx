@@ -7,6 +7,7 @@ import MainAreaLoading from '@/components/MainAreaLoading'
 import Spinner from '@/components/Spinner'
 import { MaximizeIcon, MinimizeIcon } from '@/components/icons/AppIcons'
 import { ChartFullscreenContext } from '@/components/chartFullscreenContext'
+import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 
 type Market = 'korea' | 'japan' | 'usa'
@@ -26,8 +27,9 @@ const VISIBLE_BARS: Record<Interval, number | null> = { day: 126, week: 104, mon
 // 오른 봉·내린 봉 색(2026-11-20 사용자 결정: 증권사 앱 시안의 빨강·파랑). 차트에는 이 두 색 말고는 회색만 쓴다.
 const UP_COLOR = '#f04452'
 const DOWN_COLOR = '#3182f6'
-// 봉 한 칸의 최소 폭(px) — 더 줄이면 몸통·꼬리가 선처럼 뭉개져 이 폭에서 축소를 멈춘다(라이브러리 기본 0.5, 2026-12-06 사용자 결정).
-const MIN_BAR_SPACING = 4
+// 봉 한 칸의 최소 폭(px) — 더 줄이면 몸통·꼬리가 선처럼 뭉개져 이 폭에서 축소를 멈춘다(라이브러리 기본 0.5).
+// 2026-12-06에 4px로 정했으나 MOBILE에서 일봉이 3개월 반까지만 보여 PC·MOBILE 모두 3px로 낮췄다(2026-12-09 사용자 결정).
+const MIN_BAR_SPACING = 3
 // 날짜 줄 글자 하나가 차지한다고 볼 글자 수(라이브러리 기본 8). "2026년"이 겹치지 않는 가장 좁은 값.
 const TICK_MARK_CHARACTERS = 4
 // 커서 가격 배지와 0% 현재가 배지의 회색.
@@ -48,6 +50,8 @@ const LINE_COLOR = '#2a2a2a'
 const CROSSHAIR_COLOR = '#6b7280'
 const AXIS_TEXT_COLOR = '#b0b8c1'
 const VOLUME_PANE_HEIGHT = 110
+// MOBILE 거래량 칸 높이 — 좁은 화면에서 110px는 가격 칸을 너무 많이 가린다(2026-12-09 사용자 결정).
+const MOBILE_VOLUME_PANE_HEIGHT = 70
 // 아래 날짜 축의 높이(라이브러리 기본 글자 크기 기준).
 const TIME_AXIS_HEIGHT = 28
 // 마지막 봉과 오른쪽 가격축 사이에 비워 둘 봉 칸 수.
@@ -71,6 +75,8 @@ const AXIS_MAX_WIDTH = 104
 const AXIS_SIDE_PADDING = 28
 const AXIS_MIN_FONT = 9
 const AXIS_MAX_FONT = 14
+// MOBILE 축 글자 최대 크기 — 14px까지 키우면 축이 화면 가로의 약 21%를 차지한다(2026-12-09 사용자 결정).
+const MOBILE_AXIS_MAX_FONT = 11
 // 축 바탕색 — 공통 색 기준(--ui-surface, #1a1a1a)이라 야간·주간 모드를 따라간다. 차트 바탕(--ui-background)보다 한 단계 밝다.
 const AXIS_BACKGROUND = 'var(--ui-surface)'
 // 거래량 칸 축은 천 단위를 K로 줄여 쓴다(40,000,000 → 40,000K). 숫자가 길면 축이 넓어져 가격 글자 오른쪽이 비어 보인다.
@@ -171,6 +177,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
   // 마우스를 올린 봉의 순서. 없으면 가장 최근 봉 값을 보인다.
   const [hoverIndex, setHoverIndex] = useState<number | null>(null)
   const fullscreen = useContext(ChartFullscreenContext)
+  const isMobile = useIsNarrowScreen()
   // 숨긴 이동평균선 — 일봉 버튼 옆 표시를 눌러 켜고 끈다. 로그인한 사용자만 이 브라우저에 기억한다(2026-11-20 사용자 요청).
   const [hiddenAverages, setHiddenAverages] = useLocalPersistedState<number[]>('chart.hiddenAverages', NO_HIDDEN_AVERAGES)
   const averageLinesRef = useRef(new Map<number, ISeriesApi<'Line'>>())
@@ -276,7 +283,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
     const fitFont = () => {
       const target = Math.min(AXIS_MAX_WIDTH, Math.max(AXIS_MIN_WIDTH, container.clientWidth * AXIS_WIDTH_RATIO))
       const base = Math.max(...widestTexts.map(text => textWidth(text, 10)))
-      return Math.min(AXIS_MAX_FONT, Math.max(AXIS_MIN_FONT, Math.floor((10 * (target - AXIS_SIDE_PADDING)) / base)))
+      return Math.min(isMobile ? MOBILE_AXIS_MAX_FONT : AXIS_MAX_FONT, Math.max(AXIS_MIN_FONT, Math.floor((10 * (target - AXIS_SIDE_PADDING)) / base)))
     }
     axisFont = fitFont()
     chart.applyOptions({ layout: { fontSize: axisFont } })
@@ -303,7 +310,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
     const volume = chart.addSeries(HistogramSeries, { priceFormat: { type: 'custom', minMove: 1, formatter: (amount: number) => rightAligned(volumeAxisText(amount)) }, color: VOLUME_COLOR, priceLineVisible: false, lastValueVisible: false }, 1)
     // 임시 봉은 거래량이 없어서 막대를 비워 둔다(주봉·월봉은 확정된 날의 거래량 합을 그대로 보인다).
     volume.setData(bars.map(({ date, volume: amount, provisional }) => (provisional && amount === 0 ? { time: date as Time } : { time: date as Time, value: amount })))
-    chart.panes()[1]?.setHeight(VOLUME_PANE_HEIGHT)
+    chart.panes()[1]?.setHeight(isMobile ? MOBILE_VOLUME_PANE_HEIGHT : VOLUME_PANE_HEIGHT)
     const visible = VISIBLE_BARS[interval]
     // 오른쪽 끝은 일봉·주봉·월봉 모두 마지막 봉 뒤 빈칸 5개 자리다. 처음 보이는 봉 수가 정해지지 않았거나(월봉) 자료가 그보다 적으면 첫 봉부터 다 보인다.
     const rightEdge = bars.length + RIGHT_OFFSET_BARS
@@ -488,7 +495,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       setPriceBadges({ textLeft: 0, axisWidth: 0, fontSize: AXIS_FONT_SIZE, textWidth: 0, labelRight: null, cursor: null, last: null })
       chart.remove()
     }
-  }, [bars, data, interval, market])
+  }, [bars, data, interval, isMobile, market])
 
   // 이동평균선을 켜고 끌 때는 차트를 다시 만들지 않고 선만 숨긴다.
   useEffect(() => {
