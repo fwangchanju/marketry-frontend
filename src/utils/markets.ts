@@ -16,8 +16,8 @@ export type SnapshotMarket = (typeof SNAPSHOT_MARKET_LIST)[number]['id']
 export type ClassificationMarket = 'KOREA' | SnapshotMarket
 export type SnapshotMarketInfo = (typeof SNAPSHOT_MARKET_LIST)[number]
 
-// 관리자에게만 보이는 시장의 주소 조각. 대만은 공개 전이라 관리자만 본다(2026-12-10 사용자 결정). 공개할 때는 여기서 빼고 서버 AuthConfiguration의 대만 규칙도 함께 연다.
-const ADMIN_ONLY_SEGMENTS: readonly string[] = ['taiwan']
+// 공개 전이라 관리자에게만 보이는 시장의 주소 조각. 지금은 없다(대만은 2026-12-11에 공개했다). 새 시장을 넣을 때는 서버 AuthConfiguration의 규칙도 함께 맞춘다.
+const ADMIN_ONLY_SEGMENTS: readonly string[] = []
 
 export function isAdminOnlyMarketPath(pathname: string): boolean {
   return ADMIN_ONLY_SEGMENTS.includes(/^\/(?:map|graph|summary|sector|stock|chart)\/([^/?]+)/.exec(pathname)?.[1] ?? '')
