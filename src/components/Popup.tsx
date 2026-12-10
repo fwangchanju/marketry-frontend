@@ -1,4 +1,4 @@
-import KindBadge from '@/components/KindBadge'
+import KindBadge, { type BadgeKind } from '@/components/KindBadge'
 import SectorTagPicker from '@/components/SectorTagPicker'
 import { ChevronRightIcon } from '@/components/icons/AppIcons'
 import { useEffect, useLayoutEffect, useRef } from 'react'
@@ -18,6 +18,8 @@ export interface PopupContent {
   chartStock?: { code: string; name: string }
   // 그룹 팝업이 가리키는 그룹 이름 — Popup에 onEnterSector가 있을 때만(MOBILE 종목 지도) 제목 줄 오른쪽에 들어가기(›) 아이콘을 둔다.
   enterSector?: string
+  // 그룹 팝업의 단계(0 대분류·1 중분류·2 소분류) — 제목 앞 배지에 쓴다.
+  sectorLevel?: number
   // 태그를 붙일 수 있는 대분류의 번호 — Popup에 sectorTag가 있을 때만 태그 줄을 둔다.
   tagSectorId?: number
   // 우클릭한 섹터/종목 박스를 식별하는 키('sector-<id>' | 'stock-<code>') — 팝업이 떠 있는 동안
@@ -44,6 +46,9 @@ export interface PopupState extends PopupContent {
   anchorRect: PopupAnchorRect
   mapBounds: { left: number; right: number; top: number; bottom: number }
 }
+
+// 그룹 팝업 제목 앞 배지 — 단계(sectorLevel) 순서다.
+const SECTOR_LEVEL_KINDS: BadgeKind[] = ['대분류', '중분류', '소분류']
 
 // 팝업 제목 줄 오른쪽 아이콘 칸(그룹 제외·들어가기·종목 차트) — 크림색 바탕에서 경계가 흐려 보여 팝업 옛 외곽선 색으로 테두리를 둔다(2026-12-09 사용자 요청).
 const POPUP_ICON_BUTTON_CLASS = 'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--ui-popup-border)] bg-ui-selection p-0 text-ui-surface outline-none transition-colors hover:bg-ui-selection-hover'
@@ -303,7 +308,7 @@ function PopupBody({ popup, sectorTag, onExcludeSector, onOpenChart, onEnterSect
       >
         <div className="flex items-center justify-between gap-3 font-bold">
           <div className="flex min-w-0 items-center gap-1.5">
-            <KindBadge kind={isSectorPopup ? '그룹' : '종목'} />
+            <KindBadge kind={isSectorPopup ? SECTOR_LEVEL_KINDS[popup.sectorLevel ?? -1] ?? '그룹' : '종목'} />
             <span className={mobileEnlarged ? 'min-w-0 truncate' : undefined}>{popup.title}</span>
           </div>
           {excludeSector && (
