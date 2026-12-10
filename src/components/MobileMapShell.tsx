@@ -75,7 +75,7 @@ export default function MobileMapShell({ pageTitle, boxSizeDisabled = false, fra
       // 아래로 밀기는 쓰지 않는다 — 브라우저 새로고침을 쓴다(2026-11-27 사용자 결정, 직접 만든 새로고침 판은 뺌).
       allowPrevious: false,
       onSwipe: direction => {
-        // 위로 밀기는 국가 변경이다. 한국 → 일본 → 미국 → 한국으로 돌아가므로 한 방향으로 세 나라를 모두 간다.
+        // 위로 밀기는 국가 변경이다. 한국 → 일본 → 미국 → 대만 → 한국으로 돌아가므로 한 방향으로 네 나라를 모두 간다.
         const target = adjacentMobileMarket(current, direction, isAdmin)
         // 밀려 나간 판 자리를 새 나라 화면이 다 그려질 때까지 빈 판으로 덮는다. 종목 지도는 지도 배치가 잡힐 때까지 기다린다.
         const pane = swipeFrame?.querySelector<HTMLElement>(`[data-country-pane="${direction}"]`) ?? null

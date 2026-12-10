@@ -1,5 +1,5 @@
 // MOBILE 지도 세 페이지(종목 지도·업종 지도·그룹 등락률)의 나라 순서와 주소. 하단 설정 줄의 마켓 선택과
-// 위아래 밀기 나라 이동이 같은 목록을 쓴다. 순서는 한국 → 일본 → 미국 → 대만(관리자만)이고 끝에서는 처음으로 돌아간다.
+// 위아래 밀기 나라 이동이 같은 목록을 쓴다. 순서는 한국 → 일본 → 미국 → 대만이고 끝에서는 처음으로 돌아간다.
 import type { MarketFlag } from '@/utils/marketFlag'
 import { MARKET_LABEL } from '@/utils/marketOptions'
 import { isAdminOnlyMarketPath, snapshotMarketInfo } from '@/utils/markets'

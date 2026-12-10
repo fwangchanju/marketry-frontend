@@ -108,7 +108,7 @@ function AdminRouteGuard() {
   return isAdminSession(session) ? <Outlet /> : <Navigate to="/summary/korea" replace />
 }
 
-// 관리자 전용 시장(대만) 주소를 다른 사람이 열면 첫 화면으로 보낸다.
+// 관리자 전용 시장(공개 전) 주소를 다른 사람이 열면 첫 화면으로 보낸다.
 function AdminOnlyMarketGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation()
   const isAdminOnly = isAdminOnlyMarketPath(pathname)

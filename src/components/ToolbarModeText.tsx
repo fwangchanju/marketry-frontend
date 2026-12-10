@@ -64,7 +64,7 @@ export default function ToolbarModeText({ page, label, showChevron = false, menu
     }
   }, [isOpen])
 
-  // 관리자 전용 시장(대만)은 관리자의 목록에만 보인다.
+  // 관리자 전용 시장(공개 전)은 관리자의 목록에만 보인다.
   const { data: session } = useSession()
   const menu = allMenu?.filter(item => isAdminSession(session) || !isAdminOnlyMarketPath(item.to))
   const isMenu = menu !== undefined && menu.length > 0
