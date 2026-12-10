@@ -13,7 +13,7 @@ import type { TaxonomyKey } from '@/utils/taxonomyNames'
 
 // 모든 시장이 화면에 넘겨야 하는 것. 화면은 이 모양만 알고 어느 시장인지, 시세가 어디서 오는지 묻지 않는다.
 // 필수 항목에 ?(생략 가능)를 붙이지 않는다 — 한 시장이라도 빠뜨리면 빌드가 실패해야 한다.
-export const MARKET_IDS = ['KOREA', 'JAPAN', 'USA'] as const
+export const MARKET_IDS = ['KOREA', 'JAPAN', 'USA', 'TAIWAN'] as const
 export type MarketId = (typeof MARKET_IDS)[number]
 
 // 지수 막대. 그 날짜의 값이 없으면 항목을 빼지 말고 이유를 넘긴다(빠뜨린 것과 정말 없는 것을 구분한다).

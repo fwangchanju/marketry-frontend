@@ -32,10 +32,12 @@ export function useSnapshotClassification(market: SnapshotMarket, taxonomy: Snap
   const { routeSegment } = snapshotMarketInfo(market)
   const queryClient = useQueryClient()
   const isMine = taxonomy === 'MINE'
+  // 거래소 업종을 따로 주는 시장(대만)만 분류 출처를 주소에 붙인다.
+  const source = taxonomy === 'KRX' ? 'EXCHANGE' : undefined
   const sectors = useCustomSectors({ market, enabled: isMine })
   const assignments = useStockAssignments(market, { enabled: isMine })
-  const publicCategories = useQuery({ queryKey: [routeSegment, 'categories'], enabled: !isMine, queryFn: async () => (await client.get<SnapshotCategory[]>(`/${routeSegment}/categories`)).data, ...INFREQUENT_DATA_CACHE })
-  const publicClassifications = useQuery({ queryKey: [routeSegment, 'classifications'], enabled: !isMine, queryFn: async () => (await client.get<Record<string, SnapshotClassification>>(`/${routeSegment}/classifications`)).data, ...INFREQUENT_DATA_CACHE })
+  const publicCategories = useQuery({ queryKey: [routeSegment, 'categories', source], enabled: !isMine, queryFn: async () => (await client.get<SnapshotCategory[]>(`/${routeSegment}/categories`, { params: { source } })).data, ...INFREQUENT_DATA_CACHE })
+  const publicClassifications = useQuery({ queryKey: [routeSegment, 'classifications', source], enabled: !isMine, queryFn: async () => (await client.get<Record<string, SnapshotClassification>>(`/${routeSegment}/classifications`, { params: { source } })).data, ...INFREQUENT_DATA_CACHE })
   const mineCategories = useMemo(() => sectors.data?.map((sector): SnapshotCategory => ({ id: sector.id, parentId: sector.parentId, name: sector.name, excluded: sector.excluded ?? false })), [sectors.data])
   const mineClassifications = useMemo(() => (sectors.data && assignments.data ? toClassifications(sectors.data, assignments.data) : undefined), [sectors.data, assignments.data])
   const categories = isMine

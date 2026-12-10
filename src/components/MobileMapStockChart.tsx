@@ -22,7 +22,7 @@ export default function MobileMapStockChart({
   chartStock: ChartStock
   marketLabel: string
   levelLabels: readonly string[]
-  market: 'korea' | 'japan' | 'usa'
+  market: 'korea' | 'japan' | 'usa' | 'taiwan'
   closeChart: (afterClose?: () => void) => void
   onGoToRoot: () => void
   onEnterSector: (sectorName: string) => void

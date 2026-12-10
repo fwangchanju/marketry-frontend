@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { FONT_NAV_TAB } from '@/components/FontStyle'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
-import { SNAPSHOT_SEGMENT_PATTERN, snapshotMarketBySegment } from '@/utils/markets'
+import { SNAPSHOT_SEGMENT_PATTERN, snapshotMarketBySegment, taiwanListingOf } from '@/utils/markets'
 import { marketRoute } from '@/utils/marketRoute'
 import { SECTOR_KOREA, STOCK_KOREA } from '@/utils/customRoutes'
 import { useSession } from '@/hooks/useSession'
@@ -129,8 +129,9 @@ export default function NavSubBar({ actions, onReselectCurrent, staticMode = fal
   const marketSegment = new RegExp(`/(kospi|kosdaq|${SNAPSHOT_SEGMENT_PATTERN})(/|$)`).exec(location.pathname)?.[1] ?? null
   const snapshotMarket = snapshotMarketBySegment(marketSegment)
   const snapshotSegment = snapshotMarket?.routeSegment ?? null
-  // 코스피·코스닥은 korea 아래에 있다(/map/korea/kospi).
-  const mapSegment = marketSegment === 'kospi' || marketSegment === 'kosdaq' ? `korea/${marketSegment}` : marketSegment
+  const taiwanListing = taiwanListingOf(location.pathname)
+  // 코스피·코스닥은 korea 아래에(/map/korea/kospi), 대만 상장·장외는 taiwan 아래에 있다.
+  const mapSegment = marketSegment === 'kospi' || marketSegment === 'kosdaq' ? `korea/${marketSegment}` : marketSegment === 'taiwan' && taiwanListing ? `taiwan/${taiwanListing.routeSegment}` : marketSegment
   // 시장 목록은 왼쪽 메뉴에 두지 않는다. 상단 시장 배지의 꺾쇠에서 연다.
   const customLinks = snapshotSegment
     ? [{ ...SECTOR_LINK, to: `/sector/${snapshotSegment}` }, { ...STOCK_LINK, to: `/stock/${snapshotSegment}` }]

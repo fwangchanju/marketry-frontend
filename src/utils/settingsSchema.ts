@@ -19,7 +19,7 @@ export const SETTINGS_PROFILES: SettingsProfile[] = ['exchange', 'marketry', 'mi
 // 시장은 korea·japan·usa, 모드는 exchange(거래소)·marketry·mine(내 기준)이다. 세 시장이 같이 쓰는 값만 shared.모드.항목이다.
 // 코드 안의 항목 이름(설정창 항목이 적어 둔 'heatmap.…')은 그대로 두고, 저장할 때 이 규칙으로 바꾼다.
 // 옛 이름(heatmap.profile.…, japan.map.…, groupPage.…, treemap.…)은 MIGRATIONS[5]와 브라우저 저장값 옮기기(storageKeys.ts)가 옮긴다.
-export type SettingMarket = 'korea' | 'japan' | 'usa'
+export type SettingMarket = 'korea' | 'japan' | 'usa' | 'taiwan'
 
 // 항목 이름만 남긴다: 'heatmap.' 앞머리를 떼고, 그래프 항목은 세 시장 같은 이름으로 맞춘다.
 export function settingItemName(item: string): string {
@@ -51,7 +51,7 @@ export const MINE_COLOR_SETTING_KEYS: Readonly<Record<string, string>> = {
 
 // 거래소·MARKETRY 모드 값인지(세 시장). 이 값들은 서버가 아니라 이 브라우저에 저장한다.
 export function isBrowserProfileKey(key: string): boolean {
-  return /^(korea|japan|usa)\.(exchange|marketry)\./.test(key)
+  return /^(korea|japan|usa|taiwan)\.(exchange|marketry)\./.test(key)
 }
 
 // 관리 기본값(default_preference)에서 찾을 자리. 한국 거래소·MARKETRY만 기본값을 둔다(일본·미국 기본값은 시장별 묶음으로 따로 읽는다).

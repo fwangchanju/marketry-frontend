@@ -33,3 +33,9 @@ export const getUsaStockDailyCandles = (stockCode: string, days: number, signal?
   client
     .get(`/stocks/usa/${encodeURIComponent(stockCode)}/daily-candles`, { params: { days }, signal })
     .then(r => z.array(StockDailyCandleSchema).parse(r.data))
+
+// 대만 종목 일봉 — 야후에서 받아 저장한 값이다.
+export const getTaiwanStockDailyCandles = (stockCode: string, days: number, signal?: AbortSignal) =>
+  client
+    .get(`/stocks/taiwan/${encodeURIComponent(stockCode)}/daily-candles`, { params: { days }, signal })
+    .then(r => z.array(StockDailyCandleSchema).parse(r.data))

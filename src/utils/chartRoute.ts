@@ -6,10 +6,10 @@ import { MOBILE_MARKET_OPTIONS, type RouteMarket } from '@/utils/mobileMarketRou
 
 // 종목 차트 화면(CHART) 주소 — /chart/korea/005930, /chart/japan/7203, /chart/usa/AAPL(2026-11-27 사용자 결정).
 // 지도·제외 종목 팝업 등 어디서 차트를 열든 이 화면으로 이동하고, 닫기·뒤로가기로 원래 화면에 돌아간다.
-export const CHART_MARKETS: readonly RouteMarket[] = ['korea', 'japan', 'usa']
+export const CHART_MARKETS: readonly RouteMarket[] = ['korea', 'japan', 'usa', 'taiwan']
 
 // 화면 데이터의 시장(KOREA·JAPAN·USA) → 차트 주소의 시장. 공통 화면이 시장 이름으로 갈라지지 않게 여기서 바꾼다.
-export const CHART_MARKET_OF: Record<MarketId, RouteMarket> = { KOREA: 'korea', JAPAN: 'japan', USA: 'usa' }
+export const CHART_MARKET_OF: Record<MarketId, RouteMarket> = { KOREA: 'korea', JAPAN: 'japan', USA: 'usa', TAIWAN: 'taiwan' }
 
 // CHART 배지 목록 — 다른 화면의 시장 목록과 같은 KOREA·JAPAN·USA이고, 고르면 그 나라의 시가총액 1위 종목 차트로 간다(/chart/시장이 종목을 골라 옮긴다).
 export function chartMarketMenu(current: RouteMarket) {

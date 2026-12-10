@@ -19,7 +19,7 @@ export default function MapStockChart({
   chartStock: ChartStock
   marketLabel: string
   levelLabels: readonly string[]
-  market: 'korea' | 'japan' | 'usa'
+  market: 'korea' | 'japan' | 'usa' | 'taiwan'
   // 차트를 닫는다. 닫은 뒤에 할 일(지도 이동)을 넘기면 지도가 다시 그려진 뒤에 실행한다.
   closeChart: (afterClose?: () => void) => void
   // 전체 지도로 이동 / 분류 이름의 지도로 이동 — 페이지마다 줌아웃·분류 진입 방식이 달라 받는다.

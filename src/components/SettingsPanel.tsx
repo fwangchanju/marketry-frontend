@@ -1392,7 +1392,7 @@ function SettingsTaxonomySelector({
           >
             {option.label}
             {hasDraft(option.key) && <span aria-hidden="true" className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-brand" />}
-            {isLocked(option.key) && <BlockedClickHint className="inset-0" showOnHover>[{TAXONOMY_NAMES[onlyTaxonomy ?? 'MARKETRY'].title}] 모드만 제공합니다.</BlockedClickHint>}
+            {isLocked(option.key) && <BlockedClickHint className="inset-0" showOnHover>{[onlyTaxonomy ?? 'MARKETRY', ...(alsoTaxonomies ?? [])].map(item => `[${item === 'KRX' ? '거래소' : TAXONOMY_NAMES[item].title}]`).join('·')} 모드만 제공합니다.</BlockedClickHint>}
           </button>
         ))}
       </div>

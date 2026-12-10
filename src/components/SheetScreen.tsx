@@ -139,7 +139,7 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
                     {editItems.includes('reset') && <div ref={setReset} className="settings-item" />}
                   </>
                 ) : (
-                  <div className="settings-empty-message"><span className="text-center">읽기 전용<br /><span className="text-ui-muted">[내 기준] 모드만 쓰기 가능{readOnlyNote !== null && <><br />{readOnlyNote}</>}</span></span></div>
+                  <div className="settings-empty-message"><span className="text-center">읽기 전용<br /><span className="text-ui-muted">{panel.alsoTaxonomies?.includes('MINE') === false ? null : '[내 기준] 모드만 쓰기 가능'}{readOnlyNote !== null && <><br />{readOnlyNote}</>}</span></span></div>
                 )}
               </SettingsPanelGroup>
               {publishControls !== null && (

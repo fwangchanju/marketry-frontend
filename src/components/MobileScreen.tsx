@@ -99,7 +99,7 @@ export interface MobileMarketData {
   routes: { summary: string; graph: string; map: string }
   menus: { summary: ReturnType<typeof marketMenu>; graph: ReturnType<typeof marketMenu> }
   routeMarket: RouteMarket
-  chartMarket: 'korea' | 'japan' | 'usa'
+  chartMarket: 'korea' | 'japan' | 'usa' | 'taiwan'
   onSelectIndex: ((key: string) => void) | null
 }
 

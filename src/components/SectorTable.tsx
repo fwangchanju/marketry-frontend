@@ -48,7 +48,7 @@ export interface SectorTableActions {
 }
 
 const SECTOR_LEVELS = ['대분류', '중분류', '소분류'] as const
-const SECTOR_CURRENCY_SYMBOL: Record<CurrencyUnit, string> = { 원: '', 엔: ' (¥)', 달러: ' ($)' }
+const SECTOR_CURRENCY_SYMBOL: Record<CurrencyUnit, string> = { 원: '', JPY: ' (JPY)', USD: ' (USD)', TWD: ' (TWD)' }
 
 // 업종 열의 정렬 기준 — 기본은 시가총액 합이 큰 순서이고, 아랫줄 머리글을 눌러 바꾼다(열마다 따로).
 type SectorSortKey = 'name' | 'marketValue' | 'stockCount'

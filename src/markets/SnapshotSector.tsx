@@ -3,6 +3,7 @@ import { SNAPSHOT_MAX_DEPTH, useSnapshotSectors } from '@/markets/snapshotSector
 import { useSectorDeleteFlow } from '@/hooks/useSectorDeleteFlow'
 import { useCreateSector, useRenameSector, useReparentSector } from '@/hooks/useHeatmapCustom'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
+import { snapshotModeLimit } from '@/markets/marketPanel'
 import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import { useSnapshotClassification } from '@/markets/useSnapshotClassification'
 import { customMenu } from '@/utils/marketMenu'
@@ -24,7 +25,8 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
   const { currencyUnit } = SNAPSHOT_MARKETS[market]
   const { data: session } = useSession()
   // 분류 편집은 내 기준에서만 한다. MARKETRY 모드는 MARKETRY 분류를 읽기만 한다.
-  const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy()
+  const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy(market)
+  const modeLimit = snapshotModeLimit(market)
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   const canEdit = session?.authenticated === true && taxonomy === 'MINE'
   const quotes = useMarketQuotes(market)
@@ -55,7 +57,7 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
       isCaptureReady={!isLoading}
       isMineEmpty={taxonomy === 'MINE' && !isLoading && !isError && sectors.length === 0}
       mineSetupPath={snapshotRoute('/sector', market)}
-      panel={{ onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: ['MINE'], withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY') }}
+      panel={{ onlyTaxonomy: modeLimit.only, snapshotTime: publishedAt, alsoTaxonomies: modeLimit.also, withoutMiddle: modeLimit.withoutMiddle, onSelectTaxonomy: next => selectTaxonomy(next === 'NXT' ? 'KRX' : next) }}
     >
       {slots => (
         <SectorTable

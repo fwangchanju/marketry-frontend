@@ -6,6 +6,8 @@ import japanStocks from '@/data/japanStocks.json'
 import { japanSessionAt } from '@/utils/japanMarketSession'
 import { isJapanMapCapture, japanMapManagedDefaults, JAPAN_MAP_DRAFT_KEY_MAP, JAPAN_MAP_FIXED, JAPAN_MAP_SETTING_PREFIX, JAPAN_REFRESH_HELP, JAPAN_SETTINGS_TAB_STORAGE, type SnapshotMapPreferences } from '@/utils/japanMapSettings'
 import { isUsaMapCapture, usaMapManagedDefaults, USA_MAP_DRAFT_KEY_MAP, USA_MAP_FIXED, USA_MAP_SETTING_PREFIX, USA_SETTINGS_TAB_STORAGE } from '@/utils/usaMapSettings'
+import { isTaiwanMapCapture, taiwanMapManagedDefaults, TAIWAN_MAP_FIXED, TAIWAN_MAP_SETTING_PREFIX, TAIWAN_REFRESH_HELP, TAIWAN_SETTINGS_TAB_STORAGE } from '@/utils/taiwanMapSettings'
+import { taiwanSessionAt } from '@/utils/taiwanMarketSession'
 import { usaRefreshHelp, usaSessionAt } from '@/utils/usaMarketSession'
 import type { CurrencyUnit } from '@/utils/currencyUnit'
 import { snapshotMarketInfo, type SnapshotMarket } from '@/utils/markets'
@@ -14,10 +16,10 @@ import { SNAPSHOT_CLOSE_CLOCK } from '@/utils/snapshotCloseClock'
 type SnapshotMarketDefinition = {
   currencyUnit: CurrencyUnit
   // MOBILE 하단 설정 줄과 차트가 쓰는 시장 이름.
-  routeMarket: 'japan' | 'usa'
+  routeMarket: 'japan' | 'usa' | 'taiwan'
   // 저장된 설정의 이름 앞부분. 바꾸면 저장값이 사라진다.
   settingPrefix: string
-  fixed: Pick<typeof JAPAN_MAP_FIXED, 'colorScale' | 'strongIndustryColor' | 'boxLabelMinAreaPercent' | 'stockPopupOnHover'>
+  fixed: Pick<typeof JAPAN_MAP_FIXED, 'colorScale' | 'boxLabelMinAreaPercent' | 'stockPopupOnHover'> & { strongIndustryColor: string }
   // 번들에 든 종목 목록. 서버에서 받는 시장은 null이다.
   bundledStocks: readonly { code: string; name: string }[] | null
   intradayDelta: boolean
@@ -44,6 +46,7 @@ type SnapshotMarketDefinition = {
 
 // 스냅샷 목록으로 시세를 주는 시장마다 다른 값. 시장이 빠지면 빌드가 실패한다.
 export const SNAPSHOT_MARKETS: Readonly<Record<SnapshotMarket, SnapshotMarketDefinition>> = {
-  JAPAN: { currencyUnit: '엔', closeClock: SNAPSHOT_CLOSE_CLOCK.JAPAN, hasAfterHoursBasis: false, routeMarket: 'japan', settingPrefix: JAPAN_MAP_SETTING_PREFIX, fixed: JAPAN_MAP_FIXED, bundledStocks: japanStocks, intradayDelta: true, graphDepth: 3, graphSettingPrefix: 'japan.graph.', tabStorage: JAPAN_SETTINGS_TAB_STORAGE, mapDepth: 3, mapDefaults: japanMapManagedDefaults, mapDraftKeyMap: JAPAN_MAP_DRAFT_KEY_MAP, isMapCapture: isJapanMapCapture, hidesStaleQuotes: true, index: { key: 'market-index:NIKKEI225', name: '닛케이', hasIntraday: true }, session: time => <MarketSessionChip market="JAPAN" session={japanSessionAt(time)} />, refreshHelp: () => JAPAN_REFRESH_HELP },
-  USA: { currencyUnit: '달러', closeClock: SNAPSHOT_CLOSE_CLOCK.USA, hasAfterHoursBasis: true, routeMarket: 'usa', settingPrefix: USA_MAP_SETTING_PREFIX, fixed: USA_MAP_FIXED, bundledStocks: null, intradayDelta: true, graphDepth: 2, graphSettingPrefix: 'usa.graph.', tabStorage: USA_SETTINGS_TAB_STORAGE, mapDepth: 2, mapDefaults: usaMapManagedDefaults, mapDraftKeyMap: USA_MAP_DRAFT_KEY_MAP, isMapCapture: isUsaMapCapture, hidesStaleQuotes: false, index: { key: 'market-index:SP500', name: snapshotMarketInfo('USA').badgeLabel, hasIntraday: true }, session: time => <MarketSessionChip market="USA" session={usaSessionAt(time)} />, refreshHelp: usaRefreshHelp },
+  JAPAN: { currencyUnit: 'JPY', closeClock: SNAPSHOT_CLOSE_CLOCK.JAPAN, hasAfterHoursBasis: false, routeMarket: 'japan', settingPrefix: JAPAN_MAP_SETTING_PREFIX, fixed: JAPAN_MAP_FIXED, bundledStocks: japanStocks, intradayDelta: true, graphDepth: 3, graphSettingPrefix: 'japan.graph.', tabStorage: JAPAN_SETTINGS_TAB_STORAGE, mapDepth: 3, mapDefaults: japanMapManagedDefaults, mapDraftKeyMap: JAPAN_MAP_DRAFT_KEY_MAP, isMapCapture: isJapanMapCapture, hidesStaleQuotes: true, index: { key: 'market-index:NIKKEI225', name: '닛케이', hasIntraday: true }, session: time => <MarketSessionChip market="JAPAN" session={japanSessionAt(time)} />, refreshHelp: () => JAPAN_REFRESH_HELP },
+  USA: { currencyUnit: 'USD', closeClock: SNAPSHOT_CLOSE_CLOCK.USA, hasAfterHoursBasis: true, routeMarket: 'usa', settingPrefix: USA_MAP_SETTING_PREFIX, fixed: USA_MAP_FIXED, bundledStocks: null, intradayDelta: true, graphDepth: 2, graphSettingPrefix: 'usa.graph.', tabStorage: USA_SETTINGS_TAB_STORAGE, mapDepth: 2, mapDefaults: usaMapManagedDefaults, mapDraftKeyMap: USA_MAP_DRAFT_KEY_MAP, isMapCapture: isUsaMapCapture, hidesStaleQuotes: false, index: { key: 'market-index:SP500', name: snapshotMarketInfo('USA').badgeLabel, hasIntraday: true }, session: time => <MarketSessionChip market="USA" session={usaSessionAt(time)} />, refreshHelp: usaRefreshHelp },
+  TAIWAN: { currencyUnit: 'TWD', closeClock: SNAPSHOT_CLOSE_CLOCK.TAIWAN, hasAfterHoursBasis: false, routeMarket: 'taiwan', settingPrefix: TAIWAN_MAP_SETTING_PREFIX, fixed: TAIWAN_MAP_FIXED, bundledStocks: null, intradayDelta: false, graphDepth: 3, graphSettingPrefix: 'taiwan.graph.', tabStorage: TAIWAN_SETTINGS_TAB_STORAGE, mapDepth: 2, mapDefaults: taiwanMapManagedDefaults, mapDraftKeyMap: {}, isMapCapture: isTaiwanMapCapture, hidesStaleQuotes: false, index: { key: 'market-index:TAIEX', name: '가권', hasIntraday: false }, session: time => <MarketSessionChip market="TAIWAN" session={taiwanSessionAt(time)} />, refreshHelp: () => TAIWAN_REFRESH_HELP },
 }

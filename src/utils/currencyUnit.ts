@@ -1,4 +1,8 @@
-// 지도 부품이 시가총액 뒤에 붙이는 화폐 단위 글자. 원은 붙이지 않는다(한국 화면은 단위를 따로 안내한다).
-export type CurrencyUnit = '원' | '엔' | '달러'
+// 화면에 보이는 화폐 단위. 해외는 국제 화폐 기호를 금액 뒤에 한 칸 띄워 쓴다(1,000 TWD, 2026-12-10 사용자 결정).
+export type CurrencyUnit = '원' | 'JPY' | 'USD' | 'TWD'
 
-export const currencySuffix = (unit: CurrencyUnit): string => (unit === '엔' ? ' 엔' : unit === '달러' ? ' 달러' : '')
+// 시가총액 뒤의 단위. 원은 붙이지 않는다(한국 화면은 단위를 따로 안내한다).
+export const currencySuffix = (unit: CurrencyUnit): string => (unit === '원' ? '' : ` ${unit}`)
+
+// 가격 뒤의 단위. 원은 붙여 쓴다(1,000원).
+export const priceSuffix = (unit: CurrencyUnit): string => (unit === '원' ? '원' : ` ${unit}`)

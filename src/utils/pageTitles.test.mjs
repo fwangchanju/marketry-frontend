@@ -42,3 +42,11 @@ test('검색에 등록된 제목(searchMetadata.json)은 규칙과 같다(대표
     assert.equal(page.title, expected, path)
   }
 })
+
+test('차트는 종목과 상관없이 시장 이름을 쓴다', () => {
+  assert.equal(pageTitle('/chart/korea/005930'), '한국주식 차트 - MARKETRY')
+  assert.equal(pageTitle('/chart/japan'), '일본주식 차트 - MARKETRY')
+  assert.equal(pageTitle('/chart/usa/AAPL'), '미국주식 차트 - MARKETRY')
+  assert.equal(pageTitle('/chart/taiwan/2330'), '대만주식 차트 - MARKETRY')
+  assert.equal(pageTitle('/chart/kospi/005930'), null)
+})

@@ -173,7 +173,7 @@ const GUIDE_ROWS: { title: string; text: string; icon: React.ReactNode }[] = [
   },
   {
     title: '위로 밀기',
-    text: '한국 · 일본 · 미국 국가 변경',
+    text: '한국 · 일본 · 미국 · 대만 국가 변경',
     icon: <svg viewBox="0 0 24 40" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 36V4M6 10l6-6 6 6" /></svg>,
   },
   {

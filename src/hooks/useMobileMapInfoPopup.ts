@@ -1,6 +1,6 @@
 import { useCallback, useState, type RefObject } from 'react'
 import { type PopupContent, type PopupState } from '@/components/Popup'
-import { currencySuffix, type CurrencyUnit } from '@/utils/currencyUnit'
+import { currencySuffix, priceSuffix, type CurrencyUnit } from '@/utils/currencyUnit'
 import { toJoEok, toPctSigned, toVolume } from '@/utils/format'
 
 // 업종 지도·종목 지도 MOBILE 팝업의 공통 상태. 한국과 일본·미국가 같은 PC용 Popup을 같은 규칙으로 띄운다.
@@ -54,7 +54,7 @@ export function useMobileMapInfoPopup({ currencyUnit, mapBoundsRef }: {
     title: stock.name,
     rows: [
       `등락률: ${toPctSigned(stock.changeRate, decimalPlaces)}`,
-      `현재가: ${toVolume(stock.currentPrice)}${currencyUnit}`,
+      `현재가: ${toVolume(stock.currentPrice)}${priceSuffix(currencyUnit)}`,
       `시가총액: ${marketValueText(stock.marketValue)}`,
     ],
     targetKey: `stock:${stock.key}`,
