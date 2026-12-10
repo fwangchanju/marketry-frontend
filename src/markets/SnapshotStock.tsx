@@ -102,7 +102,8 @@ function SnapshotStockTable({ market, stockCodes, otcCodes, industryByCode, list
 }) {
   const { details, unit, sectorColumnLabel } = SNAPSHOT_STOCK_SHEETS[market]
   // 거래소 업종을 쓰는 시장(대만)은 묶음 자료가 없어 서버가 주는 이름과 업종을 쓴다.
-  const { routeSegment, mode } = snapshotMarketInfo(market)
+  const { routeSegment, modes } = snapshotMarketInfo(market)
+  const hasExchangeIndustry = (modes as readonly string[]).includes('KRX')
   const queryClient = useQueryClient()
   const { data: session } = useSession()
   const saveName = useMutation({ mutationFn: async ({ code, name }: { code: string; name: string }) => { await client.put(`/admin/${routeSegment}-stock-names/${code}`, { name }) }, onSuccess: () => queryClient.invalidateQueries({ queryKey: [routeSegment, 'names'] }), meta: { failure: '종목명 (한글)을 저장하지 못했습니다. 다시 시도해 주세요.' } })
@@ -120,12 +121,12 @@ function SnapshotStockTable({ market, stockCodes, otcCodes, industryByCode, list
       const value = classifications?.[code]
       const path = [value?.sector, value?.industry, value?.subIndustry].filter((name): name is string => Boolean(name))
       return {
-        code, name: detail?.englishName || (mode === 'KRX' ? listedNameByCode.get(code) : null) || '-', alias: names?.[code] ?? detail?.name ?? code, marketValue: marketValueByCode.get(code) ?? 0,
+        code, name: detail?.englishName || (hasExchangeIndustry ? listedNameByCode.get(code) : null) || '-', alias: names?.[code] ?? detail?.name ?? code, marketValue: marketValueByCode.get(code) ?? 0,
         sectorId: sectorIdByCode ? sectorIdByCode[code] ?? null : idByName.get(path.at(-1) ?? '') ?? null, path: [path[0] ?? '-', path[1] ?? '-', path[2] ?? '-'], accent: otcCodes.has(code),
-        cells: { industry: mode === 'KRX' ? industryByCode.get(code) ?? '' : yahooSectorKo(detail?.sector ?? '') },
+        cells: { industry: hasExchangeIndustry ? industryByCode.get(code) ?? '' : yahooSectorKo(detail?.sector ?? '') },
       }
     })
-  }, [stockCodes, otcCodes, details, quotes, classifications, names, sectors, sectorIdByCode, mode, industryByCode, listedNameByCode])
+  }, [stockCodes, otcCodes, details, quotes, classifications, names, sectors, sectorIdByCode, hasExchangeIndustry, industryByCode, listedNameByCode])
   const columns = useMemo((): StockColumn[] => {
     const amount = (row: StockRow, rate: number) => toJoEokDecimal((row.marketValue ?? 0) / unit.perEok * rate)
     return [
@@ -148,7 +149,8 @@ function SnapshotStockTable({ market, stockCodes, otcCodes, industryByCode, list
       return true
     },
     // 종목명 (한글)은 운영자가 정하는 값이라 관리자만 고친다(서버도 /api/admin 주소로 막는다). 회원은 분류만 고친다.
-    nameEdit: isAdminSession(session) ? {
+    // 대만의 한글 이름은 서버의 종목 목록 파일에 있어 화면에서 고치지 않는다.
+    nameEdit: isAdminSession(session) && market !== 'TAIWAN' ? {
       label: row => `${row.code} 종목명 (한글)`,
       maxLength: 100,
       submit: (row, name) => {
