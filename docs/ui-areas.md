@@ -132,6 +132,7 @@
 | 메인 | 종목 박스 | `StockBox` |
 | 메인 | 커서 툴팁 (박스에 마우스를 올리면 마우스를 따라다니는 설명창) | `Popup`의 `tooltip` 모드 |
 | 메인 | 우클릭 메뉴 (박스를 우클릭하면 박스 옆에 붙는 창, 업종 제외 같은 동작 포함) | `Popup` |
+| 메인 | 태그 (우클릭 메뉴 맨 아래 색 원 5개 — 지도 첫 화면의 대분류에만. 같은 색끼리 지도에서 옆에 모이고 분류는 그대로다. 저장 이름 `시장.모드.sectorTags`) | `SectorTagPicker`, `sectorTags.ts` |
 | 메인 | 도움말 (`?`를 누르면 열리는 설명) | `HelpBubble` 계열 — `SettingHelpBubble`(설정창), `SourceHelpBubble`(면책 문구) |
 | 메인 | 등락률 바 (색 단계 -8% … +8%, 맵·그룹 페이지 아래쪽) | `ChangeRateBar` |
 | 메인 | 면책 문구 (+ 출처 도움말) | `DisclaimerNotice` |

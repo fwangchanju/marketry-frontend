@@ -1,4 +1,5 @@
 import KindBadge from '@/components/KindBadge'
+import SectorTagPicker from '@/components/SectorTagPicker'
 import { ChevronRightIcon } from '@/components/icons/AppIcons'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
@@ -17,6 +18,8 @@ export interface PopupContent {
   chartStock?: { code: string; name: string }
   // 그룹 팝업이 가리키는 그룹 이름 — Popup에 onEnterSector가 있을 때만(MOBILE 종목 지도) 제목 줄 오른쪽에 들어가기(›) 아이콘을 둔다.
   enterSector?: string
+  // 태그를 붙일 수 있는 대분류의 번호 — Popup에 sectorTag가 있을 때만 태그 줄을 둔다.
+  tagSectorId?: number
   // 우클릭한 섹터/종목 박스를 식별하는 키('sector-<id>' | 'stock-<code>') — 팝업이 떠 있는 동안
   // 해당 박스에만 초록 하이라이트를 붙이는 데 쓴다(Heatmap.highlightedKey).
   targetKey: string
@@ -45,8 +48,16 @@ export interface PopupState extends PopupContent {
 // 팝업 제목 줄 오른쪽 아이콘 칸(그룹 제외·들어가기·종목 차트) — 크림색 바탕에서 경계가 흐려 보여 팝업 옛 외곽선 색으로 테두리를 둔다(2026-12-09 사용자 요청).
 const POPUP_ICON_BUTTON_CLASS = 'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--ui-popup-border)] bg-ui-selection p-0 text-ui-surface outline-none transition-colors hover:bg-ui-selection-hover'
 
+// 지도 태그 — 지금 태그, 그 태그를 붙인 다른 업종 이름, 붙이기(null은 떼기).
+export interface PopupSectorTag {
+  tagOf: (sectorId: number) => number | null
+  companionsOf: (sectorId: number, tag: number) => string[]
+  setTag: (sectorId: number, tag: number | null) => void
+}
+
 interface Props {
   popup: PopupState | null
+  sectorTag?: PopupSectorTag
   onExcludeSector: (sectorId: number, sectorName: string) => void
   onOpenChart?: (stock: { code: string; name: string }) => void
   // 그룹으로 들어간다 — MOBILE 종목 지도는 한 번 누르기로 들어가지 않고 그룹 팝업의 › 아이콘으로만 들어간다(2026-12-09 사용자 결정).
@@ -56,14 +67,14 @@ interface Props {
   mobileEnlarged?: boolean
 }
 
-export default function Popup({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose, mobileEnlarged = false }: Props) {
+export default function Popup({ popup, sectorTag, onExcludeSector, onOpenChart, onEnterSector, onClose, mobileEnlarged = false }: Props) {
   // popup이 null이면 PopupBody를 트리에서 아예 뺀다 — 이래야 popup이 바뀔 때마다(닫혔다 다시 열릴
   // 때마다) PopupBody가 실제로 언마운트·재마운트되어 confirming/위치 계산 state가 매번 새로 시작한다.
   // Popup 자신은 부모가 항상 렌더하는 컴포넌트라 여기 직접 훅을 두면 그 state가 다음 팝업까지
   // 이어져버린다.
   if (!popup) return null
   return createPortal(
-    <PopupBody popup={popup} onExcludeSector={onExcludeSector} onOpenChart={onOpenChart} onEnterSector={onEnterSector} onClose={onClose} mobileEnlarged={mobileEnlarged} />,
+    <PopupBody popup={popup} sectorTag={sectorTag} onExcludeSector={onExcludeSector} onOpenChart={onOpenChart} onEnterSector={onEnterSector} onClose={onClose} mobileEnlarged={mobileEnlarged} />,
     document.body,
   )
 }
@@ -127,6 +138,7 @@ function placeMobilePopup(el: HTMLElement) {
 
 interface PopupBodyProps {
   popup: PopupState
+  sectorTag?: PopupSectorTag
   onExcludeSector: (sectorId: number, sectorName: string) => void
   onOpenChart?: (stock: { code: string; name: string }) => void
   onEnterSector?: (sectorName: string, anchorRect: PopupAnchorRect) => void
@@ -134,7 +146,7 @@ interface PopupBodyProps {
   mobileEnlarged: boolean
 }
 
-function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose, mobileEnlarged }: PopupBodyProps) {
+function PopupBody({ popup, sectorTag, onExcludeSector, onOpenChart, onEnterSector, onClose, mobileEnlarged }: PopupBodyProps) {
   const elRef = useRef<HTMLDivElement>(null)
   // MOBILE 팝업이 떠 있을 때 바깥을 누르면 팝업만 닫고, 그 누름이 아래 업종·종목까지 눌려 이동하지 않게 한다(2026-11-27 사용자 제보).
   useEffect(() => {
@@ -346,6 +358,14 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
           ))}
           {popup.note && <div className="text-[var(--ui-control)]">({popup.note})</div>}
         </div>
+        {sectorTag && popup.tagSectorId !== undefined && !popup.tooltip && (
+          <SectorTagPicker
+            sectorId={popup.tagSectorId}
+            sectorName={popup.title}
+            sectorTag={sectorTag}
+            onDone={onClose}
+          />
+        )}
       </div>
     </>
   )

@@ -9,6 +9,9 @@ import { marketMenu } from '@/utils/marketMenu'
 import { marketRoute } from '@/utils/marketRoute'
 import { toDisplayGroup } from '@/utils/mobileMapHeatmap'
 import { mapStretchFor, mapTileMethod } from '@/utils/mapStretch'
+import { NO_SECTOR_TAGS, sectorTagsById, type SectorTags } from '@/utils/sectorTags'
+import { usePageSetting } from '@/hooks/usePageSetting'
+import { profileSettingKey } from '@/utils/settingsSchema'
 import { isInDepthRange } from '@/utils/sectorDepth'
 
 // 한국 MOBILE 업종 지도·그룹 등락률의 데이터를 공통 화면에 넘긴다.
@@ -19,6 +22,8 @@ export default function KoreaMobile({ mode }: { mode: 'sector' | 'graph' }) {
   const index = useKoreaIndexBars(settings)
   // 종목 지도(/map)가 최상위에서 쓰는 것과 같은 트리·단계 제한을 쓴다.
   const groups = useMemo(() => (maxDepth != null && maxDepth > 0 ? limitDepth(filteredRootNodes, maxDepth) : filteredRootNodes).map(toDisplayGroup), [filteredRootNodes, maxDepth])
+  const [sectorTags] = usePageSetting<SectorTags>(profileSettingKey(settings.settingsProfile, 'heatmap.sectorTags'), NO_SECTOR_TAGS)
+  const tagById = useMemo(() => sectorTagsById(settings.rootNodes, sectorTags), [settings.rootNodes, sectorTags])
   return (
     <MobileScreen
       mode={mode}
@@ -32,7 +37,7 @@ export default function KoreaMobile({ mode }: { mode: 'sector' | 'graph' }) {
         isIndexPending: index.isLoading || index.isFetching,
         colors: { colorScale, strongIndustryColor },
         mapPreview: {
-          groups, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch: mapStretchFor(taxonomy), tile: mapTileMethod(), colorScale, labelMinAreaPercent: boxLabelMinAreaPercent, stockLabelMode, decimalPlaces: 1, topPickSectorKeys, strongIndustryColor,
+          groups, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch: mapStretchFor(taxonomy), tile: mapTileMethod(), colorScale, labelMinAreaPercent: boxLabelMinAreaPercent, stockLabelMode, decimalPlaces: 1, topPickSectorKeys, strongIndustryColor, sectorTags: tagById,
           // 도착 화면(MapScreen)의 MOBILE과 같은 행 지표를 써야 전환 뒤 첫 행이 바뀌지 않는다.
           captureRowMetric: isInDepthRange(simpleAvgDepthRange, 0) && !isInDepthRange(weightedAvgDepthRange, 0) ? 'simpleAvgChangeRate' : 'weightedAvgChangeRate',
         },

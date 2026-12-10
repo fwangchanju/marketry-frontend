@@ -22,6 +22,9 @@ import { useSnapshotMarketSummary } from '@/markets/useSnapshotMarketSummary'
 import { INDEX_OUTSIDE_REGULAR_REASON, useStockChangeFilter } from '@/markets/stockChangeFilter'
 import { isUsaRegularSnapshot } from '@/utils/usaMarketSession'
 import type { SnapshotMarket } from '@/utils/markets'
+import { NO_SECTOR_TAGS, type SectorTags } from '@/utils/sectorTags'
+import { usePageSetting } from '@/hooks/usePageSetting'
+import { snapshotSettingKey } from '@/utils/snapshotSettingKey'
 import { snapshotPanel } from '@/markets/marketPanel'
 
 const STOCK_LABEL_MODES = ['off', 'nameOnly', 'rateOnly', 'both'] as const
@@ -34,6 +37,7 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   const source = useSnapshotMarketSummary(market, taxonomy, true)
   const { tree, snapshotTime, isLoading, isIndexLoading, isIndexFetching, settingPrefix, currencyUnit, totalCount } = source
   const { preferences, update, isLoadingDefaults } = useSnapshotMapPreferences(market, taxonomy)
+  const [sectorTags, setSectorTags] = usePageSetting<SectorTags>(snapshotSettingKey(`${SNAPSHOT_MARKETS[market].settingPrefix}sectorTags`, taxonomy), NO_SECTOR_TAGS)
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   const tierRange = useSnapshotTierRange(settingPrefix, currencyUnit)
   const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
@@ -109,6 +113,7 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
         captureSettleKey: snapshotTime ?? '',
         stockPopupOnHover, setStockPopupOnHover,
         changeFilters: stockChange.section,
+        sectorTags, setSectorTags,
         sectorLevel, topPick,
         isIndexPending: isIndexLoading || isIndexFetching,
       }}

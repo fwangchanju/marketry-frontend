@@ -8,6 +8,7 @@ import type { FilteredHeatmapSectorNode } from '@/hooks/useFilteredHeatmap'
 import type { HeatmapSectorNode, MarketValueTierItem } from '@/types/api'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import type { MarketValueExclusions } from '@/utils/marketValueTier'
+import type { SectorTags } from '@/utils/sectorTags'
 import type { ExcludedSectorRow } from '@/utils/sectorExclusion'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
 
@@ -119,6 +120,9 @@ export interface MarketMap {
   stockPopupOnHover: boolean
   setStockPopupOnHover: (onHover: boolean) => void
   changeFilters: StockChangeSectionState
+  // 대분류에 붙인 태그와 바꾸기.
+  sectorTags: SectorTags
+  setSectorTags: (tags: SectorTags) => void
   sectorLevel: ComponentProps<typeof SettingsSectorLevelSection>
   topPick: ComponentProps<typeof SettingsTopPickSection>
   // 지수를 받거나 다시 받는 중(그룹 등락률 미리보기가 기다린다).

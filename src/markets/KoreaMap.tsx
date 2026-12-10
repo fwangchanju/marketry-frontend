@@ -10,12 +10,16 @@ import { mapStretchFor, mapTileMethod } from '@/utils/mapStretch'
 import { marketMenu } from '@/utils/marketMenu'
 import { marketRoute } from '@/utils/marketRoute'
 import { collectItems } from '@/utils/sectorAverage'
+import { NO_SECTOR_TAGS, type SectorTags } from '@/utils/sectorTags'
+import { usePageSetting } from '@/hooks/usePageSetting'
+import { profileSettingKey } from '@/utils/settingsSchema'
 import { koreaPanel } from '@/markets/marketPanel'
 
 // 한국 MAP의 데이터와 한국에만 있는 기능을 공통 화면에 넘긴다.
 export default function KoreaMap() {
   const isLoggedIn = useIsLoggedIn()
   const settings = useKoreaSettings({ allowChangeRateMode: true })
+  const [sectorTags, setSectorTags] = usePageSetting<SectorTags>(profileSettingKey(settings.settingsProfile, 'heatmap.sectorTags'), NO_SECTOR_TAGS)
   const { settingsModalProps, market, isCustom, isMarketry, taxonomy, changeRateChoice, data, isLoading, rootNodes, filteredRootNodes, maxDepth, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, boxSizeMarketCapRatio, onChangeBoxSizeMarketCapRatio, topPickSectorKeys, onChangeAvgChangeRateUseSimple, onChangeSectorFilterEnabled, boxLabelMinAreaPercent, stockLabelMode, stockPopupOnHover, setStockPopupOnHover, decimalPlaces, excludedMarketValueTiers, stockChangeSection } = settings
   const [searchParams, setSearchParams] = useSearchParams()
   // 지수는 MOBILE의 그룹 등락률 미리보기에만 쓰므로 그때만 받는다.
@@ -65,6 +69,7 @@ export default function KoreaMap() {
         captureSettleKey: `${data?.snapshotTime}|${changeRateChoice}`,
         stockPopupOnHover, setStockPopupOnHover,
         changeFilters: stockChangeSection,
+        sectorTags, setSectorTags,
         sectorLevel: settingsModalProps,
         topPick: settingsModalProps,
         isIndexPending: index.isLoading || index.isFetching,
