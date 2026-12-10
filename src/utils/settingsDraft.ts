@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react'
-import { MINE_COLOR_SETTING_KEYS, type SettingsProfile } from './settingsSchema.ts'
+import { MINE_COLOR_SETTING_KEYS, storedSettingKey, type SettingsProfile } from './settingsSchema.ts'
 
 // 일본·미국 화면(지도·그래프)의 임시값은 한국 분류 세 칸과 따로, 서로도 따로 센다 — 'japan.' 또는 'usa.'로 시작하는 저장 이름이 각자의 범위에 속한다.
-// 'mineColor'는 내 기준의 등락률 색상 켜기·강조 색상처럼 한국·일본·미국이 같이 쓰는 값이다. 한국 내 기준('mine')과 일본·미국 내 기준 범위에서 모두 보인다.
-export type DraftScope = SettingsProfile | 'common' | 'japan' | 'usa' | 'taiwan' | 'mineColor'
+// 'mineShared'는 내 기준의 박스 크기·강조 색상처럼 네 나라가 같이 쓰는 값이다. 한국 내 기준('mine')과 다른 나라 내 기준 범위에서 모두 보인다.
+// 임시값은 실제로 저장하는 이름(storedSettingKey)으로 기억해서, 나라를 옮겨도 공통 값이 이어진다.
+export type DraftScope = SettingsProfile | 'common' | 'japan' | 'usa' | 'taiwan' | 'mineShared'
 
 // "임시로 써보기" 값 저장소. 설정창에서 바꾼 값은 서버에 바로 올리지 않고 이 화면의 메모리에만 둔다(새로고침하면 사라진다) —
 // 저장 버튼을 눌러야 서버로 올라가고(commitDrafts), 초기화 버튼이나 브라우저 종료·새로고침이면 저장값으로 돌아온다(discardDrafts).
@@ -55,14 +56,16 @@ function subscribe(listener: () => void) {
 }
 
 export function registerDraftKey(key: string) {
-  registeredKeys.add(key)
+  registeredKeys.add(storedSettingKey(key))
 }
 
-export function readDraft(key: string): { found: boolean; value?: unknown } {
+export function readDraft(name: string): { found: boolean; value?: unknown } {
+  const key = storedSettingKey(name)
   return memoryDrafts.has(key) ? { found: true, value: memoryDrafts.get(key) } : { found: false }
 }
 
-export function writeDraft(key: string, value: unknown) {
+export function writeDraft(name: string, value: unknown) {
+  const key = storedSettingKey(name)
   if (memoryDrafts.has(key) && Object.is(memoryDrafts.get(key), value)) return
   // 임시값을 쓰는 이름은 설정 이름이다. 코드가 다시 불러와져(개발 중 핫 리로드) 등록 목록이 비어도 저장 아이콘·분류 칸의 변경 점이 사라지지 않게 함께 등록한다.
   registeredKeys.add(key)
@@ -73,7 +76,9 @@ export function writeDraft(key: string, value: unknown) {
 const MINE_COLOR_KEYS = new Set(Object.values(MINE_COLOR_SETTING_KEYS))
 
 function scopeForKey(key: string): DraftScope {
-  if (MINE_COLOR_KEYS.has(key)) return 'mineColor'
+  if (MINE_COLOR_KEYS.has(key) || key.startsWith('shared.mine.')) return 'mineShared'
+  const shared = /^shared\.(exchange|marketry)\./.exec(key)
+  if (shared) return shared[1] as SettingsProfile
   // 일본·미국 MARKETRY 값은 예전처럼 MARKETRY 범위로 센다(이 브라우저에 바로 저장되는 값).
   if (/^(japan|usa|taiwan)\.(marketry|exchange)\./.test(key)) return 'marketry'
   if (key.startsWith('japan.')) return 'japan'
@@ -84,7 +89,7 @@ function scopeForKey(key: string): DraftScope {
 }
 
 function inScope(itemScope: DraftScope, scope?: DraftScope): boolean {
-  if (itemScope === 'mineColor') return scope === undefined || scope === 'mine' || scope === 'japan' || scope === 'usa' || scope === 'taiwan'
+  if (itemScope === 'mineShared') return scope === undefined || scope === 'mine' || scope === 'japan' || scope === 'usa' || scope === 'taiwan'
   return scope === undefined || itemScope === 'common' || itemScope === scope
 }
 
@@ -93,7 +98,7 @@ function activeDraftKeys(scope?: DraftScope): string[] {
 }
 
 export function clearDraft(key: string, notifySubscribers = true) {
-  const removed = memoryDrafts.delete(key)
+  const removed = memoryDrafts.delete(storedSettingKey(key))
   if (removed && notifySubscribers) notify()
 }
 
@@ -105,7 +110,7 @@ export function discardDrafts(scope?: DraftScope) {
   notify()
 }
 
-// 임시값을 저장값으로 올린다. save는 로그인 사용자의 서버 저장 함수(useCustomPreferences의 commitPreferences).
+// 임시값을 저장값으로 올린다. save는 값마다 제자리(브라우저·계정)에 쓰는 함수(browserProfileSettings의 saveSettingEntries).
 // 저장이 성공한 뒤에만 임시값을 지운다 — 실패하면 던지고 임시값을 그대로 둬서 다시 저장할 수 있다.
 export async function commitDrafts(
   save: (entries: Array<[string, unknown]>) => Promise<void>,

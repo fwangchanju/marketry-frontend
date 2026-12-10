@@ -27,6 +27,7 @@ import { MARKET_MAP_SNAPSHOT_PLACEHOLDER_ISO, toSnapshotDateLabel, toSnapshotTim
 import { useIsLoggedIn, useSession } from '@/hooks/useSession'
 import { useLoginGate } from '@/hooks/useLoginGate'
 import { useCustomPreferences } from '@/hooks/useCustomPreferences'
+import { saveSettingEntries } from '@/utils/browserProfileSettings'
 import { commitDrafts, discardDrafts, draftScopeOfKeyMap, useHasDraftForKeys, useHasDrafts, type DraftScope } from '@/utils/settingsDraft'
 import { MINE_COLOR_SETTING_KEYS, profileSettingKey, type SettingsProfile } from '@/utils/settingsSchema'
 import Spinner from '@/components/Spinner'
@@ -2281,7 +2282,6 @@ export function SettingsColorSection({
   colorCustomOn,
   onChangeColorCustomOn,
   onResetColorScale,
-  isResettingColorScale,
   colorEditorProps,
   fixed = false,
 }: {
@@ -2295,7 +2295,6 @@ export function SettingsColorSection({
   colorCustomOn: boolean
   onChangeColorCustomOn: (on: boolean) => void
   onResetColorScale: () => void
-  isResettingColorScale: boolean
   colorEditorProps?: ColorThresholdEditorProps | null
   fixed?: boolean
 }) {
@@ -2323,7 +2322,7 @@ export function SettingsColorSection({
             aria-label="초기화"
             data-hint="기본값으로 초기화"
             onClick={async () => { if (await appConfirm('등락률 색상을 기본값으로 초기화하시겠습니까?', { title: '색상 초기화' })) runWithFeedback(onResetColorScale) }}
-            disabled={isResettingColorScale || fixed}
+            disabled={fixed}
             className="ml-1 inline-flex h-4 w-4 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-ui-muted hover:text-brand focus-visible:text-brand disabled:cursor-wait disabled:opacity-70"
           >
             <RefreshIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -2647,7 +2646,7 @@ export default function SettingsPanel({
   const sideName = isOnLeft ? 'left' : 'right'
   const animationClass = !animated ? '' : isOpen ? `settings-panel-enter-${sideName}` : `settings-panel-leave-${sideName} pointer-events-none`
 
-  // 바꾼 값은 임시값이라 저장을 눌러야 서버에 올라간다. 초기화는 임시값을 버리고 저장값으로 돌아간다. 비로그인은 저장할 곳이 없어 로그인 창을 띄운다.
+  // 내 기준에서 바꾼 값은 임시값이라 저장을 눌러야 이 브라우저에 저장된다. 초기화는 임시값을 버리고 저장값으로 돌아간다. 비로그인은 저장할 곳이 없어 로그인 창을 띄운다.
   // 오른쪽으로 7px 당겨(-mr-[7px]) 되돌리기·저장 아이콘의 중심을 상단 F11·설정 아이콘 중심선에 맞춘다.
   // 거래소·MARKETRY 모드는 값을 바꾸면 이 브라우저에 바로 저장되므로 저장·되돌리기 아이콘을 두지 않는다(사용자 결정 2026-11-16). 내 기준·일본·미국은 그대로 둔다.
   const showSaveRevert = draftScope !== 'marketry' && draftScope !== 'exchange'
@@ -2677,7 +2676,7 @@ export default function SettingsPanel({
           // 저장에 실패하면 임시값은 그대로 남아 있으니 알리고, 사용자가 다시 저장하게 한다.
           setIsSavingPreferences(true)
           runPreferenceAction(() => {
-            commitDrafts(commitPreferences, draftScope)
+            commitDrafts(entries => saveSettingEntries(entries, commitPreferences), draftScope)
               .catch(() => appAlert('저장하지 못했습니다.\n변경한 값은 그대로 남아 있으니 잠시 후 다시 저장해 주세요.', { title: '저장 실패' }))
               .finally(() => setIsSavingPreferences(false))
           })

@@ -6,7 +6,6 @@ import {
   StockSectorListItemSchema,
   BulkAssignResponseSchema,
   snapshotResponseSchema,
-  HeatmapScaleThresholdSchema,
   HeatmapScaleResponseSchema,
   MarketValueTierListResponseSchema,
   CustomPreferencesSchema,
@@ -76,28 +75,7 @@ export const getStockSectors = () =>
 // 본인 값을 읽고 고친다. 처음엔 전체 배열을 통째로 PUT하는 full-replace 방식이었으나, 삭제 하나만 하려
 // 해도 안 건드린 행까지 매번 다 지웠다 다시 만드는 낭비였고, id를 프론트에 내려준 순간 그 id가 다음
 // 저장마다 전부 새로 발급돼버려서 "id로 개별 삭제"가 애초에 불안정해져서 폐기함.
-interface ScaleThresholdPayload {
-  thresholdPercent: number
-  color: string
-  // 백엔드는 ColorLabel enum(RED/ORANGE/...) — 프론트 내부는 소문자 기준이라 여기서만 대문자로 변환한다.
-  colorLabel: string | null
-}
-const toScaleThresholdRequestBody = (payload: ScaleThresholdPayload) => ({
-  ...payload,
-  colorLabel: payload.colorLabel?.toUpperCase() ?? null,
-})
-
 export const getCustomScale = () => client.get('/custom/scale').then(r => HeatmapScaleResponseSchema.parse(r.data))
-
-export const createCustomScaleThreshold = (payload: ScaleThresholdPayload) =>
-  client.post('/custom/scale', toScaleThresholdRequestBody(payload)).then(r => HeatmapScaleThresholdSchema.parse(r.data))
-
-export const updateCustomScaleThreshold = (id: number, payload: ScaleThresholdPayload) =>
-  client
-    .put(`/custom/scale/${id}`, toScaleThresholdRequestBody(payload))
-    .then(r => HeatmapScaleThresholdSchema.parse(r.data))
-
-export const deleteCustomScaleThreshold = (id: number) => client.delete(`/custom/scale/${id}`)
 
 export const getCustomValueTiers = () =>
   client.get('/custom/value-tiers').then(r => MarketValueTierListResponseSchema.parse(r.data))
