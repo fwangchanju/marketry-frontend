@@ -3,6 +3,7 @@ import StockTable, { type StockColumn, type StockRow, type StockTableEditor } fr
 import { useSnapshotSectors } from '@/markets/snapshotSectors'
 import type { SnapshotCategory } from '@/markets/useSnapshotClassification'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
+import { snapshotModeLimit } from '@/markets/marketPanel'
 import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import { useSnapshotClassification } from '@/markets/useSnapshotClassification'
 import MarketryPublishControls from '@/components/MarketryPublishControls'
@@ -39,7 +40,8 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
   const { data: session } = useSession()
   const queryClient = useQueryClient()
   // MARKETRY 모드는 운영자가 제시하는 기준이라 모든 항목(종목명 한글·분류)이 수정 불가이고, 관리자는 내 기준 모드에서만 고친다.
-  const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy()
+  const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy(market)
+  const modeLimit = snapshotModeLimit(market)
   const canEdit = session?.authenticated === true && taxonomy === 'MINE'
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   const quotesQuery = useMarketQuotes(market)
@@ -69,21 +71,24 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
       isCaptureReady={!isLoading}
       isMineEmpty={taxonomy === 'MINE' && !isLoading && !isError && (categories.data ?? []).length === 0}
       mineSetupPath={snapshotRoute('/sector', market)}
-      panel={{ onlyTaxonomy: 'MARKETRY', snapshotTime: publishedAt, alsoTaxonomies: ['MINE'], withoutMiddle: true, onSelectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY') }}
+      panel={{ onlyTaxonomy: modeLimit.only, snapshotTime: publishedAt, alsoTaxonomies: modeLimit.also, withoutMiddle: modeLimit.withoutMiddle, onSelectTaxonomy: next => selectTaxonomy(next === 'NXT' ? 'KRX' : next) }}
     >
       {/* 모드를 바꾸면 선택·검색·필터·변경 내역을 새로 시작한다(모든 시장이 같다). */}
-      {slots => <SnapshotStockTable key={taxonomy} market={market} stockCodes={stocks.codes} categories={categories.data} classifications={classifications.data} sectorIdByCode={data.sectorIdByCode} names={namesQuery.data} quotes={quotesQuery.data?.quotes} quotesTime={quotesQuery.data?.snapshotTime ?? null} krwRate={krwRate} rateNote={rateNote} canEdit={canEdit} slots={slots} />}
+      {slots => <SnapshotStockTable key={taxonomy} market={market} stockCodes={stocks.codes} otcCodes={stocks.otcCodes} industryByCode={stocks.industryByCode} listedNameByCode={stocks.listedNameByCode} categories={categories.data} classifications={classifications.data} sectorIdByCode={data.sectorIdByCode} names={namesQuery.data} quotes={quotesQuery.data?.quotes} quotesTime={quotesQuery.data?.snapshotTime ?? null} krwRate={krwRate} rateNote={rateNote} canEdit={canEdit} slots={slots} />}
     </SheetScreen>
   )
 }
 
-function SnapshotStockTable({ market, stockCodes, categories, classifications, sectorIdByCode, names, quotes, quotesTime, krwRate, rateNote, canEdit, slots }: {
+function SnapshotStockTable({ market, stockCodes, otcCodes, industryByCode, listedNameByCode, categories, classifications, sectorIdByCode, names, quotes, quotesTime, krwRate, rateNote, canEdit, slots }: {
   market: SnapshotMarket
   stockCodes: readonly string[]
   categories: readonly SnapshotCategory[] | undefined
   classifications: SheetQueries['classifications']['data']
   // 내 기준의 종목별 업종 번호(MARKETRY 모드는 없다).
   sectorIdByCode: Readonly<Record<string, number>> | undefined
+  otcCodes: ReadonlySet<string>
+  industryByCode: ReadonlyMap<string, string>
+  listedNameByCode: ReadonlyMap<string, string>
   names: Record<string, string> | undefined
   quotes: readonly { stockCode: string; totalMarketValue: number }[] | undefined
   // 시세 시각. 한국처럼 시가총액 머리글 툴팁에 보인다.
@@ -96,7 +101,8 @@ function SnapshotStockTable({ market, stockCodes, categories, classifications, s
   slots: SheetSlots
 }) {
   const { details, unit, sectorColumnLabel } = SNAPSHOT_STOCK_SHEETS[market]
-  const { routeSegment } = snapshotMarketInfo(market)
+  // 거래소 업종을 쓰는 시장(대만)은 묶음 자료가 없어 서버가 주는 이름과 업종을 쓴다.
+  const { routeSegment, mode } = snapshotMarketInfo(market)
   const queryClient = useQueryClient()
   const { data: session } = useSession()
   const saveName = useMutation({ mutationFn: async ({ code, name }: { code: string; name: string }) => { await client.put(`/admin/${routeSegment}-stock-names/${code}`, { name }) }, onSuccess: () => queryClient.invalidateQueries({ queryKey: [routeSegment, 'names'] }), meta: { failure: '종목명 (한글)을 저장하지 못했습니다. 다시 시도해 주세요.' } })
@@ -114,19 +120,19 @@ function SnapshotStockTable({ market, stockCodes, categories, classifications, s
       const value = classifications?.[code]
       const path = [value?.sector, value?.industry, value?.subIndustry].filter((name): name is string => Boolean(name))
       return {
-        code, name: detail?.englishName || '-', alias: names?.[code] ?? detail?.name ?? code, marketValue: marketValueByCode.get(code) ?? 0,
-        sectorId: sectorIdByCode ? sectorIdByCode[code] ?? null : idByName.get(path.at(-1) ?? '') ?? null, path: [path[0] ?? '-', path[1] ?? '-', path[2] ?? '-'], accent: false,
-        cells: { industry: yahooSectorKo(detail?.sector ?? '') },
+        code, name: detail?.englishName || (mode === 'KRX' ? listedNameByCode.get(code) : null) || '-', alias: names?.[code] ?? detail?.name ?? code, marketValue: marketValueByCode.get(code) ?? 0,
+        sectorId: sectorIdByCode ? sectorIdByCode[code] ?? null : idByName.get(path.at(-1) ?? '') ?? null, path: [path[0] ?? '-', path[1] ?? '-', path[2] ?? '-'], accent: otcCodes.has(code),
+        cells: { industry: mode === 'KRX' ? industryByCode.get(code) ?? '' : yahooSectorKo(detail?.sector ?? '') },
       }
     })
-  }, [stockCodes, details, quotes, classifications, names, sectors, sectorIdByCode])
+  }, [stockCodes, otcCodes, details, quotes, classifications, names, sectors, sectorIdByCode, mode, industryByCode, listedNameByCode])
   const columns = useMemo((): StockColumn[] => {
     const amount = (row: StockRow, rate: number) => toJoEokDecimal((row.marketValue ?? 0) / unit.perEok * rate)
     return [
       { key: 'stockCode', header: '종목코드', align: 'center', text: row => row.code, sort: 'text' },
-      { key: 'stockName', header: '종목명 (영어)', align: 'left', text: row => row.name, sort: 'text', cellHint: true },
-      { key: 'alias', header: '종목명 (한글)', align: 'left', text: row => row.alias ?? '-', sort: 'text', isNameEdit: true },
-      { key: 'totalMarketValue', header: `시가총액 (${unit.symbol})`, align: 'right', text: row => `${amount(row, 1)} ${unit.suffix}`, sort: 'marketValue' },
+      { key: 'stockName', header: '종목명 (영어)', align: 'left', text: row => row.name, sort: 'text', accent: true },
+      { key: 'alias', header: '종목명 (한글)', align: 'left', text: row => row.alias ?? '-', sort: 'text', isNameEdit: true, accent: true },
+      { key: 'totalMarketValue', header: `시가총액 (${unit.suffix})`, align: 'right', text: row => `${amount(row, 1)} ${unit.suffix}`, sort: 'marketValue' },
       { key: 'totalMarketValueKrw', header: '시가총액 (₩)', align: 'right', text: row => `${amount(row, krwRate)} 원`, sort: 'marketValue', headerHint: rateNote },
       { key: 'industry', header: sectorColumnLabel, align: 'left', text: row => row.cells.industry || '-', sort: 'text', filter: { key: 'industry' } },
     ]

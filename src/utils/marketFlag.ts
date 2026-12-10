@@ -1,12 +1,14 @@
 import { SNAPSHOT_SEGMENT_PATTERN, snapshotMarketBySegment, type SnapshotMarket } from './markets.ts'
 
 // 좌측 세로 메뉴(NavSubBar) 맨 위에 보이는 국기. 한국 시장(KOREA·KOSPI·KOSDAQ)은 모두 태극기 하나다.
-export type MarketFlag = 'KR' | 'JP' | 'US'
+export type MarketFlag = 'KR' | 'JP' | 'US' | 'TW'
 
 export const KOREA_FLAG: MarketFlag = 'KR'
 
+const FLAG_BY_MARKET: Record<SnapshotMarket, MarketFlag> = { JAPAN: 'JP', USA: 'US', TAIWAN: 'TW' }
+
 export function flagOfSnapshotMarket(market: SnapshotMarket): MarketFlag {
-  return market === 'JAPAN' ? 'JP' : 'US'
+  return FLAG_BY_MARKET[market]
 }
 
 const MARKET_PAGE_PATTERN = /^\/(map|graph|summary|sector|stock)(\/|$)/

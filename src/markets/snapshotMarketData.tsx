@@ -32,6 +32,6 @@ export function snapshotMarketData(source: SnapshotSource, taxonomy: SnapshotTax
     },
     isMineEmpty: taxonomy === 'MINE' && tree.every(node => collectItems(node).length === 0),
     mineSetupPath: snapshotRoute('/sector', market),
-    features: { subMarkets: null, afterHours: false, timeWindowNotice: null, exchangeTaxonomy: false, intradayDelta },
+    features: { subMarkets: null, afterHours: false, timeWindowNotice: null, exchangeTaxonomy: taxonomy === 'KRX', intradayDelta },
   }
 }

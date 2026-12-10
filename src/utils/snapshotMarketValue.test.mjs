@@ -6,18 +6,18 @@ import { USA_MAP_DRAFT_KEY_MAP } from './usaMapSettings.ts'
 import { draftScopeOfKeyMap } from './settingsDraft.ts'
 
 test('일본·미국 시가총액 눈금은 이름이 없고 금액만 오름차순이다', () => {
-  for (const unit of ['엔', '달러']) {
+  for (const unit of ['JPY', 'USD', 'TWD']) {
     const steps = snapshotMarketValueSteps(unit)
-    assert.equal(steps.length, 3)
+    assert.equal(steps.length, unit === 'TWD' ? 5 : 3)
     assert.ok(steps.every(step => step.label === ''))
     assert.equal(steps[0].thresholdValue, 0)
     assert.deepEqual(steps.map(step => step.thresholdValue), [...steps.map(step => step.thresholdValue)].sort((a, b) => a - b))
   }
 })
 
-test('엔은 500억·5,000억, 달러는 100억·1,000억이 경계다', () => {
-  assert.deepEqual(snapshotMarketValueSteps('엔').map(step => step.thresholdValue), [0, 50_000_000_000, 500_000_000_000])
-  assert.deepEqual(snapshotMarketValueSteps('달러').map(step => step.thresholdValue), [0, 10_000_000_000, 100_000_000_000])
+test('JPY는 500억·5,000억, USD는 100억·1,000억이 경계다', () => {
+  assert.deepEqual(snapshotMarketValueSteps('JPY').map(step => step.thresholdValue), [0, 50_000_000_000, 500_000_000_000])
+  assert.deepEqual(snapshotMarketValueSteps('USD').map(step => step.thresholdValue), [0, 10_000_000_000, 100_000_000_000])
 })
 
 test('원은 눈금을 만들지 않는다(국내 지도는 서버의 구간 정의를 쓴다)', () => {

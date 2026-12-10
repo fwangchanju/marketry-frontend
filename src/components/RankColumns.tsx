@@ -72,12 +72,13 @@ function RankColumnValue({ value, color, heightPercent, axisGapPx = 0 }: { value
 }
 
 // 지수 참조 막대의 key(GroupPage가 정한다) → 시장
-export type RankIndexMarket = 'KOSPI' | 'KOSDAQ' | 'NIKKEI225' | 'SP500'
+export type RankIndexMarket = 'KOSPI' | 'KOSDAQ' | 'NIKKEI225' | 'SP500' | 'TAIEX'
 const INDEX_MARKET_BY_KEY: Record<string, RankIndexMarket> = {
   'market-index:KOSPI': 'KOSPI',
   'market-index:KOSDAQ': 'KOSDAQ',
   'market-index:NIKKEI225': 'NIKKEI225',
   'market-index:SP500': 'SP500',
+  'market-index:TAIEX': 'TAIEX',
 }
 
 // 막대는 절댓값만큼 위로 자라고, 부호는 색과 값으로 구분한다. 항목명은 아래에 45도 사선으로 모은다.

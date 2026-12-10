@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useLocation } from 'react-router-dom'
 import client from '@/api/client'
 import { useCrossMarketPeriod } from '@/hooks/useCrossMarketPeriod'
 import { useSnapshotClassification } from '@/markets/useSnapshotClassification'
@@ -10,7 +11,7 @@ import { SNAPSHOT_MARKETS } from '@/markets/snapshotMarkets'
 import { useMarketStocks } from '@/markets/useMarketStocks'
 import { useMarketPeriodQuotes, useMarketPreviousTradingDay, useMarketQuotes, useMarketSnapshotTimes, type MarketQuoteSnapshot } from '@/markets/useMarketQuotes'
 import { buildSnapshotTree, excludePreviousCloseQuotes, findCloseSnapshotTime, staleQuoteQueryState, shouldFilterStaleQuotes } from '@/utils/snapshotTree'
-import { snapshotMarketInfo, type SnapshotMarket } from '@/utils/markets'
+import { snapshotMarketInfo, taiwanListingOf, type SnapshotMarket } from '@/utils/markets'
 import { snapshotSettingKey } from '@/utils/snapshotSettingKey'
 import { latestCloseTime } from '@/utils/snapshotPick'
 import { afterHoursCloseTime, applyAfterHoursBasis, latestSnapshotTime } from '@/utils/afterHoursBasis'
@@ -24,6 +25,7 @@ import { usaSessionAt } from '@/utils/usaMarketSession'
 export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: SnapshotTaxonomy, hideStaleQuotes = false): SnapshotSource {
   const { hidesStaleQuotes, currencyUnit, settingPrefix, intradayDelta, session, refreshHelp } = SNAPSHOT_MARKETS[market]
   const { routeSegment, badgeLabel } = snapshotMarketInfo(market)
+  const { pathname } = useLocation()
   // 내 기준 모드(관리자)는 MARKETRY에 올리기 전 사본 분류로 그린다.
   const { categories, classifications } = useSnapshotClassification(market, taxonomy)
   const names = useQuery({ queryKey: [routeSegment, 'names'], queryFn: async () => (await client.get<Record<string, string>>(`/${routeSegment}/stock-names`)).data, ...INFREQUENT_DATA_CACHE })
@@ -88,7 +90,7 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
   const required = [quotes, categories, classifications, names, listed, ...(needsClosePrices ? [closeQuotes] : [])]
   return {
     market,
-    label: badgeLabel,
+    label: taiwanListingOf(pathname)?.badgeLabel ?? badgeLabel,
     tree,
     treeOf,
     snapshotTimes: times.data,

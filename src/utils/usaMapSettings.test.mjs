@@ -27,10 +27,10 @@ test('변경 점 이름 표가 비어 있으면 일본 범위로 본다', () => 
   assert.equal(draftScopeOfKeyMap({}), 'japan')
 })
 
-test('시가총액 뒤에는 엔과 달러만 단위를 붙이고 원은 붙이지 않는다', () => {
+test('시가총액 뒤에는 해외 화폐만 단위를 붙이고 원은 붙이지 않는다', () => {
   assert.equal(currencySuffix('원'), '')
-  assert.equal(currencySuffix('엔'), ' 엔')
-  assert.equal(currencySuffix('달러'), ' 달러')
+  assert.equal(currencySuffix('JPY'), ' JPY')
+  assert.equal(currencySuffix('USD'), ' USD')
 })
 
 test('미국 지도 기본값은 관리자가 정한 usa 값을 코드 기본값 위에 얹고 일본 값은 쓰지 않는다', () => {

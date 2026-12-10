@@ -3,7 +3,7 @@ import { MINE_COLOR_SETTING_KEYS, type SettingsProfile } from './settingsSchema.
 
 // 일본·미국 화면(지도·그래프)의 임시값은 한국 분류 세 칸과 따로, 서로도 따로 센다 — 'japan.' 또는 'usa.'로 시작하는 저장 이름이 각자의 범위에 속한다.
 // 'mineColor'는 내 기준의 등락률 색상 켜기·강조 색상처럼 한국·일본·미국이 같이 쓰는 값이다. 한국 내 기준('mine')과 일본·미국 내 기준 범위에서 모두 보인다.
-export type DraftScope = SettingsProfile | 'common' | 'japan' | 'usa' | 'mineColor'
+export type DraftScope = SettingsProfile | 'common' | 'japan' | 'usa' | 'taiwan' | 'mineColor'
 
 // "임시로 써보기" 값 저장소. 설정창에서 바꾼 값은 서버에 바로 올리지 않고 이 화면의 메모리에만 둔다(새로고침하면 사라진다) —
 // 저장 버튼을 눌러야 서버로 올라가고(commitDrafts), 초기화 버튼이나 브라우저 종료·새로고침이면 저장값으로 돌아온다(discardDrafts).
@@ -75,15 +75,16 @@ const MINE_COLOR_KEYS = new Set(Object.values(MINE_COLOR_SETTING_KEYS))
 function scopeForKey(key: string): DraftScope {
   if (MINE_COLOR_KEYS.has(key)) return 'mineColor'
   // 일본·미국 MARKETRY 값은 예전처럼 MARKETRY 범위로 센다(이 브라우저에 바로 저장되는 값).
-  if (/^(japan|usa)\.marketry\./.test(key)) return 'marketry'
+  if (/^(japan|usa|taiwan)\.(marketry|exchange)\./.test(key)) return 'marketry'
   if (key.startsWith('japan.')) return 'japan'
   if (key.startsWith('usa.')) return 'usa'
+  if (key.startsWith('taiwan.')) return 'taiwan'
   const match = key.match(/^korea\.(exchange|marketry|mine)\./)
   return match ? match[1] as SettingsProfile : 'common'
 }
 
 function inScope(itemScope: DraftScope, scope?: DraftScope): boolean {
-  if (itemScope === 'mineColor') return scope === undefined || scope === 'mine' || scope === 'japan' || scope === 'usa'
+  if (itemScope === 'mineColor') return scope === undefined || scope === 'mine' || scope === 'japan' || scope === 'usa' || scope === 'taiwan'
   return scope === undefined || itemScope === 'common' || itemScope === scope
 }
 

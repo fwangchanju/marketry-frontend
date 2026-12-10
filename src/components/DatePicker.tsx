@@ -17,21 +17,23 @@ import Spinner from '@/components/Spinner'
 import { toSnapshotDateLabel } from '@/utils/format'
 import type { MarketQuery } from '@/types/api'
 import { keepCloseRows } from '@/utils/snapshotPick'
+import { SNAPSHOT_MARKET_LIST, type SnapshotMarket } from '@/utils/markets'
 import { SNAPSHOT_CLOSE_CLOCK } from '@/utils/snapshotCloseClock'
 
-type CalendarMarket = MarketQuery | 'JAPAN' | 'USA'
+type CalendarMarket = MarketQuery | SnapshotMarket
 
 // 달력에서 고를 수 있는 가장 이른 달. 서버 데이터는 2019년 12월(거래일 2일)부터 있지만 2020년 1월부터만 쓴다.
 const CALENDAR_FIRST_MONTH = '2020-01'
 
 // 스냅샷 시장(일본·미국)은 저장된 스냅샷 날짜 목록으로 달력을 채운다. 한국처럼 월별 조회나 휴장 일정 조회를 하지 않는다.
-const isSnapshotMarket = (market: CalendarMarket) => market === 'JAPAN' || market === 'USA'
+const isSnapshotMarket = (market: CalendarMarket) => SNAPSHOT_MARKET_LIST.some(item => item.id === market)
 
-// 스냅샷 시장의 스냅샷 시각 목록. 두 훅을 모두 부르고 해당 시장 것만 켠다(훅은 조건부로 부를 수 없다).
+// 스냅샷 시장의 스냅샷 시각 목록. 시장마다 훅을 부르고 해당 시장 것만 켠다(훅은 조건부로 부를 수 없다).
 function useSnapshotTimes(market: CalendarMarket, enabled = true) {
   const japan = useMarketSnapshotTimes('JAPAN', market === 'JAPAN' && enabled)
   const usa = useMarketSnapshotTimes('USA', market === 'USA' && enabled)
-  return market === 'USA' ? usa : japan
+  const taiwan = useMarketSnapshotTimes('TAIWAN', market === 'TAIWAN' && enabled)
+  return market === 'TAIWAN' ? taiwan : market === 'USA' ? usa : japan
 }
 
 // 연 단위 이동 목적지 — 1년 전 같은 달이 비어 있으면 그 앞 12개월 안에서 가장 이른 데이터 달로 간다(데이터는 시작일부터 이어진다고 본다).

@@ -58,7 +58,6 @@ export interface StockColumn {
   // 이 열이 함께 차지하는 다른 열 자리(그 열을 보이지 않는 사용자).
   spans?: readonly StockColumnKey[]
   headerHint?: string
-  cellHint?: boolean
   filter?: { key: StockFilterKey; order?: readonly string[]; isProtected?: (value: string) => boolean }
   // 고칠 수 있는 이름 열.
   isNameEdit?: boolean
@@ -499,7 +498,7 @@ function StockTableRow({ row, columns, colSpanOf, isSelected, rowProps, editor, 
       {columns.map(column => column.isNameEdit && editor?.nameEdit ? (
         <NameCell key={column.key} value={row.alias} label={editor.nameEdit.label(row)} maxLength={editor.nameEdit.maxLength} onSubmit={value => editor.nameEdit?.submit(row, value)} {...cellProps('name')} />
       ) : (
-        <td key={column.key} colSpan={colSpanOf(column)} data-hint={column.cellHint ? column.text(row) : undefined} className={`${ALIGN_CLASS[column.align]} ${column.accent && row.accent ? 'text-[var(--brand)]' : 'text-ui-muted'} ${plainClass}`}>{column.text(row)}</td>
+        <td key={column.key} colSpan={colSpanOf(column)} className={`${ALIGN_CLASS[column.align]} ${column.accent && row.accent ? 'text-[var(--brand)]' : 'text-ui-muted'} ${plainClass}`}>{column.text(row)}</td>
       ))}
       {levels.map((level, index) => editor ? (
         <StockSectorCell key={level.key} value={row.path[index]} currentSectorId={level.current} options={level.options} onAssign={onAssign} {...cellProps(level.key)} rowHoverClass={level.disabled && index === 2 ? plainClass : editableClass} contextLabel={level.context} disabled={level.disabled} disabledHint={isSuspended ? SUSPENDED_STOCK_HINT : '중분류를 먼저 지정해 주세요'} title="개별 변경" orderMode={orderMode} />

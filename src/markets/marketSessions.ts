@@ -1,6 +1,7 @@
 import { accentColor } from '@/utils/accentPalette'
 import { JAPAN_SESSION_GUIDE } from '@/utils/japanMarketSession'
 import { USA_SESSION_GUIDE, usaRangeInKst } from '@/utils/usaMarketSession'
+import { TAIWAN_SESSION_GUIDE, taiwanRangeInKst } from '@/utils/taiwanMarketSession'
 import type { SnapshotMarket } from '@/utils/markets'
 
 type SessionDefinition = {
@@ -23,5 +24,11 @@ export const MARKET_SESSIONS: Readonly<Record<SnapshotMarket, SessionDefinition>
     guide: USA_SESSION_GUIDE,
     koreaRange: range => usaRangeInKst(range),
     dotColors: { '프리마켓': 'var(--sub-yellow)', '정규장': 'var(--brand)', '애프터마켓': 'var(--sub-purple)', '장 마감': accentColor('연회색') },
+  },
+  TAIWAN: {
+    label: '대만 증시 세션 안내',
+    guide: TAIWAN_SESSION_GUIDE,
+    koreaRange: taiwanRangeInKst,
+    dotColors: { '정규장': 'var(--brand)', '장 마감': accentColor('연회색') },
   },
 }

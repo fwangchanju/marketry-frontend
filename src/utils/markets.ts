@@ -2,17 +2,26 @@
 // 주소 조각·배지 글자·목록 이름을 여기만 고치면 주소 함수(`snapshotRoute`)·배지 목록(`marketMenu`·`customMenu`)·상단 메뉴·서머리 라우트가 따라온다.
 // 시장을 하나 더하려면 아래 목록에 한 줄을 더하고, 그 시장의 화면·데이터(지도·그래프·섹터·주식·서머리)를 붙이면 된다.
 // 한국 시장(KOREA·KOSPI·KOSDAQ)은 하위 단계가 있어서 `marketOptions.ts`·`marketRoute.ts`가 따로 맡는다.
+// mode: MARKETRY 말고 더 고를 수 있는 Mode. 일본·미국은 내 기준, 대만은 거래소 업종이다(2026-12-10).
 export const SNAPSHOT_MARKET_LIST = [
   // dateHint: 날짜 배지에 마우스를 올렸을 때의 안내(저장 날짜가 현지 거래일인 시장만).
   // 배지 글자: 툴바 맨 왼쪽 시장 배지에 쓴다. 목록 이름: 배지를 눌렀을 때 열리는 시장 목록에 쓴다(KOREA·JAPAN·USA).
-  { id: 'JAPAN', routeSegment: 'japan', badgeLabel: 'NIKKEI 225', menuLabel: 'JAPAN', dateHint: undefined },
-  { id: 'USA', routeSegment: 'usa', badgeLabel: 'S&P 500', menuLabel: 'USA', dateHint: undefined },
+  { id: 'JAPAN', routeSegment: 'japan', badgeLabel: 'NIKKEI 225', menuLabel: 'JAPAN', dateHint: undefined, mode: 'MINE' },
+  { id: 'USA', routeSegment: 'usa', badgeLabel: 'S&P 500', menuLabel: 'USA', dateHint: undefined, mode: 'MINE' },
+  { id: 'TAIWAN', routeSegment: 'taiwan', badgeLabel: 'T-STOCK', menuLabel: 'TAIWAN', dateHint: undefined, mode: 'KRX' },
 ] as const
 
 export type SnapshotMarket = (typeof SNAPSHOT_MARKET_LIST)[number]['id']
 // 회원 분류(내 기준·MARKETRY 업데이트)를 나누는 시장 — 한국과 스냅샷 시장.
 export type ClassificationMarket = 'KOREA' | SnapshotMarket
 export type SnapshotMarketInfo = (typeof SNAPSHOT_MARKET_LIST)[number]
+
+// 관리자에게만 보이는 시장의 주소 조각. 대만은 공개 전이라 관리자만 본다(2026-12-10 사용자 결정). 공개할 때는 여기서 빼고 서버 AuthConfiguration의 대만 규칙도 함께 연다.
+const ADMIN_ONLY_SEGMENTS: readonly string[] = ['taiwan']
+
+export function isAdminOnlyMarketPath(pathname: string): boolean {
+  return ADMIN_ONLY_SEGMENTS.includes(/^\/(?:map|graph|summary|sector|stock|chart)\/([^/?]+)/.exec(pathname)?.[1] ?? '')
+}
 
 // 스냅샷 시장 화면의 주소 앞 조각. 시장 이름이 뒤에 붙는다(/map/japan, /summary/usa, /sector/japan …).
 export type SnapshotBasePath = '/map' | '/graph' | '/summary' | '/sector' | '/stock'
@@ -32,3 +41,22 @@ export function snapshotRoute(basePath: SnapshotBasePath, id: SnapshotMarket): s
 
 // 주소 속에서 시장 조각을 찾는 정규식에 넣는 스냅샷 시장 조각들(japan|usa …).
 export const SNAPSHOT_SEGMENT_PATTERN = SNAPSHOT_MARKET_LIST.map(market => market.routeSegment).join('|')
+
+// 대만의 상장(TWSE)·장외(TPEx) — 한국의 코스피·코스닥처럼 대만 주소 아래에 붙는다(/map/taiwan/twse, 2026-12-10 사용자 결정).
+export const TAIWAN_LISTINGS = [
+  { id: 'TWSE', routeSegment: 'twse', badgeLabel: 'TWSE' },
+  { id: 'TPEX', routeSegment: 'tpex', badgeLabel: 'TPEx' },
+] as const
+export type TaiwanListing = (typeof TAIWAN_LISTINGS)[number]['id']
+
+// 주소가 가리키는 상장·장외. 대만 전체나 다른 시장이면 null이다.
+export function taiwanListingOf(pathname: string) {
+  const segment = /^\/(?:map|graph|summary)\/taiwan\/([^/]+)\/?$/.exec(pathname)?.[1]
+  return TAIWAN_LISTINGS.find(listing => listing.routeSegment === segment) ?? null
+}
+
+// 대만 상장·장외 주소에서 다른 화면으로 갈 때 그 구분을 유지한 주소. 그 밖에는 snapshotRoute와 같다.
+export function snapshotRouteFrom(pathname: string, base: SnapshotBasePath, market: SnapshotMarket): string {
+  const listing = market === 'TAIWAN' ? taiwanListingOf(pathname) : null
+  return listing ? `${snapshotRoute(base, market)}/${listing.routeSegment}` : snapshotRoute(base, market)
+}

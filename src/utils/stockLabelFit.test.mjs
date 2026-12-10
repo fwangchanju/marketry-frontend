@@ -91,3 +91,10 @@ test('지도 확대 중에는 이미 보이던 글자 크기를 바꾸지 않고
   assert.ok(sizes.length > 0)
   assert.ok(sizes.every(size => size === sizes[0]))
 })
+
+test('대만 종목명은 taiwanLabelBreaks 목록의 자리에서 나누고 한 단어 이름은 한 줄로 들어가면 나누지 않는다', () => {
+  const lines = (name, box = {}) => fitStockLabel({ ...BOX, ...box, name, market: 'taiwan' }).nameLines
+  assert.deepEqual(lines('난야테크놀로지', { width: 70 }), ['난야', '테크놀로지'])
+  assert.deepEqual(lines('노바텍', { width: 45 }), ['노바텍'])
+  assert.equal(lines('노바텍', { width: 35 })?.length, 2)
+})

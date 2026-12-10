@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import client from '@/api/client'
-import { snapshotMarketInfo, type SnapshotMarket } from '@/utils/markets'
+import { snapshotMarketInfo, type SnapshotMarket, type TaiwanListing } from '@/utils/markets'
 import type { IndexClose, IntradayIndexQuote } from '@/utils/indexChange'
 import { calculatePeriodDetailed, type PeriodExcludedStock } from '@/utils/snapshotPeriod'
 import { INFREQUENT_DATA_CACHE, MARKET_DATA_CACHE } from '@/hooks/cacheConfig'
@@ -8,7 +8,7 @@ import { INFREQUENT_DATA_CACHE, MARKET_DATA_CACHE } from '@/hooks/cacheConfig'
 // 스냅샷 목록으로 시세를 주는 시장의 조회. 시장마다 다른 것은 주소 조각뿐이다. 시세가 어느 출처에서 왔는지는 서버만 안다.
 export type MarketQuote = { stockCode: string; currentPrice: number; lastPrice: number; changeRate: number; totalMarketValue: number; closeVerified?: boolean | null }
 export type MarketQuoteSnapshot = { snapshotTime: string | null; quotes: MarketQuote[] }
-export type ListedStock = { symbol: string; name: string }
+export type ListedStock = { symbol: string; name: string; listing?: TaiwanListing; industry?: string }
 
 const segmentOf = (market: SnapshotMarket) => snapshotMarketInfo(market).routeSegment
 

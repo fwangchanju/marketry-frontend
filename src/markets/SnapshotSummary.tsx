@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom'
 import SummaryScreen from '@/components/SummaryScreen'
 import { useMemo } from 'react'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
@@ -10,7 +11,7 @@ import { useSnapshotTierRange } from '@/markets/useSnapshotTierRange'
 import { marketMenu } from '@/utils/marketMenu'
 
 import { resolveHeatmapColor } from '@/utils/heatmapColorScale'
-import { snapshotRoute } from '@/utils/markets'
+import { snapshotRouteFrom } from '@/utils/markets'
 
 import { snapshotMarketData } from '@/markets/snapshotMarketData'
 import { useSnapshotMarketSummary } from '@/markets/useSnapshotMarketSummary'
@@ -20,14 +21,15 @@ import { snapshotPanel } from '@/markets/marketPanel'
 
 // 스냅샷 시장의 PC SUMMARY 데이터를 공통 화면에 넘긴다.
 export default function SnapshotSummary({ market }: { market: SnapshotMarket }) {
-  const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy()
+  const { pathname } = useLocation()
+  const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy(market)
   const source = useSnapshotMarketSummary(market, taxonomy)
   const { tree, isLoading, isIndexLoading, tabStorageName, settingPrefix, currencyUnit, totalCount } = source
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   // 시가총액 범위 — 지도·그래프와 같은 저장 값. 업종 요약과 막대, 설정창의 종목 수에 함께 반영한다.
   const tierRange = useSnapshotTierRange(settingPrefix, currencyUnit)
   const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
-  const colorSettings = useSnapshotColorSettings({ isMine: taxonomy === 'MINE', participantScope: 'mine' })
+  const colorSettings = useSnapshotColorSettings({ taxonomy, participantScope: 'mine' })
   const { colorScale } = colorSettings
   const shownCount = useMemo(() => countVisibleItems(tree, sectorExclusion.excludedIds, tierRange.excludedMarketValueTiers), [tree, sectorExclusion.excludedIds, tierRange.excludedMarketValueTiers])
   const menu = marketMenu('/summary', market, true)
@@ -42,9 +44,9 @@ export default function SnapshotSummary({ market }: { market: SnapshotMarket }) 
         sectorExclusion,
       }}
       colors={colorSettings}
-      mapPath={snapshotRoute('/map', market)}
+      mapPath={snapshotRouteFrom(pathname, '/map', market)}
       onSelectIndex={null}
-      panel={snapshotPanel({ taxonomy, selectTaxonomy, snapshotTime: publishedAt, draftKeyMap: null, tabStorageName })}
+      panel={snapshotPanel({ market, taxonomy, selectTaxonomy, snapshotTime: publishedAt, draftKeyMap: null, tabStorageName })}
       stockCountLabel={formatStockCountLabel(shownCount, totalCount)}
     />
   )

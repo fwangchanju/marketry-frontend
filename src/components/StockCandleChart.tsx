@@ -1,14 +1,15 @@
+import { priceSuffix, type CurrencyUnit } from '@/utils/currencyUnit'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CandlestickSeries, ColorType, HistogramSeries, LineSeries, LineStyle, createChart, TickMarkType, type ISeriesApi, type Logical, type Time } from 'lightweight-charts'
-import { getJapanStockDailyCandles, getStockDailyCandles, getUsaStockDailyCandles, type StockDailyCandle } from '@/api/stockChart'
+import { getJapanStockDailyCandles, getStockDailyCandles, getTaiwanStockDailyCandles, getUsaStockDailyCandles, type StockDailyCandle } from '@/api/stockChart'
 import EmptyMessage, { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
 import MainAreaLoading from '@/components/MainAreaLoading'
 import Spinner from '@/components/Spinner'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 
-type Market = 'korea' | 'japan' | 'usa'
+type Market = 'korea' | 'japan' | 'usa' | 'taiwan'
 type Interval = 'day' | 'week' | 'month'
 
 interface Props {
@@ -92,17 +93,16 @@ const INTERVALS: { value: Interval; label: string }[] = [
   { value: 'month', label: '월봉' },
 ]
 
-const DAILY_CANDLE_LOADERS = { korea: getStockDailyCandles, japan: getJapanStockDailyCandles, usa: getUsaStockDailyCandles }
+const DAILY_CANDLE_LOADERS = { korea: getStockDailyCandles, japan: getJapanStockDailyCandles, usa: getUsaStockDailyCandles, taiwan: getTaiwanStockDailyCandles }
 
-// 가격 표시 — 한국은 원, 일본은 엔(정수), 미국은 달러(소수 둘째 자리).
+// 화폐 단위를 붙인 가격 — 단위는 다른 화면과 같은 표기를 쓴다(1,000원, 1,000 JPY).
+const CHART_CURRENCY: Record<Market, CurrencyUnit> = { korea: '원', japan: 'JPY', usa: 'USD', taiwan: 'TWD' }
 function priceText(market: Market, value: number): string {
-  if (market === 'usa') return `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  const rounded = Math.round(value).toLocaleString('ko-KR')
-  return market === 'japan' ? `${rounded}엔` : `${rounded}원`
+  return `${axisPriceText(market, value)}${priceSuffix(CHART_CURRENCY[market])}`
 }
 
 function axisPriceText(market: Market, value: number): string {
-  return market === 'usa'
+  return market === 'usa' || market === 'taiwan'
     ? value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
     : Math.round(value).toLocaleString('ko-KR')
 }
@@ -160,6 +160,7 @@ const dateWithWeekday = (date: string) => `${date} (${WEEKDAYS[new Date(`${date}
 // 출처 배지를 누르면 TradingView 사이트에서 같은 종목 차트를 연다(2026-11-20 사용자 요청).
 // 한국은 KRX:종목코드, 일본은 TSE:종목코드, 미국은 티커만 넘기면 TradingView가 거래소를 찾는다(야후 표기 BRK-B는 BRK.B로 바꾼다).
 function tradingViewUrl(market: Market, stockCode: string): string {
+  // 대만은 상장(TWSE)·장외(TPEX)에 따라 앞머리가 달라 종목 코드만 넘긴다.
   const symbol = market === 'korea' ? `KRX:${stockCode}` : market === 'japan' ? `TSE:${stockCode.replace(/\.T$/i, '')}` : stockCode.replace(/-/g, '.')
   return `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(symbol)}`
 }
@@ -530,7 +531,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
             <span className={`font-bold ${changeClass(latestRate)}`}>{priceText(market, latest.close)}</span>
             {latestRate !== null && (
               <span className={`font-semibold ${changeClass(latestRate)}`}>
-                {latestRate > 0 ? '▲' : latestRate < 0 ? '▼' : ''}{priceText(market, Math.abs(latestDiff)).replace(/[원엔]$/, '')} ({latestRate > 0 ? '+' : ''}{latestRate.toFixed(2)}%)
+                {latestRate > 0 ? '▲' : latestRate < 0 ? '▼' : ''}{axisPriceText(market, Math.abs(latestDiff))} ({latestRate > 0 ? '+' : ''}{latestRate.toFixed(2)}%)
               </span>
             )}
           </div>

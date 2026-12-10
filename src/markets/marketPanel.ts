@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import type SettingsPanel from '@/components/SettingsPanel'
 import type { SnapshotTaxonomy } from './useSnapshotTaxonomy'
+import { snapshotMarketInfo, type SnapshotMarket } from '@/utils/markets'
 import type { MarketPanel } from './marketContract'
 
 // 시장이 넘긴 MarketPanel을 설정창 속성으로 바꾼다. MAP·GRAPH·SUMMARY 화면이 같이 쓴다.
@@ -21,9 +22,16 @@ export function koreaPanel({ selectTaxonomy, snapshotTime, tabStorageName = null
   return { modeLimit: null, selectTaxonomy, snapshotTime: snapshotTime ?? null, draftKeyMap: null, tabStorageName }
 }
 
+// 스냅샷 시장이 고를 수 있는 모드. MARKETRY에 더해 시장마다 하나(일본·미국은 내 기준, 대만은 거래소)를 연다.
+export function snapshotModeLimit(market: SnapshotMarket): NonNullable<MarketPanel['modeLimit']> {
+  const { mode } = snapshotMarketInfo(market)
+  return { only: 'MARKETRY', also: [mode], withoutMiddle: mode !== 'KRX' }
+}
+
 // 일본·미국(정해진 시각마다 받은 시세로 그리는 시장): MARKETRY와 관리자에게 여는 내 기준만 고르고 가운데 칸은 비운다.
 // 내 기준의 설정 이름은 시장 이름(japan.mine.… 등)이라 변경 점을 그 이름으로 찾는다.
-export function snapshotPanel({ taxonomy, selectTaxonomy, snapshotTime, draftKeyMap, tabStorageName }: {
+export function snapshotPanel({ market, taxonomy, selectTaxonomy, snapshotTime, draftKeyMap, tabStorageName }: {
+  market: SnapshotMarket
   taxonomy: SnapshotTaxonomy
   selectTaxonomy: (taxonomy: SnapshotTaxonomy) => void
   snapshotTime: string | null
@@ -31,8 +39,8 @@ export function snapshotPanel({ taxonomy, selectTaxonomy, snapshotTime, draftKey
   tabStorageName: string
 }): MarketPanel {
   return {
-    modeLimit: { only: 'MARKETRY', also: ['MINE'], withoutMiddle: true },
-    selectTaxonomy: next => selectTaxonomy(next === 'MINE' ? 'MINE' : 'MARKETRY'),
+    modeLimit: snapshotModeLimit(market),
+    selectTaxonomy: next => selectTaxonomy(next === 'NXT' ? 'KRX' : next),
     snapshotTime,
     draftKeyMap: taxonomy === 'MINE' ? draftKeyMap : null,
     tabStorageName,

@@ -10,7 +10,7 @@ import HoverHintLayer from './components/HoverHintLayer'
 import MobileNotice from './components/MobileNotice'
 import SearchMetadata from './components/SearchMetadata'
 import { marketRoute } from '@/utils/marketRoute'
-import { SNAPSHOT_MARKET_LIST, snapshotRoute, type SnapshotMarket } from '@/utils/markets'
+import { SNAPSHOT_MARKET_LIST, TAIWAN_LISTINGS, isAdminOnlyMarketPath, snapshotRoute, type SnapshotMarket } from '@/utils/markets'
 import { SECTOR_KOREA, STOCK_KOREA, isSheetPagePath, legacyCustomTarget } from '@/utils/customRoutes'
 import { useIsNarrowScreen } from './hooks/useIsNarrowScreen'
 import { useSession } from './hooks/useSession'
@@ -105,6 +105,15 @@ function AdminRouteGuard() {
   return isAdminSession(session) ? <Outlet /> : <Navigate to="/summary/korea" replace />
 }
 
+// 관리자 전용 시장(대만) 주소를 다른 사람이 열면 첫 화면으로 보낸다.
+function AdminOnlyMarketGate({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  const isAdminOnly = isAdminOnlyMarketPath(pathname)
+  const { data: session, isLoading } = useSession(isAdminOnly)
+  if (!isAdminOnly || isAdminSession(session)) return <>{children}</>
+  return isLoading ? null : <Navigate to="/summary/korea" replace />
+}
+
 function ResponsiveKoreaSummary() {
   const isNarrow = useIsNarrowScreen()
   // 일본·미국 서머리와 같게, MOBILE의 서머리 주소는 자기 화면(업종 지도)을 연다. 모바일 홈은 / 따로 있다.
@@ -155,6 +164,7 @@ function isMobileMarketPath(pathname: string) {
     pathname.startsWith('/summary/korea/') ||
     pathname === '/summary/japan' ||
     pathname === '/summary/usa' ||
+    /^\/(summary|map|graph)\/taiwan(\/(twse|tpex))?$/.test(pathname) ||
     isMobileKoreaPath(pathname, '/map') ||
     isMobileKoreaPath(pathname, '/graph') ||
     pathname === '/map/japan' ||
@@ -183,6 +193,7 @@ export default function App() {
         <PageNumberStyle />
         {/* 페이지 코드를 불러오는 동안의 화면. 전체화면 로딩원은 띄우지 않고 배경만 유지한다. */}
         <Suspense fallback={<div className="h-screen bg-ui-background" />}>
+        <AdminOnlyMarketGate>
         <Routes>
           <Route path="/" element={<ResponsiveHomePage />} />
           <Route path="/summary/korea" element={<ResponsiveKoreaSummary />} />
@@ -215,6 +226,10 @@ export default function App() {
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={`map-${market.id}`} path={snapshotRoute('/map', market.id)} element={<SnapshotMap key={market.id} market={market.id} />} />)}
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={`graph-${market.id}`} path={snapshotRoute('/graph', market.id)} element={<ResponsiveSnapshotGraph market={market.id} />} />)}
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={market.id} path={snapshotRoute('/summary', market.id)} element={<ResponsiveSnapshotSummary market={market.id} />} />)}
+            {/* 대만 상장·장외 — 한국의 코스피·코스닥처럼 대만 주소 아래에 둔다. */}
+            {TAIWAN_LISTINGS.map(listing => <Route key={`map-${listing.id}`} path={`${snapshotRoute('/map', 'TAIWAN')}/${listing.routeSegment}`} element={<SnapshotMap key={listing.id} market="TAIWAN" />} />)}
+            {TAIWAN_LISTINGS.map(listing => <Route key={`graph-${listing.id}`} path={`${snapshotRoute('/graph', 'TAIWAN')}/${listing.routeSegment}`} element={<ResponsiveSnapshotGraph key={listing.id} market="TAIWAN" />} />)}
+            {TAIWAN_LISTINGS.map(listing => <Route key={`summary-${listing.id}`} path={`${snapshotRoute('/summary', 'TAIWAN')}/${listing.routeSegment}`} element={<ResponsiveSnapshotSummary key={listing.id} market="TAIWAN" />} />)}
           </Route>
           {/* Google OAuth 동의 화면에 등록하는 공개 페이지 — 로그인 여부와 무관하게 누구나 볼 수 있다. */}
           {/* 종목 차트 화면(/chart/korea/005930 등) — 지도·제외 종목 팝업에서 종목 차트를 열면 이 화면으로 온다. 누구나 볼 수 있다. */}
@@ -241,6 +256,7 @@ export default function App() {
           </Route>
           <Route path="*" element={<Navigate to="/summary/korea" replace />} />
         </Routes>
+        </AdminOnlyMarketGate>
         </Suspense>
       </LoginGateProvider>
       </MobileGate>

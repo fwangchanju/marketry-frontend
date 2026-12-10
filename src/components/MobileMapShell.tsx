@@ -7,6 +7,8 @@ import { useDisableScreenZoom, useMobilePageSwipe } from '@/hooks/useMobilePageS
 import Popup, { type PopupState } from '@/components/Popup'
 import { TOOLBAR_SIDE_GUTTER } from '@/utils/mobilePathBar'
 import { mobileFrameTop, TOOLBAR_BASE_HEIGHT, TOOLBAR_BOTTOM_GAP, TOOLBAR_FIXED_SCALE, toolbarScale } from '@/utils/mobileFrameLayout'
+import { useSession } from '@/hooks/useSession'
+import { isAdminSession } from '@/utils/adminAccess'
 import { adjacentMobileMarket, MOBILE_MARKET_BADGE, mobileMarketPath, type RouteMarket } from '@/utils/mobileMarketRoutes'
 import MarketFlagIcon from '@/components/MarketFlagIcon'
 import { holdCountrySwipeArrival } from '@/utils/mobileSwipeArrivalOverlay'
@@ -58,6 +60,7 @@ export default function MobileMapShell({ pageTitle, boxSizeDisabled = false, fra
   // 위아래 밀기는 나라 이동이다(위로 밀면 한국 → 일본 → 미국 → 한국). 보던 페이지 종류와 박스 크기는 그대로 가져간다.
   const navigate = useNavigate()
   const location = useLocation()
+  const isAdmin = isAdminSession(useSession().data)
   const [swipeFrame, setSwipeFrame] = useState<HTMLDivElement | null>(null)
   const swipe = useMobilePageSwipe(
     Boolean(onSwipe),
@@ -73,7 +76,7 @@ export default function MobileMapShell({ pageTitle, boxSizeDisabled = false, fra
       allowPrevious: false,
       onSwipe: direction => {
         // 위로 밀기는 국가 변경이다. 한국 → 일본 → 미국 → 한국으로 돌아가므로 한 방향으로 세 나라를 모두 간다.
-        const target = adjacentMobileMarket(current, direction)
+        const target = adjacentMobileMarket(current, direction, isAdmin)
         // 밀려 나간 판 자리를 새 나라 화면이 다 그려질 때까지 빈 판으로 덮는다. 종목 지도는 지도 배치가 잡힐 때까지 기다린다.
         const pane = swipeFrame?.querySelector<HTMLElement>(`[data-country-pane="${direction}"]`) ?? null
         holdCountrySwipeArrival(swipeFrame?.parentElement ?? null, target, location.pathname.startsWith('/map/'), pane)
@@ -122,7 +125,7 @@ export default function MobileMapShell({ pageTitle, boxSizeDisabled = false, fra
             {/* 위아래로 미는 동안 따라오는 다음·이전 나라 판 — 국기와 시장 이름만 보인다(2026-11-27 사용자 결정). 위로 밀면 아래 판, 아래로 밀면 위 판. */}
             {swipe.verticalOffset !== 0 && (
               <>
-                <CountryPane direction="next" market={adjacentMobileMarket(current, 'next')} visible={Math.min(Math.max(-swipe.verticalOffset, 0), frameHeight)} height={frameHeight} transition={swipe.style?.transition} />
+                <CountryPane direction="next" market={adjacentMobileMarket(current, 'next', isAdmin)} visible={Math.min(Math.max(-swipe.verticalOffset, 0), frameHeight)} height={frameHeight} transition={swipe.style?.transition} />
               </>
             )}
           </div>

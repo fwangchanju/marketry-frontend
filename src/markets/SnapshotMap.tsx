@@ -1,4 +1,5 @@
-import { snapshotRoute } from '@/utils/markets'
+import { useLocation } from 'react-router-dom'
+import { snapshotRouteFrom } from '@/utils/markets'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
 import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import { useSnapshotColorSettings } from '@/markets/useSnapshotColorSettings'
@@ -28,14 +29,15 @@ const STOCK_LABEL_MODES = ['off', 'nameOnly', 'rateOnly', 'both'] as const
 // 스냅샷 시장의 MAP 데이터를 공통 화면에 넘긴다.
 export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   const { mapDepth, mapDraftKeyMap, tabStorage, routeMarket, fixed } = SNAPSHOT_MARKETS[market]
-  const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy()
+  const { pathname } = useLocation()
+  const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy(market)
   const source = useSnapshotMarketSummary(market, taxonomy, true)
   const { tree, snapshotTime, isLoading, isIndexLoading, isIndexFetching, settingPrefix, currencyUnit, totalCount } = source
   const { preferences, update, isLoadingDefaults } = useSnapshotMapPreferences(market, taxonomy)
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   const tierRange = useSnapshotTierRange(settingPrefix, currencyUnit)
   const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
-  const colorSettings = useSnapshotColorSettings({ isMine: taxonomy === 'MINE', participantScope: routeMarket })
+  const colorSettings = useSnapshotColorSettings({ taxonomy, participantScope: routeMarket })
   const { colorScale } = colorSettings
   // 공통 설정 탭의 값은 저장하지 않고 이 화면 메모리에만 둔다(한국 지도와 같다).
   // 시장(일본·미국)과 모드(MARKETRY·내 기준)마다 따로 기억한다. 한국 지도와 같은 방식이다. 종목 정보·종목 차트는 모드·시장과 상관없이 하나로 쓰고, 로그인한 사용자만 이 브라우저에 저장한다.
@@ -117,9 +119,9 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
         sectorExclusion,
       }}
       colors={colorSettings}
-      routes={{ summary: snapshotRoute('/summary', market), graph: snapshotRoute('/graph', market) }}
+      routes={{ summary: snapshotRouteFrom(pathname, '/summary', market), graph: snapshotRouteFrom(pathname, '/graph', market) }}
       routeMarket={routeMarket}
-      panel={snapshotPanel({ taxonomy, selectTaxonomy, snapshotTime: publishedAt, draftKeyMap: mapDraftKeyMap, tabStorageName: tabStorage.map })}
+      panel={snapshotPanel({ market, taxonomy, selectTaxonomy, snapshotTime: publishedAt, draftKeyMap: mapDraftKeyMap, tabStorageName: tabStorage.map })}
     />
   )
 }

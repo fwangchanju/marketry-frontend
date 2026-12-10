@@ -5,7 +5,7 @@ import { toJoEok, toPctSignedGrouped, toVolume } from '@/utils/format'
 import { isLightColor, resolveHeatmapColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import type { StockLabelMode } from '@/utils/heatmapTypes'
 import { LABEL_LINE_HEIGHT, fitStockLabelForZoom, pickZoomedLabel, stockFitBaseFontPx, useFontsVersion } from '@/utils/stockLabelFit'
-import { currencySuffix, type CurrencyUnit } from '@/utils/currencyUnit'
+import { currencySuffix, priceSuffix, type CurrencyUnit } from '@/utils/currencyUnit'
 import { useHeatmapLabelZoom } from '@/utils/heatmapLabelZoom'
 import { MAX_SCALE } from '@/utils/mapZoom'
 
@@ -73,7 +73,7 @@ export default function StockBox({
   const name = item.alias ?? item.stockName
   const rateText = toPctSignedGrouped(item.changeRate, decimalPlaces)
   const fits = useMemo(
-    () => fitStockLabelForZoom({ name, rateText, width, height, baseFont: fontSize, wantName, wantRate, market: currencyUnit === '엔' ? 'japan' : currencyUnit === '달러' ? 'usa' : 'korea' }, MAX_SCALE),
+    () => fitStockLabelForZoom({ name, rateText, width, height, baseFont: fontSize, wantName, wantRate, market: currencyUnit === 'JPY' ? 'japan' : currencyUnit === 'USD' ? 'usa' : currencyUnit === 'TWD' ? 'taiwan' : 'korea' }, MAX_SCALE),
     // fontsVersion은 글꼴이 늦게 로드돼 글자 폭이 달라졌을 때 다시 계산하려는 값이다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [name, rateText, width, height, fontSize, wantName, wantRate, currencyUnit, fontsVersion],
@@ -90,8 +90,8 @@ export default function StockBox({
       rows: [
         `등락률: ${toPctSignedGrouped(item.changeRate, decimalPlaces)}`,
         // 기간 등락률에서는 시작일의 기준가와 종료일의 종가(장중이면 현재가)를 보여 준다.
-        `${item.rangeLabels?.end ?? '현재가'}: ${toVolume(item.currentPrice)}${currencyUnit}`,
-        `${item.rangeLabels?.base ?? '전일종가'}: ${toVolume(item.lastPrice)}${currencyUnit}`,
+        `${item.rangeLabels?.end ?? '현재가'}: ${toVolume(item.currentPrice)}${priceSuffix(currencyUnit)}`,
+        `${item.rangeLabels?.base ?? '전일종가'}: ${toVolume(item.lastPrice)}${priceSuffix(currencyUnit)}`,
         `시가총액: ${toJoEok(item.totalMarketValue / 100_000_000)}${currencySuffix(currencyUnit)}`,
       ],
       chartStock: { code: item.stockCode, name: item.stockName },

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import GraphScreen from '@/components/GraphScreen'
 import { useSnapshotColorSettings } from '@/markets/useSnapshotColorSettings'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
@@ -15,7 +15,7 @@ import { useSnapshotMarketSummary } from '@/markets/useSnapshotMarketSummary'
 import { resolveHeatmapColor } from '@/utils/heatmapColorScale'
 import { graphIndexValue, intradayRateAt } from '@/utils/indexChange'
 import { marketMenu } from '@/utils/marketMenu'
-import { snapshotRoute, type SnapshotMarket } from '@/utils/markets'
+import { snapshotRouteFrom, type SnapshotMarket } from '@/utils/markets'
 import { countVisibleItems } from '@/utils/sectorExclusion'
 import { subtractMinutesFromSnapshotTime } from '@/utils/snapshotTime'
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
@@ -31,15 +31,18 @@ const CLOSE_ONLY_LOCK = {
 export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   const navigate = useNavigate()
   const { index, intradayDelta, graphDepth, routeMarket, tabStorage } = SNAPSHOT_MARKETS[market]
-  const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy()
+  const { pathname } = useLocation()
+  const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy(market)
   const source = useSnapshotMarketSummary(market, taxonomy)
+  // 거래소 업종은 한 단계뿐이다.
+  const selectableDepth = taxonomy === 'KRX' ? 1 : graphDepth
   const { tree, treeOf, snapshotTimes, snapshotTime, rangeStart, isLoading, isIndexLoading, isError, settingPrefix, currencyUnit, totalCount, refetchAll } = source
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   const preferences = useSnapshotGraphPreferences(market, taxonomy)
   const { beforeMinutes } = preferences
   const tierRange = useSnapshotTierRange(settingPrefix, currencyUnit)
   const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
-  const colorSettings = useSnapshotColorSettings({ isMine: taxonomy === 'MINE', participantScope: routeMarket })
+  const colorSettings = useSnapshotColorSettings({ taxonomy, participantScope: routeMarket })
   const { colorScale } = colorSettings
   const showDelta = intradayDelta && rangeStart === null && preferences.graphMode === 'delta'
   // N분 전 시세가 저장돼 있을 때만 비교한다. 없으면 비교 막대가 비어 안내 문구를 보여 준다.
@@ -60,12 +63,12 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   const isAllLoading = isLoading || isIndexLoading || beforeQuotes.isLoading || indexNow.isLoading || indexBefore.isLoading
   const retrySource = { ...source, isError: isError || beforeQuotes.isError, refetchAll: () => Promise.all([refetchAll(), ...(beforeTime === null ? [] : [beforeQuotes.refetch()])]) }
   const marketData = snapshotMarketData(retrySource, taxonomy, resolveHeatmapColor(8, colorScale), isAllLoading)
-  const mapPath = snapshotRoute('/map', market)
+  const mapPath = snapshotRouteFrom(pathname, '/map', market)
   return (
     <GraphScreen
       market={marketData}
       graph={{
-        depth: Math.min(preferences.groupDepth, graphDepth), setDepth: preferences.setGroupDepth, selectableDepth: graphDepth,
+        depth: Math.min(preferences.groupDepth, selectableDepth), setDepth: preferences.setGroupDepth, selectableDepth,
         useSimpleAverage: preferences.avgChangeRateUseSimple, setUseSimpleAverage: preferences.setAvgChangeRateUseSimple,
         beforeMinutes, setBeforeMinutes: preferences.setBeforeMinutes,
         showDelta, toggleDelta: () => preferences.setGraphMode(showDelta ? 'current' : 'delta'),
@@ -81,7 +84,7 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
       mapPath={mapPath}
       onSelectIndex={() => navigate(mapPath)}
       isCaptureReady={!isAllLoading && !retrySource.isError}
-      panel={snapshotPanel({ taxonomy, selectTaxonomy, snapshotTime: publishedAt, draftKeyMap: snapshotGraphDraftKeyMap(market), tabStorageName: tabStorage.graph })}
+      panel={snapshotPanel({ market, taxonomy, selectTaxonomy, snapshotTime: publishedAt, draftKeyMap: snapshotGraphDraftKeyMap(market), tabStorageName: tabStorage.graph })}
       stockCountLabel={formatStockCountLabel(shownCount, totalCount)}
     />
   )
