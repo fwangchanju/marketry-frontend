@@ -16,6 +16,7 @@ import { getKstDate } from '@/utils/tradingWindow'
 import Spinner from '@/components/Spinner'
 import { toSnapshotDateLabel } from '@/utils/format'
 import type { MarketQuery } from '@/types/api'
+import { findPeriodStart, monthsBefore } from '@/utils/calendarPeriod'
 import { keepCloseRows } from '@/utils/snapshotPick'
 import { SNAPSHOT_MARKET_LIST, type SnapshotMarket } from '@/utils/markets'
 import { SNAPSHOT_CLOSE_CLOCK } from '@/utils/snapshotCloseClock'
@@ -83,6 +84,18 @@ function useCalendarGap(market: CalendarMarket, from: string | null, to: string 
   if (!isSnapshotMarket(market)) return korea
   const days = new Set((japan.data ?? []).map(time => time.slice(0, 10)))
   return { ...japan, data: japan.data && from && to ? [...days].filter(date => date > from && date <= to).length : undefined }
+}
+
+// 최근일에서 months달 전 종가를 기준으로 한 기간의 시작일. 시작일이 다음 달로 넘어가거나 기준일 앞 자료가 전 달에 있을 수 있어 세 달을 함께 본다.
+function usePeriodStart(market: CalendarMarket, liveDate: string | null, months: number, enabled: boolean): PickedDay | null {
+  const baseDate = liveDate === null ? null : monthsBefore(liveDate, months)
+  const monthKeyOf = (delta: number) => baseDate === null ? '' : toMonthKey(addMonths(toShownMonth(baseDate), delta))
+  const options = { enabled: enabled && baseDate !== null, retry: 1 }
+  const { data: previous } = useCalendarDays(market, monthKeyOf(-1), options)
+  const { data: current } = useCalendarDays(market, monthKeyOf(0), options)
+  const { data: next } = useCalendarDays(market, monthKeyOf(1), options)
+  if (baseDate === null || previous === undefined || current === undefined || next === undefined) return null
+  return findPeriodStart([...previous, ...current, ...next], baseDate)
 }
 
 const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토']
@@ -421,8 +434,10 @@ const CALENDAR_SPINNER_CLASS = 'h-[14.5rem] w-[14.5rem]'
 // 팝업 배지 공통 양식(popupBadgeClass)의 색만 여기서 붙인다. 크기·글자는 공통 양식이 PC·MOBILE에 맞춰 정한다.
 const APPLY_BUTTON_COLOR = 'bg-brand-surface text-ui-white hover:bg-brand-surface-hover disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-brand-surface'
 const RESET_BUTTON_COLOR = 'bg-ui-control text-ui-white hover:bg-ui-control-hover disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-ui-control'
-// 거래일 배지와 같은 모양의 YTD 버튼 — 누르면 연초~최근일 날짜만 고른다.
-const YTD_BUTTON_COLOR = 'bg-ui-control text-ui-text hover:bg-ui-control-hover disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-ui-control'
+// 거래일 배지와 같은 모양의 기간 버튼(1M·3M·YTD) — 누르면 그 기간의 시작일~최근일 날짜만 고른다.
+// 글자 길이가 달라도 세 버튼 너비는 같다(36px).
+const PERIOD_BUTTON_WIDTH_CLASS = 'w-9'
+const PERIOD_BUTTON_COLOR = 'bg-ui-control text-ui-text hover:bg-ui-control-hover disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-ui-control'
 
 // 달력 아이콘을 누르면 아래로 달력 창이 뜬다. 데이터가 있는 날짜(종가 지도가 있는 날과 오늘)만 누를 수 있다.
 // 날짜를 골라도 대기 상태로만 두고 "적용"을 눌러야 지도가 바뀐다.
@@ -626,7 +641,7 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
     }
   }
 
-  // ── YTD 버튼 — 날짜만 고른다(수익률 계산은 하지 않는다). 시작일은 최근일이 속한 해의 1월에서 가져온다. ──
+  // ── 기간 버튼(1M·3M·YTD) — 날짜만 고른다(수익률 계산은 하지 않는다). YTD 시작일은 최근일이 속한 해의 1월에서 가져온다. ──
   // 기간 시작일은 1거래일 전 종가가 있어야 하므로 1월과 그 전 달을 함께 보고, 데이터가 있는 가장 이른 날 다음 날부터 고른다.
   const ytdYear = liveDate === null ? null : Number(liveDate.slice(0, 4))
   const { data: ytdJanDays } = useCalendarDays(market, ytdYear === null ? '' : `${ytdYear}-01`, { enabled: isOpen && ytdYear !== null, retry: 1 })
@@ -636,15 +651,30 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
     const firstDataDate = [...ytdPrevDays, ...ytdJanDays].map(day => day.date).sort()[0] ?? null
     return firstDataDate === null ? null : ytdJanDays.find(day => day.date > firstDataDate) ?? null
   })()
-  const pickYtd = () => {
-    if (liveDate === null || ytdStart === null) return
+  // 1M·3M은 한 달·세 달 전 종가에서 출발한다(YTD가 작년 마지막 종가에서 출발하는 것과 같다).
+  const oneMonthStart = usePeriodStart(market, liveDate, 1, isOpen)
+  const threeMonthStart = usePeriodStart(market, liveDate, 3, isOpen)
+  const pickPeriod = (start: PickedDay | null) => {
+    if (liveDate === null || start === null) return
     const endSnapshotTime = liveMonthDays?.find(day => day.date === liveDate)?.snapshotTime ?? liveSnapshotTime
     if (endSnapshotTime === null) return
     if (!isRangeMode) switchMode(true)
-    setDraftStart(ytdStart)
+    setDraftStart(start)
     setDraftEnd({ date: liveDate, snapshotTime: endSnapshotTime })
-    setRangeLeftMonth({ year: Number(ytdStart.date.slice(0, 4)), monthIndex: 0 })
+    // 시작일이 있는 달을 왼쪽에 두되, PC의 오른쪽 달이 실시간 달을 넘지 않게 한다.
+    const startMonth = toShownMonth(start.date)
+    const latestLeft = isMobile ? toShownMonth(liveDate) : addMonths(toShownMonth(liveDate), -1)
+    setRangeLeftMonth(toMonthKey(startMonth) > toMonthKey(latestLeft) ? latestLeft : startMonth)
   }
+  const periodButtons = (
+    <span className="flex shrink-0 items-center gap-1">
+      {([['1M', oneMonthStart], ['3M', threeMonthStart], ['YTD', ytdStart]] as const).map(([label, start]) => (
+        <button key={label} type="button" aria-label={`${label} 기간 선택`} onClick={() => pickPeriod(start)} disabled={start === null} className={`${popupBadgeClass('tag')} ${PERIOD_BUTTON_WIDTH_CLASS} ${PERIOD_BUTTON_COLOR}`}>
+          {label}
+        </button>
+      ))}
+    </span>
+  )
 
   // 지난 날짜나 기간을 보는 중일 때만 보인다(하루·기간 모드 모두) — 고른 날짜·기간을 모두 풀고 실시간 지도로 바로 돌아간다(적용을 따로 누를 필요 없다).
   // 아래쪽 "초기화"(고른 날짜만 비움)와 헷갈리지 않게 되돌리기 화살표 대신 지도 위의 "실시간" 시계 아이콘과 글자를 쓴다.
@@ -666,6 +696,23 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
     : '-'
   // 아직 새로 고른 날이 없어도 지난 날짜를 보는 중이면 지금 보는 날짜를 흐리게 보여 준다(고르면 흰색으로 바뀐다).
   const viewedDayLabel = draftDay === null && isPast && !isViewingRange && viewedSnapshotTime !== null ? toSnapshotDateLabel(viewedSnapshotTime) : null
+
+  const modeSwitch = onSelectRange && (
+    <span role="radiogroup" aria-label="선택 방식" className="inline-flex items-center gap-1">
+      {([['하루', false], ['기간', true]] as const).map(([label, rangeValue]) => (
+        <button
+          key={label}
+          type="button"
+          role="radio"
+          aria-checked={isRangeMode === rangeValue}
+          onClick={() => switchMode(rangeValue)}
+          className={`${popupBadgeClass('switch')} ${isRangeMode === rangeValue ? 'bg-brand-surface text-ui-white' : 'bg-ui-control text-ui-text hover:bg-ui-control-hover'}`}
+        >
+          {label}
+        </button>
+      ))}
+    </span>
+  )
 
   return (
     <span ref={rootRef} className="relative z-40 flex items-center">
@@ -689,57 +736,53 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
           ariaLabel="날짜 선택 달력"
           className={`${isMobile ? 'w-64' : 'w-[32.125rem]'} rounded-md border border-ui-border bg-ui-panel p-2 text-sm font-normal tracking-normal text-ui-white shadow-xl`}
         >
-          {/* 위쪽 줄: 왼쪽에 하루/기간 스위치와 선택 날짜, 오른쪽 끝에 거래일 배지(MOBILE만). 최근 버튼은 달력 6주 행의 마지막 칸으로 옮겼다. */}
+          {/* 위쪽 줄: 왼쪽에 하루/기간 스위치, 가운데에 선택 날짜(PC만), 오른쪽 끝에 거래일 배지. 최근 버튼은 달력 6주 행의 마지막 칸으로 옮겼다. */}
           <div className="mb-2 flex items-center justify-between gap-3 border-b border-ui-border pb-2 text-[13px]">
-            <span className="flex min-w-0 items-center gap-3">
-              {onSelectRange && (
-                <span role="radiogroup" aria-label="선택 방식" className="inline-flex items-center gap-1">
-                  {([['하루', false], ['기간', true]] as const).map(([label, rangeValue]) => (
-                    <button
-                      key={label}
-                      type="button"
-                      role="radio"
-                      aria-checked={isRangeMode === rangeValue}
-                      onClick={() => switchMode(rangeValue)}
-                      className={`${popupBadgeClass('switch')} ${isRangeMode === rangeValue ? 'bg-brand-surface text-ui-white' : 'bg-ui-control text-ui-text hover:bg-ui-control-hover'}`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </span>
-              )}
-              {isMobile ? null : isRangeCalendar ? (
-            <span className="flex min-w-0 items-center gap-1">
-              {draftStart && (
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="shrink-0 font-normal text-brand">시작일</span>
-                  <span className="truncate text-ui-white">{toSnapshotDateLabel(draftStart.snapshotTime)}</span>
-                </span>
-              )}
-              {draftStart && draftEnd && <span aria-hidden="true" className="text-ui-white">~</span>}
-              {draftEnd && (
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="shrink-0 font-normal text-brand">종료일</span>
-                  <span className="truncate text-ui-white">{toSnapshotDateLabel(draftEnd.snapshotTime)}</span>
-                </span>
-              )}
-              {tradingDayBadge !== null && <span className="ml-1 inline-flex h-5 shrink-0 items-center rounded bg-ui-control px-1.5 text-[0.8125rem] font-normal leading-none text-ui-text">{tradingDayBadge}</span>}
-            </span>
+            <span className={isMobile ? 'flex min-w-0 items-center' : 'grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2'}>
+              {isMobile ? modeSwitch : isRangeCalendar ? (
+                <>
+                  {/* "~"가 두 달 달력 사이(팝업 가운데)에 오도록 양쪽 칸 너비를 같게 나눈다. 왼쪽: 스위치·시작, 오른쪽: 종료·거래일 배지. */}
+                  <span className="flex min-w-0 items-center justify-between gap-2">
+                    {modeSwitch}
+                    {draftStart && (
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="shrink-0 font-normal text-brand">시작</span>
+                        <span className="truncate text-ui-white">{toSnapshotDateLabel(draftStart.snapshotTime)}</span>
+                      </span>
+                    )}
+                  </span>
+                  <span aria-hidden="true" className={draftStart && draftEnd ? 'text-ui-white' : 'invisible'}>~</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    {draftEnd && (
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="shrink-0 font-normal text-brand">종료</span>
+                        <span className="truncate text-ui-white">{toSnapshotDateLabel(draftEnd.snapshotTime)}</span>
+                      </span>
+                    )}
+                    {tradingDayBadge !== null && <span className="ml-auto inline-flex h-5 shrink-0 items-center rounded bg-ui-control px-1.5 text-[0.8125rem] font-normal leading-none text-ui-text">{tradingDayBadge}</span>}
+                  </span>
+                </>
               ) : (
-            <span className="flex items-center gap-1.5">
-              {draftDay ? (
                 <>
-                  <span className="font-normal text-brand">날짜</span>
-                  <span className="text-ui-white">{dayLabel}</span>
+                  {/* 하루도 날짜를 두 달 달력 사이(팝업 가운데)에 두고 거래일 배지를 오른쪽 끝에 둔다. */}
+                  <span className="flex min-w-0 items-center">{modeSwitch}</span>
+                  <span className="flex items-center gap-1.5">
+                    {draftDay ? (
+                      <>
+                        <span className="font-normal text-brand">날짜</span>
+                        <span className="text-ui-white">{dayLabel}</span>
+                      </>
+                    ) : viewedDayLabel !== null && (
+                      <>
+                        <span className="font-normal text-brand">날짜</span>
+                        <span className="text-ui-muted">{viewedDayLabel}</span>
+                      </>
+                    )}
+                  </span>
+                  <span className="flex min-w-0 items-center">
+                    {tradingDayBadge !== null && <span className="ml-auto inline-flex h-5 shrink-0 items-center rounded bg-ui-control px-1.5 text-[0.8125rem] font-normal leading-none text-ui-text">{tradingDayBadge}</span>}
+                  </span>
                 </>
-              ) : viewedDayLabel !== null && (
-                <>
-                  <span className="font-normal text-brand">날짜</span>
-                  <span className="text-ui-muted">{viewedDayLabel}</span>
-                </>
-              )}
-              {tradingDayBadge !== null && <span className="ml-0.5 inline-flex h-5 shrink-0 items-center rounded bg-ui-control px-1.5 text-[0.8125rem] font-normal leading-none text-ui-text">{tradingDayBadge}</span>}
-            </span>
               )}
             </span>
             {isMobile && tradingDayBadge !== null && (
@@ -817,10 +860,8 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
                   </>
                 )}
               </div>
-              <div className="mt-1 flex min-w-0 items-center justify-between gap-2 border-t border-ui-border pt-2 text-[13px]">
-                <button type="button" aria-label="YTD 기간 선택" onClick={pickYtd} disabled={ytdStart === null} className={`${popupBadgeClass('tag')} ${YTD_BUTTON_COLOR}`}>
-                  YTD
-                </button>
+              <div className="mt-1 flex min-w-0 items-center justify-between gap-1 border-t border-ui-border pt-2 text-[13px]">
+                {periodButtons}
                 <span className="flex shrink-0 items-center gap-1.5">
                   <button type="button" disabled={draftStart === null && draftEnd === null} onClick={resetRange} className={`${popupBadgeClass('action')} ${RESET_BUTTON_COLOR}`}>
                     선택 해제
@@ -901,9 +942,7 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
                 )}
               </div>
               <div className={`mt-1 flex ${isMobile ? 'w-60' : 'w-[31rem]'} items-center justify-between gap-2 border-t border-ui-border pt-2 text-[13px]`}>
-                <button type="button" aria-label="YTD 기간 선택" onClick={pickYtd} disabled={ytdStart === null} className={`${popupBadgeClass('tag')} ${YTD_BUTTON_COLOR}`}>
-                  YTD
-                </button>
+                {periodButtons}
                 <button type="button" disabled={draftDay === null} onClick={applyDay} className={`${popupBadgeClass('action')} ${APPLY_BUTTON_COLOR}`}>
                   적용
                 </button>
