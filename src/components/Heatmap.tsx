@@ -227,7 +227,7 @@ export default function Heatmap({
   }, [flashTag, depth, sectors, sectorTags])
   const popupSectorTag = onChangeSectorTag && {
     tagOf: (sectorId: number) => sectorTags?.get(sectorId) ?? null,
-    companionsOf: (sectorId: number, tag: number) => groups.filter(group => group.sectorId !== sectorId && sectorTags?.get(group.sectorId) === tag).map(group => group.sectorName),
+    membersOf: (tag: number) => groups.filter(group => sectorTags?.get(group.sectorId) === tag).sort((a, b) => (b.totalMarketValue ?? 0) - (a.totalMarketValue ?? 0)).map(group => ({ id: group.sectorId, name: group.sectorName })),
     setTag: changeSectorTag,
   }
 

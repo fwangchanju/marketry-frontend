@@ -53,10 +53,10 @@ const SECTOR_LEVEL_KINDS: BadgeKind[] = ['대분류', '중분류', '소분류']
 // 팝업 제목 줄 오른쪽 아이콘 칸(그룹 제외·들어가기·종목 차트) — 크림색 바탕에서 경계가 흐려 보여 팝업 옛 외곽선 색으로 테두리를 둔다(2026-12-09 사용자 요청).
 const POPUP_ICON_BUTTON_CLASS = 'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--ui-popup-border)] bg-ui-selection p-0 text-ui-surface outline-none transition-colors hover:bg-ui-selection-hover'
 
-// 지도 태그 — 지금 태그, 그 태그를 붙인 다른 업종 이름, 붙이기(null은 떼기).
+// 지도 태그 — 지금 태그, 그 태그를 붙인 업종(시가총액 큰 순), 붙이기(null은 떼기).
 export interface PopupSectorTag {
   tagOf: (sectorId: number) => number | null
-  companionsOf: (sectorId: number, tag: number) => string[]
+  membersOf: (tag: number) => { id: number; name: string }[]
   setTag: (sectorId: number, tag: number | null) => void
 }
 
