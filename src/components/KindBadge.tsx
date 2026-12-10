@@ -6,11 +6,13 @@ import { toCount } from '@/utils/format'
 // 종목/업종 구분 배지 — 지도에서 업종 헤더·종목 박스를 우클릭했을 때 뜨는 팝업의 제목 앞 배지와 같은 모양이다.
 // 설정창 위쪽의 "nn/nn종목" 개수 표시도 글자 대신 이 배지를 쓴다.
 export type Kind = '종목' | '그룹'
+// 지도 그룹 팝업은 '그룹' 대신 단계 이름을 쓴다. 색은 그룹과 같다.
+export type BadgeKind = Kind | '대분류' | '중분류' | '소분류'
 
 // 색은 종류로만 정한다: 업종은 짙은 청록 채움, 종목은 회색 채움이고 둘 다 흰 글자다. 팝업과 설정창이 같고, 분류 모드(MARKETRY·거래소·내 기준)에 따라 바뀌지 않는다(2026-11-15 사용자 결정).
 // onDark는 설정창 상단 개수 표시용으로 글자와 배지를 한 줄에 맞추는 모양만 다르다.
-export default function KindBadge({ kind, onDark = false, className = '' }: { kind: Kind; onDark?: boolean; className?: string }) {
-  const color = kind === '그룹' ? 'bg-[var(--brand-surface)]' : 'bg-ui-control'
+export default function KindBadge({ kind, onDark = false, className = '' }: { kind: BadgeKind; onDark?: boolean; className?: string }) {
+  const color = kind === '종목' ? 'bg-ui-control' : 'bg-[var(--brand-surface)]'
   const shape = `${onDark ? 'inline-flex items-center ' : ''}rounded px-1.5 py-[3px] font-semibold text-ui-white ${color}`
   return (
     <span className={`shrink-0 text-xs leading-none ${shape} ${className}`}>
