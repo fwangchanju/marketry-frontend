@@ -267,9 +267,10 @@ export default function AdminDashboardPage() {
                     {visitors.isError || signups.isError ? (
                       <DashboardMetricError />
                     ) : visitors.data && signups.data ? (
+                      // 방문자는 날마다 새로 세므로 기간 합은 사람 수가 아니라 방문 횟수다.
                       <div className="flex w-full flex-col items-center gap-2 self-center">
                         <span className="text-5xl font-bold leading-none tabular-nums text-ui-white">{totalVisitors === 0 ? '—' : `${((totalJoined / totalVisitors) * 100).toFixed(1)}%`}</span>
-                        <span className="text-xs font-medium text-ui-white">방문자 {formatCount(totalVisitors)}명 중 {formatCount(totalJoined)}명 가입</span>
+                        <span className="text-xs font-medium text-ui-white">방문 {formatCount(totalVisitors)}회 중 {formatCount(totalJoined)}명 가입</span>
                         <span className="text-xs text-ui-muted">누적 회원 {formatCount(signups.data.at(-1)?.total ?? 0)}명</span>
                       </div>
                     ) : (
@@ -362,7 +363,7 @@ export default function AdminDashboardPage() {
                     <div className="settings-ops-item h-[180px] text-sm">
                       <div className="settings-custom-control">
                         <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">기간</h2>
-                        <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">모든 차트에 보여 줄 기간</p>
+                        <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">차트에 보여 줄 기간 (접속 빈도는 늘 30일)</p>
                         <SettingsSegmentedControl label="기간" options={PERIOD_OPTIONS.map(option => ({ value: option, label: `${option}일` }))} value={period} onChange={setPeriod} />
                       </div>
                     </div>

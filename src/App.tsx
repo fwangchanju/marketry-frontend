@@ -44,10 +44,13 @@ const AdminBannerPage = lazy(() => import('./pages/AdminBannerPage'))
 
 function ClientMetricsReporter() {
   const { pathname } = useLocation()
+  const page = metricPageFromPath(pathname)
+  // 관리자 계정은 어느 브라우저에서 봐도 세지 않는다(접속 회원 수 칸과 같은 기준). 세지 않는 화면(공개 문서 등)에서는 세션을 묻지 않는다.
+  const { data: session, isLoading } = useSession(page !== null)
+  const isAdmin = isAdminSession(session)
   useEffect(() => {
-    const page = metricPageFromPath(pathname)
     // "많이 본 화면"이 방문자 기준이 되도록, 방문 집계에서 뺀 브라우저(관리자·에이전트 확인용)와 텔레그램 캡처(?capture)는 화면 열림을 보내지 않는다(2026-12-04).
-    if (!page || isVisitIgnored() || new URLSearchParams(window.location.search).has('capture')) return
+    if (!page || isLoading || isAdmin || isVisitIgnored() || new URLSearchParams(window.location.search).has('capture')) return
     const startedAt = performance.now()
     let secondFrame = 0
     const firstFrame = requestAnimationFrame(() => {
@@ -62,7 +65,7 @@ function ClientMetricsReporter() {
       window.removeEventListener('error', onError)
       window.removeEventListener('unhandledrejection', onError)
     }
-  }, [pathname])
+  }, [pathname, page, isLoading, isAdmin])
   return null
 }
 
