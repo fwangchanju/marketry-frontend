@@ -18,7 +18,6 @@ export function buildMarketColors(color: ColorScaleSettings, editable: boolean):
       colorCustomOn: color.colorCustomOn,
       onChangeColorCustomOn: color.onChangeColorCustomOn,
       onResetColorScale: color.onResetColorScale,
-      isResettingColorScale: color.isResettingColorScale,
       colorEditorProps: color.colorEditorPanelProps,
       fixed: !editable,
     },

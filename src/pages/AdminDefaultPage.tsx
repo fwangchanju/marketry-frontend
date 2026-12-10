@@ -26,7 +26,8 @@ import { isAdminSession } from '@/utils/adminAccess'
 import { appAlert, appConfirm } from '@/utils/appDialogBus'
 import { settingDefaultsFor } from '@/utils/settingDefaults'
 import { USA_MAP_SETTING_PREFIX, usaMapManagedDefaults } from '@/utils/usaMapSettings'
-import { japanMapDisplayValues, japanMapManagedDefaults, japanMapPublishPayload, japanMapSavedValues, type SnapshotMapPreferences } from '@/utils/japanMapSettings'
+import { readSavedSetting } from '@/utils/browserProfileSettings'
+import { JAPAN_MAP_DEFAULTS, JAPAN_MAP_SETTING_PREFIX, japanMapDisplayValues, japanMapManagedDefaults, japanMapPublishPayload, japanMapSavedValues, type SnapshotMapPreferences } from '@/utils/japanMapSettings'
 import { useCustomPreferences } from '@/hooks/useCustomPreferences'
 import { defaultExcludedTierLabels } from '@/utils/marketValueTier'
 import { screenshotElementToClipboard, copyDataUrlToClipboard } from '@/utils/screenshotToClipboard'
@@ -225,9 +226,14 @@ export default function AdminDefaultPage() {
   }
   const japanManaged = japanMapManagedDefaults(defaults.data)
   const { data: ownPreferences } = useCustomPreferences()
+  // 내 기준에 저장해 둔 지도 설정. 저장하는 곳(브라우저·예전 계정 값)은 readSavedSetting이 찾는다.
+  const mapSavedValues = (prefix: string) => japanMapSavedValues(
+    Object.fromEntries(Object.keys(JAPAN_MAP_DEFAULTS).map(name => [`${prefix}${name}`, readSavedSetting(`${prefix}${name}`, ownPreferences).value])),
+    prefix,
+  )
   const handleLoadJapan = () => {
     setSavedSnapshots(previous => ({ ...previous, japan: null }))
-    setJapanSnapshot({ ...japanManaged, ...japanMapSavedValues(ownPreferences) })
+    setJapanSnapshot({ ...japanManaged, ...mapSavedValues(JAPAN_MAP_SETTING_PREFIX) })
   }
   const handleSaveJapan = async () => {
     if (!japanSnapshot || !defaults.data || save.isPending) return
@@ -237,7 +243,7 @@ export default function AdminDefaultPage() {
   const usaManaged = usaMapManagedDefaults(defaults.data)
   const handleLoadUsa = () => {
     setSavedSnapshots(previous => ({ ...previous, usa: null }))
-    setUsaSnapshot({ ...usaManaged, ...japanMapSavedValues(ownPreferences, USA_MAP_SETTING_PREFIX) })
+    setUsaSnapshot({ ...usaManaged, ...mapSavedValues(USA_MAP_SETTING_PREFIX) })
   }
   const handleSaveUsa = async () => {
     if (!usaSnapshot || !defaults.data || save.isPending) return

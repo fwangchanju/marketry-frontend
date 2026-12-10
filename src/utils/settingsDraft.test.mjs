@@ -98,7 +98,7 @@ test('분류별 저장은 현재 분류와 공통 변경만 처리하고 다른 
   let saved
   await commitDrafts(async entries => { saved = entries }, 'marketry')
 
-  assert.deepEqual(new Map(saved), new Map([[marketryKey, 2], [commonKey, 80]]))
+  assert.deepEqual(new Map(saved), new Map([['shared.marketry.maxDepth', 2], [commonKey, 80]]))
   assert.equal(readDraft(exchangeKey).value, 1)
   assert.equal(readDraft(marketryKey).found, false)
   assert.equal(readDraft(commonKey).found, false)
@@ -115,7 +115,7 @@ test('모드별 설정 draft는 전환·저장·초기화 때 다른 모드에 �
   writeDraft(mineKey, 65)
 
   assert.equal(readDraft(exchangeKey).found, false)
-  await commitDrafts(async entries => assert.deepEqual(entries, [[mineKey, 65]]), 'mine')
+  await commitDrafts(async entries => assert.deepEqual(entries, [['shared.mine.boxSizeMarketCapRatio', 65]]), 'mine')
   assert.equal(readDraft(mineKey).found, false)
 
   writeDraft(exchangeKey, 25)
@@ -166,7 +166,7 @@ test('내 기준 전용 참여자는 다른 분류의 변경 점·저장·되돌
 
 
 test('일본 화면의 임시값은 국내 분류 범위에 섞이지 않고 일본 범위에서만 센다', async () => {
-  const japanKey = 'japan.mine.decimalPlaces'
+  const japanKey = 'japan.mine.tierRangeMinValue'
   registerDraftKey(japanKey)
   writeDraft(japanKey, 2)
   assert.equal(hasDraftForKeys([japanKey]), true)
@@ -194,4 +194,17 @@ test('내 기준 색상 값은 한국 내 기준·일본·미국 범위에서 �
 test('내 기준 색상 켜기·강조 색상의 설정창 변경 점 이름은 한국 내 기준의 저장 이름과 같다', () => {
   assert.equal(MINE_COLOR_SETTING_KEYS['heatmap.colorCustomOn'], 'shared.mine.colorCustomOn')
   assert.equal(MINE_COLOR_SETTING_KEYS['heatmap.strongIndustryColor'], 'shared.mine.strongIndustryColor')
+})
+
+test('나라 공통 값은 다른 나라에서도 같은 임시값이고, 나라마다 두는 값은 섞이지 않는다', () => {
+  writeDraft('korea.mine.selectedMaxDepth', 2)
+  assert.deepEqual(readDraft('japan.mine.maxDepth'), { found: true, value: 2 })
+  assert.equal(readDraft('korea.exchange.selectedMaxDepth').found, false)
+  assert.equal(hasDraftForKeys(['taiwan.mine.maxDepth']), true)
+  writeDraft('korea.mine.tierRangeMinValue', 5)
+  assert.equal(readDraft('japan.mine.tierRangeMinValue').found, false)
+  // 다른 나라에서 되돌려도 공통 값은 돌아오고, 한국에만 있는 값은 남는다.
+  discardDrafts('usa')
+  assert.equal(readDraft('korea.mine.selectedMaxDepth').found, false)
+  assert.equal(readDraft('korea.mine.tierRangeMinValue').found, true)
 })

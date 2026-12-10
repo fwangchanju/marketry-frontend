@@ -4,11 +4,8 @@ import { usePageSetting } from '@/hooks/usePageSetting'
 import { useSession } from '@/hooks/useSession'
 import { registerExcludedSector, unregisterExcludedSector } from '@/api/heatmap'
 import { useTelegramCaptureSetting } from '@/hooks/useTelegramImageSetting'
-import { notifySettingsChanged } from '@/utils/settingsDraft'
-import { readBrowserSetting, writeBrowserSetting } from '@/utils/browserProfileSettings'
 import type { HeatmapResponse, HeatmapSectorNode } from '@/types/api'
 import { profileSettingKey } from '@/utils/settingsSchema'
-import { useCustomPreferences } from '@/hooks/useCustomPreferences'
 import { useDefaultPreferences } from '@/hooks/useDefaultPreferences'
 import { excludedNamesForPaths } from '@/utils/excludedSectorPaths'
 import { findSectorPath } from '@/utils/sectorExclusion'
@@ -67,21 +64,19 @@ function stableKeyForSectorId(nodes: HeatmapSectorNode[], sectorId: number): str
   return null
 }
 
-// 한국의 제외 업종을 저장하고 읽는 곳. 내 기준은 서버의 업종, MARKETRY는 이 브라우저의 고정 키(비로그인은 화면 메모리), 거래소는 화면 메모리다.
-export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMarketry, usesCustomTree, isLoggedIn, isHeatmapSuccess, readOnly, isTelegramCapture, sectorFilterEnabled }: {
+// 한국의 제외 업종을 저장하고 읽는 곳. 내 기준은 서버의 업종, MARKETRY는 계정 설정의 고정 키(비로그인은 화면 메모리), 거래소는 화면 메모리다.
+export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMarketry, usesCustomTree, isLoggedIn, readOnly, isTelegramCapture, sectorFilterEnabled }: {
   data: HeatmapResponse | undefined
   rootNodes: HeatmapSectorNode[]
   isCustom: boolean
   isMarketry: boolean
   usesCustomTree: boolean
   isLoggedIn: boolean
-  isHeatmapSuccess: boolean
   readOnly: boolean
   isTelegramCapture: boolean
   sectorFilterEnabled: boolean
 }) {
   const { data: session } = useSession()
-  const { isLoaded: preferencesLoaded } = useCustomPreferences()
   const defaultPreferences = useDefaultPreferences()
   const telegramCaptureSetting = useTelegramCaptureSetting()
   const [mineExcludedSectorNames, setMineExcludedSectorNames] = useTransientSetting<Map<number, string>>(
@@ -116,24 +111,6 @@ export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMark
     () => excludedNamesForStableKeys(rootNodes, isLoggedIn ? savedMarketryExcludedKeys : guestMarketryExcludedKeys),
     [rootNodes, isLoggedIn, savedMarketryExcludedKeys, guestMarketryExcludedKeys],
   )
-  useEffect(() => {
-    if (!isMarketry || !isLoggedIn || !preferencesLoaded || !data || !isHeatmapSuccess || readOnly) return
-    // 거래소·MARKETRY 제외 업종은 이 브라우저에 저장한다(서버에 두지 않는다). 브라우저 값을 읽고 브라우저에 쓴다.
-    const key = profileSettingKey('marketry', 'heatmap.excludedSectorKeys')
-    const stored = readBrowserSetting(key)
-    const saved = stored.found ? stored.value : undefined
-    if (!Array.isArray(saved)) return
-    const available = new Set<string>()
-    const collect = (nodes: HeatmapSectorNode[]) => nodes.forEach(node => {
-      if (node.stableKey) available.add(node.stableKey)
-      collect(node.children)
-    })
-    collect(data.items)
-    const pruned = saved.filter((value): value is string => typeof value === 'string' && available.has(value))
-    if (pruned.length === saved.length) return
-    writeBrowserSetting(key, pruned)
-    notifySettingsChanged()
-  }, [isMarketry, isLoggedIn, preferencesLoaded, data, isHeatmapSuccess, readOnly])
   const excludedSectorNames = isMarketry ? marketryExcludedSectorNames : isCustom ? mineExcludedSectorNames : exchangeExcludedSectorNames
   const setExcludedSectorNames = isMarketry
     ? (next: Map<number, string> | ((previous: Map<number, string>) => Map<number, string>)) => {
@@ -182,7 +159,7 @@ export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMark
   const exclude = (sectorId: number, sectorName: string) => {
     const path = findSectorPath(rootNodes, sectorId)
     setExcludedSectorNames(prev => new Map(prev).set(sectorId, path ? path.join(' > ') : sectorName))
-    // 서버에는 내 분류(본인 데이터)일 때만 저장한다. MARKETRY는 이 브라우저, 비로그인은 이 탭에만 남는다.
+    // 서버에는 내 분류(본인 데이터)일 때만 저장한다. MARKETRY는 계정 설정, 비로그인은 이 탭에만 남는다.
     if (isCustom) registerExcludedSector(sectorId, 'KOREA').catch(e => console.error('섹터 제외 실패', e))
   }
   const remove = (sectorId: number) => {

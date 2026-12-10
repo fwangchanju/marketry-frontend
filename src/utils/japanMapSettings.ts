@@ -31,7 +31,7 @@ export const JAPAN_MAP_FIXED = {
   colorScale: createDefaultColorScale(),
 } as const
 
-// 일본 지도 설정을 서버에 저장하는 이름 — 한국 지도처럼 설정창의 저장 버튼으로 올라가고 계정에 저장된다.
+// 일본 지도 설정의 저장 이름 — 설정창의 저장 버튼을 누르면 이 브라우저에 저장된다. 나라 공통 항목은 storedSettingKey가 공통 이름으로 바꾼다.
 // 일본 지도 설정은 항목마다 저장 이름을 따로 둔다. 설정창 항목의 저장 안 한 변경 점이 항목별로 찍히게 하기 위해서다.
 // 내 기준 저장 이름의 앞머리(시장.모드.항목 규칙, settingsSchema.ts). MARKETRY는 snapshotSettingKey가 japan.marketry.로 바꾼다.
 export const JAPAN_MAP_SETTING_PREFIX = 'japan.mine.'
@@ -52,7 +52,7 @@ export const JAPAN_MAP_DRAFT_KEY_MAP: Readonly<Record<string, string>> = {
   'heatmap.topPickEnabled': japanMapSettingKey('topPickEnabled'),
   'heatmap.topPickDepth': japanMapSettingKey('topPickDepth'),
   'heatmap.topPickCount': japanMapSettingKey('topPickCount'),
-  // 시가총액 범위는 관리자 기본값 묶음(JAPAN_MAP_DEFAULTS)에 넣지 않고 계정 설정으로만 저장한다(서버가 기본값 이름을 제한한다).
+  // 시가총액 범위는 관리자 기본값 묶음(JAPAN_MAP_DEFAULTS)에 넣지 않고 사용자 설정으로만 저장한다(서버가 기본값 이름을 제한한다).
   'heatmap.tierRangeMinValue': `${JAPAN_MAP_SETTING_PREFIX}tierRangeMinValue`,
   'heatmap.tierRangeMaxValue': `${JAPAN_MAP_SETTING_PREFIX}tierRangeMaxValue`,
   'heatmap.sectorFilterEnabled': `${JAPAN_MAP_SETTING_PREFIX}sectorFilterEnabled`,

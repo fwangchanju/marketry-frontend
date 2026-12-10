@@ -111,7 +111,6 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     onChangeColorCustomOn: handleChangeColorCustomOn,
     onSelectColorSwatch: handleSelectColorSwatch,
     onResetColorScale: handleResetColorScale,
-    isResettingColorScale: isApplyingColorEdit,
     legendSwatches,
     colorScale,
     colorEditorPanelProps,
@@ -174,7 +173,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // 설정 사이드바 열림 상태. 이 브라우저에 저장해 페이지를 옮기거나 새로고침해도 마지막 상태를 유지한다.
   const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
   const taxonomy: TaxonomyKey = isMarketry ? 'MARKETRY' : isCustom ? 'MINE' : nxtOnly ? 'NXT' : 'KRX'
-  const exclusionStore = useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMarketry, usesCustomTree, isLoggedIn, isHeatmapSuccess, readOnly: options?.readOnlyTelegramSnapshot ?? false, isTelegramCapture, sectorFilterEnabled })
+  const exclusionStore = useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMarketry, usesCustomTree, isLoggedIn, readOnly: options?.readOnlyTelegramSnapshot ?? false, isTelegramCapture, sectorFilterEnabled })
   const excludedCountsReady = Boolean(data) && !isError && !isHeatmapLoading && !isWaitingForSession && !isCloseWaiting && isMarketValueTierRangeReady
   const sectorExclusion = useSectorExclusion({
     tree: rootNodes,
@@ -308,7 +307,6 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     onChangeColorCustomOn: handleChangeColorCustomOn,
     onSelectColorSwatch: handleSelectColorSwatch,
     onResetColorScale: handleResetColorScale,
-    isResettingColorScale: isApplyingColorEdit,
     legendSwatches,
     isOpen: isSettingsOpen,
     onOpenChange: setIsSettingsOpen,

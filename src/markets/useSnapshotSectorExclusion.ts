@@ -23,7 +23,7 @@ function flatten(nodes: readonly HeatmapSectorNode[], out: HeatmapSectorNode[] =
 
 // 스냅샷 시장의 제외 업종. 시장마다 같은 화면(지도·그래프·서머리·MOBILE)이 값을 함께 쓴다.
 // - 내 기준(mineMarket): 한국처럼 서버의 업종에 바로 저장한다.
-// - MARKETRY: 이 브라우저에 업종의 고정 이름표로 저장한다. 업데이트·롤백으로 업종 번호가 바뀌어도 풀리지 않는다.
+// - MARKETRY: 계정 설정에 업종의 고정 이름표로 저장한다. 업데이트·롤백으로 업종 번호가 바뀌어도 풀리지 않는다.
 //   옛 저장값(업종 번호)은 처음 한 번 이름표로 옮기고 그대로 남겨 둔다(앞 버전으로 되돌려도 옛 값을 읽을 수 있게).
 //   업종에 이름표가 없으면(MARKETRY를 아직 새 자리로 옮기기 전) 예전처럼 번호로 저장한다.
 export function useSnapshotSectorExclusion(settingPrefix: string, tree: HeatmapSectorNode[], valueExclusions: MarketValueExclusions, mineMarket: SnapshotMarket | null = null) {
@@ -36,7 +36,8 @@ export function useSnapshotSectorExclusion(settingPrefix: string, tree: HeatmapS
   const usesKeys = mineMarket === null && nodes.some(node => node.stableKey)
 
   useEffect(() => {
-    if (!usesKeys || keysMigrated) return
+    // 옮길 옛 값이 없으면 계정에 쓸 것도 없다.
+    if (!usesKeys || keysMigrated || ids.length === 0) return
     const byId = new Map<number, HeatmapSectorNode>()
     for (const node of nodes) {
       byId.set(node.sectorId, node)

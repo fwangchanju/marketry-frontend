@@ -49,9 +49,49 @@ export const MINE_COLOR_SETTING_KEYS: Readonly<Record<string, string>> = {
   'heatmap.strongIndustryColor': profileSettingKey('mine', 'heatmap.strongIndustryColor'),
 }
 
-// 거래소·MARKETRY 모드 값인지(세 시장). 이 값들은 서버가 아니라 이 브라우저에 저장한다.
-export function isBrowserProfileKey(key: string): boolean {
-  return /^(korea|japan|usa|taiwan)\.(exchange|marketry)\./.test(key)
+// 나라와 상관없이 뜻이 같은 화면 설정. 모드(거래소·MARKETRY·내 기준)마다 값 하나를 네 나라가 같이 쓴다(2026-12-11 사용자 결정).
+// 시가총액 범위(돈 단위가 다름), 제외 그룹·태그(그룹이 다름)는 나라마다 따로 둔다.
+// 항목 → 한국이 쓰던 옛 이름. 공통 값이 아직 없으면 한국의 옛 저장값을 처음 값으로 쓴다.
+const SHARED_ITEMS: Readonly<Record<string, string>> = {
+  maxDepth: 'selectedMaxDepth',
+  decimalPlaces: 'decimalPlacesIndex',
+  ...Object.fromEntries([
+    'sectorLevelEnabled', 'depthMetricEnabled', 'activeDepthMetric', 'depthMetricMinIndex', 'depthMetricMaxIndex',
+    'boxSizeMarketCapRatio', 'stockLabelEnabled', 'stockLabelModeIndex', 'topPickEnabled', 'topPickDepth', 'topPickCount',
+    'graphMode', 'graphDepth', 'avgChangeRateUseSimple', 'colorCustomOn', 'strongIndustryColor',
+  ].map(name => [name, name])),
+}
+const SHARED_ITEM_OF: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(SHARED_ITEMS).map(([item, koreaName]) => [koreaName, item]))
+const PROFILE_KEY = /^(korea|japan|usa|taiwan|shared)\.(exchange|marketry|mine)\.(.+)$/
+
+// 화면이 쓰는 이름(시장.모드.항목) → 실제로 저장하는 이름. 나라 공통 항목은 shared.모드.항목이다.
+export function storedSettingKey(key: string): string {
+  const match = PROFILE_KEY.exec(key)
+  if (!match || match[1] === 'shared') return key
+  const item = SHARED_ITEM_OF[match[3]] ?? (Object.hasOwn(SHARED_ITEMS, match[3]) ? match[3] : null)
+  return item === null ? key : `shared.${match[2]}.${item}`
+}
+
+// 내 기준 등락률 색상 구간을 이 브라우저에 두는 이름. 저장한 적이 없으면 예전에 계정에 저장한 구간을 쓴다.
+export const COLOR_SCALE_SETTING_KEY = 'shared.mine.colorScale'
+
+// 공통 값이 아직 없을 때 대신 읽는 옛 이름(한국 값). 공통 항목이 아니면 null이다.
+export function legacySettingKey(key: string): string | null {
+  const match = PROFILE_KEY.exec(storedSettingKey(key))
+  return match && match[1] === 'shared' ? `korea.${match[2]}.${SHARED_ITEMS[match[3]] ?? match[3]}` : null
+}
+
+// 분류에 딸린 값(태그, 제외 그룹)은 계정에 저장한다. 누르는 즉시 저장되고 다른 기기에서도 보인다(2026-12-11 사용자 결정).
+const ACCOUNT_ITEMS = new Set(['sectorTags', 'excludedSectorKeys', 'excludedSectorIds', 'excludedSectorKeysMigrated'])
+
+// 설정을 저장하는 곳.
+// - account: 계정에 바로 / browser: 이 브라우저에 바로(거래소·MARKETRY) / browserOnSave: 저장 버튼을 누르면 이 브라우저에(내 기준)
+// - null: 모드에 묶이지 않은 값(예전처럼 저장 버튼을 누르면 계정에)
+export function settingPlace(key: string): 'account' | 'browser' | 'browserOnSave' | null {
+  const match = PROFILE_KEY.exec(key)
+  if (!match) return null
+  if (ACCOUNT_ITEMS.has(match[3])) return 'account'
+  return match[2] === 'mine' ? 'browserOnSave' : 'browser'
 }
 
 // 관리 기본값(default_preference)에서 찾을 자리. 한국 거래소·MARKETRY만 기본값을 둔다(일본·미국 기본값은 시장별 묶음으로 따로 읽는다).
