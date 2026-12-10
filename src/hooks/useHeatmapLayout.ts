@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { changeDirectionOf } from '@/utils/changeDirection'
 import { hierarchy, treemap, treemapBinary, treemapSquarify, type HierarchyRectangularNode } from 'd3-hierarchy'
 import type { HeatmapItem } from '@/types/api'
+import { groupByTag } from '@/utils/sectorTags'
 
 export interface DisplayGroup {
   sectorId: number
@@ -51,6 +52,8 @@ interface HierarchyDatum {
   weightedAvgChangeRate?: number | null
   simpleAvgChangeRate?: number | null
   item?: HeatmapItem
+  // 같은 태그의 대분류를 한자리에 모으려고 배치할 때만 끼우는 칸. 화면에는 그리지 않는다.
+  isTagGroup?: boolean
   children?: HierarchyDatum[]
 }
 
@@ -115,6 +118,18 @@ function toHierarchyDatum(group: DisplayGroup, marketCapRatio: number): Hierarch
   }
 }
 
+// 같은 태그의 대분류는 보이지 않는 칸 하나로 묶어, 배치가 그 칸 안에서만 나누게 한다.
+function toTaggedData(groups: DisplayGroup[], marketCapRatio: number, tagById: ReadonlyMap<number, number> | undefined): HierarchyDatum[] {
+  return groupByTag(groups, tagById).map(members => members.length === 1
+    ? toHierarchyDatum(members[0], marketCapRatio)
+    : {
+        name: '',
+        isTagGroup: true,
+        totalMarketValue: members.reduce((sum, member) => sum + member.totalMarketValue, 0),
+        children: members.map(member => toHierarchyDatum(member, marketCapRatio)),
+      })
+}
+
 export function useHeatmapLayout(
   groups: DisplayGroup[],
   selfSectorName: string | null,
@@ -127,13 +142,15 @@ export function useHeatmapLayout(
   stretch = 1,
   // 박스를 놓는 방식 — squarify는 모양을 정사각형에 맞추고(기본), binary는 시가총액 순서를 지키며 반씩 나눈다(시험용, utils/mapStretch.ts).
   tile: 'squarify' | 'binary' = 'squarify',
+  // 맨 위 업종의 태그(업종 번호 → 태그 번호). 들어간 화면에서는 넘기지 않는다.
+  tagById?: ReadonlyMap<number, number>,
 ): LaidOutSector[] {
   return useMemo(() => {
     if (width <= 0 || height <= 0 || groups.length === 0) return []
 
     const data: HierarchyDatum = {
       name: 'root',
-      children: groups.map(group => toHierarchyDatum(group, marketCapRatio)),
+      children: toTaggedData(groups, marketCapRatio, tagById),
     }
 
     const hierarchyRoot = hierarchy(data)
@@ -152,9 +169,11 @@ export function useHeatmapLayout(
       // 이 트리 전체가 그 자기 자신 하나 밑에 있으므로(드릴다운 중엔 groups가 항상 원소 1개) 전역적으로
       // 한 번만 보정하면 된다.
       .paddingTop(node => {
-        if (node.depth === 0 || node.data.item) return 0
+        if (node.depth === 0 || node.data.item || node.data.isTagGroup) return 0
         if (node.data.name === selfSectorName) return 0
-        const renderDepth = node.depth - 1 - (selfSectorName !== null ? 1 : 0)
+        // 태그 칸은 단계로 세지 않는다.
+        const tagDepth = node.ancestors().some(ancestor => ancestor.data.isTagGroup) ? 1 : 0
+        const renderDepth = node.depth - 1 - (selfSectorName !== null ? 1 : 0) - tagDepth
         return sectorHeaderHeight(renderDepth)
       })
       .round(true)
@@ -279,6 +298,10 @@ export function useHeatmapLayout(
       }
     }
 
-    return (root.children ?? []).map(sectorNode => toLaidOutSector(sectorNode, root, rootReal, 0, 0))
-  }, [groups, selfSectorName, width, height, marketCapRatio, stretch, tile])
+    return (root.children ?? []).flatMap(node => {
+      if (!node.data.isTagGroup) return [toLaidOutSector(node, root, rootReal, 0, 0)]
+      const groupReal = toRealRange(node, root, rootReal)
+      return (node.children ?? []).map(sectorNode => toLaidOutSector(sectorNode, node, groupReal, 0, 0))
+    })
+  }, [groups, selfSectorName, width, height, marketCapRatio, stretch, tile, tagById])
 }

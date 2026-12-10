@@ -32,6 +32,7 @@ import ScreenshotModal from '@/components/ScreenshotModal'
 import Heatmap from '@/components/Heatmap'
 import MobileMapHeatmapFrame from '@/components/MobileMapHeatmapFrame'
 import { toDisplayGroup } from '@/utils/mobileMapHeatmap'
+import { sectorTagKey, sectorTagsById, withSectorTag } from '@/utils/sectorTags'
 import { isInDepthRange } from '@/utils/sectorDepth'
 import ChangeRateBar from '@/components/ChangeRateBar'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
@@ -199,6 +200,11 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const stockMoves = stockMoveEnabled && stockMoveState.scope === stockMoveScope ? stockMoveState.moves : NO_STOCK_MOVES
   const groups = applyStockMoves(baseGroups, stockMoves)
   const visibleItems = collectItems(groups)
+  const tagById = useMemo(() => sectorTagsById(rootNodes, map.sectorTags), [rootNodes, map.sectorTags])
+  const handleChangeSectorTag = (sectorId: number, tag: number | null) => {
+    const sector = rootNodes.find(node => node.sectorId === sectorId)
+    if (sector) map.setSectorTags(withSectorTag(map.sectorTags, sectorTagKey(sector), tag))
+  }
   // 종목 지도에서 업종 지도로 스와이프할 때 따라올 미리보기. 업종 지도 화면과 같은 크기·박스 비율로 그린다.
   const sectorPreviewItems = useMemo(() => {
     const source: MobileSectorMapItem[] = groups.map(group => ({
@@ -333,6 +339,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                   decimalPlaces,
                   topPickSectorKeys,
                   strongIndustryColor,
+                  sectorTags: tagById,
+                  onChangeSectorTag: isMobileMapFrame ? handleChangeSectorTag : undefined,
                   zoomOutRequestDepth: isMobileMapFrame ? zoomOutRequestDepth : null,
                   onZoomOutComplete: isMobileMapFrame ? handleZoomOutComplete : () => {},
                   captureRowMetric,
@@ -480,6 +488,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                     decimalPlaces={decimalPlaces}
                     topPickSectorKeys={topPickSectorKeys}
                     strongIndustryColor={strongIndustryColor}
+                    sectorTags={tagById}
+                    onChangeSectorTag={handleChangeSectorTag}
                     zoomOutRequestDepth={zoomOutRequestDepth}
                     stockMoveEnabled={stockMoveEnabled && !isMobileCaptureMode}
                     onMoveStock={handleMoveStock}

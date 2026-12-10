@@ -110,6 +110,8 @@ function SectorBox({
       excludeSector: canExclude ? { id: sector.sectorId, name: sector.sectorName } : undefined,
       // 드릴다운으로 들어온 자기 자신(isSelf)은 이미 들어와 있으니 들어가기 아이콘을 두지 않는다.
       enterSector: sector.isSelf ? undefined : sector.sectorName,
+      // 태그는 지도 첫 화면의 대분류에만 붙인다.
+      tagSectorId: absoluteDepth === 0 && !sector.isSelf ? sector.sectorId : undefined,
       targetKey: sectorKey,
       tooltip: false,
     }, target)

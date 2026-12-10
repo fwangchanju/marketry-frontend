@@ -13,6 +13,9 @@ import { resolveHeatmapColor } from '@/utils/heatmapColorScale'
 import { marketMenu } from '@/utils/marketMenu'
 import { toDisplayGroup } from '@/utils/mobileMapHeatmap'
 import { mapTileMethod } from '@/utils/mapStretch'
+import { NO_SECTOR_TAGS, sectorTagsById, type SectorTags } from '@/utils/sectorTags'
+import { usePageSetting } from '@/hooks/usePageSetting'
+import { snapshotSettingKey } from '@/utils/snapshotSettingKey'
 import { snapshotRouteFrom, type SnapshotMarket } from '@/utils/markets'
 
 const FILTERS = { stockChange: null }
@@ -30,6 +33,8 @@ export default function SnapshotMobile({ market, mode }: { market: SnapshotMarke
   const { colorScale, strongIndustryColor } = useSnapshotColorSettings({ taxonomy, participantScope: 'mine' })
   const { filteredRootNodes } = useFilteredHeatmap(tree, excludedSectorIds, tierRange.excludedMarketValueTiers, FILTERS)
   const groups = useMemo(() => filteredRootNodes.map(toDisplayGroup), [filteredRootNodes])
+  const [sectorTags] = usePageSetting<SectorTags>(snapshotSettingKey(`${SNAPSHOT_MARKETS[market].settingPrefix}sectorTags`, taxonomy), NO_SECTOR_TAGS)
+  const tagById = useMemo(() => sectorTagsById(tree, sectorTags), [tree, sectorTags])
   return (
     <MobileScreen
       mode={mode}
@@ -41,7 +46,7 @@ export default function SnapshotMobile({ market, mode }: { market: SnapshotMarke
         selectableDepth: 3,
         isIndexPending: isIndexLoading || isIndexFetching,
         colors: { colorScale, strongIndustryColor },
-        mapPreview: { groups, marketValueDepthRange: null, weightedAvgDepthRange: null, simpleAvgDepthRange: null, upDownCountDepthRange: null, tile: mapTileMethod(), colorScale, labelMinAreaPercent: 2, stockLabelMode: 'both', decimalPlaces: 1, topPickSectorKeys: NO_TOP_PICKS, strongIndustryColor, currencyUnit },
+        mapPreview: { groups, marketValueDepthRange: null, weightedAvgDepthRange: null, simpleAvgDepthRange: null, upDownCountDepthRange: null, tile: mapTileMethod(), colorScale, labelMinAreaPercent: 2, stockLabelMode: 'both', decimalPlaces: 1, topPickSectorKeys: NO_TOP_PICKS, strongIndustryColor, currencyUnit, sectorTags: tagById },
         routes: { summary: snapshotRouteFrom(pathname, '/summary', market), graph: snapshotRouteFrom(pathname, '/graph', market), map: snapshotRouteFrom(pathname, '/map', market) },
         menus: { summary: marketMenu('/summary', market, true), graph: marketMenu('/graph', market, true) },
         routeMarket: SNAPSHOT_MARKETS[market].routeMarket,
