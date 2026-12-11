@@ -19,7 +19,7 @@ test('눈금은 2026-12-11에 정한 금액이고 처음 하한은 눈금 중 �
   const values = unit => snapshotMarketValueSteps(unit).map(step => step.thresholdValue)
   assert.deepEqual(values('JPY'), [0, 1e12, 2e12, 5e12, 20e12])
   assert.deepEqual(values('USD'), [0, 50e9, 100e9, 200e9, 1e12])
-  assert.deepEqual(values('TWD'), [0, 10e9, 20e9, 50e9, 100e9, 300e9, 10e12])
+  assert.deepEqual(values('TWD'), [0, 3e9, 5e9, 10e9, 30e9, 100e9, 10e12])
   for (const unit of ['JPY', 'USD', 'TWD']) assert.ok(values(unit).includes(SNAPSHOT_MARKET_VALUE_DEFAULT_MIN[unit]))
 })
 
