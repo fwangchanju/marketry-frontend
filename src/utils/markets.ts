@@ -9,7 +9,7 @@ export const SNAPSHOT_MARKET_LIST = [
   // 배지 글자: 툴바 맨 왼쪽 시장 배지에 쓴다. 목록 이름: 배지를 눌렀을 때 열리는 시장 목록에 쓴다(KOREA·JAPAN·USA).
   { id: 'JAPAN', routeSegment: 'japan', badgeLabel: 'NIKKEI 225', menuLabel: 'JAPAN', dateHint: undefined, modes: ['KRX', 'MINE'], exchangeName: '야후파이낸스' },
   { id: 'USA', routeSegment: 'usa', badgeLabel: 'S&P 500', menuLabel: 'USA', dateHint: undefined, modes: ['KRX', 'MINE'], exchangeName: '야후파이낸스' },
-  { id: 'TAIWAN', routeSegment: 'taiwan', badgeLabel: 'T-STOCK', menuLabel: 'TAIWAN', dateHint: undefined, modes: ['KRX', 'MINE'], exchangeName: '거래소' },
+  { id: 'TAIWAN', routeSegment: 'taiwan', badgeLabel: 'T-STOCK', menuLabel: 'TAIWAN', dateHint: undefined, modes: ['KRX', 'MINE'], exchangeName: '대만거래소' },
 ] as const
 
 export type SnapshotMarket = (typeof SNAPSHOT_MARKET_LIST)[number]['id']
@@ -36,9 +36,9 @@ export function snapshotMarketBySegment(segment: string | null | undefined): Sna
   return SNAPSHOT_MARKET_LIST.find(market => market.routeSegment === segment) ?? null
 }
 
-// 이 주소의 시장이 쓰는 거래소 칸 이름. 한국과 시장이 없는 주소는 거래소다.
+// 이 주소의 시장이 쓰는 거래소 칸 이름. 한국과 시장이 없는 주소(가이드)는 한국거래소다.
 export function exchangeNameOf(pathname: string): string {
-  return snapshotMarketBySegment(/^\/(?:map|graph|summary|sector|stock)\/([^/?]+)/.exec(pathname)?.[1])?.exchangeName ?? '거래소'
+  return snapshotMarketBySegment(/^\/(?:map|graph|summary|sector|stock)\/([^/?]+)/.exec(pathname)?.[1])?.exchangeName ?? '한국거래소'
 }
 
 export function snapshotRoute(basePath: SnapshotBasePath, id: SnapshotMarket): string {
