@@ -55,7 +55,7 @@ const KOREAN_COLUMN_ORDER: readonly StockColumnKey[] = ['stockCode', 'stockName'
 export type StockColumnWidths = Partial<Record<StockColumnKey, number>>
 
 // 창이 좁아지면 옆 스크롤이 생기기 직전에 아래 순서로 열을 숨긴다(2026-11-15 사용자 확정): 종목코드 → 약칭 → 규모+마켓(한 번에) → 시가총액. 종목명과 대·중·소분류는 숨기지 않는다.
-// 규모·마켓(폭 66px씩)은 일본·미국 시가총액(₩) 한 칸과 칸 경계를 맞추는 묶음이라 함께 숨고, 일본·미국의 시가총액(₩)도 그때 같이 숨는다(중간에 폭이 줄어드는 단계는 없다).
+// 규모·마켓(폭 66px씩)은 일본·미국 시가총액(KRW) 한 칸과 칸 경계를 맞추는 묶음이라 함께 숨고, 일본·미국의 시가총액(KRW)도 그때 같이 숨는다(중간에 폭이 줄어드는 단계는 없다).
 // 약칭이 숨으면 일본·미국은 종목명 (영어)가 숨고, 시가총액이 숨으면 현지 통화 시가총액이 같이 숨는다. 시가총액이 마지막인 것은 기본 정렬이 시가총액 큰 순이라 값이 안 보이면 순서를 알 수 없기 때문이다.
 export const STOCK_COLUMN_HIDE_STEPS: readonly (readonly StockColumnKey[])[] = [['stockCode'], ['alias'], ['sizeTier', 'market'], ['totalMarketValue']]
 export const STOCK_COLUMN_HIDE_ORDER: readonly StockColumnKey[] = STOCK_COLUMN_HIDE_STEPS.flat()
@@ -117,8 +117,8 @@ export const stockColumnWidthsTotal = (widths: StockColumnWidths): number =>
 
 // 일본·미국 종목 표의 칸 폭 — 한국 표의 좌표를 따른다.
 // 종목명 (영어)·종목명 (한글)(=약칭)·시가총액(¥·$)·대·중·소분류는 한국와 같다.
-// 한국 규모·마켓(2칸) 묶음은 일본·미국 시가총액(₩) 한 칸과 시작·끝이 같다.
-// 규모·마켓은 함께 숨으므로 묶음은 132 아니면 0이고, 0이면 시가총액(₩)도 숨는다. 종목코드는 한국와 함께 숨고, 약칭 자리는 종목명 (영어)이 숨는다 — 폭 표에 키가 없다.
+// 한국 규모·마켓(2칸) 묶음은 일본·미국 시가총액(KRW) 한 칸과 시작·끝이 같다.
+// 규모·마켓은 함께 숨으므로 묶음은 132 아니면 0이고, 0이면 시가총액(KRW)도 숨는다. 종목코드는 한국와 함께 숨고, 약칭 자리는 종목명 (영어)이 숨는다 — 폭 표에 키가 없다.
 export function stockColumnWidthsWithoutTiers(korean: StockColumnWidths): StockColumnWidths {
   const group = (korean.sizeTier ?? 0) + (korean.market ?? 0)
   const widths: StockColumnWidths = {

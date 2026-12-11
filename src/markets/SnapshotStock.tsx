@@ -93,7 +93,7 @@ function SnapshotStockTable({ market, stockCodes, otcCodes, listedNameByCode, ca
   quotesTime: string | null
   // 원화 시가총액 칸의 1단위 당 원.
   krwRate: number
-  // 원화 칸 머리글에 마우스를 올리면 보이는 환율 안내.
+  // KRW 칸 머리글에 마우스를 올리면 보이는 환율 안내.
   rateNote: string
   canEdit: boolean
   slots: SheetSlots
@@ -131,8 +131,8 @@ function SnapshotStockTable({ market, stockCodes, otcCodes, listedNameByCode, ca
       { key: 'stockCode', header: '종목코드', align: 'center', text: row => row.code, sort: 'text' },
       { key: 'stockName', header: '종목명 (영어)', align: 'left', text: row => row.name, sort: 'text', accent: true },
       { key: 'alias', header: '종목명 (한글)', align: 'left', text: row => row.alias ?? '-', sort: 'text', isNameEdit: true, accent: true },
-      { key: 'totalMarketValue', header: `시가총액 (${unit.suffix})`, align: 'right', text: row => `${amount(row, 1)} ${unit.suffix}`, sort: 'marketValue' },
-      { key: 'totalMarketValueKrw', header: '시가총액 (₩)', align: 'right', text: row => `${amount(row, krwRate)} 원`, sort: 'marketValue', headerHint: rateNote },
+      { key: 'totalMarketValue', header: `시가총액 (${unit.suffix})`, align: 'right', text: row => amount(row, 1), sort: 'marketValue' },
+      { key: 'totalMarketValueKrw', header: '시가총액 (KRW)', align: 'right', text: row => amount(row, krwRate), sort: 'marketValue', headerHint: rateNote },
     ]
   }, [unit, krwRate, rateNote])
   const editor: StockTableEditor | null = canEdit ? {
