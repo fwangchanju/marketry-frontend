@@ -4,12 +4,13 @@
 // 한국 시장(KOREA·KOSPI·KOSDAQ)은 하위 단계가 있어서 `marketOptions.ts`·`marketRoute.ts`가 따로 맡는다.
 // modes: MARKETRY 말고 더 고를 수 있는 Mode. 모든 시장에 거래소(KRX) 칸과 내 기준이 있다.
 // exchangeName: 거래소 칸의 이름. 일본·미국은 야후파이낸스 대분류를 쓴다(2026-12-11 사용자 결정).
+// 목록 순서가 화면의 나라 순서다(한국 → 일본 → 대만 → 미국, 2026-12-11 사용자 결정).
 export const SNAPSHOT_MARKET_LIST = [
   // dateHint: 날짜 배지에 마우스를 올렸을 때의 안내(저장 날짜가 현지 거래일인 시장만).
   // 배지 글자: 툴바 맨 왼쪽 시장 배지에 쓴다. 목록 이름: 배지를 눌렀을 때 열리는 시장 목록에 쓴다(KOREA·JAPAN·USA).
   { id: 'JAPAN', routeSegment: 'japan', badgeLabel: 'NIKKEI 225', menuLabel: 'JAPAN', dateHint: undefined, modes: ['KRX', 'MINE'], exchangeName: '야후파이낸스' },
-  { id: 'USA', routeSegment: 'usa', badgeLabel: 'S&P 500', menuLabel: 'USA', dateHint: undefined, modes: ['KRX', 'MINE'], exchangeName: '야후파이낸스' },
   { id: 'TAIWAN', routeSegment: 'taiwan', badgeLabel: 'T-STOCK', menuLabel: 'TAIWAN', dateHint: undefined, modes: ['KRX', 'MINE'], exchangeName: '대만거래소' },
+  { id: 'USA', routeSegment: 'usa', badgeLabel: 'S&P 500', menuLabel: 'USA', dateHint: undefined, modes: ['KRX', 'MINE'], exchangeName: '야후파이낸스' },
 ] as const
 
 export type SnapshotMarket = (typeof SNAPSHOT_MARKET_LIST)[number]['id']
