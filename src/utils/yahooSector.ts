@@ -1,5 +1,5 @@
-// 영어 섹터 이름의 한글 표기. 일본 스톡 표의 "야후 섹터" 칸과 미국 스톡 표의 "GICS 섹터" 칸이 쓴다.
-// 섹터는 11개로 정해져 있고(일본 야후 이름·미국 GICS 이름은 철자만 다르다), 표에 없는 이름은 영어 그대로 보여 준다.
+// 영어 섹터 이름의 한글 표기. 일본·미국 거래소 칸(야후파이낸스)의 대분류가 쓴다.
+// 섹터는 11개로 정해져 있고(일본·미국 모두 야후 이름), 표에 없는 이름은 미분류로 둔다.
 const YAHOO_SECTOR_KO: Readonly<Record<string, string>> = {
   'Basic Materials': '소재',
   'Communication Services': '통신·미디어',
@@ -12,15 +12,15 @@ const YAHOO_SECTOR_KO: Readonly<Record<string, string>> = {
   'Real Estate': '부동산',
   Technology: '기술',
   Utilities: '유틸리티',
-  // 미국(GICS) 이름 — 위 야후 이름과 짝이 되는 같은 섹터
-  'Consumer Discretionary': '경기 소비재',
-  'Consumer Staples': '필수 소비재',
-  Financials: '금융',
-  'Health Care': '헬스케어',
-  'Information Technology': '기술',
-  Materials: '소재',
 }
 
-export function yahooSectorKo(sector: string): string {
-  return YAHOO_SECTOR_KO[sector] ?? sector
+// 일본·미국 거래소 칸의 대분류 — 종목의 섹터를 한글 업종 목록과 종목별 분류로 바꾼다.
+// 번호는 표의 순서로 정한다. 제외 그룹·태그가 번호로 저장되므로 표의 순서를 바꾸지 않는다. 목록에 없는 새 종목은 미분류로 보인다.
+const SECTOR_NAMES = [...new Set(Object.values(YAHOO_SECTOR_KO)), '미분류']
+
+export function sectorTaxonomyOf(stocks: readonly { code: string; sector: string }[]) {
+  return {
+    categories: SECTOR_NAMES.map((name, index) => ({ id: index + 1, parentId: null, name })),
+    classifications: Object.fromEntries(stocks.map(stock => [stock.code, { sector: YAHOO_SECTOR_KO[stock.sector] ?? '미분류', industry: null, subIndustry: null }])),
+  }
 }

@@ -1,32 +1,34 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { yahooSectorKo } from './yahooSector.ts'
+import { sectorTaxonomyOf } from './yahooSector.ts'
 
-test('야후 섹터 11개를 한글로 바꾼다', () => {
-  assert.equal(yahooSectorKo('Financial Services'), '금융')
-  assert.equal(yahooSectorKo('Basic Materials'), '소재')
-  assert.equal(yahooSectorKo('Communication Services'), '통신·미디어')
-  assert.equal(yahooSectorKo('Industrials'), '산업재')
+test('미국과 일본은 같은 11개 대분류로 모인다', () => {
+  const namesOf = file => {
+    const stocks = JSON.parse(readFileSync(new URL(`../data/${file}.json`, import.meta.url), 'utf8'))
+    return [...new Set(Object.values(sectorTaxonomyOf(stocks).classifications).map(item => item.sector))].sort()
+  }
+  assert.equal(namesOf('usaStocks').length, 11)
+  assert.deepEqual(namesOf('usaStocks'), namesOf('japanStocks'))
 })
 
-test('표에 없는 이름은 영어 그대로 둔다', () => {
-  assert.equal(yahooSectorKo('Unknown Sector'), 'Unknown Sector')
-  assert.equal(yahooSectorKo(''), '')
-})
-
-test('일본 종목 데이터의 야후 섹터가 전부 한글로 바뀐다', () => {
-  const stocks = JSON.parse(readFileSync(new URL('../data/japanStocks.json', import.meta.url), 'utf8'))
-  for (const stock of stocks) {
-    assert.notEqual(yahooSectorKo(stock.sector), stock.sector, `${stock.code} ${stock.sector}`)
+test('거래소 칸의 대분류: 일본·미국 모든 종목이 11개 섹터 중 하나에 들어간다', () => {
+  for (const file of ['japanStocks', 'usaStocks']) {
+    const stocks = JSON.parse(readFileSync(new URL(`../data/${file}.json`, import.meta.url), 'utf8'))
+    const { categories, classifications } = sectorTaxonomyOf(stocks)
+    const names = categories.map(category => category.name)
+    assert.equal(new Set(names).size, 12)
+    for (const stock of stocks) {
+      assert.notEqual(classifications[stock.code].sector, '미분류')
+      assert.ok(names.includes(classifications[stock.code].sector))
+    }
   }
 })
 
-test('미국 종목 데이터의 GICS 섹터가 전부 한글로 바뀌고 일본과 같은 11개로 모인다', () => {
-  const stocks = JSON.parse(readFileSync(new URL('../data/usaStocks.json', import.meta.url), 'utf8'))
-  const japan = JSON.parse(readFileSync(new URL('../data/japanStocks.json', import.meta.url), 'utf8'))
-  for (const stock of stocks) assert.notEqual(yahooSectorKo(stock.sector), stock.sector, `${stock.code} ${stock.sector}`)
-  const usa = new Set(stocks.map(stock => yahooSectorKo(stock.sector)))
-  const jp = new Set(japan.map(stock => yahooSectorKo(stock.sector)))
-  assert.deepEqual([...usa].sort(), [...jp].sort())
+test('거래소 칸의 업종 번호는 저장에 쓰이므로 바뀌지 않는다', () => {
+  assert.deepEqual(sectorTaxonomyOf([]).categories.map(category => category.name), ['소재', '통신·미디어', '경기 소비재', '필수 소비재', '에너지', '금융', '헬스케어', '산업재', '부동산', '기술', '유틸리티', '미분류'])
+})
+
+test('모르는 섹터는 미분류로 둔다', () => {
+  assert.equal(sectorTaxonomyOf([{ code: 'X', sector: 'New' }]).classifications.X.sector, '미분류')
 })

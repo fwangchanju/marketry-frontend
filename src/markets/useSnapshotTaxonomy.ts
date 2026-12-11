@@ -2,7 +2,7 @@ import { useModeSelection } from '@/hooks/useModeSelection'
 import type { TaxonomySelection } from '@/hooks/useTaxonomySelection'
 import { snapshotMarketInfo, type SnapshotMarket } from '@/utils/markets'
 
-// MARKETRY와 내 기준은 모든 시장에 있고, 대만은 거래소(KRX) 업종을 더 고를 수 있다.
+// MARKETRY·거래소(KRX)·내 기준은 모든 시장에 있다.
 export type SnapshotTaxonomy = TaxonomySelection
 
 // 일본·미국·대만 화면의 Mode. 한국과 같은 Mode 선택(useModeSelection)을 쓴다.

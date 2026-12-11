@@ -78,10 +78,6 @@ export default function KoreaSheet() {
     () => new Map((stockCatalog ?? []).map(item => [item.stockCode, item.market])),
     [stockCatalog],
   )
-  const stockIndustries = useMemo(
-    () => new Map((stockCatalog ?? []).map(item => [item.stockCode, item.industryName])),
-    [stockCatalog],
-  )
 
   const createSector = useCreateSector({ market: 'KOREA' })
   const renameSector = useRenameSector('KOREA')
@@ -135,7 +131,7 @@ export default function KoreaSheet() {
       panel={{ onRequestLogin: () => requireLogin(pathname), snapshotTime: taxonomyMap?.taxonomyUpdatedAt, onSelectTaxonomy: next => handleSelectTaxonomy(next === 'KRX' || next === 'NXT' ? 'KRX' : next) }}
     >
       {slots => mode === 'stock' ? (isReadOnlyTaxonomy
-        ? <KoreaReadOnlyStock key={taxonomy} data={taxonomyMap} isExchange={taxonomy !== 'MARKETRY'} markets={stockMarkets} industries={stockIndustries} slots={slots} />
+        ? <KoreaReadOnlyStock key={taxonomy} data={taxonomyMap} isExchange={taxonomy !== 'MARKETRY'} markets={stockMarkets} slots={slots} />
         : <KoreaMineStock items={stockSectors?.items ?? []} sectors={sectors ?? []} sectorStats={sectorStats} snapshotTime={stockSectors?.snapshotTime ?? null} slots={slots} />
       ) : isReadOnlyTaxonomy ? (
         <ReadOnlyTaxonomySheet data={taxonomyMap} source={taxonomy === 'MARKETRY' ? 'MARKETRY' : 'KRX'} toolbarContainer={slots.toolbar} />

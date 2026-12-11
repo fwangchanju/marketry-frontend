@@ -23,13 +23,13 @@ export function koreaPanel({ selectTaxonomy, snapshotTime, tabStorageName = null
   return { modeLimit: null, selectTaxonomy, snapshotTime: snapshotTime ?? null, draftKeyMap: null, tabStorageName }
 }
 
-// 스냅샷 시장이 고를 수 있는 모드. MARKETRY에 더해 시장마다 정해진 것(일본·미국은 내 기준, 대만은 거래소·내 기준)을 연다.
+// 스냅샷 시장이 고를 수 있는 모드. MARKETRY에 더해 시장마다 정해진 것(거래소·내 기준)을 연다.
 export function snapshotModeLimit(market: SnapshotMarket): NonNullable<MarketPanel['modeLimit']> {
   const modes: readonly TaxonomyKey[] = snapshotMarketInfo(market).modes
   return { only: 'MARKETRY', also: modes, withoutMiddle: !modes.includes('KRX') }
 }
 
-// 일본·미국(정해진 시각마다 받은 시세로 그리는 시장): MARKETRY와 관리자에게 여는 내 기준만 고르고 가운데 칸은 비운다.
+// 일본·미국(정해진 시각마다 받은 시세로 그리는 시장): MARKETRY·거래소·내 기준을 고른다.
 // 내 기준의 설정 이름은 시장 이름(japan.mine.… 등)이라 변경 점을 그 이름으로 찾는다.
 export function snapshotPanel({ market, taxonomy, selectTaxonomy, snapshotTime, draftKeyMap, tabStorageName }: {
   market: SnapshotMarket

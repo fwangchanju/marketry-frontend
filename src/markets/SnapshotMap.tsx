@@ -65,7 +65,7 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   const depthRange: [number, number] | null = preferences.depthMetricEnabled ? [preferences.depthMetricMinIndex, preferences.depthMetricMaxIndex] : null
   const metricRange = (metric: typeof preferences.activeDepthMetric) => (preferences.activeDepthMetric === metric ? depthRange : null)
   const topPick: MarketMap['topPick'] = {
-    taxonomy: 'MARKETRY' as const,
+    taxonomy,
     availableMaxDepth,
     sectorLevelEnabled: preferences.sectorLevelEnabled,
     topPickDepth: preferences.topPickDepth,
@@ -77,7 +77,7 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
     onChangeTopPickCount: (count: number) => update({ topPickCount: count }),
   }
   const sectorLevel: MarketMap['sectorLevel'] = {
-    taxonomy: 'MARKETRY' as const,
+    taxonomy,
     availableMaxDepth,
     maxDepth: preferences.maxDepth,
     sectorLevelEnabled: preferences.sectorLevelEnabled,
