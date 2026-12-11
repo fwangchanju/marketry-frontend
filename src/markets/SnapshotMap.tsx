@@ -43,9 +43,6 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
   const colorSettings = useSnapshotColorSettings({ taxonomy, participantScope: routeMarket })
   const { colorScale } = colorSettings
-  // 공통 설정 탭의 값은 저장하지 않고 이 화면 메모리에만 둔다(한국 지도와 같다).
-  // 시장(일본·미국)과 모드(MARKETRY·내 기준)마다 따로 기억한다. 한국 지도와 같은 방식이다. 종목 정보·종목 차트는 모드·시장과 상관없이 하나로 쓰고, 로그인한 사용자만 이 브라우저에 저장한다.
-  const experimentKey = (name: string) => `overseas.experiment.${market}.${taxonomy}.${name}`
   // 종목 등락 방향의 지수 기준 — 모든 종목을 그 시장 지수(닛케이·S&P500) 하나와 비교한다. 지수 막대와 같은 값이다(종가 칸은 종가 기준 값).
   // 애프터 기준 등락률은 지수에 같은 기준 값이 없어 비교하지 않는다.
   // 미국 프리·애프터 시각(종가 보기 제외)도 막는다. 일본은 프리·애프터가 없다.
@@ -56,7 +53,7 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
     indexRate !== null ? { rateOf: indexRateOf, reason: '' }
       : { rateOf: null, reason: source.basis.choice === 'afterHours' ? '애프터 기준 등락률을 보는 동안에는\n지수와 비교할 수 없습니다.' : isOutsideRegular ? INDEX_OUTSIDE_REGULAR_REASON : source.isIndexLoading ? '지수 값을 불러오는 중입니다.' : '이 시각의 지수 값이 없습니다.' }
   ), [indexRate, indexRateOf, source.basis.choice, isOutsideRegular, source.isIndexLoading])
-  const stockChange = useStockChangeFilter(experimentKey, stockChangeIndex)
+  const stockChange = useStockChangeFilter(taxonomy, stockChangeIndex)
   const [stockPopupOnHover, setStockPopupOnHover] = useStockPopupOnHover(fixed.stockPopupOnHover)
   const directionFilters = useMemo(() => ({ stockChange: stockChange.rule }), [stockChange.rule])
   const { filteredRootNodes, availableMaxDepth } = useFilteredHeatmap(tree, sectorExclusion.excludedIds, tierRange.excludedMarketValueTiers, directionFilters)

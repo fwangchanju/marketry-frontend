@@ -23,7 +23,7 @@ import { useCustomPreferences } from '@/hooks/useCustomPreferences'
 import { useDefaultPreferences } from '@/hooks/useDefaultPreferences'
 import type { DepthMetric, StockLabelMode } from '@/utils/heatmapTypes'
 import { useKoreaQuotes } from '@/markets/useKoreaQuotes'
-import { useStockChangeFilter } from '@/markets/stockChangeFilter'
+import { stockChangeKey, useStockChangeFilter } from '@/markets/stockChangeFilter'
 import { isKoreaRegularSnapshot, useKoreaStockIndexRates } from '@/markets/useKoreaStockIndexRates'
 import { useKoreaSectorExclusionStore } from '@/markets/useKoreaSectorExclusionStore'
 import { useSectorExclusion } from '@/hooks/useSectorExclusion'
@@ -95,7 +95,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     : isCustom ? 'mine' : isMarketry ? 'marketry' : 'exchange'
   const profileDefaults = settingDefaultsFor(isLoggedIn, settingsProfile)
   const profileKey = (key: string) => profileSettingKey(settingsProfile, key)
-  const quotes = useKoreaQuotes({ market, source, isLoggedIn, isMarketry, isWaitingForSession, needsTree, allowChangeRateMode, readOnly: options?.readOnlyTelegramSnapshot ?? false })
+  const quotes = useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly: options?.readOnlyTelegramSnapshot ?? false })
   const { nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays, pinnedSnapshotTime, rangeStartTime, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks, data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap } = quotes
   // 섹터 랭킹/강세 업종 계산에 쓰는 평균 방식은 박스 크기 비율과 별도로 저장한다.
   const [avgChangeRateUseSimple, setAvgChangeRateUseSimple] = usePageSetting(profileKey('heatmap.avgChangeRateUseSimple'), profileDefaults.avgChangeRateUseSimple)
@@ -168,12 +168,12 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // 선호 업종 — 선택한 절대 depth에서 등락률 상위 N개 섹터를 지도 전체에 강조한다.
   const [topPickDepth, setTopPickDepth] = usePageSetting(profileKey('heatmap.topPickDepth'), profileDefaults.topPickDepth)
   const [topPickCount, setTopPickCount] = usePageSetting(profileKey('heatmap.topPickCount'), profileDefaults.topPickCount)
-  const [topPickEnabled, setTopPickEnabled] = usePageSetting(profileKey('heatmap.topPickEnabled'), topPickCount !== 0)
+  const [topPickEnabled, setTopPickEnabled] = usePageSetting(profileKey('heatmap.topPickEnabled'), profileDefaults.topPickEnabled && topPickCount !== 0)
   const selectedTopPickCount = topPickCount || 2
   // 설정 사이드바 열림 상태. 이 브라우저에 저장해 페이지를 옮기거나 새로고침해도 마지막 상태를 유지한다.
   const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
   const taxonomy: TaxonomyKey = isMarketry ? 'MARKETRY' : isCustom ? 'MINE' : nxtOnly ? 'NXT' : 'KRX'
-  const exclusionStore = useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMarketry, usesCustomTree, isLoggedIn, readOnly: options?.readOnlyTelegramSnapshot ?? false, isTelegramCapture, sectorFilterEnabled })
+  const exclusionStore = useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMarketry, isLoggedIn, readOnly: options?.readOnlyTelegramSnapshot ?? false, isTelegramCapture, sectorFilterEnabled })
   const excludedCountsReady = Boolean(data) && !isError && !isHeatmapLoading && !isWaitingForSession && !isCloseWaiting && isMarketValueTierRangeReady
   const sectorExclusion = useSectorExclusion({
     tree: rootNodes,
@@ -189,7 +189,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
 
   // 종목 등락 방향은 지도에서만 적용한다. 지수 기준은 하루 등락률(종가 보기 포함)일 때만 고를 수 있다.
   const isMapPage = pathname.startsWith('/map/')
-  const [stockChangeEnabled] = useTransientSetting(profileKey('heatmap.stockChangeEnabled'), false)
+  const [stockChangeEnabled] = useTransientSetting(stockChangeKey(source, 'enabled'), false)
   const stockChangeIndex = useKoreaStockIndexRates({
     snapshotTime: data?.snapshotTime ?? null,
     available: rangeStartTime === undefined && changeRateMode === 'daily',
@@ -197,7 +197,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     regular: changeRateChoice === 'close' || isKoreaRegularSnapshot(data?.snapshotTime ?? null),
     enabled: isMapPage && stockChangeEnabled,
   })
-  const stockChange = useStockChangeFilter(name => profileKey(`heatmap.${name}`), stockChangeIndex, isMapPage)
+  const stockChange = useStockChangeFilter(source, stockChangeIndex, isMapPage)
   const directionFilters = useMemo(() => ({ stockChange: stockChange.rule }), [stockChange.rule])
 
   const { filteredRootNodes, availableMaxDepth } = useFilteredHeatmap(

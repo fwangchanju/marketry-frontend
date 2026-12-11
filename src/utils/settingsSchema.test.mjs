@@ -1,27 +1,29 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { marketSettingKey, migratePreferences, profileDefaultForSettingKey, profileFromSettingKey, profileSettingKey, renameSettingKey } from './settingsSchema.ts'
+import { isResettableSetting, marketSettingKey, migratePreferences, readSavedSetting, settingSaveTiming, storedSettingKey, profileDefaultForSettingKey, profileFromSettingKey, profileSettingKey, renameSettingKey } from './settingsSchema.ts'
 
-test('새 기본값 조회 키는 MARKETRY·거래소 설정만 프로필 기본값으로 연결한다', () => {
+test('새 기본값 조회 키는 기본값을 모드마다 하나에서 찾는다(내 기준은 MARKETRY를 따른다)', () => {
   assert.deepEqual(profileFromSettingKey(profileSettingKey('marketry', 'heatmap.boxSizeMarketCapRatio')), {
     profile: 'marketry', key: 'boxSizeMarketCapRatio',
   })
   assert.deepEqual(profileFromSettingKey(profileSettingKey('exchange', 'heatmap.tierRangeMaxValue')), {
     profile: 'exchange', key: 'tierRangeMaxValue',
   })
-  assert.equal(profileFromSettingKey(profileSettingKey('mine', 'heatmap.boxSizeMarketCapRatio')), null)
+  assert.deepEqual(profileFromSettingKey(profileSettingKey('mine', 'heatmap.boxSizeMarketCapRatio')), { profile: 'marketry', key: 'boxSizeMarketCapRatio' })
+  assert.deepEqual(profileFromSettingKey('taiwan.exchange.maxDepth'), { profile: 'exchange', key: 'selectedMaxDepth' })
+  // 시가총액 범위는 한국만, 내 기준 색상과 제외 그룹은 관리 기본값을 쓰지 않는다.
+  for (const key of ['japan.marketry.tierRangeMinValue', 'shared.mine.strongIndustryColor', 'korea.marketry.excludedSectorKeys']) assert.equal(profileFromSettingKey(key), null, key)
   assert.equal(profileFromSettingKey('heatmap.colorScale'), null)
 })
 
 test('비어 있거나 false인 명시적 기본값도 저장된 값으로 구분한다', () => {
-  const defaults = { marketry: { excludedSectorKeys: [], colorCustomOn: false, tierRangeMaxValue: null } }
-  assert.deepEqual(profileDefaultForSettingKey(defaults, profileSettingKey('marketry', 'heatmap.excludedSectorKeys'), ['seed']), { found: true, value: [] })
+  const defaults = { marketry: { colorCustomOn: false, tierRangeMaxValue: null } }
   assert.deepEqual(profileDefaultForSettingKey(defaults, profileSettingKey('marketry', 'heatmap.colorCustomOn'), true), { found: true, value: false })
   assert.deepEqual(profileDefaultForSettingKey(defaults, profileSettingKey('marketry', 'heatmap.tierRangeMaxValue'), 500), { found: true, value: null })
   assert.deepEqual(profileDefaultForSettingKey(defaults, profileSettingKey('exchange', 'heatmap.boxSizeMarketCapRatio'), 45), { found: false, value: 45 })
 })
 
-test('기존 분류 설정을 세 프로필의 최초 값으로 복사하고 이미 생성된 프로필 값은 보존한다', () => {
+test('나누기 전의 옛 값은 내 기준의 나라 공통 값이 된다', () => {
   const result = migratePreferences({
     'settings.version': 1,
     'heatmap.selectedMaxDepth': 2,
@@ -30,62 +32,18 @@ test('기존 분류 설정을 세 프로필의 최초 값으로 복사하고 이
   })
 
   assert.equal(result.changed, true)
-  assert.equal(result.preferences['settings.version'], 7)
-  assert.equal(result.preferences[profileSettingKey('exchange', 'heatmap.selectedMaxDepth')], 2)
-  assert.equal(result.preferences[profileSettingKey('marketry', 'heatmap.selectedMaxDepth')], 1)
-  assert.equal(result.preferences[profileSettingKey('mine', 'heatmap.selectedMaxDepth')], 2)
+  assert.equal(result.preferences['settings.version'], 8)
+  assert.equal(result.preferences['shared.mine.maxDepth'], 2)
   // 프로필로 나누기 전의 옛 값은 옮긴 뒤 지운다.
   assert.equal(Object.hasOwn(result.preferences, 'heatmap.boxSizeMarketCapRatio'), false)
-  assert.equal(result.preferences['korea.mine.boxSizeMarketCapRatio'], 45)
+  assert.equal(result.preferences['shared.mine.boxSizeMarketCapRatio'], 45)
 })
 
 test('새 스키마는 다시 이관하지 않는다', () => {
-  const raw = { 'settings.version': 7, [profileSettingKey('exchange', 'heatmap.selectedMaxDepth')]: 1 }
+  const raw = { 'settings.version': 8, [profileSettingKey('exchange', 'heatmap.selectedMaxDepth')]: 1 }
   const result = migratePreferences(raw)
   assert.equal(result.changed, false)
   assert.equal(result.preferences, raw)
-})
-
-test('기존 공통 지도 표시값도 세 프로필로 복사해 전환 시 섞이지 않게 한다', () => {
-  const result = migratePreferences({
-    'settings.version': 2,
-    'heatmap.boxSizeMarketCapRatio': 45,
-    'heatmap.decimalPlacesIndex': 2,
-  })
-
-  assert.equal(result.preferences['settings.version'], 7)
-  for (const profile of ['exchange', 'marketry', 'mine']) {
-    assert.equal(result.preferences[profileSettingKey(profile, 'heatmap.boxSizeMarketCapRatio')], 45)
-    assert.equal(result.preferences[profileSettingKey(profile, 'heatmap.decimalPlacesIndex')], 2)
-  }
-})
-
-test('공통 시가총액 범위를 각 프로필에 복사하고 기존 프로필 값은 유지한다', () => {
-  const mine = profileSettingKey('mine', 'heatmap.tierRangeMinValue')
-  const { preferences } = migratePreferences({ 'settings.version': 3, 'heatmap.tierRangeMinValue': 500, 'heatmap.tierRangeMaxValue': null, [mine]: 1000 })
-  assert.equal(preferences[mine], 1000)
-  for (const profile of ['exchange', 'marketry']) {
-    assert.equal(preferences[profileSettingKey(profile, 'heatmap.tierRangeMinValue')], 500)
-    assert.equal(preferences[profileSettingKey(profile, 'heatmap.tierRangeMaxValue')], null)
-  }
-})
-
-test('그래프 페이지의 비교 그래프 켜기와 업종 단계를 세 분류의 처음 값으로 복사한다', () => {
-  const result = migratePreferences({
-    'settings.version': 4,
-    'groupPage.graphMode': 'delta',
-    'groupPage.depth': 2,
-    [profileSettingKey('mine', 'groupPage.depth')]: 3,
-  })
-
-  assert.equal(result.changed, true)
-  assert.equal(result.preferences['settings.version'], 7)
-  for (const profile of ['exchange', 'marketry', 'mine']) {
-    assert.equal(result.preferences[profileSettingKey(profile, 'groupPage.graphMode')], 'delta')
-  }
-  assert.equal(result.preferences[profileSettingKey('exchange', 'groupPage.depth')], 2)
-  assert.equal(result.preferences[profileSettingKey('marketry', 'groupPage.depth')], 2)
-  assert.equal(result.preferences[profileSettingKey('mine', 'groupPage.depth')], 3)
 })
 
 test('저장 이름은 시장.모드.항목이다', () => {
@@ -129,21 +87,43 @@ test('5에서 6으로 옮길 때 이미 새 이름 값이 있으면 그 값을 �
     'treemap.boxSizeMarketCapRatio': 70,
   })
   assert.equal(changed, true)
-  assert.deepEqual(preferences, { 'settings.version': 7, 'korea.mine.topPickCount': 3, 'japan.mine.topPickCount': 2 })
+  assert.deepEqual(preferences, { 'settings.version': 8, 'shared.mine.topPickCount': 3 })
 })
 
-test('일본·미국 그래프 설정을 내 기준 값으로 옮기고 옛 값과 이미 있는 내 기준 값은 그대로 둔다', () => {
-  const { preferences } = migratePreferences({
-    'settings.version': 6,
-    'japan.graph.graphDepth': 2,
-    'japan.graph.graphMode': 'delta',
-    'usa.graph.avgChangeRateUseSimple': true,
-    'usa.mine.avgChangeRateUseSimple': false,
+test('저장하는 때는 값마다 정해져 있다', () => {
+  for (const key of ['korea.exchange.stockLabelEnabled', 'japan.marketry.topPickCount', 'korea.mine.sectorTags', 'korea.exchange.excludedSectorNames', 'common.stockChartTrigger']) assert.equal(settingSaveTiming(key), 'now', key)
+  for (const key of ['japan.mine.topPickCount', 'shared.mine.strongIndustryColor', 'korea.isCustom']) assert.equal(settingSaveTiming(key), 'onSave', key)
+})
+
+test('뜻이 같은 화면 설정은 나라와 상관없이 모드마다 한 자리에 저장한다', () => {
+  for (const key of ['korea.marketry.selectedMaxDepth', 'japan.marketry.maxDepth', 'taiwan.marketry.maxDepth']) assert.equal(storedSettingKey(key), 'shared.marketry.maxDepth')
+  for (const key of ['korea.mine.tierRangeMinValue', 'usa.mine.sectorTags', 'japan.marketry.sectorFilterEnabled']) assert.equal(storedSettingKey(key), key)
+  const account = { 'shared.mine.maxDepth': 3, 'shared.mine.activeDepthMetric': [0, 1] }
+  assert.deepEqual(readSavedSetting('usa.mine.maxDepth', account), { found: true, value: 3 })
+  assert.equal(readSavedSetting('japan.mine.activeDepthMetric', account).found, false)
+  assert.equal(readSavedSetting('korea.mine.activeDepthMetric', account).found, true)
+  assert.equal(readSavedSetting('usa.mine.maxDepth', undefined).found, false)
+})
+
+test('이 브라우저에 저장했던 값을 계정으로 한 번 옮긴다', () => {
+  const account = {
+    'settings.version': 7, 'shared.mine.maxDepth': 1, 'korea.mine.sectorTags': { a: 1 },
+    'korea.mine.topPickCount': 4, 'japan.mine.topPickCount': 5, 'japan.mine.tierRangeMinValue': 7, 'korea.marketry.tierRangeMinValue': 1, 'korea.marketry.topPickCount': 1,
+  }
+  const browser = {
+    'shared.mine.maxDepth': 3, 'korea.mine.sectorTags': { b: 2 }, 'usa.marketry.sectorTags': { c: 3 },
+    'korea.marketry.boxSizeMarketCapRatio': 60, 'japan.marketry.boxSizeMarketCapRatio': 70, 'common.stockChartTrigger': 'click',
+  }
+  const { preferences, changed } = migratePreferences(account, browser)
+  assert.equal(changed, true)
+  assert.deepEqual(preferences, {
+    'settings.version': 8, 'shared.mine.maxDepth': 3, 'korea.mine.sectorTags': { a: 1 }, 'usa.marketry.sectorTags': { c: 3 },
+    'shared.mine.topPickCount': 4, 'japan.mine.tierRangeMinValue': 7, 'shared.marketry.boxSizeMarketCapRatio': 60, 'common.stockChartTrigger': 'click',
   })
-  assert.equal(preferences['settings.version'], 7)
-  assert.equal(preferences['japan.mine.graphDepth'], 2)
-  assert.equal(preferences['japan.mine.graphMode'], 'delta')
-  assert.equal(preferences['usa.mine.avgChangeRateUseSimple'], false)
-  assert.equal(preferences['japan.graph.graphDepth'], 2)
-  assert.equal(Object.hasOwn(preferences, 'japan.marketry.graphDepth'), false)
+  assert.equal(migratePreferences(preferences, browser).changed, false)
+})
+
+test('기본값으로 되돌리기는 그 모드의 화면 설정만 지운다', () => {
+  for (const key of ['shared.mine.maxDepth', 'taiwan.mine.tierRangeMinValue']) assert.equal(isResettableSetting(key, 'mine'), true, key)
+  for (const key of ['shared.marketry.maxDepth', 'korea.mine.sectorTags', 'korea.mine.sectorFilterEnabled', 'japan.mine.excludedSectorKeys', 'common.stockChartTrigger', 'settings.version']) assert.equal(isResettableSetting(key, 'mine'), false, key)
 })

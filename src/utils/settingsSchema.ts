@@ -10,7 +10,7 @@
 // 버전이 없는 저장값은 0으로 본다. 현재 버전보다 높은 값(더 새로운 화면에서 저장한 것)은 건드리지 않는다.
 
 export const SETTINGS_VERSION_KEY = 'settings.version'
-export const SETTINGS_SCHEMA_VERSION = 7
+export const SETTINGS_SCHEMA_VERSION = 8
 
 export type SettingsProfile = 'exchange' | 'marketry' | 'mine'
 export const SETTINGS_PROFILES: SettingsProfile[] = ['exchange', 'marketry', 'mine']
@@ -72,32 +72,54 @@ export function storedSettingKey(key: string): string {
   return item === null ? key : `shared.${match[2]}.${item}`
 }
 
-// 내 기준 등락률 색상 구간을 이 브라우저에 두는 이름. 저장한 적이 없으면 예전에 계정에 저장한 구간을 쓴다.
+// 내 기준 등락률 색상 구간의 저장 이름. 저장한 적이 없으면 예전 자리(/custom/scale)에 저장한 구간을 쓴다.
 export const COLOR_SCALE_SETTING_KEY = 'shared.mine.colorScale'
 
-// 공통 값이 아직 없을 때 대신 읽는 옛 이름(한국 값). 공통 항목이 아니면 null이다.
-export function legacySettingKey(key: string): string | null {
-  const match = PROFILE_KEY.exec(storedSettingKey(key))
-  return match && match[1] === 'shared' ? `korea.${match[2]}.${SHARED_ITEMS[match[3]] ?? match[3]}` : null
-}
+// 나라·모드와 상관없이 하나인 값(공통 설정 탭의 종목 정보·종목 차트). 바꾸는 즉시 계정에 저장한다.
+export const STOCK_CHART_TRIGGER_KEY = 'common.stockChartTrigger'
+export const STOCK_POPUP_ON_HOVER_KEY = 'common.stockPopupOnHover'
 
-// 분류에 딸린 값(태그, 제외 그룹)은 계정에 저장한다. 누르는 즉시 저장되고 다른 기기에서도 보인다(2026-12-11 사용자 결정).
-const ACCOUNT_ITEMS = new Set(['sectorTags', 'excludedSectorKeys', 'excludedSectorIds', 'excludedSectorKeysMigrated'])
+// 분류에 딸린 값(태그, 제외 그룹). 어느 모드든 누르는 즉시 저장한다.
+const GROUP_ITEMS = new Set(['sectorTags', 'excludedSectorKeys', 'excludedSectorIds', 'excludedSectorNames', 'excludedSectorKeysMigrated'])
 
-// 설정을 저장하는 곳.
-// - account: 계정에 바로 / browser: 이 브라우저에 바로(거래소·MARKETRY) / browserOnSave: 저장 버튼을 누르면 이 브라우저에(내 기준)
-// - null: 모드에 묶이지 않은 값(예전처럼 저장 버튼을 누르면 계정에)
-export function settingPlace(key: string): 'account' | 'browser' | 'browserOnSave' | null {
+// 회원의 설정은 모두 계정에 저장한다(2026-12-11 사용자 결정). 다른 것은 저장하는 때뿐이다.
+// - now: 바꾸는 즉시(거래소·MARKETRY의 값, 태그·제외 그룹, 종목 정보·종목 차트)
+// - onSave: 저장 버튼을 누를 때(내 기준의 화면 설정)
+export function settingSaveTiming(key: string): 'now' | 'onSave' {
+  if (key === STOCK_CHART_TRIGGER_KEY || key === STOCK_POPUP_ON_HOVER_KEY) return 'now'
   const match = PROFILE_KEY.exec(key)
-  if (!match) return null
-  if (ACCOUNT_ITEMS.has(match[3])) return 'account'
-  return match[2] === 'mine' ? 'browserOnSave' : 'browser'
+  return match && (GROUP_ITEMS.has(match[3]) || match[2] !== 'mine') ? 'now' : 'onSave'
 }
 
-// 관리 기본값(default_preference)에서 찾을 자리. 한국 거래소·MARKETRY만 기본값을 둔다(일본·미국 기본값은 시장별 묶음으로 따로 읽는다).
+// "기본값으로 되돌리기"가 지우는 값인지 — 그 모드의 화면 설정. 태그와 제외 그룹(켜기·끄기 포함)은 남긴다.
+export function isResettableSetting(key: string, profile: SettingsProfile): boolean {
+  const match = PROFILE_KEY.exec(key)
+  return match !== null && match[2] === profile && !GROUP_ITEMS.has(match[3]) && match[3] !== 'sectorFilterEnabled'
+}
+
+// 계정 설정에서 저장한 값을 찾는다. account가 undefined면 아직 못 받은 것이다.
+const DEPTH_METRICS: readonly unknown[] = ['weightedAvgChangeRate', 'simpleAvgChangeRate', 'upDownCount', 'marketValue']
+export function readSavedSetting(key: string, account: Readonly<Record<string, unknown>> | undefined): { found: boolean; value: unknown } {
+  const stored = storedSettingKey(key)
+  if (account === undefined || !Object.hasOwn(account, stored)) return { found: false, value: undefined }
+  const value = account[stored]
+  // 한국의 옛 업종 지표 값(배열·null 등)은 다른 나라 화면이 모르는 모양이라 쓰지 않는다.
+  if (stored.endsWith('.activeDepthMetric') && !key.startsWith('korea.') && !DEPTH_METRICS.includes(value)) return { found: false, value: undefined }
+  return { found: true, value }
+}
+
+// 관리 기본값(default_preference)에서 찾을 자리. 기본값은 나라가 아니라 모드마다 하나다(2026-12-11 사용자 결정).
+// 네 나라가 같이 쓰는 항목은 어느 나라에서 찾아도 같고, 나라마다 다른 항목(시가총액 범위)은 한국만 여기서 찾는다.
+// 내 기준은 MARKETRY 기본값을 따르되 색상은 자기 기본값을 쓴다. 제외 그룹은 기본값이 없다.
+const OWN_DEFAULT_IN_MINE = new Set(['strongIndustryColor', 'colorCustomOn'])
 export function profileFromSettingKey(key: string): { profile: 'exchange' | 'marketry'; key: string } | null {
-  const match = /^korea\.(exchange|marketry)\.(.+)$/.exec(key)
-  return match ? { profile: match[1] as 'exchange' | 'marketry', key: match[2] } : null
+  const match = PROFILE_KEY.exec(key)
+  if (!match || GROUP_ITEMS.has(match[3])) return null
+  const stored = PROFILE_KEY.exec(storedSettingKey(key))
+  const sharedName = stored && stored[1] === 'shared' ? SHARED_ITEMS[stored[3]] ?? null : null
+  if (sharedName === null && match[1] !== 'korea') return null
+  if (match[2] === 'mine' && OWN_DEFAULT_IN_MINE.has(match[3])) return null
+  return { profile: match[2] === 'exchange' ? 'exchange' : 'marketry', key: sharedName ?? match[3] }
 }
 
 // 옛 저장 이름 → 지금 이름. null이면 더는 쓰지 않는 값이라 지운다. 지금 이름이거나 모르는 이름은 그대로 돌려준다.
@@ -153,7 +175,38 @@ const GRAPH_PROFILED_SETTING_KEYS = ['groupPage.graphMode', 'groupPage.depth']
 // 일본·미국 그래프 설정의 옛 이름(모드 구분 없음). 2026-12-09부터 시장.모드.항목으로 모드마다 따로 저장한다.
 const SNAPSHOT_GRAPH_SETTING_NAMES = ['graphMode', 'graphDepth', 'avgChangeRateUseSimple']
 
-const MIGRATIONS: Record<number, (preferences: Preferences) => Preferences> = {
+// 이 브라우저에 저장했던 설정을 계정 설정에 합친다(2026-12-11). browser는 저장 이름 → 값(browserSettings.ts)이다.
+// 옮기기 전 화면이 읽던 순서를 그대로 따른다: 이 브라우저의 값 → 계정의 값 → 한국의 옛 값. 태그·제외 그룹은 계정 값이 먼저다.
+function mergeBrowserSettings(preferences: Preferences, browser: Preferences): Preferences {
+  const next = { ...preferences }
+  const legacy: Preferences = {}
+  // 거래소·MARKETRY의 화면 설정은 이 브라우저 값만 쓰고 있었다. 계정에 남은 옛 값이 되살아나지 않게 먼저 지운다.
+  for (const key of Object.keys(preferences)) {
+    const match = PROFILE_KEY.exec(key)
+    if (match && match[2] !== 'mine' && !GROUP_ITEMS.has(match[3])) delete next[key]
+  }
+  for (const [key, value] of Object.entries(browser)) {
+    const match = PROFILE_KEY.exec(key)
+    const isGroupItem = match !== null && GROUP_ITEMS.has(match[3])
+    const stored = storedSettingKey(key)
+    if (isGroupItem) {
+      if (!Object.hasOwn(next, key)) next[key] = value
+    } else if (stored === key) next[key] = value
+    else if (key.startsWith('korea.') && match?.[2] !== 'mine') legacy[stored] = value
+  }
+  for (const [key, value] of Object.entries(preferences)) {
+    const stored = storedSettingKey(key)
+    if (stored === key) continue
+    // 나라마다 따로 저장하던 옛 이름은 한국 값만 공통 값의 처음 값으로 쓰고 지운다.
+    if (key.startsWith('korea.mine.')) legacy[stored] = value
+    delete next[key]
+  }
+  for (const [key, value] of Object.entries(legacy)) if (!Object.hasOwn(next, key)) next[key] = value
+  return next
+}
+
+const MIGRATIONS: Record<number, (preferences: Preferences, browser: Preferences) => Preferences> = {
+  7: mergeBrowserSettings,
   // 일본·미국 그래프 설정을 내 기준 값으로 옮긴다(2026-12-09). 옛 이름 값은 지우지 않는다 — 앞 버전 화면으로 되돌려도 그대로 읽힌다.
   // MARKETRY 값은 이 브라우저에 따로 저장되므로 옮기지 않고 기본값에서 시작한다.
   6: preferences => {
@@ -226,14 +279,14 @@ const MIGRATIONS: Record<number, (preferences: Preferences) => Preferences> = {
   },
 }
 
-export function migratePreferences(raw: Preferences): { preferences: Preferences; changed: boolean } {
+export function migratePreferences(raw: Preferences, browser: Preferences = {}): { preferences: Preferences; changed: boolean } {
   const stored = raw[SETTINGS_VERSION_KEY]
   const storedVersion = typeof stored === 'number' && Number.isFinite(stored) ? stored : 0
   if (storedVersion >= SETTINGS_SCHEMA_VERSION) return { preferences: raw, changed: false }
 
   let next: Preferences = { ...raw }
   for (let version = storedVersion; version < SETTINGS_SCHEMA_VERSION; version += 1) {
-    next = MIGRATIONS[version]?.(next) ?? next
+    next = MIGRATIONS[version]?.(next, browser) ?? next
   }
   next[SETTINGS_VERSION_KEY] = SETTINGS_SCHEMA_VERSION
   return { preferences: next, changed: true }

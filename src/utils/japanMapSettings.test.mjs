@@ -1,14 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  JAPAN_MAP_DEFAULTS,
   JAPAN_MAP_FIXED,
-  japanMapDisplayValues,
-  japanMapManagedDefaults,
-  japanMapPublishPayload,
-  japanMapSavedValues,
   JAPAN_MAP_DRAFT_KEY_MAP,
   japanMapSettingKey,
+  snapshotMapDefaults,
+  snapshotMapManagedDefaults,
 } from './japanMapSettings.ts'
 import { settingDefaultsFor } from './settingDefaults.ts'
 
@@ -17,48 +14,21 @@ test('일본 지도의 강조 색상은 국내 MARKETRY 모드와 같다', () =>
   assert.equal(JAPAN_MAP_FIXED.strongIndustryColor, '#12b8a6')
 })
 
-test('상위 업종 강조 기본값은 국내 MARKETRY와 같은 중분류 3개이고 저장된 값이 있으면 그 값을 쓴다', () => {
-  assert.deepEqual(
-    [JAPAN_MAP_DEFAULTS.topPickEnabled, JAPAN_MAP_DEFAULTS.topPickDepth, JAPAN_MAP_DEFAULTS.topPickCount],
-    [true, 1, 3],
-  )
-  const stored = japanMapManagedDefaults({ japan: { topPickEnabled: false, topPickDepth: 0, topPickCount: 2 } })
-  assert.deepEqual([stored.topPickEnabled, stored.topPickDepth, stored.topPickCount], [false, 0, 2])
-  // 형식이 맞지 않는 저장값은 기본값으로 둔다.
-  assert.equal(japanMapManagedDefaults({ japan: { topPickCount: 'many' } }).topPickCount, 3)
+test('지도 기본값은 모드마다 하나다', () => {
+  const pick = profile => { const d = snapshotMapDefaults(profile); return [d.boxSizeMarketCapRatio, d.topPickEnabled, d.topPickDepth, d.topPickCount] }
+  assert.deepEqual(pick('marketry'), [40, true, 0, 2])
+  assert.deepEqual(pick('mine'), [40, true, 0, 2])
+  assert.deepEqual(pick('exchange'), [100, false, 0, 2])
 })
 
-test('관리자가 정한 일본 기본값은 코드 기본값 위에 얹고 형식이 맞지 않는 값은 쓰지 않는다', () => {
-  const managed = japanMapManagedDefaults({ japan: { topPickEnabled: false, topPickCount: 1, topPickDepth: 'x', unknown: 9 } })
-  assert.deepEqual([managed.topPickEnabled, managed.topPickCount, managed.topPickDepth], [false, 1, JAPAN_MAP_DEFAULTS.topPickDepth])
-  assert.equal('unknown' in managed, false)
-  assert.deepEqual(japanMapManagedDefaults(undefined), JAPAN_MAP_DEFAULTS)
-  assert.deepEqual(japanMapManagedDefaults({ marketry: { topPickCount: 1 } }), JAPAN_MAP_DEFAULTS)
+test('텔레그램 지도는 관리자가 정한 MARKETRY 기본값을 쓰고 형식이 맞지 않는 값은 쓰지 않는다', () => {
+  const managed = snapshotMapManagedDefaults({ marketry: { boxSizeMarketCapRatio: 55, selectedMaxDepth: null, decimalPlacesIndex: 2, topPickCount: 'x' }, japan: { boxSizeMarketCapRatio: 9 } })
+  assert.deepEqual([managed.boxSizeMarketCapRatio, managed.maxDepth, managed.decimalPlaces, managed.topPickCount], [55, null, 2, 2])
+  assert.deepEqual(snapshotMapManagedDefaults(undefined), snapshotMapDefaults('marketry'))
 })
 
-
-test('서버에 저장하는 값은 일본 설정의 모든 이름을 그대로 담는다', () => {
-  const payload = japanMapPublishPayload({ ...JAPAN_MAP_DEFAULTS, topPickCount: 2 })
-  assert.deepEqual(Object.keys(payload).sort(), Object.keys(JAPAN_MAP_DEFAULTS).sort())
-  assert.equal(payload.topPickCount, 2)
-})
-
-test('기본값 화면에는 국내와 같은 이름으로 일본 설정을 옮겨 보여 준다', () => {
-  const { preferences, excludedSectors } = japanMapDisplayValues({ ...JAPAN_MAP_DEFAULTS, topPickCount: 2, maxDepth: null })
-  assert.equal(preferences.topPickCount, 2)
-  assert.equal(preferences.selectedMaxDepth, null)
-  assert.equal(preferences.decimalPlacesIndex, JAPAN_MAP_DEFAULTS.decimalPlaces)
-  assert.equal(preferences.strongIndustryColor, JAPAN_MAP_FIXED.strongIndustryColor)
-  assert.deepEqual(excludedSectors, [])
-})
-
-test('설정창 항목의 변경 점 이름은 일본 지도 저장 이름으로 바뀌고 계정에 저장된 값에서 일본 항목만 읽는다', () => {
+test('설정창 항목의 변경 점 이름은 일본 지도 저장 이름으로 바뀐다', () => {
   assert.equal(JAPAN_MAP_DRAFT_KEY_MAP['heatmap.topPickCount'], 'japan.mine.topPickCount')
   assert.equal(JAPAN_MAP_DRAFT_KEY_MAP['heatmap.selectedMaxDepth'], japanMapSettingKey('maxDepth'))
   assert.equal(JAPAN_MAP_DRAFT_KEY_MAP['heatmap.decimalPlacesIndex'], japanMapSettingKey('decimalPlaces'))
-  assert.deepEqual(
-    japanMapSavedValues({ 'japan.mine.topPickCount': 2, 'japan.mine.topPickEnabled': 'x', 'korea.mine.topPickCount': 3 }),
-    { topPickCount: 2 },
-  )
-  assert.deepEqual(japanMapSavedValues(undefined), {})
 })

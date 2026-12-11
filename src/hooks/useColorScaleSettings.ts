@@ -14,7 +14,7 @@ import {
 } from '@/utils/heatmapColorScale'
 import { colorScaleDraftSession } from '@/utils/colorScaleDraftSession'
 import { updateDraftParticipant, unregisterDraftParticipant, type DraftScope } from '@/utils/settingsDraft'
-import { writeBrowserSetting } from '@/utils/browserProfileSettings'
+import { commitPreferences } from './useCustomPreferences'
 import { clampBetweenNeighbors } from '@/utils/thresholdBar'
 import { MEMBER_DEFAULTS, settingDefaultsFor } from '@/utils/settingDefaults'
 import { COLOR_SCALE_SETTING_KEY, profileSettingKey, type SettingsProfile } from '@/utils/settingsSchema'
@@ -27,7 +27,7 @@ const DEFAULT_STRONG_INDUSTRY_COLOR = MEMBER_DEFAULTS.strongIndustryColor
 const LEGACY_STRONG_INDUSTRY_COLOR = '#eab308'
 
 // 등락률 색상·강조 색상 설정 — 한국·일본·미국이 같은 코드를 쓴다(2026-11-19 사용자 결정: 세 시장이 같은 색을 공유한다).
-// 등락률 색상 구간은 이 브라우저에 하나만 저장되고 저장값과 이 화면의 임시값(colorScaleDraftSession)이 시장 화면을 옮겨 다녀도 이어진다.
+// 등락률 색상 구간은 계정에 하나만 저장되고 저장값과 이 화면의 임시값(colorScaleDraftSession)이 시장 화면을 옮겨 다녀도 이어진다.
 // 색상 구간은 내 기준(settingsProfile === 'mine')일 때만 고칠 수 있고, 그 밖의 분류에서는 기본 색으로 고정한다.
 // participantScope는 상단 저장·되돌리기가 이 색상 구간을 어느 화면 범위의 변경으로 셀지 정한다(한국 'mine', 일본 'japan', 미국 'usa').
 export function useColorScaleSettings({
@@ -181,7 +181,7 @@ export function useColorScaleSettings({
     const inOrder = [...colorScaleDraft.thresholds.filter((_, index) => !editing.has(index)), ...colorScaleDraft.thresholds.filter((_, index) => editing.has(index))]
     for (const { thresholdPercent, color, colorLabel } of inOrder) byPercent.set(thresholdPercent, { thresholdPercent, color, colorLabel })
     const savedScale = { thresholds: [...byPercent.values()] }
-    if (!writeBrowserSetting(COLOR_SCALE_SETTING_KEY, savedScale)) throw new Error('브라우저에 색상을 저장하지 못했습니다.')
+    await commitPreferences([[COLOR_SCALE_SETTING_KEY, savedScale]])
     // 상단 되돌리기는 방금 저장한 값을 기준으로 한다.
     setColorScaleDraft(savedScale)
     colorEditSnapshotRef.current = savedScale

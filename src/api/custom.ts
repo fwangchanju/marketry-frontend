@@ -84,4 +84,11 @@ export const getCustomValueTiers = () =>
 export const getCustomPreferences = () =>
   client.get('/custom/preferences').then(r => CustomPreferencesSchema.parse(r.data))
 
-export const replaceCustomPreferences = (payload: CustomPreferences) => client.put('/custom/preferences', payload)
+// 바꾼 값만 보낸다. removedKeys는 지워서 기본값으로 되돌릴 이름이다.
+export interface PreferenceChanges { values: CustomPreferences; removedKeys: string[] }
+export const changeCustomPreferences = (changes: PreferenceChanges) => client.patch('/custom/preferences', changes)
+
+// 화면을 닫거나 새로고침하는 순간에 쓰는 저장. 화면이 사라져도 요청이 끊기지 않는다(결과는 알 수 없다).
+export const changeCustomPreferencesOnLeave = (changes: PreferenceChanges) => {
+  void fetch('/api/custom/preferences', { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(changes) }).catch(() => {})
+}

@@ -6,7 +6,6 @@ import { registerExcludedSector, unregisterExcludedSector } from '@/api/heatmap'
 import { useTelegramCaptureSetting } from '@/hooks/useTelegramImageSetting'
 import type { HeatmapResponse, HeatmapSectorNode } from '@/types/api'
 import { profileSettingKey } from '@/utils/settingsSchema'
-import { useDefaultPreferences } from '@/hooks/useDefaultPreferences'
 import { excludedNamesForPaths } from '@/utils/excludedSectorPaths'
 import { findSectorPath } from '@/utils/sectorExclusion'
 
@@ -14,9 +13,11 @@ import { findSectorPath } from '@/utils/sectorExclusion'
 let lastSeededExclusionKey: string | null = null
 
 // 내 기준 제외 목록의 기본값. 예방 조치: 매 렌더 새 Map을 넘기면 useTransientSetting 스냅샷이 계속 바뀌어 무한 렌더가 될 수 있다.
-// 실제로 무한 렌더가 재현된 것은 거래소 모드 제외 목록(아래 주석)이고, 이 내 기준 항목은 재현되지 않았다.
+// 거래소 모드 제외 목록에서 실제로 무한 렌더가 난 적이 있다.
 // 지우지 말 것: 이 상수는 같은 패턴의 무한 렌더를 막는 예방 장치다. 빈 Map을 다시 인라인으로 넘기지 말 것.
 const EMPTY_MINE_EXCLUSIONS = new Map<number, string>()
+// 제외 그룹의 기본값은 "없음"이다(2026-12-11 사용자 결정). 매 렌더 새 배열을 넘기면 무한 렌더가 될 수 있으니 인라인으로 바꾸지 말 것.
+const NO_EXCLUSIONS: string[] = []
 
 // sectorId -> "상위 - 하위" 형태의 전체 경로. "이 섹터가 제외 목록에 있는지"만 관리하고,
 // 실제로 화면에서 걸러낼지는 별도의 sectorFilterEnabled 마스터 스위치가 결정한다.
@@ -64,20 +65,18 @@ function stableKeyForSectorId(nodes: HeatmapSectorNode[], sectorId: number): str
   return null
 }
 
-// 한국의 제외 업종을 저장하고 읽는 곳. 내 기준은 서버의 업종, MARKETRY는 계정 설정의 고정 키(비로그인은 화면 메모리), 거래소는 화면 메모리다.
-export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMarketry, usesCustomTree, isLoggedIn, readOnly, isTelegramCapture, sectorFilterEnabled }: {
+// 한국의 제외 업종을 저장하고 읽는 곳. 내 기준은 서버의 업종, MARKETRY는 계정 설정의 고정 키, 거래소는 계정 설정의 그룹 이름이다(비로그인은 화면 메모리).
+export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMarketry, isLoggedIn, readOnly, isTelegramCapture, sectorFilterEnabled }: {
   data: HeatmapResponse | undefined
   rootNodes: HeatmapSectorNode[]
   isCustom: boolean
   isMarketry: boolean
-  usesCustomTree: boolean
   isLoggedIn: boolean
   readOnly: boolean
   isTelegramCapture: boolean
   sectorFilterEnabled: boolean
 }) {
   const { data: session } = useSession()
-  const defaultPreferences = useDefaultPreferences()
   const telegramCaptureSetting = useTelegramCaptureSetting()
   const [mineExcludedSectorNames, setMineExcludedSectorNames] = useTransientSetting<Map<number, string>>(
     'heatmap.excludedSectorNames.mine', EMPTY_MINE_EXCLUSIONS,
@@ -85,24 +84,14 @@ export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMark
   // 새로 받아온 (market, source) 조합의 데이터가 처음 도착했을 때만 서버 isExcluded로 시드하고,
   // 그 뒤 60초 백그라운드 재조회가 로컬에서 방금 토글한 상태를 덮어쓰지 않게 한다(fire-and-forget 저장이라
   // 서버 반영 전에 재조회가 먼저 도착할 수 있음).
-  const defaultExchangeNames = defaultPreferences.data?.exchange?.excludedSectorNames
-  // 실제 오류 원인(거래소 모드 섹터 클릭 시 무한 렌더): useTransientSetting은 저장값이 없을 때 이 초기값을 그대로 스냅샷으로 쓴다.
-  // 매 렌더 새 Map이면 스냅샷이 계속 바뀌어 "Maximum update depth exceeded"가 난다. 입력이 바뀔 때만 새로 만든다.
-  const initialExchangeExclusions = useMemo(() => {
-    const defaultExchangeSelection = new Set(Array.isArray(defaultExchangeNames) ? defaultExchangeNames.filter((item): item is string => typeof item === 'string') : [])
-    return excludedNamesForPaths(rootNodes, [...defaultExchangeSelection])
-  }, [rootNodes, defaultExchangeNames])
-  const [exchangeExcludedSectorNames, setExchangeExcludedSectorNames] = useTransientSetting<Map<number, string>>(
-    'heatmap.excludedSectorNames.exchange',
-    initialExchangeExclusions,
+  // 거래소 제외 목록은 그룹 이름으로 저장한다(거래소 그룹에는 고정 키가 없다). 로그인은 계정, 비로그인은 화면 메모리다(usePageSetting).
+  const [exchangeExcludedNames, setExchangeExcludedNames] = usePageSetting<string[]>(
+    profileSettingKey('exchange', 'heatmap.excludedSectorNames'), NO_EXCLUSIONS,
   )
+  const exchangeExcludedSectorNames = useMemo(() => excludedNamesForPaths(rootNodes, exchangeExcludedNames), [rootNodes, exchangeExcludedNames])
 
-  // 예방 조치: 기본값 배열도 트리가 바뀔 때만 새로 만든다. 매 렌더 새 배열이면 useTransientSetting 스냅샷이 계속 바뀌어 무한 렌더가 될 수 있다(비로그인 MARKETRY 제외).
-  // 이 경로는 재현되지 않았고, 실제 재현된 무한 렌더는 거래소 모드(아래 주석)였다.
-  // 지우지 말 것: 예방 장치다. useMemo를 빼고 매 렌더 새 배열을 다시 넘기지 말 것.
-  const seededMarketryExcludedKeys = useMemo(() => seedExcludedSectorKeys(rootNodes), [rootNodes])
   const [savedMarketryExcludedKeys, setSavedMarketryExcludedKeys] = usePageSetting<string[]>(
-    profileSettingKey('marketry', 'heatmap.excludedSectorKeys'), seededMarketryExcludedKeys,
+    profileSettingKey('marketry', 'heatmap.excludedSectorKeys'), NO_EXCLUSIONS,
   )
   const [guestMarketryExcludedKeys, setGuestMarketryExcludedKeys] = useTransientSetting<string[]>(
     'heatmap.excludedSectorKeys.marketry.guest', savedMarketryExcludedKeys,
@@ -113,18 +102,24 @@ export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMark
   )
   const excludedSectorNames = isMarketry ? marketryExcludedSectorNames : isCustom ? mineExcludedSectorNames : exchangeExcludedSectorNames
   const setExcludedSectorNames = isMarketry
-    ? (next: Map<number, string> | ((previous: Map<number, string>) => Map<number, string>)) => {
-      const value = typeof next === 'function' ? next(marketryExcludedSectorNames) : next
+    ? (next: (previous: Map<number, string>) => Map<number, string>) => {
+      const value = next(marketryExcludedSectorNames)
       const keys = [...value.keys()].map(id => stableKeyForSectorId(rootNodes, id)).filter((key): key is string => key !== null)
       if (isLoggedIn) setSavedMarketryExcludedKeys(keys)
       else setGuestMarketryExcludedKeys(keys)
     }
-    : isCustom ? setMineExcludedSectorNames : setExchangeExcludedSectorNames
+    : isCustom
+      ? setMineExcludedSectorNames
+      : (next: (previous: Map<number, string>) => Map<number, string>) => {
+        const value = next(exchangeExcludedSectorNames)
+        // 지금 시장(KOSPI 등)에 없는 그룹의 선택은 그대로 남긴다.
+        const hidden = exchangeExcludedNames.filter(name => ![...exchangeExcludedSectorNames.values()].includes(name))
+        setExchangeExcludedNames([...hidden, ...value.values()])
+      }
 
   useEffect(() => {
     if (!data) return
     if (readOnly) return
-    // 비로그인의 거래소 제외 목록은 서버 값이 아니라 이 탭에서 직접 고른 것이라 서버 값으로 다시 채우지 않는다.
     // 내 분류의 서버 isExcluded 값은 분류 데이터가 기준이다. MARKETRY 제외 목록은 stable key로
     // 프로필 설정에 저장하므로 업로드된 트리의 numeric ID를 다시 저장하지 않는다.
     if (!isCustom) return
@@ -145,21 +140,18 @@ export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMark
       : marketryExcludedSectorNames
     : excludedSectorNames
 
-  // 로그인 사용자의 거래소 분류 트리는 사용자 정의 섹터를 쓰지 않으므로 isExcluded와 제외 목록을 적용하지 않는다.
-  // 비로그인은 거래소 분류만 쓰지만 직접 고른 제외 목록을 이 탭에서 적용한다(새로고침하면 초기화).
-  // MARKETRY는 읽기 전용이라 이 탭에서만 제외한다.
   const excludedSectorIds = useMemo(
-    () => (usesCustomTree || !isLoggedIn) && sectorFilterEnabled
+    () => sectorFilterEnabled
       ? new Set(isTelegramCapture && captureExcluded
         ? excludedNamesForStableKeys(rootNodes, captureExcluded.map(([key]) => key)).keys()
         : excludedSectorNames.keys())
       : new Set<number>(),
-    [usesCustomTree, isLoggedIn, sectorFilterEnabled, excludedSectorNames, isTelegramCapture, captureExcluded, rootNodes],
+    [sectorFilterEnabled, excludedSectorNames, isTelegramCapture, captureExcluded, rootNodes],
   )
   const exclude = (sectorId: number, sectorName: string) => {
     const path = findSectorPath(rootNodes, sectorId)
     setExcludedSectorNames(prev => new Map(prev).set(sectorId, path ? path.join(' > ') : sectorName))
-    // 서버에는 내 분류(본인 데이터)일 때만 저장한다. MARKETRY는 계정 설정, 비로그인은 이 탭에만 남는다.
+    // 서버에는 내 분류(본인 데이터)일 때만 저장한다. MARKETRY·거래소는 계정 설정, 비로그인은 이 탭에만 남는다.
     if (isCustom) registerExcludedSector(sectorId, 'KOREA').catch(e => console.error('섹터 제외 실패', e))
   }
   const remove = (sectorId: number) => {

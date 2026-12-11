@@ -6,8 +6,8 @@ import type { SnapshotMarket } from '@/utils/markets'
 import { snapshotSettingKey } from '@/utils/snapshotSettingKey'
 
 // 스냅샷 시장의 그래프 표시 설정. 한국처럼 모드마다 따로 저장한다(시장.모드.항목, 2026-12-09):
-// 내 기준은 임시값이고 설정창의 저장을 눌러야 계정에 저장되며, MARKETRY는 이 브라우저에 바로 저장된다(usePageSetting).
-// 비교 시점의 분 수는 저장 대상이 아니라 이 브라우저에만 둔다.
+// 내 기준은 임시값이고 설정창의 저장을 눌러야 계정에 저장되며, MARKETRY·거래소는 계정에 바로 저장된다(usePageSetting).
+// 비교 시점의 분 수는 저장하지 않는다.
 export function useSnapshotGraphPreferences(market: SnapshotMarket, taxonomy: SnapshotTaxonomy) {
   const prefix = SNAPSHOT_MARKETS[market].graphSettingPrefix
   const keyOf = (name: string) => snapshotSettingKey(`${SNAPSHOT_MARKETS[market].settingPrefix}${name}`, taxonomy)

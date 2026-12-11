@@ -4,9 +4,9 @@ import type { ReactNode } from 'react'
 import MarketSessionChip from '@/components/MarketSessionChip'
 import japanStocks from '@/data/japanStocks.json'
 import { japanSessionAt } from '@/utils/japanMarketSession'
-import { isJapanMapCapture, japanMapManagedDefaults, JAPAN_MAP_DRAFT_KEY_MAP, JAPAN_MAP_FIXED, JAPAN_MAP_SETTING_PREFIX, JAPAN_REFRESH_HELP, JAPAN_SETTINGS_TAB_STORAGE, type SnapshotMapPreferences } from '@/utils/japanMapSettings'
-import { isUsaMapCapture, usaMapManagedDefaults, USA_MAP_DRAFT_KEY_MAP, USA_MAP_FIXED, USA_MAP_SETTING_PREFIX, USA_SETTINGS_TAB_STORAGE } from '@/utils/usaMapSettings'
-import { isTaiwanMapCapture, taiwanMapManagedDefaults, TAIWAN_MAP_DRAFT_KEY_MAP, TAIWAN_MAP_FIXED, TAIWAN_MAP_SETTING_PREFIX, TAIWAN_REFRESH_HELP, TAIWAN_SETTINGS_TAB_STORAGE } from '@/utils/taiwanMapSettings'
+import { isJapanMapCapture, JAPAN_MAP_DRAFT_KEY_MAP, JAPAN_MAP_FIXED, JAPAN_MAP_SETTING_PREFIX, JAPAN_REFRESH_HELP, JAPAN_SETTINGS_TAB_STORAGE } from '@/utils/japanMapSettings'
+import { isUsaMapCapture, USA_MAP_DRAFT_KEY_MAP, USA_MAP_FIXED, USA_MAP_SETTING_PREFIX, USA_SETTINGS_TAB_STORAGE } from '@/utils/usaMapSettings'
+import { isTaiwanMapCapture, TAIWAN_MAP_DRAFT_KEY_MAP, TAIWAN_MAP_FIXED, TAIWAN_MAP_SETTING_PREFIX, TAIWAN_REFRESH_HELP, TAIWAN_SETTINGS_TAB_STORAGE } from '@/utils/taiwanMapSettings'
 import { taiwanSessionAt } from '@/utils/taiwanMarketSession'
 import { usaRefreshHelp, usaSessionAt } from '@/utils/usaMarketSession'
 import type { CurrencyUnit } from '@/utils/currencyUnit'
@@ -27,9 +27,8 @@ type SnapshotMarketDefinition = {
   graphDepth: number
   graphSettingPrefix: string
   tabStorage: { graph: string; map: string }
-  // 지도 설정의 기본 업종 단계 수, 관리자 기본값, 저장 이름 바꿈표, 텔레그램 캡처 주소인지.
+  // 지도 설정의 기본 업종 단계 수, 저장 이름 바꿈표, 텔레그램 캡처 주소인지.
   mapDepth: number
-  mapDefaults: (profiles: Record<string, unknown> | undefined) => SnapshotMapPreferences
   mapDraftKeyMap: Readonly<Record<string, string>>
   isMapCapture: () => boolean
   // 하루에 시세가 여러 개일 때 종가 줄의 시각(뉴욕·도쿄 현지 시각 HH:mm). 없으면 null이다. 날짜를 고르거나 텔레그램 종가 지도를 그릴 때 이 줄을 쓴다.
@@ -46,7 +45,7 @@ type SnapshotMarketDefinition = {
 
 // 스냅샷 목록으로 시세를 주는 시장마다 다른 값. 시장이 빠지면 빌드가 실패한다.
 export const SNAPSHOT_MARKETS: Readonly<Record<SnapshotMarket, SnapshotMarketDefinition>> = {
-  JAPAN: { currencyUnit: 'JPY', closeClock: SNAPSHOT_CLOSE_CLOCK.JAPAN, hasAfterHoursBasis: false, routeMarket: 'japan', settingPrefix: JAPAN_MAP_SETTING_PREFIX, fixed: JAPAN_MAP_FIXED, bundledStocks: japanStocks, intradayDelta: true, graphDepth: 3, graphSettingPrefix: 'japan.graph.', tabStorage: JAPAN_SETTINGS_TAB_STORAGE, mapDepth: 3, mapDefaults: japanMapManagedDefaults, mapDraftKeyMap: JAPAN_MAP_DRAFT_KEY_MAP, isMapCapture: isJapanMapCapture, hidesStaleQuotes: true, index: { key: 'market-index:NIKKEI225', name: '닛케이', hasIntraday: true }, session: time => <MarketSessionChip market="JAPAN" session={japanSessionAt(time)} />, refreshHelp: () => JAPAN_REFRESH_HELP },
-  USA: { currencyUnit: 'USD', closeClock: SNAPSHOT_CLOSE_CLOCK.USA, hasAfterHoursBasis: true, routeMarket: 'usa', settingPrefix: USA_MAP_SETTING_PREFIX, fixed: USA_MAP_FIXED, bundledStocks: null, intradayDelta: true, graphDepth: 2, graphSettingPrefix: 'usa.graph.', tabStorage: USA_SETTINGS_TAB_STORAGE, mapDepth: 2, mapDefaults: usaMapManagedDefaults, mapDraftKeyMap: USA_MAP_DRAFT_KEY_MAP, isMapCapture: isUsaMapCapture, hidesStaleQuotes: false, index: { key: 'market-index:SP500', name: snapshotMarketInfo('USA').badgeLabel, hasIntraday: true }, session: time => <MarketSessionChip market="USA" session={usaSessionAt(time)} />, refreshHelp: usaRefreshHelp },
-  TAIWAN: { currencyUnit: 'TWD', closeClock: SNAPSHOT_CLOSE_CLOCK.TAIWAN, hasAfterHoursBasis: false, routeMarket: 'taiwan', settingPrefix: TAIWAN_MAP_SETTING_PREFIX, fixed: TAIWAN_MAP_FIXED, bundledStocks: null, intradayDelta: false, graphDepth: 3, graphSettingPrefix: 'taiwan.graph.', tabStorage: TAIWAN_SETTINGS_TAB_STORAGE, mapDepth: 2, mapDefaults: taiwanMapManagedDefaults, mapDraftKeyMap: TAIWAN_MAP_DRAFT_KEY_MAP, isMapCapture: isTaiwanMapCapture, hidesStaleQuotes: false, index: { key: 'market-index:TAIEX', name: '가권', hasIntraday: false }, session: time => <MarketSessionChip market="TAIWAN" session={taiwanSessionAt(time)} />, refreshHelp: () => TAIWAN_REFRESH_HELP },
+  JAPAN: { currencyUnit: 'JPY', closeClock: SNAPSHOT_CLOSE_CLOCK.JAPAN, hasAfterHoursBasis: false, routeMarket: 'japan', settingPrefix: JAPAN_MAP_SETTING_PREFIX, fixed: JAPAN_MAP_FIXED, bundledStocks: japanStocks, intradayDelta: true, graphDepth: 3, graphSettingPrefix: 'japan.graph.', tabStorage: JAPAN_SETTINGS_TAB_STORAGE, mapDepth: 3, mapDraftKeyMap: JAPAN_MAP_DRAFT_KEY_MAP, isMapCapture: isJapanMapCapture, hidesStaleQuotes: true, index: { key: 'market-index:NIKKEI225', name: '닛케이', hasIntraday: true }, session: time => <MarketSessionChip market="JAPAN" session={japanSessionAt(time)} />, refreshHelp: () => JAPAN_REFRESH_HELP },
+  USA: { currencyUnit: 'USD', closeClock: SNAPSHOT_CLOSE_CLOCK.USA, hasAfterHoursBasis: true, routeMarket: 'usa', settingPrefix: USA_MAP_SETTING_PREFIX, fixed: USA_MAP_FIXED, bundledStocks: null, intradayDelta: true, graphDepth: 2, graphSettingPrefix: 'usa.graph.', tabStorage: USA_SETTINGS_TAB_STORAGE, mapDepth: 2, mapDraftKeyMap: USA_MAP_DRAFT_KEY_MAP, isMapCapture: isUsaMapCapture, hidesStaleQuotes: false, index: { key: 'market-index:SP500', name: snapshotMarketInfo('USA').badgeLabel, hasIntraday: true }, session: time => <MarketSessionChip market="USA" session={usaSessionAt(time)} />, refreshHelp: usaRefreshHelp },
+  TAIWAN: { currencyUnit: 'TWD', closeClock: SNAPSHOT_CLOSE_CLOCK.TAIWAN, hasAfterHoursBasis: false, routeMarket: 'taiwan', settingPrefix: TAIWAN_MAP_SETTING_PREFIX, fixed: TAIWAN_MAP_FIXED, bundledStocks: null, intradayDelta: false, graphDepth: 3, graphSettingPrefix: 'taiwan.graph.', tabStorage: TAIWAN_SETTINGS_TAB_STORAGE, mapDepth: 2, mapDraftKeyMap: TAIWAN_MAP_DRAFT_KEY_MAP, isMapCapture: isTaiwanMapCapture, hidesStaleQuotes: false, index: { key: 'market-index:TAIEX', name: '가권', hasIntraday: false }, session: time => <MarketSessionChip market="TAIWAN" session={taiwanSessionAt(time)} />, refreshHelp: () => TAIWAN_REFRESH_HELP },
 }

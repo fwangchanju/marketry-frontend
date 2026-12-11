@@ -1,26 +1,55 @@
 import { createDefaultColorScale } from './heatmapColorScale.ts'
 import { settingDefaultsFor } from './settingDefaults.ts'
+import type { SettingsProfile } from './settingsSchema.ts'
 
 export type SnapshotDepthMetric = 'weightedAvgChangeRate' | 'simpleAvgChangeRate' | 'upDownCount' | 'marketValue'
 
-// 일본 지도의 설정 기본값. 한국 지도의 설정·기본값을 따르지 않는다.
-export const JAPAN_MAP_DEFAULTS = {
-  sectorLevelEnabled: true,
-  maxDepth: 2 as number | null, // 중분류까지
-  depthMetricEnabled: true,
-  activeDepthMetric: 'weightedAvgChangeRate' as SnapshotDepthMetric,
-  depthMetricMinIndex: 0,
-  depthMetricMaxIndex: 1, // 대분류~중분류
-  boxSizeMarketCapRatio: 100, // 시가총액에 비례
-  stockLabelEnabled: true,
-  stockLabelModeIndex: 3, // 이름과 등락률
-  decimalPlaces: 1,
-  // 상위 업종 강조 — 한국 지도의 MARKETRY 기본값과 같다(중분류 기준 3개). 일본 지도의 이 브라우저에만 저장한다.
-  topPickEnabled: true,
-  topPickDepth: 1,
-  topPickCount: 3,
+// 네 나라 지도가 같이 쓰는 표시 설정. 나라가 아니라 모드마다 기본값이 하나다(2026-12-11 사용자 결정).
+export type SnapshotMapPreferences = {
+  sectorLevelEnabled: boolean
+  maxDepth: number | null
+  depthMetricEnabled: boolean
+  activeDepthMetric: SnapshotDepthMetric
+  depthMetricMinIndex: number
+  depthMetricMaxIndex: number
+  boxSizeMarketCapRatio: number
+  stockLabelEnabled: boolean
+  stockLabelModeIndex: number
+  decimalPlaces: number
+  topPickEnabled: boolean
+  topPickDepth: number
+  topPickCount: number
 }
-export type SnapshotMapPreferences = typeof JAPAN_MAP_DEFAULTS
+
+export function snapshotMapDefaults(profile: SettingsProfile): SnapshotMapPreferences {
+  const defaults = settingDefaultsFor(false, profile)
+  return {
+    sectorLevelEnabled: defaults.sectorLevelEnabled,
+    maxDepth: defaults.maxDepth,
+    depthMetricEnabled: true,
+    activeDepthMetric: defaults.depthMetric,
+    depthMetricMinIndex: defaults.depthMetricMinIndex,
+    depthMetricMaxIndex: defaults.depthMetricMaxIndex,
+    boxSizeMarketCapRatio: defaults.boxSizeMarketCapRatio,
+    stockLabelEnabled: defaults.stockLabelModeIndex !== 0,
+    stockLabelModeIndex: defaults.stockLabelModeIndex,
+    decimalPlaces: defaults.decimalPlacesIndex,
+    topPickEnabled: defaults.topPickEnabled && defaults.topPickCount !== 0,
+    topPickDepth: defaults.topPickDepth,
+    topPickCount: defaults.topPickCount,
+  }
+}
+
+// 관리자가 정한 MARKETRY 기본값(항목 이름은 한국 화면의 이름)을 코드 기본값 위에 얹는다. 텔레그램 지도가 쓴다. 형식이 맞지 않는 값은 쓰지 않는다.
+const MANAGED_NAMES: Readonly<Record<string, string>> = { maxDepth: 'selectedMaxDepth', decimalPlaces: 'decimalPlacesIndex' }
+export function snapshotMapManagedDefaults(profiles: Record<string, Record<string, unknown> | undefined> | undefined): SnapshotMapPreferences {
+  const result: Record<string, unknown> = snapshotMapDefaults('marketry')
+  for (const [name, fallback] of Object.entries(result)) {
+    const value = profiles?.marketry?.[MANAGED_NAMES[name] ?? name]
+    if (typeof value === typeof fallback || (name === 'maxDepth' && value === null)) result[name] = value
+  }
+  return result as SnapshotMapPreferences
+}
 
 // 설정 화면이 없는 값은 여기서 고정한다.
 export const JAPAN_MAP_FIXED = {
@@ -31,11 +60,11 @@ export const JAPAN_MAP_FIXED = {
   colorScale: createDefaultColorScale(),
 } as const
 
-// 일본 지도 설정의 저장 이름 — 설정창의 저장 버튼을 누르면 이 브라우저에 저장된다. 나라 공통 항목은 storedSettingKey가 공통 이름으로 바꾼다.
+// 일본 지도 설정의 저장 이름 — 설정창의 저장 버튼을 누르면 계정에 저장된다. 나라 공통 항목은 storedSettingKey가 공통 이름으로 바꾼다.
 // 일본 지도 설정은 항목마다 저장 이름을 따로 둔다. 설정창 항목의 저장 안 한 변경 점이 항목별로 찍히게 하기 위해서다.
 // 내 기준 저장 이름의 앞머리(시장.모드.항목 규칙, settingsSchema.ts). MARKETRY는 snapshotSettingKey가 japan.marketry.로 바꾼다.
 export const JAPAN_MAP_SETTING_PREFIX = 'japan.mine.'
-export const japanMapSettingKey = (name: keyof typeof JAPAN_MAP_DEFAULTS) => `${JAPAN_MAP_SETTING_PREFIX}${name}`
+export const japanMapSettingKey = (name: keyof SnapshotMapPreferences) => `${JAPAN_MAP_SETTING_PREFIX}${name}`
 
 // 설정창 항목이 한국 설정 이름으로 적어 둔 변경 점 이름을 일본 지도 저장 이름으로 바꾼다.
 export const JAPAN_MAP_DRAFT_KEY_MAP: Readonly<Record<string, string>> = {
@@ -52,71 +81,11 @@ export const JAPAN_MAP_DRAFT_KEY_MAP: Readonly<Record<string, string>> = {
   'heatmap.topPickEnabled': japanMapSettingKey('topPickEnabled'),
   'heatmap.topPickDepth': japanMapSettingKey('topPickDepth'),
   'heatmap.topPickCount': japanMapSettingKey('topPickCount'),
-  // 시가총액 범위는 관리자 기본값 묶음(JAPAN_MAP_DEFAULTS)에 넣지 않고 사용자 설정으로만 저장한다(서버가 기본값 이름을 제한한다).
+  // 시가총액 범위는 나라마다 돈 단위가 달라 나라별로 저장한다.
   'heatmap.tierRangeMinValue': `${JAPAN_MAP_SETTING_PREFIX}tierRangeMinValue`,
   'heatmap.tierRangeMaxValue': `${JAPAN_MAP_SETTING_PREFIX}tierRangeMaxValue`,
   'heatmap.sectorFilterEnabled': `${JAPAN_MAP_SETTING_PREFIX}sectorFilterEnabled`,
   'heatmap.excludedSectorKeys': `${JAPAN_MAP_SETTING_PREFIX}excludedSectorIds`,
-}
-
-// 계정에 저장된 설정에서 일본 지도 항목만 골라 형식이 맞는 것만 돌려준다.
-export function japanMapSavedValues(account: Record<string, unknown> | undefined, prefix: string = JAPAN_MAP_SETTING_PREFIX): Partial<SnapshotMapPreferences> {
-  const picked: Record<string, unknown> = {}
-  for (const name of Object.keys(JAPAN_MAP_DEFAULTS)) picked[name] = account?.[`${prefix}${name}`]
-  return pickMapPreferenceValues(picked)
-}
-
-// 값 중 이름과 형식이 맞는 것만 골라낸다. 나머지는 버린다.
-export function pickMapPreferenceValues(source: unknown): Partial<SnapshotMapPreferences> {
-  if (typeof source !== 'object' || source === null) return {}
-  const record = source as Record<string, unknown>
-  const result: Record<string, unknown> = {}
-  for (const [key, fallback] of Object.entries(JAPAN_MAP_DEFAULTS)) {
-    const value = record[key]
-    if (value === undefined) continue
-    if (value === null ? key === 'maxDepth' : typeof value === typeof fallback || (key === 'maxDepth' && typeof value === 'number')) {
-      result[key] = value
-    }
-  }
-  return result as Partial<SnapshotMapPreferences>
-}
-
-// 관리자가 정한 일본 지도 기본값(서버의 관리 기본값 japan)을 코드 기본값 위에 얹는다. 형식이 맞지 않는 값은 쓰지 않는다.
-export function japanMapManagedDefaults(profiles: Record<string, unknown> | undefined): SnapshotMapPreferences {
-  return { ...JAPAN_MAP_DEFAULTS, ...pickMapPreferenceValues(profiles?.japan) }
-}
-
-// 기본값 화면(관리자)이 보여 주는 모양 — 한국 MARKETRY·거래소와 같은 줄을 쓰도록 같은 항목 이름으로 옮긴다.
-// 일본 지도에 없는 항목(시가총액 범위, 업종 제외)은 전체·없음으로 둔다.
-export function japanMapDisplayValues(preferences: SnapshotMapPreferences): { preferences: Record<string, unknown>; excludedSectors: Array<[string, string]> } {
-  return {
-    preferences: {
-      tierRangeMinValue: 0,
-      tierRangeMaxValue: null,
-      sectorLevelEnabled: preferences.sectorLevelEnabled,
-      selectedMaxDepth: preferences.maxDepth,
-      activeDepthMetric: preferences.activeDepthMetric,
-      depthMetricEnabled: preferences.depthMetricEnabled,
-      depthMetricMinIndex: preferences.depthMetricMinIndex,
-      depthMetricMaxIndex: preferences.depthMetricMaxIndex,
-      boxSizeMarketCapRatio: preferences.boxSizeMarketCapRatio,
-      stockLabelEnabled: preferences.stockLabelEnabled,
-      stockLabelModeIndex: preferences.stockLabelModeIndex,
-      decimalPlacesIndex: preferences.decimalPlaces,
-      strongIndustryColor: JAPAN_MAP_FIXED.strongIndustryColor,
-      topPickEnabled: preferences.topPickEnabled,
-      topPickDepth: preferences.topPickDepth,
-      topPickCount: preferences.topPickCount,
-    },
-    excludedSectors: [],
-  }
-}
-
-// 관리자가 서버에 저장할 값 — 설정 이름 그대로 모든 항목을 보낸다.
-export function japanMapPublishPayload(preferences: SnapshotMapPreferences): Record<string, unknown> {
-  const payload: Record<string, unknown> = {}
-  for (const key of Object.keys(JAPAN_MAP_DEFAULTS)) payload[key] = preferences[key as keyof SnapshotMapPreferences]
-  return payload
 }
 
 // 텔레그램 렌더러가 여는 일본 지도 화면인지. 이때는 이 브라우저의 저장값을 쓰지 않고 관리자가 정한 기본값만 쓴다.
