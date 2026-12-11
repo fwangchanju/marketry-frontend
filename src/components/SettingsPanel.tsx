@@ -822,6 +822,7 @@ function RangeSlider({
   disabledReason,
   labelsAbove = false,
   showTicks = false,
+  minGap = 0,
 }: {
   minIndex: number
   maxIndex: number
@@ -837,6 +838,8 @@ function RangeSlider({
   disabledReason?: ReactNode
   labelsAbove?: boolean
   showTicks?: boolean
+  // 두 핸들 사이에 남겨야 하는 칸 수. 눈금이 금액 한 점인 시가총액 범위는 한 칸이라도 남아야 한다.
+  minGap?: number
 }) {
   const trackRef = useRef<HTMLDivElement>(null)
   const [limitHintVisible, setLimitHintVisible] = useState(false)
@@ -880,8 +883,8 @@ function RangeSlider({
       if (!dragged && Math.abs(ev.clientX - startX) < CLICK_MOVE_THRESHOLD) return
       dragged = true
       const index = dragIndexFromClientX(ev.clientX)
-      if (which === 'min') onChange(Math.min(index, maxIndex), maxIndex)
-      else onChange(minIndex, Math.max(index, minIndex))
+      if (which === 'min') onChange(Math.max(0, Math.min(index, maxIndex - minGap)), maxIndex)
+      else onChange(minIndex, Math.min(selectableMaxIndex, Math.max(index, minIndex + minGap)))
     }
     const handleUp = (ev: PointerEvent) => {
       document.removeEventListener('pointermove', handleMove)
@@ -889,8 +892,8 @@ function RangeSlider({
       if (dragged) return
       // 움직이지 않고 뗐다 = 클릭. 가까운 핸들을 그 자리로 옮긴다.
       const index = dragIndexFromClientX(ev.clientX)
-      if (which === 'min') onChange(Math.min(index, maxIndex), maxIndex)
-      else onChange(minIndex, Math.max(index, minIndex))
+      if (which === 'min') onChange(Math.max(0, Math.min(index, maxIndex - minGap)), maxIndex)
+      else onChange(minIndex, Math.min(selectableMaxIndex, Math.max(index, minIndex + minGap)))
     }
     document.addEventListener('pointermove', handleMove)
     document.addEventListener('pointerup', handleUp)
@@ -926,7 +929,7 @@ function RangeSlider({
         />
         {/* 두 핸들이 같은 칸에 모이면 원 두 개가 겹쳐 화살표가 뭉개진다. 그때는 바깥으로 벌어지는
             화살표 둘을 담은 알약 하나로 그려서, 모여 있어도 양방향으로 벌릴 수 있는 핸들임이 보이게 한다. */}
-        {showTicks && labels.map((_, index) => {
+        {showTicks && Array.from({ length: sliderSteps + 1 }, (_, index) => {
           const pct = index / sliderSteps * 100
           return <span key={index} aria-hidden="true" className="pointer-events-none absolute top-1/2 h-2 w-px -translate-x-1/2 -translate-y-1/2 bg-ui-muted" style={{ left: `calc(8px + ${pct}% - ${pct * 0.16}px)` }} />
         })}
@@ -1005,10 +1008,8 @@ function SliderTickLabels({
   blockedFromIndex?: number
   onBlockedHintChange?: (visible: boolean, index?: number) => void
 }) {
-  // 칸이 일곱 개(시가총액 범위)면 이웃한 세 글자 이름이 맞닿는다. 글자를 조금 줄이고 마지막 이름을 바깥으로 민다.
-  const isDense = steps >= 6
   return (
-    <div className={`relative mt-1 h-4 ${isDense ? 'text-[12px]/4' : 'text-[13px]/4'} text-ui-muted ${inset ? 'mx-2' : ''}`}>
+    <div className={`relative mt-1 h-4 text-[13px]/4 text-ui-muted ${inset ? 'mx-2' : ''}`}>
       {labels.map((label, index) => {
         const decimalIndex = alignDecimalPoint ? label.indexOf('.') : -1
         const blocked = blockedFromIndex !== undefined && index >= blockedFromIndex
@@ -1021,7 +1022,7 @@ function SliderTickLabels({
             className={`absolute whitespace-nowrap transition-colors duration-300 ${blocked ? 'cursor-not-allowed text-ui-muted' : highlighted ? 'font-medium text-ui-white' : 'text-ui-muted'} ${
               '-translate-x-1/2'
             }`}
-            style={{ left: isDense && index === steps ? 'calc(100% + 8px)' : `${(index / steps) * 100}%` }}
+            style={{ left: `${(index / steps) * 100}%` }}
             onPointerEnter={blocked ? () => onBlockedHintChange?.(true, index) : undefined}
             onPointerLeave={blocked ? () => onBlockedHintChange?.(false) : undefined}
             onPointerDown={blocked ? () => onBlockedHintChange?.(true, index) : undefined}
@@ -1977,6 +1978,8 @@ function toWonLabel(won: number): string {
   return `${(won / 1e8).toLocaleString('ko-KR')}억`
 }
 
+const NO_TICK_LABELS: string[] = []
+
 export function SettingsMarketValueSection({
   tiers,
   tierRangeMinIndex,
@@ -1999,24 +2002,11 @@ export function SettingsMarketValueSection({
   // 제목에 한 번 적는 화폐 단위.
   currencyUnit?: CurrencyUnit
 }) {
-  // 저장 인덱스는 작은 금액부터, 화면과 도움말은 큰 금액부터 표시한다.
+  // 저장 인덱스는 작은 금액부터, 화면은 큰 금액부터 표시한다.
   const lastTierIndex = Math.max(tiers.length - 1, 0)
-  const tierSteps = Math.max(lastTierIndex, 1)
-  const tierDisplayLabels = tiers.map(tier => tier.label).reverse()
-  // 도움말은 기존 등급 정의를 설명한다. 다음 등급의 하한이 현재 등급의 상한이다.
-  const namedTiers = tiers.filter(tier => tier.label !== '')
-  const tierRangeLines =
-    tiers.length === 0
-      ? null
-      : namedTiers
-          .map((tier, index) => {
-            const upper = namedTiers[index + 1]?.thresholdValue ?? null
-            const lower = tier.thresholdValue
-            const range = lower === 0 ? `${toWonLabel(upper ?? 0)} 미만` : upper === null ? `${toWonLabel(lower)} 이상` : `${toWonLabel(upper)} 미만 ~ ${toWonLabel(lower)} 이상`
-            return `${tier.label}: ${range}`
-          })
-          .reverse()
-          .join('\n')
+  // 눈금은 금액 한 점이다 — 왼쪽 끝은 상한 없음, 그다음부터 칸마다의 하한 금액(큰 것부터), 오른쪽 끝은 0이다.
+  // 그래서 어느 손잡이든 같은 눈금이면 같은 금액을 뜻한다. 등급 이름(대형주 등)은 적지 않는다(2026-12-11 사용자 결정).
+  const edgeOf = (tierIndex: number) => lastTierIndex - tierIndex + 1
   const selectedLower = tiers[tierRangeMinIndex]?.thresholdValue
   const selectedUpper = tiers[tierRangeMaxIndex + 1]?.thresholdValue
   const selectedRangeLabel = selectedLower === undefined ? ''
@@ -2028,8 +2018,7 @@ export function SettingsMarketValueSection({
   return (
     <div className={`settings-market-value flex flex-col text-ui-white ${showDivider ? 'mt-6 pt-8' : 'pt-3'}`}>
       <p className="flex items-center text-[15px]">
-        <SettingTitle help draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue']}>{`시가총액 범위 (${currencyCode(currencyUnit)})`}</SettingTitle>
-        {tierRangeLines && <SettingHelpBubble label="시가총액 구간" description={tierRangeLines} />}
+        <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue']}>{`시가총액 범위 (${currencyCode(currencyUnit)})`}</SettingTitle>
       </p>
       <SettingDescription>지도를 구성할 종목들의 시가총액</SettingDescription>
       <div className="settings-subsection-list flex min-h-[90px] flex-1 items-center pb-3 text-sm">
@@ -2043,13 +2032,14 @@ export function SettingsMarketValueSection({
           </p>
           <RangeSlider
             minIndex={lastTierIndex - tierRangeMaxIndex}
-            maxIndex={lastTierIndex - tierRangeMinIndex}
-            steps={tierSteps}
-            labels={tierDisplayLabels}
+            maxIndex={edgeOf(tierRangeMinIndex)}
+            steps={lastTierIndex + 1}
+            labels={NO_TICK_LABELS}
+            minGap={1}
             showTicks
             minAriaLabel="최대 시가총액 구간"
             maxAriaLabel="최소 시가총액 구간"
-            onChange={(left, right) => onChangeTierRange(lastTierIndex - right, lastTierIndex - left)}
+            onChange={(left, right) => onChangeTierRange(lastTierIndex - right + 1, lastTierIndex - left)}
             disabled={tiers.length === 0}
           />
         </div>
@@ -2163,7 +2153,7 @@ export function SettingsExcludeSection({
               // 업종 제외를 끄거나 켜는 것과 상관없이 항상 제외되므로 흐리게 하지 않고, 눌러도 복원되지 않는다.
               <div
                 data-hint={SUSPENDED_EXCLUDE_HINT}
-                className="flex h-5 w-full shrink-0 cursor-default items-center gap-1.5 pl-2 pr-1.5 text-[13px] font-medium text-[var(--sub-yellow)]"
+                className="flex h-5 w-full shrink-0 cursor-default items-center gap-1.5 pl-2 pr-1.5 text-[13px] font-medium text-[#f04452]"
               >
                 {/* 다른 제외 업종 줄과 같은 자리·크기의 아이콘 — 복원할 수 없는 항목이라 흐리게 해서 이름이 같은 선에서 시작하게 맞춘다. */}
                 <ReturnArrowIcon strokeWidth={2.3} className="h-3.5 w-3.5 shrink-0 text-ui-muted" aria-hidden="true" />
