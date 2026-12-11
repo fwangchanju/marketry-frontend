@@ -34,6 +34,7 @@ import Spinner from '@/components/Spinner'
 import { REFRESH_FEEDBACK_MIN_DURATION_MS } from '@/utils/uiFeedback'
 import { appAlert, appConfirm } from '@/utils/appDialogBus'
 import { isAdminSession } from '@/utils/adminAccess'
+import { exchangeNameOf } from '@/utils/markets'
 
 export type SettingsPanelSectionId = 'custom' | 'composition' | 'industry' | 'stockDisplay' | 'adminOps' | 'adminManage' | 'adminBanner' | 'special' | 'graph'
 const ADMIN_ONLY_SECTIONS: ReadonlySet<string> = new Set(['adminOps', 'adminManage', 'adminBanner'])
@@ -1344,20 +1345,21 @@ function SettingsTaxonomySelector({
   onlyTaxonomy?: TaxonomyKey
   // onlyTaxonomy 화면에서 추가로 고를 수 있는 분류(일본·미국 종목·섹터의 내 기준처럼 관리자에게만 여는 모드).
   alsoTaxonomies?: readonly TaxonomyKey[]
-  // 가운데(거래소) 칸이 없는 화면 — 일본·미국은 MARKETRY와 내 기준 두 칸만 둔다(2026-11-19 모닝스타·GICS 칸 삭제).
+  // 가운데(거래소) 칸이 없는 화면에서 켠다(2026-12-11부터 일본·미국도 가운데 칸이 있다).
   withoutMiddle?: boolean
   // 이 분류만 고르는 화면(일본 지도 등)이 자기 설정의 저장 안 한 변경을 분류 칸에 표시할 때 쓰는 저장 이름.
   ownDraftKeys?: readonly string[]
 }) {
+  const exchangeName = exchangeNameOf(useLocation().pathname)
   const ownDirty = useHasDraftForKeys(ownDraftKeys ?? [])
   const marketryDirty = useHasDrafts('marketry')
   const exchangeDirty = useHasDrafts('exchange')
   const mineDirty = useHasDrafts('mine')
   // KRX와 NXT는 "거래소" 한 칸으로 합쳤고, 지금 어느 쪽 종목을 보여줄지는 시간대가 정한다. 내 분류는 로그인이 필요하다(고르면 로그인 창이 뜬다).
-  // 가운데 칸이 없는 화면(일본·미국)도 세 칸 자리와 폭은 한국과 같게 두고 가운데 자리만 비운다.
+  // 가운데 칸이 없는 화면도 세 칸 자리와 폭은 한국과 같게 두고 가운데 자리만 비운다.
   const options: { key: TaxonomyKey; label: string; empty?: boolean }[] = [
     { key: 'MARKETRY', label: TAXONOMY_NAMES.MARKETRY.tab },
-    { key: 'KRX', label: '거래소', empty: withoutMiddle },
+    { key: 'KRX', label: exchangeName, empty: withoutMiddle },
     { key: 'MINE', label: TAXONOMY_NAMES.MINE.tab },
   ]
   const isExchange = taxonomy === 'KRX' || taxonomy === 'NXT'
@@ -1393,7 +1395,7 @@ function SettingsTaxonomySelector({
           >
             {option.label}
             {hasDraft(option.key) && <span aria-hidden="true" className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-brand" />}
-            {isLocked(option.key) && <BlockedClickHint className="inset-0" showOnHover>{[onlyTaxonomy ?? 'MARKETRY', ...(alsoTaxonomies ?? [])].map(item => `[${item === 'KRX' ? '거래소' : TAXONOMY_NAMES[item].title}]`).join('·')} 모드만 제공합니다.</BlockedClickHint>}
+            {isLocked(option.key) && <BlockedClickHint className="inset-0" showOnHover>{[onlyTaxonomy ?? 'MARKETRY', ...(alsoTaxonomies ?? [])].map(item => `[${item === 'KRX' ? exchangeName : TAXONOMY_NAMES[item].title}]`).join('·')} 모드만 제공합니다.</BlockedClickHint>}
           </button>
         ))}
       </div>
@@ -1553,6 +1555,7 @@ export function SettingsSectorLevelSection({
   const depthMetricSliderMaxIndex = Math.min(depthMetricMaxIndex, depthMetricMaxSelectableIndex)
   const isDepthMetricRangeDisabled = isDepthMetricDisabled || !depthMetricEnabled
   const isDecimalPlacesDisabled = !stockLabelEnabled || stockLabelModeIndex === 1
+  const exchangeName = exchangeNameOf(useLocation().pathname)
   const [depthMetricSectionHint, setDepthMetricSectionHint] = useState<CursorHint | null>(null)
   const [depthRangeSectionHint, setDepthRangeSectionHint] = useState<CursorHint | null>(null)
   const [decimalPlacesHint, setDecimalPlacesHint] = useState<CursorHint | null>(null)
@@ -1669,7 +1672,7 @@ export function SettingsSectorLevelSection({
                 maxSelectableIndex={depthMetricMaxSelectableIndex}
                 valueLabel={GRAPH_TAB_METRIC_OPTIONS.find(option => option.key === activeDepthMetric)?.label}
                 blockedHint={selectableDepth < depthLabelCount
-                  ? '[거래소] 모드는\n대분류만 제공합니다.'
+                  ? `[${exchangeName}] 모드는\n대분류만 제공합니다.`
                   : `**${settingNumber('depthLevel')}) 그룹 분류 깊이**에서\n더 깊은 그룹 단계를 선택하면\n활성화됩니다.`}
                 onChange={onChangeDepthMetricRange}
                 disabled={isDepthMetricRangeDisabled}

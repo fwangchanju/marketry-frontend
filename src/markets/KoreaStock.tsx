@@ -19,7 +19,7 @@ type Market = 'KOSPI' | 'KOSDAQ'
 const MARKET_LABEL: Record<Market, string> = { KOSPI: '코스피', KOSDAQ: '코스닥' }
 // 약칭 최대 글자 수 — 분류 이름(대·중·소분류)과 같다.
 const ALIAS_MAX_LENGTH = 12
-const cell = (key: 'sizeTier' | 'market' | 'industry') => (row: StockRow) => row.cells[key] || '-'
+const cell = (key: 'sizeTier' | 'market') => (row: StockRow) => row.cells[key] || '-'
 const isExchangeProtected = (value: string) => KRX_PROTECTED_SECTOR_NAMES.includes(value)
 
 // 한국 종목 표의 열. 약칭을 보이지 않는 사용자는 종목명이 그 자리까지 차지해 나머지 열 위치가 같다.
@@ -36,17 +36,15 @@ function useKoreaColumns(showAlias: boolean): StockColumn[] {
       // 규모는 시가총액이 클수록 큰 구간이라 시가총액 순서와 같다.
       { key: 'sizeTier', header: '규모', align: 'center', text: cell('sizeTier'), sort: 'marketValue', filter: { key: 'sizeTier', order: tierOrder } },
       { key: 'market', header: '마켓', align: 'center', text: cell('market'), sort: 'text', accent: true, filter: { key: 'market', order: ['코스피', '코스닥'] } },
-      { key: 'industry', header: '거래소 분류', align: 'left', text: cell('industry'), sort: 'text', filter: { key: 'industry' } },
     ]
   }, [tiers, showAlias])
 }
 
 // MARKETRY·거래소 종목 표 — 읽기 전용이다.
-export function KoreaReadOnlyStock({ data, isExchange, markets, industries, slots }: {
+export function KoreaReadOnlyStock({ data, isExchange, markets, slots }: {
   data: HeatmapResponse | undefined
   isExchange: boolean
   markets: ReadonlyMap<string, Market>
-  industries: ReadonlyMap<string, string | null>
   slots: SheetSlots
 }) {
   const isAdmin = isAdminSession(useSession().data)
@@ -60,11 +58,11 @@ export function KoreaReadOnlyStock({ data, isExchange, markets, industries, slot
           const market = markets.get(stock.stockCode)
           result.push({
             code: stock.stockCode, name: stock.stockName, alias: showAlias ? stock.alias ?? null : null, marketValue: stock.totalMarketValue, sectorId: null,
-            // 거래소의 대·중·소분류는 아직 값이 없다.
-            path: isExchange ? ['-', '-', '-'] : [path[0] ?? '-', path[1] ?? '-', path[2] ?? '-'],
+            // 거래소는 대분류만 있다.
+            path: isExchange ? [node.sectorName, '-', '-'] : [path[0] ?? '-', path[1] ?? '-', path[2] ?? '-'],
             accent: market === 'KOSDAQ',
-            cells: { sizeTier: stock.marketValueTier ?? '', market: market ? MARKET_LABEL[market] : '', industry: isExchange ? node.sectorName : industries.get(stock.stockCode) ?? '' },
-            searchLabel: isExchange ? industries.get(stock.stockCode) ?? undefined : node.sectorName,
+            cells: { sizeTier: stock.marketValueTier ?? '', market: market ? MARKET_LABEL[market] : '' },
+            searchLabel: node.sectorName,
           })
         }
         walk(node.children, path)
@@ -72,8 +70,8 @@ export function KoreaReadOnlyStock({ data, isExchange, markets, industries, slot
     }
     walk(data?.items ?? [], [])
     return result
-  }, [data, isExchange, markets, industries, showAlias])
-  return <StockTable rows={rows} columns={useKoreaColumns(showAlias)} editor={null} slots={slots} marketValueTime={data?.snapshotTime ?? null} industryProtected={isExchange ? isExchangeProtected : undefined} levelSortKey={isExchange ? 'industry' : undefined} />
+  }, [data, isExchange, markets, showAlias])
+  return <StockTable rows={rows} columns={useKoreaColumns(showAlias)} editor={null} slots={slots} marketValueTime={data?.snapshotTime ?? null} rootProtected={isExchange ? isExchangeProtected : undefined} />
 }
 
 // 내 기준 종목 표 — 분류를 고친다. 약칭은 관리자만 보고 고친다.
@@ -95,7 +93,7 @@ export function KoreaMineStock({ items, sectors, sectorStats, snapshotTime, slot
       return {
         code: item.stockCode, name: item.stockName, alias: isAdmin ? item.alias : null, marketValue: item.totalMarketValue, sectorId: item.sectorId,
         path: [chain.rootName, chain.midName ?? '-', chain.leafName ?? '-'], accent: item.market === 'KOSDAQ',
-        cells: { sizeTier: item.marketValueTier ?? '', market: MARKET_LABEL[item.market], industry: item.industryName ?? '' },
+        cells: { sizeTier: item.marketValueTier ?? '', market: MARKET_LABEL[item.market] },
       }
     })
   }, [items, sectors, isAdmin])

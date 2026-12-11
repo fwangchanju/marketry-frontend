@@ -4,48 +4,48 @@
     "name": "",
     "englishName": "3M",
     "sector": "Industrials",
-    "industry": "Industrial Conglomerates"
+    "industry": "Conglomerates"
   },
   {
     "code": "AOS",
     "name": "",
     "englishName": "A. O. Smith",
     "sector": "Industrials",
-    "industry": "Building Products"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "ABT",
     "name": "",
     "englishName": "Abbott Laboratories",
-    "sector": "Health Care",
-    "industry": "Health Care Equipment"
+    "sector": "Healthcare",
+    "industry": "Medical Devices"
   },
   {
     "code": "ABBV",
     "name": "",
     "englishName": "AbbVie",
-    "sector": "Health Care",
-    "industry": "Biotechnology"
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General"
   },
   {
     "code": "ACN",
     "name": "",
     "englishName": "Accenture",
-    "sector": "Information Technology",
-    "industry": "IT Consulting & Other Services"
+    "sector": "Technology",
+    "industry": "Information Technology Services"
   },
   {
     "code": "ADBE",
     "name": "",
     "englishName": "Adobe",
-    "sector": "Information Technology",
-    "industry": "Application Software"
+    "sector": "Technology",
+    "industry": "Software - Application"
   },
   {
     "code": "AMD",
     "name": "",
     "englishName": "Advanced Micro Devices",
-    "sector": "Information Technology",
+    "sector": "Technology",
     "industry": "Semiconductors"
   },
   {
@@ -59,42 +59,42 @@
     "code": "AFL",
     "name": "",
     "englishName": "Aflac",
-    "sector": "Financials",
-    "industry": "Life & Health Insurance"
+    "sector": "Financial Services",
+    "industry": "Insurance - Life"
   },
   {
     "code": "A",
     "name": "",
     "englishName": "Agilent Technologies",
-    "sector": "Health Care",
-    "industry": "Life Sciences Tools & Services"
+    "sector": "Healthcare",
+    "industry": "Diagnostics & Research"
   },
   {
     "code": "APD",
     "name": "",
     "englishName": "Air Products",
-    "sector": "Materials",
-    "industry": "Industrial Gases"
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals"
   },
   {
     "code": "ABNB",
     "name": "",
     "englishName": "Airbnb",
-    "sector": "Consumer Discretionary",
-    "industry": "Hotels, Resorts & Cruise Lines"
+    "sector": "Consumer Cyclical",
+    "industry": "Travel Services"
   },
   {
     "code": "AKAM",
     "name": "",
     "englishName": "Akamai Technologies",
-    "sector": "Information Technology",
-    "industry": "Internet Services & Infrastructure"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "ALB",
     "name": "",
     "englishName": "Albemarle",
-    "sector": "Materials",
+    "sector": "Basic Materials",
     "industry": "Specialty Chemicals"
   },
   {
@@ -102,146 +102,146 @@
     "name": "",
     "englishName": "Alexandria Real Estate Equities",
     "sector": "Real Estate",
-    "industry": "Office REITs"
+    "industry": "REIT - Healthcare Facilities"
   },
   {
     "code": "ALGN",
     "name": "",
     "englishName": "Align Technology",
-    "sector": "Health Care",
-    "industry": "Health Care Supplies"
+    "sector": "Healthcare",
+    "industry": "Medical Instruments & Supplies"
   },
   {
     "code": "ALLE",
     "name": "",
     "englishName": "Allegion",
     "sector": "Industrials",
-    "industry": "Building Products"
+    "industry": "Security & Protection Services"
   },
   {
     "code": "LNT",
     "name": "",
     "englishName": "Alliant Energy",
     "sector": "Utilities",
-    "industry": "Electric Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "ALL",
     "name": "",
     "englishName": "Allstate",
-    "sector": "Financials",
-    "industry": "Property & Casualty Insurance"
+    "sector": "Financial Services",
+    "industry": "Insurance - Property & Casualty"
   },
   {
     "code": "GOOGL",
     "name": "",
     "englishName": "Alphabet (Class A)",
     "sector": "Communication Services",
-    "industry": "Interactive Media & Services"
+    "industry": "Internet Content & Information"
   },
   {
     "code": "MO",
     "name": "",
     "englishName": "Altria",
-    "sector": "Consumer Staples",
+    "sector": "Consumer Defensive",
     "industry": "Tobacco"
   },
   {
     "code": "AMZN",
     "name": "",
     "englishName": "Amazon",
-    "sector": "Consumer Discretionary",
-    "industry": "Broadline Retail"
+    "sector": "Consumer Cyclical",
+    "industry": "Internet Retail"
   },
   {
     "code": "AMCR",
     "name": "",
     "englishName": "Amcor",
-    "sector": "Materials",
-    "industry": "Paper & Plastic Packaging Products & Materials"
+    "sector": "Consumer Cyclical",
+    "industry": "Packaging & Containers"
   },
   {
     "code": "AEE",
     "name": "",
     "englishName": "Ameren",
     "sector": "Utilities",
-    "industry": "Multi-Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "AEP",
     "name": "",
     "englishName": "American Electric Power",
     "sector": "Utilities",
-    "industry": "Electric Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "AXP",
     "name": "",
     "englishName": "American Express",
-    "sector": "Financials",
-    "industry": "Consumer Finance"
+    "sector": "Financial Services",
+    "industry": "Credit Services"
   },
   {
     "code": "AIG",
     "name": "",
     "englishName": "American International Group",
-    "sector": "Financials",
-    "industry": "Multi-line Insurance"
+    "sector": "Financial Services",
+    "industry": "Insurance - Diversified"
   },
   {
     "code": "AMT",
     "name": "",
     "englishName": "American Tower",
     "sector": "Real Estate",
-    "industry": "Telecom Tower REITs"
+    "industry": "REIT - Specialty"
   },
   {
     "code": "AWK",
     "name": "",
     "englishName": "American Water Works",
     "sector": "Utilities",
-    "industry": "Water Utilities"
+    "industry": "Utilities - Regulated Water"
   },
   {
     "code": "AMP",
     "name": "",
     "englishName": "Ameriprise Financial",
-    "sector": "Financials",
-    "industry": "Asset Management & Custody Banks"
+    "sector": "Financial Services",
+    "industry": "Asset Management"
   },
   {
     "code": "AME",
     "name": "",
     "englishName": "Ametek",
     "sector": "Industrials",
-    "industry": "Electrical Components & Equipment"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "AMGN",
     "name": "",
     "englishName": "Amgen",
-    "sector": "Health Care",
-    "industry": "Biotechnology"
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General"
   },
   {
     "code": "APH",
     "name": "",
     "englishName": "Amphenol",
-    "sector": "Information Technology",
+    "sector": "Technology",
     "industry": "Electronic Components"
   },
   {
     "code": "ADI",
     "name": "",
     "englishName": "Analog Devices",
-    "sector": "Information Technology",
+    "sector": "Technology",
     "industry": "Semiconductors"
   },
   {
     "code": "AON",
     "name": "",
     "englishName": "Aon",
-    "sector": "Financials",
+    "sector": "Financial Services",
     "industry": "Insurance Brokers"
   },
   {
@@ -249,126 +249,126 @@
     "name": "",
     "englishName": "APA",
     "sector": "Energy",
-    "industry": "Oil & Gas Exploration & Production"
+    "industry": "Oil & Gas E&P"
   },
   {
     "code": "APO",
     "name": "",
     "englishName": "Apollo Global Management",
-    "sector": "Financials",
-    "industry": "Asset Management & Custody Banks"
+    "sector": "Financial Services",
+    "industry": "Asset Management"
   },
   {
     "code": "AAPL",
     "name": "",
     "englishName": "Apple",
-    "sector": "Information Technology",
-    "industry": "Technology Hardware, Storage & Peripherals"
+    "sector": "Technology",
+    "industry": "Consumer Electronics"
   },
   {
     "code": "AMAT",
     "name": "",
     "englishName": "Applied Materials",
-    "sector": "Information Technology",
-    "industry": "Semiconductor Materials & Equipment"
+    "sector": "Technology",
+    "industry": "Semiconductor Equipment & Materials"
   },
   {
     "code": "APP",
     "name": "",
     "englishName": "AppLovin",
     "sector": "Communication Services",
-    "industry": "Advertising"
+    "industry": "Advertising Agencies"
   },
   {
     "code": "APTV",
     "name": "",
     "englishName": "Aptiv",
-    "sector": "Consumer Discretionary",
-    "industry": "Automotive Parts & Equipment"
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Parts"
   },
   {
     "code": "ACGL",
     "name": "",
     "englishName": "Arch Capital Group",
-    "sector": "Financials",
-    "industry": "Property & Casualty Insurance"
+    "sector": "Financial Services",
+    "industry": "Insurance - Diversified"
   },
   {
     "code": "ADM",
     "name": "",
     "englishName": "Archer Daniels Midland",
-    "sector": "Consumer Staples",
-    "industry": "Agricultural Products & Services"
+    "sector": "Consumer Defensive",
+    "industry": "Farm Products"
   },
   {
     "code": "ARES",
     "name": "",
     "englishName": "Ares Management",
-    "sector": "Financials",
-    "industry": "Asset Management & Custody Banks"
+    "sector": "Financial Services",
+    "industry": "Asset Management"
   },
   {
     "code": "ANET",
     "name": "",
     "englishName": "Arista Networks",
-    "sector": "Information Technology",
-    "industry": "Communications Equipment"
+    "sector": "Technology",
+    "industry": "Computer Hardware"
   },
   {
     "code": "AJG",
     "name": "",
     "englishName": "Arthur J. Gallagher",
-    "sector": "Financials",
+    "sector": "Financial Services",
     "industry": "Insurance Brokers"
   },
   {
     "code": "AIZ",
     "name": "",
     "englishName": "Assurant",
-    "sector": "Financials",
-    "industry": "Multi-line Insurance"
+    "sector": "Financial Services",
+    "industry": "Insurance - Property & Casualty"
   },
   {
     "code": "T",
     "name": "",
     "englishName": "AT&T",
     "sector": "Communication Services",
-    "industry": "Integrated Telecommunication Services"
+    "industry": "Telecom Services"
   },
   {
     "code": "ATO",
     "name": "",
     "englishName": "Atmos Energy",
     "sector": "Utilities",
-    "industry": "Gas Utilities"
+    "industry": "Utilities - Regulated Gas"
   },
   {
     "code": "ADSK",
     "name": "",
     "englishName": "Autodesk",
-    "sector": "Information Technology",
-    "industry": "Application Software"
+    "sector": "Technology",
+    "industry": "Software - Application"
   },
   {
     "code": "ADP",
     "name": "",
     "englishName": "Automatic Data Processing",
-    "sector": "Industrials",
-    "industry": "Human Resource & Employment Services"
+    "sector": "Technology",
+    "industry": "Software - Application"
   },
   {
     "code": "AZO",
     "name": "",
     "englishName": "AutoZone",
-    "sector": "Consumer Discretionary",
-    "industry": "Automotive Retail"
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Parts"
   },
   {
     "code": "AVY",
     "name": "",
     "englishName": "Avery Dennison",
-    "sector": "Materials",
-    "industry": "Paper & Plastic Packaging Products & Materials"
+    "sector": "Consumer Cyclical",
+    "industry": "Packaging & Containers"
   },
   {
     "code": "AXON",
@@ -388,92 +388,92 @@
     "code": "BALL",
     "name": "",
     "englishName": "Ball",
-    "sector": "Materials",
-    "industry": "Metal, Glass & Plastic Containers"
+    "sector": "Consumer Cyclical",
+    "industry": "Packaging & Containers"
   },
   {
     "code": "BAC",
     "name": "",
     "englishName": "Bank of America",
-    "sector": "Financials",
-    "industry": "Diversified Banks"
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
   },
   {
     "code": "BAX",
     "name": "",
     "englishName": "Baxter International",
-    "sector": "Health Care",
-    "industry": "Health Care Equipment"
+    "sector": "Healthcare",
+    "industry": "Medical Instruments & Supplies"
   },
   {
     "code": "BDX",
     "name": "",
     "englishName": "Becton Dickinson",
-    "sector": "Health Care",
-    "industry": "Health Care Equipment"
+    "sector": "Healthcare",
+    "industry": "Medical Instruments & Supplies"
   },
   {
     "code": "BRK-B",
     "name": "",
     "englishName": "Berkshire Hathaway",
-    "sector": "Financials",
-    "industry": "Multi-Sector Holdings"
+    "sector": "Financial Services",
+    "industry": "Insurance - Diversified"
   },
   {
     "code": "BBY",
     "name": "",
     "englishName": "Best Buy",
-    "sector": "Consumer Discretionary",
-    "industry": "Computer & Electronics Retail"
+    "sector": "Consumer Cyclical",
+    "industry": "Specialty Retail"
   },
   {
     "code": "TECH",
     "name": "",
     "englishName": "Bio-Techne",
-    "sector": "Health Care",
+    "sector": "Healthcare",
     "industry": "Life Sciences Tools & Services"
   },
   {
     "code": "BIIB",
     "name": "",
     "englishName": "Biogen",
-    "sector": "Health Care",
-    "industry": "Biotechnology"
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General"
   },
   {
     "code": "BLK",
     "name": "",
     "englishName": "BlackRock",
-    "sector": "Financials",
-    "industry": "Asset Management & Custody Banks"
+    "sector": "Financial Services",
+    "industry": "Asset Management"
   },
   {
     "code": "BX",
     "name": "",
     "englishName": "Blackstone",
-    "sector": "Financials",
-    "industry": "Asset Management & Custody Banks"
+    "sector": "Financial Services",
+    "industry": "Asset Management"
   },
   {
     "code": "XYZ",
     "name": "",
     "englishName": "Block",
-    "sector": "Financials",
-    "industry": "Transaction & Payment Processing Services"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "BE",
     "name": "",
     "englishName": "Bloom Energy",
     "sector": "Industrials",
-    "industry": "Electrical Components & Equipment"
+    "industry": "Electrical Equipment & Parts"
   },
   {
     "code": "BNY",
     "name": "",
     "englishName": "BNY Mellon",
-    "sector": "Financials",
-    "industry": "Asset Management & Custody Banks"
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
   },
   {
     "code": "BA",
@@ -486,141 +486,141 @@
     "code": "BKNG",
     "name": "",
     "englishName": "Booking Holdings",
-    "sector": "Consumer Discretionary",
-    "industry": "Hotels, Resorts & Cruise Lines"
+    "sector": "Consumer Cyclical",
+    "industry": "Travel Services"
   },
   {
     "code": "BSX",
     "name": "",
     "englishName": "Boston Scientific",
-    "sector": "Health Care",
-    "industry": "Health Care Equipment"
+    "sector": "Healthcare",
+    "industry": "Medical Devices"
   },
   {
     "code": "BMY",
     "name": "",
     "englishName": "Bristol Myers Squibb",
-    "sector": "Health Care",
-    "industry": "Pharmaceuticals"
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General"
   },
   {
     "code": "AVGO",
     "name": "",
     "englishName": "Broadcom",
-    "sector": "Information Technology",
+    "sector": "Technology",
     "industry": "Semiconductors"
   },
   {
     "code": "BR",
     "name": "",
     "englishName": "Broadridge Financial Solutions",
-    "sector": "Industrials",
-    "industry": "Data Processing & Outsourced Services"
+    "sector": "Technology",
+    "industry": "Information Technology Services"
   },
   {
     "code": "BRO",
     "name": "",
     "englishName": "Brown & Brown",
-    "sector": "Financials",
+    "sector": "Financial Services",
     "industry": "Insurance Brokers"
   },
   {
     "code": "BF-B",
     "name": "",
     "englishName": "Brown–Forman",
-    "sector": "Consumer Staples",
-    "industry": "Distillers & Vintners"
+    "sector": "Consumer Defensive",
+    "industry": "Beverages - Wineries & Distilleries"
   },
   {
     "code": "BG",
     "name": "",
     "englishName": "Bunge Global",
-    "sector": "Consumer Staples",
-    "industry": "Agricultural Products & Services"
+    "sector": "Consumer Defensive",
+    "industry": "Farm Products"
   },
   {
     "code": "BXP",
     "name": "",
     "englishName": "BXP",
     "sector": "Real Estate",
-    "industry": "Office REITs"
+    "industry": "REIT - Office"
   },
   {
     "code": "CHRW",
     "name": "",
     "englishName": "C.H. Robinson",
     "sector": "Industrials",
-    "industry": "Air Freight & Logistics"
+    "industry": "Integrated Freight & Logistics"
   },
   {
     "code": "CDNS",
     "name": "",
     "englishName": "Cadence Design Systems",
-    "sector": "Information Technology",
-    "industry": "Application Software"
+    "sector": "Technology",
+    "industry": "Software - Application"
   },
   {
     "code": "CPT",
     "name": "",
     "englishName": "Camden Property Trust",
     "sector": "Real Estate",
-    "industry": "Multi-Family Residential REITs"
+    "industry": "REIT - Residential"
   },
   {
     "code": "COF",
     "name": "",
     "englishName": "Capital One",
-    "sector": "Financials",
-    "industry": "Consumer Finance"
+    "sector": "Financial Services",
+    "industry": "Credit Services"
   },
   {
     "code": "CAH",
     "name": "",
     "englishName": "Cardinal Health",
-    "sector": "Health Care",
-    "industry": "Health Care Distributors"
+    "sector": "Healthcare",
+    "industry": "Medical Distribution"
   },
   {
     "code": "CCL",
     "name": "",
     "englishName": "Carnival",
-    "sector": "Consumer Discretionary",
-    "industry": "Hotels, Resorts & Cruise Lines"
+    "sector": "Consumer Cyclical",
+    "industry": "Travel Services"
   },
   {
     "code": "CARR",
     "name": "",
     "englishName": "Carrier Global",
     "sector": "Industrials",
-    "industry": "Building Products"
+    "industry": "Building Products & Equipment"
   },
   {
     "code": "CVNA",
     "name": "",
     "englishName": "Carvana",
-    "sector": "Consumer Discretionary",
-    "industry": "Automotive Retail"
+    "sector": "Consumer Cyclical",
+    "industry": "Auto & Truck Dealerships"
   },
   {
     "code": "CASY",
     "name": "",
     "englishName": "Casey's",
-    "sector": "Consumer Staples",
-    "industry": "Food Retail"
+    "sector": "Consumer Cyclical",
+    "industry": "Specialty Retail"
   },
   {
     "code": "CAT",
     "name": "",
     "englishName": "Caterpillar",
     "sector": "Industrials",
-    "industry": "Construction Machinery & Heavy Transportation Equipment"
+    "industry": "Farm & Heavy Construction Machinery"
   },
   {
     "code": "CBOE",
     "name": "",
     "englishName": "Cboe Global Markets",
-    "sector": "Financials",
-    "industry": "Financial Exchanges & Data"
+    "sector": "Financial Services",
+    "industry": "Financial Data & Stock Exchanges"
   },
   {
     "code": "CBRE",
@@ -633,260 +633,260 @@
     "code": "CDW",
     "name": "",
     "englishName": "CDW",
-    "sector": "Information Technology",
-    "industry": "Technology Distributors"
+    "sector": "Technology",
+    "industry": "Information Technology Services"
   },
   {
     "code": "COR",
     "name": "",
     "englishName": "Cencora",
-    "sector": "Health Care",
-    "industry": "Health Care Distributors"
+    "sector": "Healthcare",
+    "industry": "Medical Distribution"
   },
   {
     "code": "CNC",
     "name": "",
     "englishName": "Centene",
-    "sector": "Health Care",
-    "industry": "Managed Health Care"
+    "sector": "Healthcare",
+    "industry": "Healthcare Plans"
   },
   {
     "code": "CNP",
     "name": "",
     "englishName": "CenterPoint Energy",
     "sector": "Utilities",
-    "industry": "Multi-Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "CF",
     "name": "",
     "englishName": "CF Industries",
-    "sector": "Materials",
-    "industry": "Fertilizers & Agricultural Chemicals"
+    "sector": "Basic Materials",
+    "industry": "Agricultural Inputs"
   },
   {
     "code": "CRL",
     "name": "",
     "englishName": "Charles River Laboratories",
-    "sector": "Health Care",
-    "industry": "Life Sciences Tools & Services"
+    "sector": "Healthcare",
+    "industry": "Diagnostics & Research"
   },
   {
     "code": "SCHW",
     "name": "",
     "englishName": "Charles Schwab",
-    "sector": "Financials",
-    "industry": "Investment Banking & Brokerage"
+    "sector": "Financial Services",
+    "industry": "Capital Markets"
   },
   {
     "code": "CHTR",
     "name": "",
     "englishName": "Charter Communications",
     "sector": "Communication Services",
-    "industry": "Cable & Satellite"
+    "industry": "Telecom Services"
   },
   {
     "code": "CVX",
     "name": "",
     "englishName": "Chevron",
     "sector": "Energy",
-    "industry": "Integrated Oil & Gas"
+    "industry": "Oil & Gas Integrated"
   },
   {
     "code": "CMG",
     "name": "",
     "englishName": "Chipotle Mexican Grill",
-    "sector": "Consumer Discretionary",
+    "sector": "Consumer Cyclical",
     "industry": "Restaurants"
   },
   {
     "code": "CB",
     "name": "",
     "englishName": "Chubb",
-    "sector": "Financials",
-    "industry": "Property & Casualty Insurance"
+    "sector": "Financial Services",
+    "industry": "Insurance - Property & Casualty"
   },
   {
     "code": "CHD",
     "name": "",
     "englishName": "Church & Dwight",
-    "sector": "Consumer Staples",
-    "industry": "Household Products"
+    "sector": "Consumer Defensive",
+    "industry": "Household & Personal Products"
   },
   {
     "code": "CIEN",
     "name": "",
     "englishName": "Ciena",
-    "sector": "Information Technology",
-    "industry": "Communications Equipment"
+    "sector": "Technology",
+    "industry": "Communication Equipment"
   },
   {
     "code": "CI",
     "name": "",
     "englishName": "Cigna",
-    "sector": "Health Care",
-    "industry": "Health Care Services"
+    "sector": "Healthcare",
+    "industry": "Healthcare Plans"
   },
   {
     "code": "CINF",
     "name": "",
     "englishName": "Cincinnati Financial",
-    "sector": "Financials",
-    "industry": "Property & Casualty Insurance"
+    "sector": "Financial Services",
+    "industry": "Insurance - Property & Casualty"
   },
   {
     "code": "CTAS",
     "name": "",
     "englishName": "Cintas",
     "sector": "Industrials",
-    "industry": "Diversified Support Services"
+    "industry": "Specialty Business Services"
   },
   {
     "code": "CSCO",
     "name": "",
     "englishName": "Cisco",
-    "sector": "Information Technology",
-    "industry": "Communications Equipment"
+    "sector": "Technology",
+    "industry": "Communication Equipment"
   },
   {
     "code": "C",
     "name": "",
     "englishName": "Citigroup",
-    "sector": "Financials",
-    "industry": "Diversified Banks"
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
   },
   {
     "code": "CFG",
     "name": "",
     "englishName": "Citizens Financial Group",
-    "sector": "Financials",
-    "industry": "Regional Banks"
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
   },
   {
     "code": "CLX",
     "name": "",
     "englishName": "Clorox",
-    "sector": "Consumer Staples",
-    "industry": "Household Products"
+    "sector": "Consumer Defensive",
+    "industry": "Household & Personal Products"
   },
   {
     "code": "CME",
     "name": "",
     "englishName": "CME Group",
-    "sector": "Financials",
-    "industry": "Financial Exchanges & Data"
+    "sector": "Financial Services",
+    "industry": "Financial Data & Stock Exchanges"
   },
   {
     "code": "CMS",
     "name": "",
     "englishName": "CMS Energy",
     "sector": "Utilities",
-    "industry": "Multi-Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "KO",
     "name": "",
     "englishName": "Coca-Cola",
-    "sector": "Consumer Staples",
-    "industry": "Soft Drinks & Non-alcoholic Beverages"
+    "sector": "Consumer Defensive",
+    "industry": "Beverages - Non-Alcoholic"
   },
   {
     "code": "CTSH",
     "name": "",
     "englishName": "Cognizant",
-    "sector": "Information Technology",
-    "industry": "IT Consulting & Other Services"
+    "sector": "Technology",
+    "industry": "Information Technology Services"
   },
   {
     "code": "COHR",
     "name": "",
     "englishName": "Coherent",
-    "sector": "Information Technology",
-    "industry": "Electronic Components"
+    "sector": "Technology",
+    "industry": "Scientific & Technical Instruments"
   },
   {
     "code": "COIN",
     "name": "",
     "englishName": "Coinbase",
-    "sector": "Financials",
-    "industry": "Financial Exchanges & Data"
+    "sector": "Financial Services",
+    "industry": "Financial Data & Stock Exchanges"
   },
   {
     "code": "CL",
     "name": "",
     "englishName": "Colgate-Palmolive",
-    "sector": "Consumer Staples",
-    "industry": "Household Products"
+    "sector": "Consumer Defensive",
+    "industry": "Household & Personal Products"
   },
   {
     "code": "CMCSA",
     "name": "",
     "englishName": "Comcast",
     "sector": "Communication Services",
-    "industry": "Cable & Satellite"
+    "industry": "Telecom Services"
   },
   {
     "code": "FIX",
     "name": "",
     "englishName": "Comfort Systems USA",
     "sector": "Industrials",
-    "industry": "Construction & Engineering"
+    "industry": "Engineering & Construction"
   },
   {
     "code": "COP",
     "name": "",
     "englishName": "ConocoPhillips",
     "sector": "Energy",
-    "industry": "Oil & Gas Exploration & Production"
+    "industry": "Oil & Gas E&P"
   },
   {
     "code": "ED",
     "name": "",
     "englishName": "Consolidated Edison",
     "sector": "Utilities",
-    "industry": "Multi-Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "STZ",
     "name": "",
     "englishName": "Constellation Brands",
-    "sector": "Consumer Staples",
-    "industry": "Distillers & Vintners"
+    "sector": "Consumer Defensive",
+    "industry": "Beverages - Brewers"
   },
   {
     "code": "CEG",
     "name": "",
     "englishName": "Constellation Energy",
     "sector": "Utilities",
-    "industry": "Electric Utilities"
+    "industry": "Utilities - Independent Power Producers"
   },
   {
     "code": "COO",
     "name": "",
     "englishName": "Cooper Companies",
-    "sector": "Health Care",
-    "industry": "Health Care Supplies"
+    "sector": "Healthcare",
+    "industry": "Medical Instruments & Supplies"
   },
   {
     "code": "CPRT",
     "name": "",
     "englishName": "Copart",
     "sector": "Industrials",
-    "industry": "Diversified Support Services"
+    "industry": "Specialty Business Services"
   },
   {
     "code": "GLW",
     "name": "",
     "englishName": "Corning",
-    "sector": "Information Technology",
+    "sector": "Technology",
     "industry": "Electronic Components"
   },
   {
     "code": "CPAY",
     "name": "",
     "englishName": "Corpay",
-    "sector": "Financials",
-    "industry": "Transaction & Payment Processing Services"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "CSGP",
@@ -899,238 +899,238 @@
     "code": "COST",
     "name": "",
     "englishName": "Costco",
-    "sector": "Consumer Staples",
-    "industry": "Consumer Staples Merchandise Retail"
+    "sector": "Consumer Defensive",
+    "industry": "Discount Stores"
   },
   {
     "code": "CRH",
     "name": "",
     "englishName": "CRH",
-    "sector": "Materials",
-    "industry": "Construction Materials"
+    "sector": "Basic Materials",
+    "industry": "Building Materials"
   },
   {
     "code": "CRWD",
     "name": "",
     "englishName": "CrowdStrike",
-    "sector": "Information Technology",
-    "industry": "Systems Software"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "CCI",
     "name": "",
     "englishName": "Crown Castle",
     "sector": "Real Estate",
-    "industry": "Telecom Tower REITs"
+    "industry": "REIT - Specialty"
   },
   {
     "code": "CSX",
     "name": "",
     "englishName": "CSX",
     "sector": "Industrials",
-    "industry": "Rail Transportation"
+    "industry": "Railroads"
   },
   {
     "code": "CMI",
     "name": "",
     "englishName": "Cummins",
     "sector": "Industrials",
-    "industry": "Construction Machinery & Heavy Transportation Equipment"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "CVS",
     "name": "",
     "englishName": "CVS Health",
-    "sector": "Health Care",
-    "industry": "Health Care Services"
+    "sector": "Healthcare",
+    "industry": "Healthcare Plans"
   },
   {
     "code": "DHR",
     "name": "",
     "englishName": "Danaher",
-    "sector": "Health Care",
-    "industry": "Life Sciences Tools & Services"
+    "sector": "Healthcare",
+    "industry": "Diagnostics & Research"
   },
   {
     "code": "DRI",
     "name": "",
     "englishName": "Darden Restaurants",
-    "sector": "Consumer Discretionary",
+    "sector": "Consumer Cyclical",
     "industry": "Restaurants"
   },
   {
     "code": "DDOG",
     "name": "",
     "englishName": "Datadog",
-    "sector": "Information Technology",
-    "industry": "Application Software"
+    "sector": "Technology",
+    "industry": "Software - Application"
   },
   {
     "code": "DVA",
     "name": "",
     "englishName": "DaVita",
-    "sector": "Health Care",
-    "industry": "Health Care Services"
+    "sector": "Healthcare",
+    "industry": "Medical Care Facilities"
   },
   {
     "code": "DECK",
     "name": "",
     "englishName": "Deckers Brands",
-    "sector": "Consumer Discretionary",
-    "industry": "Footwear"
+    "sector": "Consumer Cyclical",
+    "industry": "Footwear & Accessories"
   },
   {
     "code": "DE",
     "name": "",
     "englishName": "Deere",
     "sector": "Industrials",
-    "industry": "Agricultural & Farm Machinery"
+    "industry": "Farm & Heavy Construction Machinery"
   },
   {
     "code": "DELL",
     "name": "",
     "englishName": "Dell Technologies",
-    "sector": "Information Technology",
-    "industry": "Technology Hardware, Storage & Peripherals"
+    "sector": "Technology",
+    "industry": "Computer Hardware"
   },
   {
     "code": "DAL",
     "name": "",
     "englishName": "Delta Air Lines",
     "sector": "Industrials",
-    "industry": "Passenger Airlines"
+    "industry": "Airlines"
   },
   {
     "code": "DVN",
     "name": "",
     "englishName": "Devon Energy",
     "sector": "Energy",
-    "industry": "Oil & Gas Exploration & Production"
+    "industry": "Oil & Gas E&P"
   },
   {
     "code": "DXCM",
     "name": "",
     "englishName": "Dexcom",
-    "sector": "Health Care",
-    "industry": "Health Care Equipment"
+    "sector": "Healthcare",
+    "industry": "Medical Devices"
   },
   {
     "code": "FANG",
     "name": "",
     "englishName": "Diamondback Energy",
     "sector": "Energy",
-    "industry": "Oil & Gas Exploration & Production"
+    "industry": "Oil & Gas E&P"
   },
   {
     "code": "DLR",
     "name": "",
     "englishName": "Digital Realty",
     "sector": "Real Estate",
-    "industry": "Data Center REITs"
+    "industry": "REIT - Specialty"
   },
   {
     "code": "DG",
     "name": "",
     "englishName": "Dollar General",
-    "sector": "Consumer Staples",
-    "industry": "Consumer Staples Merchandise Retail"
+    "sector": "Consumer Defensive",
+    "industry": "Discount Stores"
   },
   {
     "code": "DLTR",
     "name": "",
     "englishName": "Dollar Tree",
-    "sector": "Consumer Staples",
-    "industry": "Consumer Staples Merchandise Retail"
+    "sector": "Consumer Defensive",
+    "industry": "Discount Stores"
   },
   {
     "code": "D",
     "name": "",
     "englishName": "Dominion Energy",
     "sector": "Utilities",
-    "industry": "Multi-Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "DPZ",
     "name": "",
     "englishName": "Domino's",
-    "sector": "Consumer Discretionary",
+    "sector": "Consumer Cyclical",
     "industry": "Restaurants"
   },
   {
     "code": "DASH",
     "name": "",
     "englishName": "DoorDash",
-    "sector": "Consumer Discretionary",
-    "industry": "Specialized Consumer Services"
+    "sector": "Consumer Cyclical",
+    "industry": "Internet Retail"
   },
   {
     "code": "DOV",
     "name": "",
     "englishName": "Dover",
     "sector": "Industrials",
-    "industry": "Industrial Machinery & Supplies & Components"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "DOW",
     "name": "",
     "englishName": "Dow",
-    "sector": "Materials",
-    "industry": "Commodity Chemicals"
+    "sector": "Basic Materials",
+    "industry": "Chemicals"
   },
   {
     "code": "DHI",
     "name": "",
     "englishName": "D. R. Horton",
-    "sector": "Consumer Discretionary",
-    "industry": "Homebuilding"
+    "sector": "Consumer Cyclical",
+    "industry": "Residential Construction"
   },
   {
     "code": "DTE",
     "name": "",
     "englishName": "DTE Energy",
     "sector": "Utilities",
-    "industry": "Multi-Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "DUK",
     "name": "",
     "englishName": "Duke Energy",
     "sector": "Utilities",
-    "industry": "Electric Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "DD",
     "name": "",
     "englishName": "DuPont",
-    "sector": "Industrials",
-    "industry": "Industrial Conglomerates"
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals"
   },
   {
     "code": "ETN",
     "name": "",
     "englishName": "Eaton",
     "sector": "Industrials",
-    "industry": "Electrical Components & Equipment"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "EBAY",
     "name": "",
     "englishName": "eBay",
-    "sector": "Consumer Discretionary",
-    "industry": "Broadline Retail"
+    "sector": "Consumer Cyclical",
+    "industry": "Internet Retail"
   },
   {
     "code": "ECHO",
     "name": "",
     "englishName": "EchoStar",
     "sector": "Communication Services",
-    "industry": "Wireless Telecommunication Services"
+    "industry": "Telecom Services"
   },
   {
     "code": "ECL",
     "name": "",
     "englishName": "Ecolab",
-    "sector": "Materials",
+    "sector": "Basic Materials",
     "industry": "Specialty Chemicals"
   },
   {
@@ -1138,76 +1138,76 @@
     "name": "",
     "englishName": "Edison International",
     "sector": "Utilities",
-    "industry": "Electric Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "EW",
     "name": "",
     "englishName": "Edwards Lifesciences",
-    "sector": "Health Care",
-    "industry": "Health Care Equipment"
+    "sector": "Healthcare",
+    "industry": "Medical Devices"
   },
   {
     "code": "ELV",
     "name": "",
     "englishName": "Elevance Health",
-    "sector": "Health Care",
-    "industry": "Managed Health Care"
+    "sector": "Healthcare",
+    "industry": "Healthcare Plans"
   },
   {
     "code": "EME",
     "name": "",
     "englishName": "Emcor",
     "sector": "Industrials",
-    "industry": "Construction & Engineering"
+    "industry": "Engineering & Construction"
   },
   {
     "code": "EMR",
     "name": "",
     "englishName": "Emerson Electric",
     "sector": "Industrials",
-    "industry": "Electrical Components & Equipment"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "ETR",
     "name": "",
     "englishName": "Entergy",
     "sector": "Utilities",
-    "industry": "Electric Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "EOG",
     "name": "",
     "englishName": "EOG Resources",
     "sector": "Energy",
-    "industry": "Oil & Gas Exploration & Production"
+    "industry": "Oil & Gas E&P"
   },
   {
     "code": "EQT",
     "name": "",
     "englishName": "EQT",
     "sector": "Energy",
-    "industry": "Oil & Gas Exploration & Production"
+    "industry": "Oil & Gas E&P"
   },
   {
     "code": "EFX",
     "name": "",
     "englishName": "Equifax",
     "sector": "Industrials",
-    "industry": "Research & Consulting Services"
+    "industry": "Consulting Services"
   },
   {
     "code": "EQIX",
     "name": "",
     "englishName": "Equinix",
     "sector": "Real Estate",
-    "industry": "Data Center REITs"
+    "industry": "REIT - Specialty"
   },
   {
     "code": "ERIE",
     "name": "",
     "englishName": "Erie Indemnity",
-    "sector": "Financials",
+    "sector": "Financial Services",
     "industry": "Insurance Brokers"
   },
   {
@@ -1215,238 +1215,238 @@
     "name": "",
     "englishName": "Essex Property Trust",
     "sector": "Real Estate",
-    "industry": "Multi-Family Residential REITs"
+    "industry": "REIT - Residential"
   },
   {
     "code": "EL",
     "name": "",
     "englishName": "Estée Lauder",
-    "sector": "Consumer Staples",
-    "industry": "Personal Care Products"
+    "sector": "Consumer Defensive",
+    "industry": "Household & Personal Products"
   },
   {
     "code": "EG",
     "name": "",
     "englishName": "Everest Group",
-    "sector": "Financials",
-    "industry": "Reinsurance"
+    "sector": "Financial Services",
+    "industry": "Insurance - Reinsurance"
   },
   {
     "code": "EVRG",
     "name": "",
     "englishName": "Evergy",
     "sector": "Utilities",
-    "industry": "Electric Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "P",
     "name": "",
     "englishName": "Everpure",
-    "sector": "Information Technology",
-    "industry": "Technology Hardware, Storage & Peripherals"
+    "sector": "Technology",
+    "industry": "Computer Hardware"
   },
   {
     "code": "ES",
     "name": "",
     "englishName": "Eversource Energy",
     "sector": "Utilities",
-    "industry": "Electric Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "EXC",
     "name": "",
     "englishName": "Exelon",
     "sector": "Utilities",
-    "industry": "Electric Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "EXE",
     "name": "",
     "englishName": "Expand Energy",
     "sector": "Energy",
-    "industry": "Oil & Gas Exploration & Production"
+    "industry": "Oil & Gas E&P"
   },
   {
     "code": "EXPE",
     "name": "",
     "englishName": "Expedia Group",
-    "sector": "Consumer Discretionary",
-    "industry": "Hotels, Resorts & Cruise Lines"
+    "sector": "Consumer Cyclical",
+    "industry": "Travel Services"
   },
   {
     "code": "EXPD",
     "name": "",
     "englishName": "Expeditors International",
     "sector": "Industrials",
-    "industry": "Air Freight & Logistics"
+    "industry": "Integrated Freight & Logistics"
   },
   {
     "code": "EXR",
     "name": "",
     "englishName": "Extra Space Storage",
     "sector": "Real Estate",
-    "industry": "Self-Storage REITs"
+    "industry": "REIT - Industrial"
   },
   {
     "code": "XOM",
     "name": "",
     "englishName": "ExxonMobil",
     "sector": "Energy",
-    "industry": "Integrated Oil & Gas"
+    "industry": "Oil & Gas Integrated"
   },
   {
     "code": "FFIV",
     "name": "",
     "englishName": "F5",
-    "sector": "Information Technology",
-    "industry": "Communications Equipment"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "FDS",
     "name": "",
     "englishName": "FactSet",
-    "sector": "Financials",
-    "industry": "Financial Exchanges & Data"
+    "sector": "Financial Services",
+    "industry": "Financial Data & Stock Exchanges"
   },
   {
     "code": "FICO",
     "name": "",
     "englishName": "Fair Isaac",
-    "sector": "Information Technology",
-    "industry": "Application Software"
+    "sector": "Technology",
+    "industry": "Software - Application"
   },
   {
     "code": "FAST",
     "name": "",
     "englishName": "Fastenal",
     "sector": "Industrials",
-    "industry": "Trading Companies & Distributors"
+    "industry": "Industrial Distribution"
   },
   {
     "code": "FRT",
     "name": "",
     "englishName": "Federal Realty Investment Trust",
     "sector": "Real Estate",
-    "industry": "Retail REITs"
+    "industry": "REIT - Retail"
   },
   {
     "code": "FDX",
     "name": "",
     "englishName": "FedEx",
     "sector": "Industrials",
-    "industry": "Air Freight & Logistics"
+    "industry": "Integrated Freight & Logistics"
   },
   {
     "code": "FDXF",
     "name": "",
     "englishName": "FedEx Freight",
     "sector": "Industrials",
-    "industry": "Cargo Ground Transportation"
+    "industry": "Integrated Freight & Logistics"
   },
   {
     "code": "FERG",
     "name": "",
     "englishName": "Ferguson Enterprises",
     "sector": "Industrials",
-    "industry": "Trading Companies & Distributors"
+    "industry": "Industrial Distribution"
   },
   {
     "code": "FIS",
     "name": "",
     "englishName": "Fidelity National Information Services",
-    "sector": "Financials",
-    "industry": "Transaction & Payment Processing Services"
+    "sector": "Technology",
+    "industry": "Information Technology Services"
   },
   {
     "code": "FITB",
     "name": "",
     "englishName": "Fifth Third Bancorp",
-    "sector": "Financials",
-    "industry": "Regional Banks"
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
   },
   {
     "code": "FSLR",
     "name": "",
     "englishName": "First Solar",
-    "sector": "Information Technology",
-    "industry": "Semiconductors"
+    "sector": "Technology",
+    "industry": "Solar"
   },
   {
     "code": "FE",
     "name": "",
     "englishName": "FirstEnergy",
     "sector": "Utilities",
-    "industry": "Electric Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "FISV",
     "name": "",
     "englishName": "Fiserv",
-    "sector": "Financials",
+    "sector": "Financial Services",
     "industry": "Transaction & Payment Processing Services"
   },
   {
     "code": "FLEX",
     "name": "",
     "englishName": "Flex",
-    "sector": "Information Technology",
-    "industry": "Electronic Manufacturing Services"
+    "sector": "Technology",
+    "industry": "Electronic Components"
   },
   {
     "code": "F",
     "name": "",
     "englishName": "Ford Motor",
-    "sector": "Consumer Discretionary",
-    "industry": "Automobile Manufacturers"
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Manufacturers"
   },
   {
     "code": "FTNT",
     "name": "",
     "englishName": "Fortinet",
-    "sector": "Information Technology",
-    "industry": "Systems Software"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "FTV",
     "name": "",
     "englishName": "Fortive",
-    "sector": "Industrials",
-    "industry": "Industrial Machinery & Supplies & Components"
+    "sector": "Technology",
+    "industry": "Scientific & Technical Instruments"
   },
   {
     "code": "FOXA",
     "name": "",
     "englishName": "Fox Corp (Class A)",
     "sector": "Communication Services",
-    "industry": "Broadcasting"
+    "industry": "Entertainment"
   },
   {
     "code": "BEN",
     "name": "",
     "englishName": "Franklin Resources",
-    "sector": "Financials",
-    "industry": "Asset Management & Custody Banks"
+    "sector": "Financial Services",
+    "industry": "Asset Management"
   },
   {
     "code": "FCX",
     "name": "",
     "englishName": "Freeport-McMoRan",
-    "sector": "Materials",
+    "sector": "Basic Materials",
     "industry": "Copper"
   },
   {
     "code": "GRMN",
     "name": "",
     "englishName": "Garmin",
-    "sector": "Consumer Discretionary",
-    "industry": "Consumer Electronics"
+    "sector": "Technology",
+    "industry": "Scientific & Technical Instruments"
   },
   {
     "code": "IT",
     "name": "",
     "englishName": "Gartner",
-    "sector": "Information Technology",
-    "industry": "IT Consulting & Other Services"
+    "sector": "Technology",
+    "industry": "Information Technology Services"
   },
   {
     "code": "GE",
@@ -1459,29 +1459,29 @@
     "code": "GEHC",
     "name": "",
     "englishName": "GE HealthCare",
-    "sector": "Health Care",
-    "industry": "Health Care Equipment"
+    "sector": "Healthcare",
+    "industry": "Medical Devices"
   },
   {
     "code": "GEV",
     "name": "",
     "englishName": "GE Vernova",
     "sector": "Industrials",
-    "industry": "Heavy Electrical Equipment"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "GEN",
     "name": "",
     "englishName": "Gen Digital",
-    "sector": "Information Technology",
-    "industry": "Systems Software"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "GNRC",
     "name": "",
     "englishName": "Generac",
     "sector": "Industrials",
-    "industry": "Heavy Electrical Equipment"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "GD",
@@ -1494,57 +1494,57 @@
     "code": "GIS",
     "name": "",
     "englishName": "General Mills",
-    "sector": "Consumer Staples",
-    "industry": "Packaged Foods & Meats"
+    "sector": "Consumer Defensive",
+    "industry": "Packaged Foods"
   },
   {
     "code": "GM",
     "name": "",
     "englishName": "General Motors",
-    "sector": "Consumer Discretionary",
-    "industry": "Automobile Manufacturers"
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Manufacturers"
   },
   {
     "code": "GPC",
     "name": "",
     "englishName": "Genuine Parts",
-    "sector": "Consumer Discretionary",
-    "industry": "Distributors"
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Parts"
   },
   {
     "code": "GILD",
     "name": "",
     "englishName": "Gilead Sciences",
-    "sector": "Health Care",
-    "industry": "Biotechnology"
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General"
   },
   {
     "code": "GPN",
     "name": "",
     "englishName": "Global Payments",
-    "sector": "Financials",
-    "industry": "Transaction & Payment Processing Services"
+    "sector": "Industrials",
+    "industry": "Specialty Business Services"
   },
   {
     "code": "GL",
     "name": "",
     "englishName": "Globe Life",
-    "sector": "Financials",
-    "industry": "Life & Health Insurance"
+    "sector": "Financial Services",
+    "industry": "Insurance - Life"
   },
   {
     "code": "GDDY",
     "name": "",
     "englishName": "GoDaddy",
-    "sector": "Information Technology",
-    "industry": "Internet Services & Infrastructure"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "GS",
     "name": "",
     "englishName": "Goldman Sachs",
-    "sector": "Financials",
-    "industry": "Investment Banking & Brokerage"
+    "sector": "Financial Services",
+    "industry": "Capital Markets"
   },
   {
     "code": "HAL",
@@ -1557,63 +1557,63 @@
     "code": "HIG",
     "name": "",
     "englishName": "Hartford",
-    "sector": "Financials",
-    "industry": "Property & Casualty Insurance"
+    "sector": "Financial Services",
+    "industry": "Insurance - Diversified"
   },
   {
     "code": "HAS",
     "name": "",
     "englishName": "Hasbro",
-    "sector": "Consumer Discretionary",
-    "industry": "Leisure Products"
+    "sector": "Consumer Cyclical",
+    "industry": "Leisure"
   },
   {
     "code": "HCA",
     "name": "",
     "englishName": "HCA Healthcare",
-    "sector": "Health Care",
-    "industry": "Health Care Facilities"
+    "sector": "Healthcare",
+    "industry": "Medical Care Facilities"
   },
   {
     "code": "DOC",
     "name": "",
     "englishName": "Healthpeak Properties",
     "sector": "Real Estate",
-    "industry": "Health Care REITs"
+    "industry": "REIT - Healthcare Facilities"
   },
   {
     "code": "HSIC",
     "name": "",
     "englishName": "Henry Schein",
-    "sector": "Health Care",
-    "industry": "Health Care Distributors"
+    "sector": "Healthcare",
+    "industry": "Medical Distribution"
   },
   {
     "code": "HSY",
     "name": "",
     "englishName": "Hershey",
-    "sector": "Consumer Staples",
-    "industry": "Packaged Foods & Meats"
+    "sector": "Consumer Defensive",
+    "industry": "Confectioners"
   },
   {
     "code": "HPE",
     "name": "",
     "englishName": "Hewlett Packard Enterprise",
-    "sector": "Information Technology",
-    "industry": "Technology Hardware, Storage & Peripherals"
+    "sector": "Technology",
+    "industry": "Communication Equipment"
   },
   {
     "code": "HLT",
     "name": "",
     "englishName": "Hilton Worldwide",
-    "sector": "Consumer Discretionary",
-    "industry": "Hotels, Resorts & Cruise Lines"
+    "sector": "Consumer Cyclical",
+    "industry": "Lodging"
   },
   {
     "code": "HD",
     "name": "",
     "englishName": "Home Depot",
-    "sector": "Consumer Discretionary",
+    "sector": "Consumer Cyclical",
     "industry": "Home Improvement Retail"
   },
   {
@@ -1628,21 +1628,21 @@
     "name": "",
     "englishName": "Honeywell Technologies",
     "sector": "Industrials",
-    "industry": "Industrial Conglomerates"
+    "industry": "Conglomerates"
   },
   {
     "code": "HRL",
     "name": "",
     "englishName": "Hormel Foods",
-    "sector": "Consumer Staples",
-    "industry": "Packaged Foods & Meats"
+    "sector": "Consumer Defensive",
+    "industry": "Packaged Foods"
   },
   {
     "code": "HST",
     "name": "",
     "englishName": "Host Hotels & Resorts",
     "sector": "Real Estate",
-    "industry": "Hotel & Resort REITs"
+    "industry": "REIT - Hotel & Motel"
   },
   {
     "code": "HWM",
@@ -1655,29 +1655,29 @@
     "code": "HPQ",
     "name": "",
     "englishName": "HP",
-    "sector": "Information Technology",
-    "industry": "Technology Hardware, Storage & Peripherals"
+    "sector": "Technology",
+    "industry": "Computer Hardware"
   },
   {
     "code": "HUBB",
     "name": "",
     "englishName": "Hubbell",
     "sector": "Industrials",
-    "industry": "Industrial Machinery & Supplies & Components"
+    "industry": "Electrical Equipment & Parts"
   },
   {
     "code": "HUM",
     "name": "",
     "englishName": "Humana",
-    "sector": "Health Care",
-    "industry": "Managed Health Care"
+    "sector": "Healthcare",
+    "industry": "Healthcare Plans"
   },
   {
     "code": "HBAN",
     "name": "",
     "englishName": "Huntington Bancshares",
-    "sector": "Financials",
-    "industry": "Regional Banks"
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
   },
   {
     "code": "HII",
@@ -1690,42 +1690,42 @@
     "code": "IBM",
     "name": "",
     "englishName": "IBM",
-    "sector": "Information Technology",
-    "industry": "IT Consulting & Other Services"
+    "sector": "Technology",
+    "industry": "Information Technology Services"
   },
   {
     "code": "IEX",
     "name": "",
     "englishName": "IDEX",
     "sector": "Industrials",
-    "industry": "Industrial Machinery & Supplies & Components"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "IDXX",
     "name": "",
     "englishName": "Idexx Laboratories",
-    "sector": "Health Care",
-    "industry": "Health Care Equipment"
+    "sector": "Healthcare",
+    "industry": "Diagnostics & Research"
   },
   {
     "code": "ITW",
     "name": "",
     "englishName": "Illinois Tool Works",
     "sector": "Industrials",
-    "industry": "Industrial Machinery & Supplies & Components"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "ILMN",
     "name": "",
     "englishName": "Illumina",
-    "sector": "Health Care",
-    "industry": "Life Sciences Tools & Services"
+    "sector": "Healthcare",
+    "industry": "Diagnostics & Research"
   },
   {
     "code": "INCY",
     "name": "",
     "englishName": "Incyte",
-    "sector": "Health Care",
+    "sector": "Healthcare",
     "industry": "Biotechnology"
   },
   {
@@ -1733,210 +1733,210 @@
     "name": "",
     "englishName": "Ingersoll Rand",
     "sector": "Industrials",
-    "industry": "Industrial Machinery & Supplies & Components"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "PODD",
     "name": "",
     "englishName": "Insulet",
-    "sector": "Health Care",
-    "industry": "Health Care Equipment"
+    "sector": "Healthcare",
+    "industry": "Medical Devices"
   },
   {
     "code": "INTC",
     "name": "",
     "englishName": "Intel",
-    "sector": "Information Technology",
+    "sector": "Technology",
     "industry": "Semiconductors"
   },
   {
     "code": "IBKR",
     "name": "",
     "englishName": "Interactive Brokers",
-    "sector": "Financials",
-    "industry": "Investment Banking & Brokerage"
+    "sector": "Financial Services",
+    "industry": "Capital Markets"
   },
   {
     "code": "ICE",
     "name": "",
     "englishName": "Intercontinental Exchange",
-    "sector": "Financials",
-    "industry": "Financial Exchanges & Data"
+    "sector": "Financial Services",
+    "industry": "Financial Data & Stock Exchanges"
   },
   {
     "code": "IFF",
     "name": "",
     "englishName": "International Flavors & Fragrances",
-    "sector": "Materials",
+    "sector": "Basic Materials",
     "industry": "Specialty Chemicals"
   },
   {
     "code": "IP",
     "name": "",
     "englishName": "International Paper",
-    "sector": "Materials",
-    "industry": "Paper & Plastic Packaging Products & Materials"
+    "sector": "Consumer Cyclical",
+    "industry": "Packaging & Containers"
   },
   {
     "code": "INTU",
     "name": "",
     "englishName": "Intuit",
-    "sector": "Information Technology",
-    "industry": "Application Software"
+    "sector": "Technology",
+    "industry": "Software - Application"
   },
   {
     "code": "ISRG",
     "name": "",
     "englishName": "Intuitive Surgical",
-    "sector": "Health Care",
-    "industry": "Health Care Equipment"
+    "sector": "Healthcare",
+    "industry": "Medical Instruments & Supplies"
   },
   {
     "code": "IVZ",
     "name": "",
     "englishName": "Invesco",
-    "sector": "Financials",
-    "industry": "Asset Management & Custody Banks"
+    "sector": "Financial Services",
+    "industry": "Asset Management"
   },
   {
     "code": "INVH",
     "name": "",
     "englishName": "Invitation Homes",
     "sector": "Real Estate",
-    "industry": "Single-Family Residential REITs"
+    "industry": "REIT - Residential"
   },
   {
     "code": "IQV",
     "name": "",
     "englishName": "IQVIA",
-    "sector": "Health Care",
-    "industry": "Life Sciences Tools & Services"
+    "sector": "Healthcare",
+    "industry": "Diagnostics & Research"
   },
   {
     "code": "IRM",
     "name": "",
     "englishName": "Iron Mountain",
     "sector": "Real Estate",
-    "industry": "Other Specialized REITs"
+    "industry": "REIT - Specialty"
   },
   {
     "code": "JBHT",
     "name": "",
     "englishName": "J.B. Hunt",
     "sector": "Industrials",
-    "industry": "Cargo Ground Transportation"
+    "industry": "Integrated Freight & Logistics"
   },
   {
     "code": "JBL",
     "name": "",
     "englishName": "Jabil",
-    "sector": "Information Technology",
-    "industry": "Electronic Manufacturing Services"
+    "sector": "Technology",
+    "industry": "Electronic Components"
   },
   {
     "code": "JKHY",
     "name": "",
     "englishName": "Jack Henry & Associates",
-    "sector": "Financials",
-    "industry": "Transaction & Payment Processing Services"
+    "sector": "Technology",
+    "industry": "Information Technology Services"
   },
   {
     "code": "J",
     "name": "",
     "englishName": "Jacobs Solutions",
     "sector": "Industrials",
-    "industry": "Construction & Engineering"
+    "industry": "Engineering & Construction"
   },
   {
     "code": "JNJ",
     "name": "",
     "englishName": "Johnson & Johnson",
-    "sector": "Health Care",
-    "industry": "Pharmaceuticals"
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General"
   },
   {
     "code": "JCI",
     "name": "",
     "englishName": "Johnson Controls",
     "sector": "Industrials",
-    "industry": "Building Products"
+    "industry": "Building Products & Equipment"
   },
   {
     "code": "JPM",
     "name": "",
     "englishName": "JPMorgan Chase",
-    "sector": "Financials",
-    "industry": "Diversified Banks"
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
   },
   {
     "code": "KDP",
     "name": "",
     "englishName": "Keurig Dr Pepper",
-    "sector": "Consumer Staples",
-    "industry": "Soft Drinks & Non-alcoholic Beverages"
+    "sector": "Consumer Defensive",
+    "industry": "Beverages - Non-Alcoholic"
   },
   {
     "code": "KEY",
     "name": "",
     "englishName": "KeyCorp",
-    "sector": "Financials",
-    "industry": "Regional Banks"
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
   },
   {
     "code": "KEYS",
     "name": "",
     "englishName": "Keysight Technologies",
-    "sector": "Information Technology",
-    "industry": "Electronic Equipment & Instruments"
+    "sector": "Technology",
+    "industry": "Scientific & Technical Instruments"
   },
   {
     "code": "KMB",
     "name": "",
     "englishName": "Kimberly-Clark",
-    "sector": "Consumer Staples",
-    "industry": "Household Products"
+    "sector": "Consumer Defensive",
+    "industry": "Household & Personal Products"
   },
   {
     "code": "KIM",
     "name": "",
     "englishName": "Kimco Realty",
     "sector": "Real Estate",
-    "industry": "Retail REITs"
+    "industry": "REIT - Retail"
   },
   {
     "code": "KMI",
     "name": "",
     "englishName": "Kinder Morgan",
     "sector": "Energy",
-    "industry": "Oil & Gas Storage & Transportation"
+    "industry": "Oil & Gas Midstream"
   },
   {
     "code": "KKR",
     "name": "",
     "englishName": "KKR",
-    "sector": "Financials",
-    "industry": "Asset Management & Custody Banks"
+    "sector": "Financial Services",
+    "industry": "Asset Management"
   },
   {
     "code": "KLAC",
     "name": "",
     "englishName": "KLA",
-    "sector": "Information Technology",
-    "industry": "Semiconductor Materials & Equipment"
+    "sector": "Technology",
+    "industry": "Semiconductor Equipment & Materials"
   },
   {
     "code": "KHC",
     "name": "",
     "englishName": "Kraft Heinz",
-    "sector": "Consumer Staples",
-    "industry": "Packaged Foods & Meats"
+    "sector": "Consumer Defensive",
+    "industry": "Packaged Foods"
   },
   {
     "code": "KR",
     "name": "",
     "englishName": "Kroger",
-    "sector": "Consumer Staples",
-    "industry": "Food Retail"
+    "sector": "Consumer Defensive",
+    "industry": "Grocery Stores"
   },
   {
     "code": "LHX",
@@ -1949,64 +1949,64 @@
     "code": "LH",
     "name": "",
     "englishName": "Labcorp",
-    "sector": "Health Care",
-    "industry": "Health Care Services"
+    "sector": "Healthcare",
+    "industry": "Diagnostics & Research"
   },
   {
     "code": "LRCX",
     "name": "",
     "englishName": "Lam Research",
-    "sector": "Information Technology",
-    "industry": "Semiconductor Materials & Equipment"
+    "sector": "Technology",
+    "industry": "Semiconductor Equipment & Materials"
   },
   {
     "code": "LVS",
     "name": "",
     "englishName": "Las Vegas Sands",
-    "sector": "Consumer Discretionary",
-    "industry": "Casinos & Gaming"
+    "sector": "Consumer Cyclical",
+    "industry": "Resorts & Casinos"
   },
   {
     "code": "LDOS",
     "name": "",
     "englishName": "Leidos",
-    "sector": "Industrials",
-    "industry": "Diversified Support Services"
+    "sector": "Technology",
+    "industry": "Information Technology Services"
   },
   {
     "code": "LEN",
     "name": "",
     "englishName": "Lennar",
-    "sector": "Consumer Discretionary",
-    "industry": "Homebuilding"
+    "sector": "Consumer Cyclical",
+    "industry": "Residential Construction"
   },
   {
     "code": "LII",
     "name": "",
     "englishName": "Lennox International",
     "sector": "Industrials",
-    "industry": "Building Products"
+    "industry": "Building Products & Equipment"
   },
   {
     "code": "LLY",
     "name": "",
     "englishName": "Eli Lilly",
-    "sector": "Health Care",
-    "industry": "Pharmaceuticals"
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General"
   },
   {
     "code": "LIN",
     "name": "",
     "englishName": "Linde",
-    "sector": "Materials",
-    "industry": "Industrial Gases"
+    "sector": "Basic Materials",
+    "industry": "Specialty Chemicals"
   },
   {
     "code": "LYV",
     "name": "",
     "englishName": "Live Nation Entertainment",
     "sector": "Communication Services",
-    "industry": "Movies & Entertainment"
+    "industry": "Entertainment"
   },
   {
     "code": "LMT",
@@ -2019,43 +2019,43 @@
     "code": "L",
     "name": "",
     "englishName": "Loews",
-    "sector": "Financials",
-    "industry": "Multi-line Insurance"
+    "sector": "Financial Services",
+    "industry": "Insurance - Property & Casualty"
   },
   {
     "code": "LOW",
     "name": "",
     "englishName": "Lowe's",
-    "sector": "Consumer Discretionary",
+    "sector": "Consumer Cyclical",
     "industry": "Home Improvement Retail"
   },
   {
     "code": "LULU",
     "name": "",
     "englishName": "Lululemon Athletica",
-    "sector": "Consumer Discretionary",
-    "industry": "Apparel, Accessories & Luxury Goods"
+    "sector": "Consumer Cyclical",
+    "industry": "Apparel Retail"
   },
   {
     "code": "LITE",
     "name": "",
     "englishName": "Lumentum",
-    "sector": "Information Technology",
-    "industry": "Communications Equipment"
+    "sector": "Technology",
+    "industry": "Communication Equipment"
   },
   {
     "code": "LYB",
     "name": "",
     "englishName": "LyondellBasell",
-    "sector": "Materials",
+    "sector": "Basic Materials",
     "industry": "Specialty Chemicals"
   },
   {
     "code": "MTB",
     "name": "",
     "englishName": "M&T Bank",
-    "sector": "Financials",
-    "industry": "Regional Banks"
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
   },
   {
     "code": "MPC",
@@ -2068,28 +2068,28 @@
     "code": "MAR",
     "name": "",
     "englishName": "Marriott International",
-    "sector": "Consumer Discretionary",
-    "industry": "Hotels, Resorts & Cruise Lines"
+    "sector": "Consumer Cyclical",
+    "industry": "Lodging"
   },
   {
     "code": "MRSH",
     "name": "",
     "englishName": "Marsh McLennan",
-    "sector": "Financials",
+    "sector": "Financial Services",
     "industry": "Insurance Brokers"
   },
   {
     "code": "MLM",
     "name": "",
     "englishName": "Martin Marietta Materials",
-    "sector": "Materials",
-    "industry": "Construction Materials"
+    "sector": "Basic Materials",
+    "industry": "Building Materials"
   },
   {
     "code": "MRVL",
     "name": "",
     "englishName": "Marvell Technology",
-    "sector": "Information Technology",
+    "sector": "Technology",
     "industry": "Semiconductors"
   },
   {
@@ -2097,195 +2097,195 @@
     "name": "",
     "englishName": "Masco",
     "sector": "Industrials",
-    "industry": "Building Products"
+    "industry": "Building Products & Equipment"
   },
   {
     "code": "MA",
     "name": "",
     "englishName": "Mastercard",
-    "sector": "Financials",
-    "industry": "Transaction & Payment Processing Services"
+    "sector": "Financial Services",
+    "industry": "Credit Services"
   },
   {
     "code": "MKC",
     "name": "",
     "englishName": "McCormick",
-    "sector": "Consumer Staples",
-    "industry": "Packaged Foods & Meats"
+    "sector": "Consumer Defensive",
+    "industry": "Packaged Foods"
   },
   {
     "code": "MCD",
     "name": "",
     "englishName": "McDonald's",
-    "sector": "Consumer Discretionary",
+    "sector": "Consumer Cyclical",
     "industry": "Restaurants"
   },
   {
     "code": "MCK",
     "name": "",
     "englishName": "McKesson",
-    "sector": "Health Care",
-    "industry": "Health Care Distributors"
+    "sector": "Healthcare",
+    "industry": "Medical Distribution"
   },
   {
     "code": "MDT",
     "name": "",
     "englishName": "Medtronic",
-    "sector": "Health Care",
-    "industry": "Health Care Equipment"
+    "sector": "Healthcare",
+    "industry": "Medical Devices"
   },
   {
     "code": "MRK",
     "name": "",
     "englishName": "Merck",
-    "sector": "Health Care",
-    "industry": "Pharmaceuticals"
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General"
   },
   {
     "code": "META",
     "name": "",
     "englishName": "Meta Platforms",
     "sector": "Communication Services",
-    "industry": "Interactive Media & Services"
+    "industry": "Internet Content & Information"
   },
   {
     "code": "MET",
     "name": "",
     "englishName": "MetLife",
-    "sector": "Financials",
-    "industry": "Life & Health Insurance"
+    "sector": "Financial Services",
+    "industry": "Insurance - Life"
   },
   {
     "code": "MTD",
     "name": "",
     "englishName": "Mettler Toledo",
-    "sector": "Health Care",
-    "industry": "Life Sciences Tools & Services"
+    "sector": "Healthcare",
+    "industry": "Diagnostics & Research"
   },
   {
     "code": "MGM",
     "name": "",
     "englishName": "MGM Resorts",
-    "sector": "Consumer Discretionary",
-    "industry": "Casinos & Gaming"
+    "sector": "Consumer Cyclical",
+    "industry": "Resorts & Casinos"
   },
   {
     "code": "MCHP",
     "name": "",
     "englishName": "Microchip Technology",
-    "sector": "Information Technology",
+    "sector": "Technology",
     "industry": "Semiconductors"
   },
   {
     "code": "MU",
     "name": "",
     "englishName": "Micron Technology",
-    "sector": "Information Technology",
+    "sector": "Technology",
     "industry": "Semiconductors"
   },
   {
     "code": "MSFT",
     "name": "",
     "englishName": "Microsoft",
-    "sector": "Information Technology",
-    "industry": "Systems Software"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "MAA",
     "name": "",
     "englishName": "Mid-America Apartment Communities",
     "sector": "Real Estate",
-    "industry": "Multi-Family Residential REITs"
+    "industry": "REIT - Residential"
   },
   {
     "code": "MRNA",
     "name": "",
     "englishName": "Moderna",
-    "sector": "Health Care",
+    "sector": "Healthcare",
     "industry": "Biotechnology"
   },
   {
     "code": "MDLZ",
     "name": "",
     "englishName": "Mondelez International",
-    "sector": "Consumer Staples",
-    "industry": "Packaged Foods & Meats"
+    "sector": "Consumer Defensive",
+    "industry": "Confectioners"
   },
   {
     "code": "MPWR",
     "name": "",
     "englishName": "Monolithic Power Systems",
-    "sector": "Information Technology",
+    "sector": "Technology",
     "industry": "Semiconductors"
   },
   {
     "code": "MNST",
     "name": "",
     "englishName": "Monster Beverage",
-    "sector": "Consumer Staples",
-    "industry": "Soft Drinks & Non-alcoholic Beverages"
+    "sector": "Consumer Defensive",
+    "industry": "Beverages - Non-Alcoholic"
   },
   {
     "code": "MCO",
     "name": "",
     "englishName": "Moody's",
-    "sector": "Financials",
-    "industry": "Financial Exchanges & Data"
+    "sector": "Financial Services",
+    "industry": "Financial Data & Stock Exchanges"
   },
   {
     "code": "MS",
     "name": "",
     "englishName": "Morgan Stanley",
-    "sector": "Financials",
-    "industry": "Investment Banking & Brokerage"
+    "sector": "Financial Services",
+    "industry": "Capital Markets"
   },
   {
     "code": "MOS",
     "name": "",
     "englishName": "Mosaic",
-    "sector": "Materials",
-    "industry": "Fertilizers & Agricultural Chemicals"
+    "sector": "Basic Materials",
+    "industry": "Agricultural Inputs"
   },
   {
     "code": "MSI",
     "name": "",
     "englishName": "Motorola Solutions",
-    "sector": "Information Technology",
-    "industry": "Communications Equipment"
+    "sector": "Technology",
+    "industry": "Communication Equipment"
   },
   {
     "code": "MSCI",
     "name": "",
     "englishName": "MSCI",
-    "sector": "Financials",
-    "industry": "Financial Exchanges & Data"
+    "sector": "Financial Services",
+    "industry": "Financial Data & Stock Exchanges"
   },
   {
     "code": "NDAQ",
     "name": "",
     "englishName": "Nasdaq",
-    "sector": "Financials",
-    "industry": "Financial Exchanges & Data"
+    "sector": "Financial Services",
+    "industry": "Financial Data & Stock Exchanges"
   },
   {
     "code": "NTAP",
     "name": "",
     "englishName": "NetApp",
-    "sector": "Information Technology",
-    "industry": "Technology Hardware, Storage & Peripherals"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "NFLX",
     "name": "",
     "englishName": "Netflix",
     "sector": "Communication Services",
-    "industry": "Movies & Entertainment"
+    "industry": "Entertainment"
   },
   {
     "code": "NEM",
     "name": "",
     "englishName": "Newmont",
-    "sector": "Materials",
+    "sector": "Basic Materials",
     "industry": "Gold"
   },
   {
@@ -2293,49 +2293,49 @@
     "name": "",
     "englishName": "News Corp (Class A)",
     "sector": "Communication Services",
-    "industry": "Publishing"
+    "industry": "Entertainment"
   },
   {
     "code": "NEE",
     "name": "",
     "englishName": "NextEra Energy",
     "sector": "Utilities",
-    "industry": "Multi-Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "NKE",
     "name": "",
     "englishName": "Nike",
-    "sector": "Consumer Discretionary",
-    "industry": "Apparel, Accessories & Luxury Goods"
+    "sector": "Consumer Cyclical",
+    "industry": "Footwear & Accessories"
   },
   {
     "code": "NI",
     "name": "",
     "englishName": "NiSource",
     "sector": "Utilities",
-    "industry": "Multi-Utilities"
+    "industry": "Utilities - Regulated Gas"
   },
   {
     "code": "NDSN",
     "name": "",
     "englishName": "Nordson",
     "sector": "Industrials",
-    "industry": "Industrial Machinery & Supplies & Components"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "NSC",
     "name": "",
     "englishName": "Norfolk Southern",
     "sector": "Industrials",
-    "industry": "Rail Transportation"
+    "industry": "Railroads"
   },
   {
     "code": "NTRS",
     "name": "",
     "englishName": "Northern Trust",
-    "sector": "Financials",
-    "industry": "Asset Management & Custody Banks"
+    "sector": "Financial Services",
+    "industry": "Asset Management"
   },
   {
     "code": "NOC",
@@ -2348,84 +2348,84 @@
     "code": "NCLH",
     "name": "",
     "englishName": "Norwegian Cruise Line Holdings",
-    "sector": "Consumer Discretionary",
-    "industry": "Hotels, Resorts & Cruise Lines"
+    "sector": "Consumer Cyclical",
+    "industry": "Travel Services"
   },
   {
     "code": "NRG",
     "name": "",
     "englishName": "NRG Energy",
     "sector": "Utilities",
-    "industry": "Independent Power Producers & Energy Traders"
+    "industry": "Utilities - Independent Power Producers"
   },
   {
     "code": "NUE",
     "name": "",
     "englishName": "Nucor",
-    "sector": "Materials",
+    "sector": "Basic Materials",
     "industry": "Steel"
   },
   {
     "code": "NVDA",
     "name": "",
     "englishName": "Nvidia",
-    "sector": "Information Technology",
+    "sector": "Technology",
     "industry": "Semiconductors"
   },
   {
     "code": "NVR",
     "name": "",
     "englishName": "NVR",
-    "sector": "Consumer Discretionary",
-    "industry": "Homebuilding"
+    "sector": "Consumer Cyclical",
+    "industry": "Residential Construction"
   },
   {
     "code": "NXPI",
     "name": "",
     "englishName": "NXP Semiconductors",
-    "sector": "Information Technology",
+    "sector": "Technology",
     "industry": "Semiconductors"
   },
   {
     "code": "ORLY",
     "name": "",
     "englishName": "O'Reilly Automotive",
-    "sector": "Consumer Discretionary",
-    "industry": "Automotive Retail"
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Parts"
   },
   {
     "code": "OXY",
     "name": "",
     "englishName": "Occidental Petroleum",
     "sector": "Energy",
-    "industry": "Oil & Gas Exploration & Production"
+    "industry": "Oil & Gas E&P"
   },
   {
     "code": "OKTA",
     "name": "",
     "englishName": "Okta",
-    "sector": "Information Technology",
-    "industry": "Application Software"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "ODFL",
     "name": "",
     "englishName": "Old Dominion",
     "sector": "Industrials",
-    "industry": "Cargo Ground Transportation"
+    "industry": "Trucking"
   },
   {
     "code": "OMC",
     "name": "",
     "englishName": "Omnicom Group",
     "sector": "Communication Services",
-    "industry": "Advertising"
+    "industry": "Advertising Agencies"
   },
   {
     "code": "ON",
     "name": "",
     "englishName": "ON Semiconductor",
-    "sector": "Information Technology",
+    "sector": "Technology",
     "industry": "Semiconductors"
   },
   {
@@ -2433,104 +2433,104 @@
     "name": "",
     "englishName": "Oneok",
     "sector": "Energy",
-    "industry": "Oil & Gas Storage & Transportation"
+    "industry": "Oil & Gas Midstream"
   },
   {
     "code": "ORCL",
     "name": "",
     "englishName": "Oracle",
-    "sector": "Information Technology",
-    "industry": "Application Software"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "OTIS",
     "name": "",
     "englishName": "Otis Worldwide",
     "sector": "Industrials",
-    "industry": "Industrial Machinery & Supplies & Components"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "PCAR",
     "name": "",
     "englishName": "Paccar",
     "sector": "Industrials",
-    "industry": "Construction Machinery & Heavy Transportation Equipment"
+    "industry": "Farm & Heavy Construction Machinery"
   },
   {
     "code": "PKG",
     "name": "",
     "englishName": "Packaging Corporation of America",
-    "sector": "Materials",
-    "industry": "Paper & Plastic Packaging Products & Materials"
+    "sector": "Consumer Cyclical",
+    "industry": "Packaging & Containers"
   },
   {
     "code": "PLTR",
     "name": "",
     "englishName": "Palantir Technologies",
-    "sector": "Information Technology",
-    "industry": "Application Software"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "PANW",
     "name": "",
     "englishName": "Palo Alto Networks",
-    "sector": "Information Technology",
-    "industry": "Systems Software"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "PH",
     "name": "",
     "englishName": "Parker Hannifin",
     "sector": "Industrials",
-    "industry": "Industrial Machinery & Supplies & Components"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "PAYX",
     "name": "",
     "englishName": "Paychex",
-    "sector": "Industrials",
-    "industry": "Human Resource & Employment Services"
+    "sector": "Technology",
+    "industry": "Software - Application"
   },
   {
     "code": "PYPL",
     "name": "",
     "englishName": "PayPal",
-    "sector": "Financials",
-    "industry": "Transaction & Payment Processing Services"
+    "sector": "Financial Services",
+    "industry": "Credit Services"
   },
   {
     "code": "PNR",
     "name": "",
     "englishName": "Pentair",
     "sector": "Industrials",
-    "industry": "Industrial Machinery & Supplies & Components"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "PEP",
     "name": "",
     "englishName": "PepsiCo",
-    "sector": "Consumer Staples",
-    "industry": "Soft Drinks & Non-alcoholic Beverages"
+    "sector": "Consumer Defensive",
+    "industry": "Beverages - Non-Alcoholic"
   },
   {
     "code": "PFE",
     "name": "",
     "englishName": "Pfizer",
-    "sector": "Health Care",
-    "industry": "Pharmaceuticals"
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General"
   },
   {
     "code": "PCG",
     "name": "",
     "englishName": "PG&E",
     "sector": "Utilities",
-    "industry": "Multi-Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "PM",
     "name": "",
     "englishName": "Philip Morris International",
-    "sector": "Consumer Staples",
+    "sector": "Consumer Defensive",
     "industry": "Tobacco"
   },
   {
@@ -2545,20 +2545,20 @@
     "name": "",
     "englishName": "Pinnacle West Capital",
     "sector": "Utilities",
-    "industry": "Multi-Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "PNC",
     "name": "",
     "englishName": "PNC Financial Services",
-    "sector": "Financials",
-    "industry": "Diversified Banks"
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
   },
   {
     "code": "PPG",
     "name": "",
     "englishName": "PPG Industries",
-    "sector": "Materials",
+    "sector": "Basic Materials",
     "industry": "Specialty Chemicals"
   },
   {
@@ -2566,83 +2566,83 @@
     "name": "",
     "englishName": "PPL",
     "sector": "Utilities",
-    "industry": "Electric Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "PFG",
     "name": "",
     "englishName": "Principal Financial Group",
-    "sector": "Financials",
-    "industry": "Life & Health Insurance"
+    "sector": "Financial Services",
+    "industry": "Asset Management"
   },
   {
     "code": "PG",
     "name": "",
     "englishName": "Procter & Gamble",
-    "sector": "Consumer Staples",
-    "industry": "Personal Care Products"
+    "sector": "Consumer Defensive",
+    "industry": "Household & Personal Products"
   },
   {
     "code": "PGR",
     "name": "",
     "englishName": "Progressive",
-    "sector": "Financials",
-    "industry": "Property & Casualty Insurance"
+    "sector": "Financial Services",
+    "industry": "Insurance - Property & Casualty"
   },
   {
     "code": "PLD",
     "name": "",
     "englishName": "Prologis",
     "sector": "Real Estate",
-    "industry": "Industrial REITs"
+    "industry": "REIT - Industrial"
   },
   {
     "code": "PRU",
     "name": "",
     "englishName": "Prudential Financial",
-    "sector": "Financials",
-    "industry": "Life & Health Insurance"
+    "sector": "Financial Services",
+    "industry": "Insurance - Life"
   },
   {
     "code": "PTC",
     "name": "",
     "englishName": "PTC",
-    "sector": "Information Technology",
-    "industry": "Application Software"
+    "sector": "Technology",
+    "industry": "Software - Application"
   },
   {
     "code": "PEG",
     "name": "",
     "englishName": "Public Service Enterprise Group",
     "sector": "Utilities",
-    "industry": "Electric Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "PSA",
     "name": "",
     "englishName": "Public Storage",
     "sector": "Real Estate",
-    "industry": "Self-Storage REITs"
+    "industry": "REIT - Industrial"
   },
   {
     "code": "PHM",
     "name": "",
     "englishName": "PulteGroup",
-    "sector": "Consumer Discretionary",
-    "industry": "Homebuilding"
+    "sector": "Consumer Cyclical",
+    "industry": "Residential Construction"
   },
   {
     "code": "Q",
     "name": "",
     "englishName": "Qnity Electronics",
-    "sector": "Information Technology",
-    "industry": "Semiconductor Materials & Equipment"
+    "sector": "Technology",
+    "industry": "Semiconductor Equipment & Materials"
   },
   {
     "code": "QCOM",
     "name": "",
     "englishName": "Qualcomm",
-    "sector": "Information Technology",
+    "sector": "Technology",
     "industry": "Semiconductors"
   },
   {
@@ -2650,133 +2650,133 @@
     "name": "",
     "englishName": "Quanta Services",
     "sector": "Industrials",
-    "industry": "Construction & Engineering"
+    "industry": "Engineering & Construction"
   },
   {
     "code": "DGX",
     "name": "",
     "englishName": "Quest Diagnostics",
-    "sector": "Health Care",
-    "industry": "Health Care Services"
+    "sector": "Healthcare",
+    "industry": "Diagnostics & Research"
   },
   {
     "code": "RL",
     "name": "",
     "englishName": "Ralph Lauren",
-    "sector": "Consumer Discretionary",
-    "industry": "Apparel, Accessories & Luxury Goods"
+    "sector": "Consumer Cyclical",
+    "industry": "Apparel Manufacturing"
   },
   {
     "code": "RJF",
     "name": "",
     "englishName": "Raymond James Financial",
-    "sector": "Financials",
-    "industry": "Investment Banking & Brokerage"
+    "sector": "Financial Services",
+    "industry": "Asset Management"
   },
   {
     "code": "RDDT",
     "name": "",
     "englishName": "Reddit",
     "sector": "Communication Services",
-    "industry": "Interactive Media & Services"
+    "industry": "Internet Content & Information"
   },
   {
     "code": "O",
     "name": "",
     "englishName": "Realty Income",
     "sector": "Real Estate",
-    "industry": "Retail REITs"
+    "industry": "REIT - Retail"
   },
   {
     "code": "REG",
     "name": "",
     "englishName": "Regency Centers",
     "sector": "Real Estate",
-    "industry": "Retail REITs"
+    "industry": "REIT - Retail"
   },
   {
     "code": "REGN",
     "name": "",
     "englishName": "Regeneron Pharmaceuticals",
-    "sector": "Health Care",
+    "sector": "Healthcare",
     "industry": "Biotechnology"
   },
   {
     "code": "RF",
     "name": "",
     "englishName": "Regions Financial",
-    "sector": "Financials",
-    "industry": "Regional Banks"
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
   },
   {
     "code": "RSG",
     "name": "",
     "englishName": "Republic Services",
     "sector": "Industrials",
-    "industry": "Environmental & Facilities Services"
+    "industry": "Waste Management"
   },
   {
     "code": "RMD",
     "name": "",
     "englishName": "ResMed",
-    "sector": "Health Care",
-    "industry": "Health Care Equipment"
+    "sector": "Healthcare",
+    "industry": "Medical Instruments & Supplies"
   },
   {
     "code": "RVTY",
     "name": "",
     "englishName": "Revvity",
-    "sector": "Health Care",
-    "industry": "Health Care Equipment"
+    "sector": "Healthcare",
+    "industry": "Diagnostics & Research"
   },
   {
     "code": "HOOD",
     "name": "",
     "englishName": "Robinhood Markets",
-    "sector": "Financials",
-    "industry": "Investment Banking & Brokerage"
+    "sector": "Financial Services",
+    "industry": "Capital Markets"
   },
   {
     "code": "RKT",
     "name": "",
     "englishName": "Rocket Companies",
-    "sector": "Financials",
-    "industry": "Commercial & Residential Mortgage Finance"
+    "sector": "Financial Services",
+    "industry": "Mortgage Finance"
   },
   {
     "code": "ROK",
     "name": "",
     "englishName": "Rockwell Automation",
     "sector": "Industrials",
-    "industry": "Electrical Components & Equipment"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "ROL",
     "name": "",
     "englishName": "Rollins",
-    "sector": "Industrials",
-    "industry": "Environmental & Facilities Services"
+    "sector": "Consumer Cyclical",
+    "industry": "Personal Services"
   },
   {
     "code": "ROP",
     "name": "",
     "englishName": "Roper Technologies",
-    "sector": "Information Technology",
-    "industry": "Electronic Equipment & Instruments"
+    "sector": "Technology",
+    "industry": "Software - Application"
   },
   {
     "code": "ROST",
     "name": "",
     "englishName": "Ross Stores",
-    "sector": "Consumer Discretionary",
+    "sector": "Consumer Cyclical",
     "industry": "Apparel Retail"
   },
   {
     "code": "RCL",
     "name": "",
     "englishName": "Royal Caribbean Group",
-    "sector": "Consumer Discretionary",
-    "industry": "Hotels, Resorts & Cruise Lines"
+    "sector": "Consumer Cyclical",
+    "industry": "Travel Services"
   },
   {
     "code": "RTX",
@@ -2789,29 +2789,29 @@
     "code": "SPGI",
     "name": "",
     "englishName": "S&P Global",
-    "sector": "Financials",
-    "industry": "Financial Exchanges & Data"
+    "sector": "Financial Services",
+    "industry": "Financial Data & Stock Exchanges"
   },
   {
     "code": "CRM",
     "name": "",
     "englishName": "Salesforce",
-    "sector": "Information Technology",
-    "industry": "Application Software"
+    "sector": "Technology",
+    "industry": "Software - Application"
   },
   {
     "code": "SNDK",
     "name": "",
     "englishName": "Sandisk",
-    "sector": "Information Technology",
-    "industry": "Technology Hardware, Storage & Peripherals"
+    "sector": "Technology",
+    "industry": "Computer Hardware"
   },
   {
     "code": "SBAC",
     "name": "",
     "englishName": "SBA Communications",
     "sector": "Real Estate",
-    "industry": "Telecom Tower REITs"
+    "industry": "REIT - Specialty"
   },
   {
     "code": "SLB",
@@ -2824,35 +2824,35 @@
     "code": "STX",
     "name": "",
     "englishName": "Seagate Technology",
-    "sector": "Information Technology",
-    "industry": "Technology Hardware, Storage & Peripherals"
+    "sector": "Technology",
+    "industry": "Computer Hardware"
   },
   {
     "code": "SRE",
     "name": "",
     "englishName": "Sempra",
     "sector": "Utilities",
-    "industry": "Multi-Utilities"
+    "industry": "Utilities - Diversified"
   },
   {
     "code": "NOW",
     "name": "",
     "englishName": "ServiceNow",
-    "sector": "Information Technology",
-    "industry": "Systems Software"
+    "sector": "Technology",
+    "industry": "Software - Application"
   },
   {
     "code": "SN",
     "name": "",
     "englishName": "SharkNinja",
-    "sector": "Consumer Discretionary",
-    "industry": "Household Appliances"
+    "sector": "Consumer Cyclical",
+    "industry": "Furnishings, Fixtures & Appliances"
   },
   {
     "code": "SHW",
     "name": "",
     "englishName": "Sherwin-Williams",
-    "sector": "Materials",
+    "sector": "Basic Materials",
     "industry": "Specialty Chemicals"
   },
   {
@@ -2860,209 +2860,209 @@
     "name": "",
     "englishName": "Simon Property Group",
     "sector": "Real Estate",
-    "industry": "Retail REITs"
+    "industry": "REIT - Retail"
   },
   {
     "code": "SKYD",
     "name": "",
     "englishName": "Skydance",
     "sector": "Communication Services",
-    "industry": "Movies & Entertainment"
+    "industry": "Entertainment"
   },
   {
     "code": "SWKS",
     "name": "",
     "englishName": "Skyworks Solutions",
-    "sector": "Information Technology",
+    "sector": "Technology",
     "industry": "Semiconductors"
   },
   {
     "code": "SJM",
     "name": "",
     "englishName": "J.M. Smucker",
-    "sector": "Consumer Staples",
-    "industry": "Packaged Foods & Meats"
+    "sector": "Consumer Defensive",
+    "industry": "Packaged Foods"
   },
   {
     "code": "SW",
     "name": "",
     "englishName": "Smurfit Westrock",
-    "sector": "Materials",
-    "industry": "Paper & Plastic Packaging Products & Materials"
+    "sector": "Consumer Cyclical",
+    "industry": "Packaging & Containers"
   },
   {
     "code": "SNA",
     "name": "",
     "englishName": "Snap-on",
     "sector": "Industrials",
-    "industry": "Industrial Machinery & Supplies & Components"
+    "industry": "Tools & Accessories"
   },
   {
     "code": "SOLV",
     "name": "",
     "englishName": "Solventum",
-    "sector": "Health Care",
-    "industry": "Health Care Technology"
+    "sector": "Healthcare",
+    "industry": "Medical Instruments & Supplies"
   },
   {
     "code": "SO",
     "name": "",
     "englishName": "Southern Company",
     "sector": "Utilities",
-    "industry": "Electric Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "LUV",
     "name": "",
     "englishName": "Southwest Airlines",
     "sector": "Industrials",
-    "industry": "Passenger Airlines"
+    "industry": "Airlines"
   },
   {
     "code": "SWK",
     "name": "",
     "englishName": "Stanley Black & Decker",
     "sector": "Industrials",
-    "industry": "Industrial Machinery & Supplies & Components"
+    "industry": "Tools & Accessories"
   },
   {
     "code": "SBUX",
     "name": "",
     "englishName": "Starbucks",
-    "sector": "Consumer Discretionary",
+    "sector": "Consumer Cyclical",
     "industry": "Restaurants"
   },
   {
     "code": "STT",
     "name": "",
     "englishName": "State Street",
-    "sector": "Financials",
-    "industry": "Asset Management & Custody Banks"
+    "sector": "Financial Services",
+    "industry": "Asset Management"
   },
   {
     "code": "STLD",
     "name": "",
     "englishName": "Steel Dynamics",
-    "sector": "Materials",
+    "sector": "Basic Materials",
     "industry": "Steel"
   },
   {
     "code": "STE",
     "name": "",
     "englishName": "Steris",
-    "sector": "Health Care",
-    "industry": "Health Care Equipment"
+    "sector": "Healthcare",
+    "industry": "Medical Devices"
   },
   {
     "code": "SYK",
     "name": "",
     "englishName": "Stryker",
-    "sector": "Health Care",
-    "industry": "Health Care Equipment"
+    "sector": "Healthcare",
+    "industry": "Medical Devices"
   },
   {
     "code": "SMCI",
     "name": "",
     "englishName": "Supermicro",
-    "sector": "Information Technology",
-    "industry": "Technology Hardware, Storage & Peripherals"
+    "sector": "Technology",
+    "industry": "Computer Hardware"
   },
   {
     "code": "SYF",
     "name": "",
     "englishName": "Synchrony Financial",
-    "sector": "Financials",
-    "industry": "Consumer Finance"
+    "sector": "Financial Services",
+    "industry": "Credit Services"
   },
   {
     "code": "SNPS",
     "name": "",
     "englishName": "Synopsys",
-    "sector": "Information Technology",
-    "industry": "Application Software"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "SYY",
     "name": "",
     "englishName": "Sysco",
-    "sector": "Consumer Staples",
-    "industry": "Food Distributors"
+    "sector": "Consumer Defensive",
+    "industry": "Food Distribution"
   },
   {
     "code": "TMUS",
     "name": "",
     "englishName": "T-Mobile US",
     "sector": "Communication Services",
-    "industry": "Wireless Telecommunication Services"
+    "industry": "Telecom Services"
   },
   {
     "code": "TROW",
     "name": "",
     "englishName": "T. Rowe Price",
-    "sector": "Financials",
-    "industry": "Asset Management & Custody Banks"
+    "sector": "Financial Services",
+    "industry": "Asset Management"
   },
   {
     "code": "TTWO",
     "name": "",
     "englishName": "Take-Two Interactive",
     "sector": "Communication Services",
-    "industry": "Interactive Home Entertainment"
+    "industry": "Electronic Gaming & Multimedia"
   },
   {
     "code": "TPR",
     "name": "",
     "englishName": "Tapestry",
-    "sector": "Consumer Discretionary",
-    "industry": "Apparel, Accessories & Luxury Goods"
+    "sector": "Consumer Cyclical",
+    "industry": "Luxury Goods"
   },
   {
     "code": "TRGP",
     "name": "",
     "englishName": "Targa Resources",
     "sector": "Energy",
-    "industry": "Oil & Gas Storage & Transportation"
+    "industry": "Oil & Gas Midstream"
   },
   {
     "code": "TGT",
     "name": "",
     "englishName": "Target",
-    "sector": "Consumer Staples",
-    "industry": "Consumer Staples Merchandise Retail"
+    "sector": "Consumer Defensive",
+    "industry": "Discount Stores"
   },
   {
     "code": "TEL",
     "name": "",
     "englishName": "TE Connectivity",
-    "sector": "Information Technology",
-    "industry": "Electronic Manufacturing Services"
+    "sector": "Technology",
+    "industry": "Electronic Components"
   },
   {
     "code": "TDY",
     "name": "",
     "englishName": "Teledyne Technologies",
-    "sector": "Information Technology",
-    "industry": "Electronic Equipment & Instruments"
+    "sector": "Technology",
+    "industry": "Scientific & Technical Instruments"
   },
   {
     "code": "TER",
     "name": "",
     "englishName": "Teradyne",
-    "sector": "Information Technology",
-    "industry": "Semiconductor Materials & Equipment"
+    "sector": "Technology",
+    "industry": "Semiconductor Equipment & Materials"
   },
   {
     "code": "TSLA",
     "name": "",
     "englishName": "Tesla",
-    "sector": "Consumer Discretionary",
-    "industry": "Automobile Manufacturers"
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Manufacturers"
   },
   {
     "code": "TXN",
     "name": "",
     "englishName": "Texas Instruments",
-    "sector": "Information Technology",
+    "sector": "Technology",
     "industry": "Semiconductors"
   },
   {
@@ -3070,7 +3070,7 @@
     "name": "",
     "englishName": "Texas Pacific Land",
     "sector": "Energy",
-    "industry": "Oil & Gas Exploration & Production"
+    "industry": "Oil & Gas E&P"
   },
   {
     "code": "TXT",
@@ -3083,14 +3083,14 @@
     "code": "TMO",
     "name": "",
     "englishName": "Thermo Fisher Scientific",
-    "sector": "Health Care",
-    "industry": "Life Sciences Tools & Services"
+    "sector": "Healthcare",
+    "industry": "Diagnostics & Research"
   },
   {
     "code": "TJX",
     "name": "",
     "englishName": "TJX",
-    "sector": "Consumer Discretionary",
+    "sector": "Consumer Cyclical",
     "industry": "Apparel Retail"
   },
   {
@@ -3098,21 +3098,21 @@
     "name": "",
     "englishName": "TKO Group Holdings",
     "sector": "Communication Services",
-    "industry": "Movies & Entertainment"
+    "industry": "Entertainment"
   },
   {
     "code": "TSCO",
     "name": "",
     "englishName": "Tractor Supply",
-    "sector": "Consumer Discretionary",
-    "industry": "Other Specialty Retail"
+    "sector": "Consumer Cyclical",
+    "industry": "Specialty Retail"
   },
   {
     "code": "TT",
     "name": "",
     "englishName": "Trane Technologies",
     "sector": "Industrials",
-    "industry": "Building Products"
+    "industry": "Building Products & Equipment"
   },
   {
     "code": "TDG",
@@ -3125,113 +3125,113 @@
     "code": "TRV",
     "name": "",
     "englishName": "Travelers",
-    "sector": "Financials",
-    "industry": "Property & Casualty Insurance"
+    "sector": "Financial Services",
+    "industry": "Insurance - Property & Casualty"
   },
   {
     "code": "TRMB",
     "name": "",
     "englishName": "Trimble",
-    "sector": "Information Technology",
-    "industry": "Application Software"
+    "sector": "Technology",
+    "industry": "Scientific & Technical Instruments"
   },
   {
     "code": "TFC",
     "name": "",
     "englishName": "Truist Financial",
-    "sector": "Financials",
-    "industry": "Diversified Banks"
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
   },
   {
     "code": "TWLO",
     "name": "",
     "englishName": "Twilio",
-    "sector": "Information Technology",
-    "industry": "Systems Software"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "TYL",
     "name": "",
     "englishName": "Tyler Technologies",
-    "sector": "Information Technology",
-    "industry": "Application Software"
+    "sector": "Technology",
+    "industry": "Software - Application"
   },
   {
     "code": "TSN",
     "name": "",
     "englishName": "Tyson Foods",
-    "sector": "Consumer Staples",
-    "industry": "Packaged Foods & Meats"
+    "sector": "Consumer Defensive",
+    "industry": "Farm Products"
   },
   {
     "code": "USB",
     "name": "",
     "englishName": "U.S. Bancorp",
-    "sector": "Financials",
-    "industry": "Diversified Banks"
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
   },
   {
     "code": "UBER",
     "name": "",
     "englishName": "Uber",
-    "sector": "Industrials",
-    "industry": "Passenger Ground Transportation"
+    "sector": "Technology",
+    "industry": "Software - Application"
   },
   {
     "code": "UDR",
     "name": "",
     "englishName": "UDR",
     "sector": "Real Estate",
-    "industry": "Multi-Family Residential REITs"
+    "industry": "REIT - Residential"
   },
   {
     "code": "ULTA",
     "name": "",
     "englishName": "Ulta Beauty",
-    "sector": "Consumer Discretionary",
-    "industry": "Other Specialty Retail"
+    "sector": "Consumer Cyclical",
+    "industry": "Specialty Retail"
   },
   {
     "code": "UNP",
     "name": "",
     "englishName": "Union Pacific",
     "sector": "Industrials",
-    "industry": "Rail Transportation"
+    "industry": "Railroads"
   },
   {
     "code": "UAL",
     "name": "",
     "englishName": "United Airlines Holdings",
     "sector": "Industrials",
-    "industry": "Passenger Airlines"
+    "industry": "Airlines"
   },
   {
     "code": "UPS",
     "name": "",
     "englishName": "United Parcel Service",
     "sector": "Industrials",
-    "industry": "Air Freight & Logistics"
+    "industry": "Integrated Freight & Logistics"
   },
   {
     "code": "URI",
     "name": "",
     "englishName": "United Rentals",
     "sector": "Industrials",
-    "industry": "Trading Companies & Distributors"
+    "industry": "Rental & Leasing Services"
   },
   {
     "code": "UNH",
     "name": "",
     "englishName": "UnitedHealth Group",
-    "sector": "Health Care",
-    "industry": "Managed Health Care"
+    "sector": "Healthcare",
+    "industry": "Healthcare Plans"
   },
   {
     "code": "UHS",
     "name": "",
     "englishName": "Universal Health Services",
-    "sector": "Health Care",
-    "industry": "Health Care Facilities"
+    "sector": "Healthcare",
+    "industry": "Medical Care Facilities"
   },
   {
     "code": "VLO",
@@ -3244,49 +3244,49 @@
     "code": "VEEV",
     "name": "",
     "englishName": "Veeva Systems",
-    "sector": "Health Care",
-    "industry": "Health Care Technology"
+    "sector": "Healthcare",
+    "industry": "Health Information Services"
   },
   {
     "code": "VTR",
     "name": "",
     "englishName": "Ventas",
     "sector": "Real Estate",
-    "industry": "Health Care REITs"
+    "industry": "REIT - Healthcare Facilities"
   },
   {
     "code": "VLTO",
     "name": "",
     "englishName": "Veralto",
     "sector": "Industrials",
-    "industry": "Environmental & Facilities Services"
+    "industry": "Pollution & Treatment Controls"
   },
   {
     "code": "VRSN",
     "name": "",
     "englishName": "Verisign",
-    "sector": "Information Technology",
-    "industry": "Internet Services & Infrastructure"
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
   },
   {
     "code": "VRSK",
     "name": "",
     "englishName": "Verisk Analytics",
     "sector": "Industrials",
-    "industry": "Research & Consulting Services"
+    "industry": "Consulting Services"
   },
   {
     "code": "VZ",
     "name": "",
     "englishName": "Verizon",
     "sector": "Communication Services",
-    "industry": "Integrated Telecommunication Services"
+    "industry": "Telecom Services"
   },
   {
     "code": "VRTX",
     "name": "",
     "englishName": "Vertex Pharmaceuticals",
-    "sector": "Health Care",
+    "sector": "Healthcare",
     "industry": "Biotechnology"
   },
   {
@@ -3294,223 +3294,223 @@
     "name": "",
     "englishName": "Vertiv",
     "sector": "Industrials",
-    "industry": "Electrical Components & Equipment"
+    "industry": "Electrical Equipment & Parts"
   },
   {
     "code": "VTRS",
     "name": "",
     "englishName": "Viatris",
-    "sector": "Health Care",
-    "industry": "Pharmaceuticals"
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic"
   },
   {
     "code": "VICI",
     "name": "",
     "englishName": "Vici Properties",
     "sector": "Real Estate",
-    "industry": "Hotel & Resort REITs"
+    "industry": "REIT - Diversified"
   },
   {
     "code": "V",
     "name": "",
     "englishName": "Visa",
-    "sector": "Financials",
-    "industry": "Transaction & Payment Processing Services"
+    "sector": "Financial Services",
+    "industry": "Credit Services"
   },
   {
     "code": "VST",
     "name": "",
     "englishName": "Vistra",
     "sector": "Utilities",
-    "industry": "Electric Utilities"
+    "industry": "Utilities - Independent Power Producers"
   },
   {
     "code": "VMRK",
     "name": "",
     "englishName": "Vivmark Residential",
     "sector": "Real Estate",
-    "industry": "Multi-Family Residential REITs"
+    "industry": "REIT - Residential"
   },
   {
     "code": "VMC",
     "name": "",
     "englishName": "Vulcan Materials",
-    "sector": "Materials",
-    "industry": "Construction Materials"
+    "sector": "Basic Materials",
+    "industry": "Building Materials"
   },
   {
     "code": "VYLR",
     "name": "",
     "englishName": "Vylor",
-    "sector": "Consumer Staples",
-    "industry": "Agricultural Products & Services"
+    "sector": "Financial Services",
+    "industry": "Shell Companies"
   },
   {
     "code": "WRB",
     "name": "",
     "englishName": "W. R. Berkley",
-    "sector": "Financials",
-    "industry": "Property & Casualty Insurance"
+    "sector": "Financial Services",
+    "industry": "Insurance - Property & Casualty"
   },
   {
     "code": "GWW",
     "name": "",
     "englishName": "W. W. Grainger",
     "sector": "Industrials",
-    "industry": "Industrial Machinery & Supplies & Components"
+    "industry": "Industrial Distribution"
   },
   {
     "code": "WAB",
     "name": "",
     "englishName": "Wabtec",
     "sector": "Industrials",
-    "industry": "Construction Machinery & Heavy Transportation Equipment"
+    "industry": "Railroads"
   },
   {
     "code": "WMT",
     "name": "",
     "englishName": "Walmart",
-    "sector": "Consumer Staples",
-    "industry": "Consumer Staples Merchandise Retail"
+    "sector": "Consumer Defensive",
+    "industry": "Discount Stores"
   },
   {
     "code": "DIS",
     "name": "",
     "englishName": "Walt Disney",
     "sector": "Communication Services",
-    "industry": "Movies & Entertainment"
+    "industry": "Entertainment"
   },
   {
     "code": "WM",
     "name": "",
     "englishName": "Waste Management",
     "sector": "Industrials",
-    "industry": "Environmental & Facilities Services"
+    "industry": "Waste Management"
   },
   {
     "code": "WAT",
     "name": "",
     "englishName": "Waters",
-    "sector": "Health Care",
-    "industry": "Life Sciences Tools & Services"
+    "sector": "Healthcare",
+    "industry": "Diagnostics & Research"
   },
   {
     "code": "WEC",
     "name": "",
     "englishName": "WEC Energy Group",
     "sector": "Utilities",
-    "industry": "Electric Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "WFC",
     "name": "",
     "englishName": "Wells Fargo",
-    "sector": "Financials",
-    "industry": "Diversified Banks"
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
   },
   {
     "code": "WELL",
     "name": "",
     "englishName": "Welltower",
     "sector": "Real Estate",
-    "industry": "Health Care REITs"
+    "industry": "REIT - Healthcare Facilities"
   },
   {
     "code": "WST",
     "name": "",
     "englishName": "West Pharmaceutical Services",
-    "sector": "Health Care",
-    "industry": "Health Care Supplies"
+    "sector": "Healthcare",
+    "industry": "Medical Instruments & Supplies"
   },
   {
     "code": "WDC",
     "name": "",
     "englishName": "Western Digital",
-    "sector": "Information Technology",
-    "industry": "Technology Hardware, Storage & Peripherals"
+    "sector": "Technology",
+    "industry": "Computer Hardware"
   },
   {
     "code": "WY",
     "name": "",
     "englishName": "Weyerhaeuser",
     "sector": "Real Estate",
-    "industry": "Timber REITs"
+    "industry": "REIT - Specialty"
   },
   {
     "code": "WSM",
     "name": "",
     "englishName": "Williams-Sonoma",
-    "sector": "Consumer Discretionary",
-    "industry": "Homefurnishing Retail"
+    "sector": "Consumer Cyclical",
+    "industry": "Specialty Retail"
   },
   {
     "code": "WMB",
     "name": "",
     "englishName": "Williams",
     "sector": "Energy",
-    "industry": "Oil & Gas Storage & Transportation"
+    "industry": "Oil & Gas Midstream"
   },
   {
     "code": "WTW",
     "name": "",
     "englishName": "Willis Towers Watson",
-    "sector": "Financials",
+    "sector": "Financial Services",
     "industry": "Insurance Brokers"
   },
   {
     "code": "WDAY",
     "name": "",
     "englishName": "Workday",
-    "sector": "Information Technology",
-    "industry": "Application Software"
+    "sector": "Technology",
+    "industry": "Software - Application"
   },
   {
     "code": "WYNN",
     "name": "",
     "englishName": "Wynn Resorts",
-    "sector": "Consumer Discretionary",
-    "industry": "Casinos & Gaming"
+    "sector": "Consumer Cyclical",
+    "industry": "Resorts & Casinos"
   },
   {
     "code": "XEL",
     "name": "",
     "englishName": "Xcel Energy",
     "sector": "Utilities",
-    "industry": "Multi-Utilities"
+    "industry": "Utilities - Regulated Electric"
   },
   {
     "code": "XYL",
     "name": "",
     "englishName": "Xylem",
     "sector": "Industrials",
-    "industry": "Industrial Machinery & Supplies & Components"
+    "industry": "Specialty Industrial Machinery"
   },
   {
     "code": "YUM",
     "name": "",
     "englishName": "Yum! Brands",
-    "sector": "Consumer Discretionary",
+    "sector": "Consumer Cyclical",
     "industry": "Restaurants"
   },
   {
     "code": "ZBRA",
     "name": "",
     "englishName": "Zebra Technologies",
-    "sector": "Information Technology",
-    "industry": "Electronic Equipment & Instruments"
+    "sector": "Technology",
+    "industry": "Communication Equipment"
   },
   {
     "code": "ZBH",
     "name": "",
     "englishName": "Zimmer Biomet",
-    "sector": "Health Care",
-    "industry": "Health Care Equipment"
+    "sector": "Healthcare",
+    "industry": "Medical Devices"
   },
   {
     "code": "ZTS",
     "name": "",
     "englishName": "Zoetis",
-    "sector": "Health Care",
-    "industry": "Pharmaceuticals"
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic"
   }
 ]

@@ -39,6 +39,9 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
   const reparent = useReparentSector(market)
   const { remove } = useSectorDeleteFlow(market)
   const { sectors, sectorStats: stats } = useSnapshotSectors(categories.data, stockCodes, classifications.data, quotes.data?.quotes)
+  const isExchange = taxonomy === 'KRX'
+  // 거래소 모드에서는 종목이 없는 그룹(새 종목용 미분류 등)을 보이지 않는다.
+  const shownSectors = isExchange ? sectors.filter(sector => (stats.get(sector.id)?.stockCount ?? 0) > 0) : sectors
   const isLoading = categories.isLoading || classifications.isLoading || quotes.isLoading || stocks.isLoading
   const isError = categories.isError || classifications.isError || quotes.isError || stocks.isError
   const { withFirstGroupGuide } = useMineSetupGuide({ market, sectors: categories.data, isActive: canEdit && !isLoading && !isError, stockPath: snapshotRoute('/stock', market), mapPath: snapshotRoute('/map', market) })
@@ -60,17 +63,20 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
       panel={{ onlyTaxonomy: modeLimit.only, snapshotTime: publishedAt, alsoTaxonomies: modeLimit.also, withoutMiddle: modeLimit.withoutMiddle, onSelectTaxonomy: next => selectTaxonomy(next === 'NXT' ? 'KRX' : next) }}
     >
       {slots => (
-        <SectorTable
-          sectors={sectors}
-          showProtectedDelete={false}
-          sectorStats={stats}
-          toolbarContainer={slots.toolbar}
-          settingsActionsTarget={slots.history}
-          actions={canEdit ? { create: withFirstGroupGuide(create.mutate), rename: rename.mutate, reparent: reparent.mutate, remove: (id, name) => void remove(id, name) } : null}
-          currency={currencyUnit}
-          maxDepth={SNAPSHOT_MAX_DEPTH}
-          protectedHint={protectedHint}
-        />
+        // 거래소 모드는 한국처럼 하늘색으로 그린다.
+        <div data-sector-profile={isExchange ? 'exchange' : undefined} className="flex min-h-0 flex-1 flex-col">
+          <SectorTable
+            sectors={shownSectors}
+            showProtectedDelete={false}
+            sectorStats={stats}
+            toolbarContainer={slots.toolbar}
+            settingsActionsTarget={slots.history}
+            actions={canEdit ? { create: withFirstGroupGuide(create.mutate), rename: rename.mutate, reparent: reparent.mutate, remove: (id, name) => void remove(id, name) } : null}
+            currency={currencyUnit}
+            maxDepth={SNAPSHOT_MAX_DEPTH}
+            protectedHint={protectedHint}
+          />
+        </div>
       )}
     </SheetScreen>
   )

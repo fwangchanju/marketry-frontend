@@ -103,12 +103,12 @@ const LEVELS = [
   { key: 'subSector', header: '소분류' },
 ] as const
 const ORDER_STORAGE = 'marketry:sector-filter-order'
-const isClassificationFilter = (key: StockFilterKey) => key === 'industry' || key === 'parentSector' || key === 'midSector' || key === 'subSector'
+const isClassificationFilter = (key: StockFilterKey) => key === 'parentSector' || key === 'midSector' || key === 'subSector'
 const ALIGN_CLASS = { center: 'text-center', left: 'truncate text-left !pl-2', right: 'text-right !pr-3' } as const
 const identity = (widths: StockColumnWidths) => widths
 
 // 모든 시장·모드의 STOCK 표. editor가 null이면 읽기 전용이라 체크·편집이 잠긴다.
-export default function StockTable({ rows, columns, editor, slots, arrangeWidths = identity, marketValueTime, industryProtected, levelSortKey, extras }: {
+export default function StockTable({ rows, columns, editor, slots, arrangeWidths = identity, marketValueTime, rootProtected = isProtectedSectorName, extras }: {
   rows: readonly StockRow[]
   columns: readonly StockColumn[]
   editor: StockTableEditor | null
@@ -116,17 +116,15 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
   arrangeWidths?: (widths: StockColumnWidths) => StockColumnWidths
   // 시가총액 머리글에 올리면 보이는 기준 시각.
   marketValueTime: string | null
-  industryProtected?: (value: string) => boolean
-  // 대·중·소분류에 값이 없는 모드에서 그 머리글을 누르면 대신 정렬할 열.
-  levelSortKey?: StockColumnKey
+  // 대분류 필터에서 보호 그룹으로 볼 이름. 거래소 모드만 다르다.
+  rootProtected?: (value: string) => boolean
   // 이 시장에만 있는 편집 항목(엑셀·초기화 등).
   extras?: (context: { rows: readonly StockRow[]; pushHistory: (action: Omit<StockHistoryAction, 'id'>) => void; clearHistory: () => void }) => ReactNode
 }) {
   const [query, setQuery] = useState('')
   // null이면 처음 순서(시가총액이 큰 순서)다.
   const [customSort, setCustomSort] = useState<{ key: StockColumnKey; direction: 'asc' | 'desc' } | null>(null)
-  const pressedKey = customSort?.key ?? 'totalMarketValue'
-  const sortKey = levelSortKey && LEVELS.some(level => level.key === pressedKey) ? levelSortKey : pressedKey
+  const sortKey = customSort?.key ?? 'totalMarketValue'
   const direction = customSort?.direction ?? 'desc'
   const [isPending, startTransition] = useTransition()
   // 머리글 툴팁은 공통 부품(HoverHintLayer)으로 위에 띄운다. 시가총액은 시세 시각, 나머지는 열의 headerHint.
@@ -148,7 +146,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
   // 검색 — 이름·코드·둘째 이름·분류명을 대소문자·공백 무시와 초성으로 찾는다.
   const trimmed = query.trim()
   const searched = useMemo(() => (trimmed ? rows.filter(createStockMatcher<StockRow>(trimmed, row => ({
-    name: row.name, code: row.code, alias: row.alias, labels: [row.cells.industry ?? null, ...row.path, row.searchLabel ?? null],
+    name: row.name, code: row.code, alias: row.alias, labels: [...row.path, row.searchLabel ?? null],
   }))) : rows), [rows, trimmed])
   const filterValueOf = useCallback((row: StockRow, key: StockFilterKey): string => {
     const level = LEVELS.findIndex(item => item.key === key)
@@ -199,7 +197,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
   }, [filtered, columns, sortKey, direction])
   // 같은 열을 계속 누르면 오름차순 → 내림차순 → 처음 순서로 돈다.
   const toggleSort = (key: StockColumnKey) => startTransition(() => {
-    if (key !== pressedKey || customSort === null) setCustomSort({ key, direction: 'asc' })
+    if (key !== sortKey || customSort === null) setCustomSort({ key, direction: 'asc' })
     else if (customSort.direction === 'asc') setCustomSort({ key, direction: 'desc' })
     else setCustomSort(null)
   })
@@ -207,7 +205,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
 
   // 분류 필터의 시가총액 순 보기.
   const filterOrder = useMemo(() => {
-    const keys: StockFilterKey[] = ['industry', 'parentSector', 'midSector', 'subSector']
+    const keys: StockFilterKey[] = ['parentSector', 'midSector', 'subSector']
     const totals = new Map(keys.map(key => [key, new Map<string, number>()]))
     for (const row of rows) for (const key of keys) {
       const name = filterValueOf(row, key)
@@ -420,10 +418,10 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
                 </th>
                 {shownColumns.map(column => (
                   <th key={column.key} data-column-key={column.key} colSpan={colSpanOf(column)} className={headerClass} data-hint={headerHintOf(column)} data-hint-above={headerHintOf(column) ? '' : undefined}>
-                    {sortHeader(column.key, column.header, column.filter ? filterButton(column.filter.key, column.header, column.filter.order, column.filter.isProtected ?? (column.filter.key === 'industry' ? industryProtected : undefined)) : undefined)}
+                    {sortHeader(column.key, column.header, column.filter ? filterButton(column.filter.key, column.header, column.filter.order, column.filter.isProtected) : undefined)}
                   </th>
                 ))}
-                {LEVELS.map(level => <th key={level.key} data-column-key={level.key} className={headerClass}>{sortHeader(level.key, level.header, filterButton(level.key, level.header, undefined, level.key === 'parentSector' ? isProtectedSectorName : undefined))}</th>)}
+                {LEVELS.map(level => <th key={level.key} data-column-key={level.key} className={headerClass}>{sortHeader(level.key, level.header, filterButton(level.key, level.header, undefined, level.key === 'parentSector' ? rootProtected : undefined))}</th>)}
               </tr>
             </thead>
             <tbody>
