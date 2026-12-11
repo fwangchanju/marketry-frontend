@@ -1170,6 +1170,20 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   border-top: 1px solid color-mix(in srgb, var(--ui-white) 10%, transparent);
 }
 
+/* 번호 항목 뒤에 이어지는 plain 묶음은 첫 항목 위에도 구분선을 둔다. */
+.settings-panel-tab-content > * + .settings-section-plain-items > :first-child {
+  position: relative;
+}
+
+.settings-panel-tab-content > * + .settings-section-plain-items > :first-child::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 0;
+  right: 0;
+  border-top: 1px solid color-mix(in srgb, var(--ui-white) 10%, transparent);
+}
+
 /* 모든 페이지와 탭은 마지막 항목 아래에도 같은 구분선을 둔다.
    스크롤 본문 끝에 그려서 길어진 편집 영역이나 목록과 겹치지 않게 한다. */
 .settings-panel-tab-content::after {

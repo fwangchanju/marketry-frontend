@@ -18,7 +18,7 @@ export function isMarketValueExcluded(
 // 중간 눈금에는 등급명을 추가하지 않는다. 서버의 기존 등급 정의는 그대로 둔다.
 export function marketValueSliderSteps(tiers: MarketValueTierItem[]): MarketValueTierItem[] {
   if (tiers.length === 0) return []
-  const extra = [300_000_000_000, 1_000_000_000_000, 10_000_000_000_000]
+  const extra = [1_000_000_000_000, 2_000_000_000_000, 10_000_000_000_000]
     .filter(value => value > tiers[0].thresholdValue && !tiers.some(tier => tier.thresholdValue === value))
     .map((thresholdValue, index) => ({ id: -index - 1, label: '', thresholdValue, isExcludedByDefault: false }))
   return [...tiers, ...extra].sort((a, b) => a.thresholdValue - b.thresholdValue)

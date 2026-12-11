@@ -11,6 +11,8 @@ export type DraftScope = SettingsProfile | 'common' | 'japan' | 'usa' | 'taiwan'
 // 어떤 키가 설정 값인지는 usePageSetting이 등록한다(같은 sessionStorage의 다른 토글성 값은 건드리지 않기 위해).
 const registeredKeys = new Set<string>()
 const memoryDrafts = new Map<string, unknown>()
+// 기본값과 같은 임시값. 저장할 때 값을 남기지 않고 저장값을 지워, 나중에 기본값이 바뀌면 따라가게 한다.
+const defaultDrafts = new Set<string>()
 const listeners = new Set<() => void>()
 let version = 0
 
@@ -38,11 +40,6 @@ export function unregisterDraftParticipant(key: string) {
   if (wasDirty) notify()
 }
 
-// 브라우저에 바로 저장한 값(거래소·MARKETRY)이 바뀌었음을 같은 방식으로 화면에 알린다.
-export function notifySettingsChanged() {
-  notify()
-}
-
 function notify() {
   version += 1
   listeners.forEach(listener => listener())
@@ -64,8 +61,10 @@ export function readDraft(name: string): { found: boolean; value?: unknown } {
   return memoryDrafts.has(key) ? { found: true, value: memoryDrafts.get(key) } : { found: false }
 }
 
-export function writeDraft(name: string, value: unknown) {
+export function writeDraft(name: string, value: unknown, isDefault = false) {
   const key = storedSettingKey(name)
+  if (isDefault) defaultDrafts.add(key)
+  else defaultDrafts.delete(key)
   if (memoryDrafts.has(key) && Object.is(memoryDrafts.get(key), value)) return
   // 임시값을 쓰는 이름은 설정 이름이다. 코드가 다시 불러와져(개발 중 핫 리로드) 등록 목록이 비어도 저장 아이콘·분류 칸의 변경 점이 사라지지 않게 함께 등록한다.
   registeredKeys.add(key)
@@ -79,7 +78,7 @@ function scopeForKey(key: string): DraftScope {
   if (MINE_COLOR_KEYS.has(key) || key.startsWith('shared.mine.')) return 'mineShared'
   const shared = /^shared\.(exchange|marketry)\./.exec(key)
   if (shared) return shared[1] as SettingsProfile
-  // 일본·미국 MARKETRY 값은 예전처럼 MARKETRY 범위로 센다(이 브라우저에 바로 저장되는 값).
+  // 일본·미국 MARKETRY 값은 예전처럼 MARKETRY 범위로 센다(바꾸는 즉시 저장되는 값).
   if (/^(japan|usa|taiwan)\.(marketry|exchange)\./.test(key)) return 'marketry'
   if (key.startsWith('japan.')) return 'japan'
   if (key.startsWith('usa.')) return 'usa'
@@ -110,7 +109,7 @@ export function discardDrafts(scope?: DraftScope) {
   notify()
 }
 
-// 임시값을 저장값으로 올린다. save는 값마다 제자리(브라우저·계정)에 쓰는 함수(browserProfileSettings의 saveSettingEntries).
+// 임시값을 저장값으로 올린다. save는 계정에 저장하는 함수(useCustomPreferences의 commitPreferences).
 // 저장이 성공한 뒤에만 임시값을 지운다 — 실패하면 던지고 임시값을 그대로 둬서 다시 저장할 수 있다.
 export async function commitDrafts(
   save: (entries: Array<[string, unknown]>) => Promise<void>,
@@ -119,7 +118,7 @@ export async function commitDrafts(
   const entries = activeDraftKeys(scope).map(key => [key, readDraft(key).value] as [string, unknown])
   const pending = [...participants.values()].filter(participant => participant.hasChanges && inScope(participant.scope, scope))
   for (const participant of pending) await participant.save()
-  if (entries.length > 0) await save(entries)
+  if (entries.length > 0) await save(entries.map(([key, value]) => [key, defaultDrafts.has(key) ? undefined : value]))
   // 저장하는 동안 사용자가 다시 바꾼 값은 남겨 둔다.
   entries.forEach(([key, value]) => { if (readDraft(key).value === value) clearDraft(key, false) })
   notify()

@@ -3,7 +3,6 @@ import { useSearchParams } from 'react-router-dom'
 import MapScreen from '@/components/MapScreen'
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
-import { useIsLoggedIn } from '@/hooks/useSession'
 import { koreaMarketData } from '@/markets/koreaMarketData'
 import { useKoreaIndexBars } from '@/markets/useKoreaIndexBars'
 import { mapStretchFor, mapTileMethod } from '@/utils/mapStretch'
@@ -17,10 +16,9 @@ import { koreaPanel } from '@/markets/marketPanel'
 
 // 한국 MAP의 데이터와 한국에만 있는 기능을 공통 화면에 넘긴다.
 export default function KoreaMap() {
-  const isLoggedIn = useIsLoggedIn()
   const settings = useKoreaSettings({ allowChangeRateMode: true })
   const [sectorTags, setSectorTags] = usePageSetting<SectorTags>(profileSettingKey(settings.settingsProfile, 'heatmap.sectorTags'), NO_SECTOR_TAGS)
-  const { settingsModalProps, market, isCustom, isMarketry, taxonomy, changeRateChoice, data, isLoading, rootNodes, filteredRootNodes, maxDepth, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, boxSizeMarketCapRatio, onChangeBoxSizeMarketCapRatio, topPickSectorKeys, onChangeAvgChangeRateUseSimple, onChangeSectorFilterEnabled, boxLabelMinAreaPercent, stockLabelMode, stockPopupOnHover, setStockPopupOnHover, decimalPlaces, excludedMarketValueTiers, stockChangeSection } = settings
+  const { settingsModalProps, market, taxonomy, changeRateChoice, data, isLoading, rootNodes, filteredRootNodes, maxDepth, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, boxSizeMarketCapRatio, onChangeBoxSizeMarketCapRatio, topPickSectorKeys, onChangeAvgChangeRateUseSimple, onChangeSectorFilterEnabled, boxLabelMinAreaPercent, stockLabelMode, stockPopupOnHover, setStockPopupOnHover, decimalPlaces, excludedMarketValueTiers, stockChangeSection } = settings
   const [searchParams, setSearchParams] = useSearchParams()
   // 지수는 MOBILE의 그룹 등락률 미리보기에만 쓰므로 그때만 받는다.
   const isMobile = useIsNarrowScreen() && searchParams.get('capture') !== 'mobile'
@@ -63,7 +61,7 @@ export default function KoreaMap() {
         maxDepth: maxDepth ?? null,
         // 정지로 지도에서 뺀 종목도 더해 전체 종목 수와 맞춘다.
         totalStockCount: rootNodes.reduce((sum, node) => sum + collectItems(node).length, 0) + suspendedStockCount,
-        heatmap: { marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch: mapStretchFor(taxonomy), tile: mapTileMethod(), canExclude: isCustom || isMarketry || !isLoggedIn, labelMinAreaPercent: boxLabelMinAreaPercent, stockLabelMode, decimalPlaces, topPickSectorKeys },
+        heatmap: { marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch: mapStretchFor(taxonomy), tile: mapTileMethod(), canExclude: true, labelMinAreaPercent: boxLabelMinAreaPercent, stockLabelMode, decimalPlaces, topPickSectorKeys },
         boxSizeRatio: boxSizeMarketCapRatio,
         setBoxSizeRatio: onChangeBoxSizeMarketCapRatio,
         captureSettleKey: `${data?.snapshotTime}|${changeRateChoice}`,

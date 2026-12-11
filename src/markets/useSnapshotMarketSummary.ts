@@ -15,6 +15,9 @@ import { snapshotMarketInfo, taiwanListingOf, type SnapshotMarket } from '@/util
 import { snapshotSettingKey } from '@/utils/snapshotSettingKey'
 import { latestCloseTime } from '@/utils/snapshotPick'
 import { afterHoursCloseTime, applyAfterHoursBasis, latestSnapshotTime } from '@/utils/afterHoursBasis'
+import { useCustomPreferences } from '@/hooks/useCustomPreferences'
+import { useDefaultPreferences } from '@/hooks/useDefaultPreferences'
+import { useIsLoggedIn } from '@/hooks/useSession'
 import { useTransientSetting } from '@/hooks/useTransientSetting'
 import type { ChangeRateChoice } from '@/api/heatmap'
 import { INFREQUENT_DATA_CACHE } from '@/hooks/cacheConfig'
@@ -87,6 +90,11 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
     graphIndexItems: [],
     indexBars: rawIndex.indexBars.map(bar => ({ key: bar.key, name: bar.name, value: null, reason: indexHidden })) as typeof rawIndex.indexBars,
   }), [rawIndex, indexHidden])
+  // 저장한 설정과 기본값을 받기 전에 그리면 화면이 한 번 바뀌어 보인다(한국과 같이 기다린다).
+  const isLoggedIn = useIsLoggedIn()
+  const preferences = useCustomPreferences()
+  const defaults = useDefaultPreferences()
+  const isSettingsLoading = defaults.isLoading || (isLoggedIn && !preferences.isLoaded && !preferences.isError)
   const required = [quotes, categories, classifications, names, listed, ...(needsClosePrices ? [closeQuotes] : [])]
   return {
     market,
@@ -100,7 +108,7 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
     select,
     selectRange,
     rangeExcludedStocks: periodQuotes.excluded.map(stock => ({ stockCode: stock.stockCode, stockName: names.data?.[stock.stockCode] ?? stock.stockCode })),
-    isLoading: isResolving || required.some(query => query.isLoading) || periodQuotes.isLoading || staleState.isLoading,
+    isLoading: isSettingsLoading || isResolving || required.some(query => query.isLoading) || periodQuotes.isLoading || staleState.isLoading,
     isError: required.some(query => query.isError) || times.isError || periodQuotes.isError || staleState.isError,
     isIndexLoading: index.isLoading || times.isLoading,
     isIndexFetching: index.isFetching,

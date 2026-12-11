@@ -15,7 +15,6 @@ import TelegramImageSettings from '@/components/TelegramImageSettings'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import ScreenshotModal from '@/components/ScreenshotModal'
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
-import { useHeatmap } from '@/hooks/useHeatmap'
 import { useMarketValueTiers } from '@/hooks/useMarketValueTiers'
 import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
 import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
@@ -25,15 +24,11 @@ import type { DefaultProfiles } from '@/hooks/useDefaultPreferences'
 import { isAdminSession } from '@/utils/adminAccess'
 import { appAlert, appConfirm } from '@/utils/appDialogBus'
 import { settingDefaultsFor } from '@/utils/settingDefaults'
-import { USA_MAP_SETTING_PREFIX, usaMapManagedDefaults } from '@/utils/usaMapSettings'
-import { readSavedSetting } from '@/utils/browserProfileSettings'
-import { JAPAN_MAP_DEFAULTS, JAPAN_MAP_SETTING_PREFIX, japanMapDisplayValues, japanMapManagedDefaults, japanMapPublishPayload, japanMapSavedValues, type SnapshotMapPreferences } from '@/utils/japanMapSettings'
-import { useCustomPreferences } from '@/hooks/useCustomPreferences'
 import { defaultExcludedTierLabels } from '@/utils/marketValueTier'
 import { screenshotElementToClipboard, copyDataUrlToClipboard } from '@/utils/screenshotToClipboard'
-import type { HeatmapSectorNode, MarketValueTierItem } from '@/types/api'
+import type { MarketValueTierItem } from '@/types/api'
 
-type DefaultProfile = 'marketry' | 'exchange' | 'japan' | 'usa'
+type DefaultProfile = 'marketry' | 'exchange'
 
 type ProfileSnapshot = {
   values: TelegramImageValues
@@ -41,15 +36,6 @@ type ProfileSnapshot = {
   tierRangeMaxIndex: number
   avgChangeRateUseSimple: boolean
   colorCustomOn: boolean
-}
-
-function marketrySectorNames(nodes: HeatmapSectorNode[], ancestors: string[] = [], names = new Map<string, string>()) {
-  for (const node of nodes) {
-    const path = [...ancestors, node.sectorName].join(' > ')
-    if (node.stableKey) names.set(node.stableKey, path)
-    marketrySectorNames(node.children, [...ancestors, node.sectorName], names)
-  }
-  return names
 }
 
 function ProfileReader({
@@ -69,11 +55,8 @@ function ProfileReader({
       return
     }
     if (settings.isLoading || !settings.isHeatmapSuccess || !settings.isMarketValueTierRangeReady) return
-    const excludedSectors = profile === 'marketry'
-      ? settings.telegramImageValues.excludedSectors
-      : [...settings.excludedSectorNames.values()].map(name => [name, name] as [string, string])
     onSnapshot(profile, {
-      values: { ...settings.telegramImageValues, excludedSectors },
+      values: { ...settings.telegramImageValues, excludedSectors: [] },
       tierRangeMinIndex: settings.settingsModalProps.tierRangeMinIndex,
       tierRangeMaxIndex: settings.settingsModalProps.tierRangeMaxIndex,
       avgChangeRateUseSimple: settings.avgChangeRateUseSimple,
@@ -106,13 +89,14 @@ function profilePayload(snapshot: ProfileSnapshot, profile: 'marketry' | 'exchan
       }
     }
   }
-  if (profile === 'marketry') result.excludedSectorKeys = snapshot.values.excludedSectors.map(([key]) => key)
-  else result.excludedSectorNames = snapshot.values.excludedSectors.map(([, name]) => name)
+  // 제외 그룹의 기본값은 "없음"이다. 빈 목록을 보내지 않으면 텔레그램 지도가 분류의 제외 표시를 대신 쓴다.
+  if (profile === 'marketry') result.excludedSectorKeys = []
+  else result.excludedSectorNames = []
   result.strongIndustryColor = settingDefaultsFor(true, profile).strongIndustryColor
   return result
 }
 
-function savedView(profileSettings: Record<string, unknown> | undefined, current: ProfileSnapshot | null, profile: 'marketry' | 'exchange', tiers: MarketValueTierItem[], sectorNames: Map<string, string>) {
+function savedView(profileSettings: Record<string, unknown> | undefined, profile: 'marketry' | 'exchange', tiers: MarketValueTierItem[]) {
   const codeDefaults = settingDefaultsFor(true, profile)
   const baseMin = tiers.length ? Math.max(0, tiers.length - 3) : 0
   const baseRange = codeDefaults.tierRange === 'all'
@@ -144,20 +128,13 @@ function savedView(profileSettings: Record<string, unknown> | undefined, current
     strongIndustryColor: codeDefaults.strongIndustryColor,
     topPickDepth: codeDefaults.topPickDepth,
     topPickCount: codeDefaults.topPickCount,
-    topPickEnabled: codeDefaults.topPickCount !== 0,
+    topPickEnabled: codeDefaults.topPickEnabled && codeDefaults.topPickCount !== 0,
   }
   for (const [key, value] of Object.entries(profileSettings ?? {})) {
     if (key === 'excludedSectorKeys' || key === 'excludedSectorNames' || key === 'strongIndustryColor') continue
     preferences[key] = value
   }
-  const exclusionKey = profile === 'marketry' ? 'excludedSectorKeys' : 'excludedSectorNames'
-  const savedKeys = new Set(Array.isArray(profileSettings?.[exclusionKey]) ? profileSettings[exclusionKey] as string[] : [])
-  const currentNames = new Map(current?.values.excludedSectors ?? [])
-  const excludedSectors = [...savedKeys].map(key => [
-    key,
-    profile === 'marketry' ? currentNames.get(key) ?? sectorNames.get(key) ?? '그룹명 확인 중' : key,
-  ] as [string, string])
-  return { preferences, excludedSectors }
+  return { preferences, excludedSectors: [] }
 }
 
 export default function AdminDefaultPage() {
@@ -185,11 +162,7 @@ export default function AdminDefaultPage() {
   const [snapshots, setSnapshots] = useState<Record<'marketry' | 'exchange', ProfileSnapshot | null>>({ marketry: null, exchange: null })
   const [loadVersions, setLoadVersions] = useState({ marketry: 0, exchange: 0 })
   const [loadStates, setLoadStates] = useState<Record<'marketry' | 'exchange', 'idle' | 'loading' | 'ready' | 'error'>>({ marketry: 'idle', exchange: 'idle' })
-  const [savedSnapshots, setSavedSnapshots] = useState<Record<DefaultProfile, string | null>>({ marketry: null, exchange: null, japan: null, usa: null })
-  // 일본 지도는 이 계정에 저장된 일본 지도 설정을 불러와 기본값으로 저장한다(한국와 같은 불러오기 → 저장 순서).
-  const [japanSnapshot, setJapanSnapshot] = useState<SnapshotMapPreferences | null>(null)
-  // 미국 지도도 같은 방식(불러오기 → 저장)으로 기본값을 저장한다.
-  const [usaSnapshot, setUsaSnapshot] = useState<SnapshotMapPreferences | null>(null)
+  const [savedSnapshots, setSavedSnapshots] = useState<Record<DefaultProfile, string | null>>({ marketry: null, exchange: null })
   const updateSnapshot = useCallback((profile: 'marketry' | 'exchange', snapshot: ProfileSnapshot | null) => {
     setSnapshots(previous => {
       if (JSON.stringify(previous[profile]) === JSON.stringify(snapshot)) return previous
@@ -204,10 +177,6 @@ export default function AdminDefaultPage() {
     enabled: isAdmin,
     retry: false,
   })
-  const marketryExcludedKeys = defaults.data?.marketry?.excludedSectorKeys
-  const hasMarketryExclusions = Array.isArray(marketryExcludedKeys) && marketryExcludedKeys.length > 0
-  const marketryMap = useHeatmap('ALL_STOCK', 'MARKETRY', false, { enabled: isAdmin && hasMarketryExclusions })
-  const marketryNames = marketrySectorNames(marketryMap.data?.items ?? [])
   const save = useMutation({
     mutationFn: ({ value }: { value: DefaultProfiles; profile: DefaultProfile; snapshot: string }) => saveAdminDefaults(value),
     onSuccess: (result, variables) => {
@@ -223,32 +192,6 @@ export default function AdminDefaultPage() {
     setSnapshots(previous => ({ ...previous, [profile]: null }))
     setLoadStates(previous => ({ ...previous, [profile]: 'loading' }))
     setLoadVersions(previous => ({ ...previous, [profile]: previous[profile] + 1 }))
-  }
-  const japanManaged = japanMapManagedDefaults(defaults.data)
-  const { data: ownPreferences } = useCustomPreferences()
-  // 내 기준에 저장해 둔 지도 설정. 저장하는 곳(브라우저·예전 계정 값)은 readSavedSetting이 찾는다.
-  const mapSavedValues = (prefix: string) => japanMapSavedValues(
-    Object.fromEntries(Object.keys(JAPAN_MAP_DEFAULTS).map(name => [`${prefix}${name}`, readSavedSetting(`${prefix}${name}`, ownPreferences).value])),
-    prefix,
-  )
-  const handleLoadJapan = () => {
-    setSavedSnapshots(previous => ({ ...previous, japan: null }))
-    setJapanSnapshot({ ...japanManaged, ...mapSavedValues(JAPAN_MAP_SETTING_PREFIX) })
-  }
-  const handleSaveJapan = async () => {
-    if (!japanSnapshot || !defaults.data || save.isPending) return
-    if (!await appConfirm('[일본 지도] 설정을 기본값으로 저장하시겠습니까?', { title: '기본값 저장' })) return
-    save.mutate({ value: { ...defaults.data, japan: japanMapPublishPayload(japanSnapshot) }, profile: 'japan', snapshot: JSON.stringify(japanSnapshot) })
-  }
-  const usaManaged = usaMapManagedDefaults(defaults.data)
-  const handleLoadUsa = () => {
-    setSavedSnapshots(previous => ({ ...previous, usa: null }))
-    setUsaSnapshot({ ...usaManaged, ...mapSavedValues(USA_MAP_SETTING_PREFIX) })
-  }
-  const handleSaveUsa = async () => {
-    if (!usaSnapshot || !defaults.data || save.isPending) return
-    if (!await appConfirm('[미국 지도] 설정을 기본값으로 저장하시겠습니까?', { title: '기본값 저장' })) return
-    save.mutate({ value: { ...defaults.data, usa: japanMapPublishPayload(usaSnapshot) }, profile: 'usa', snapshot: JSON.stringify(usaSnapshot) })
   }
   const handleSave = async (profile: 'marketry' | 'exchange') => {
     const snapshot = snapshots[profile]
@@ -269,14 +212,12 @@ export default function AdminDefaultPage() {
         <div ref={screenshotRef} data-main-area className="relative mt-[4px] flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
           {isLoading ? <p role="status" className="m-auto text-base text-ui-text">관리자 권한을 확인하는 중입니다.</p> : !isAdmin ? <p className="m-auto text-center text-base text-ui-text">관리자 전용 페이지입니다.</p> : <>
             <Toolbar><ToolbarModeText page="ADMIN" label="DEFAULT" showChevron menu={adminMenu('DEFAULT')} /></Toolbar>
-            <PageMainFrame borderless className="p-0" heading={<div className="mx-auto w-full max-w-4xl"><InfoPageHeading flushBottom title="기본값" summary="관리자가 [내 기준] 모드 설정을 불러오기로 가져와 확인한 뒤 저장하면, 그 분류의 서버 기본값이 바뀝니다. 거래소는 서버가 아니라 코드에서 바꿉니다." /></div>}>
+            <PageMainFrame borderless className="p-0" heading={<div className="mx-auto w-full max-w-4xl"><InfoPageHeading flushBottom title="기본값" summary="지금 계정의 설정을 불러와 저장하면 그 모드의 기본값이 바뀝니다. 네 나라에 함께 적용되며, 그 항목을 바꾼 적 없는 사람에게 보입니다. MARKETRY 기본값은 내 기준과 텔레그램 지도에도 쓰입니다." /></div>}>
               {defaults.isError ? <p role="alert" className="m-0 text-sm text-ui-text">기본값을 불러오지 못했습니다.</p> : <article aria-label="기본값" className="mx-auto min-h-full w-full max-w-4xl space-y-5">
                 <div className="[&>section]:border-b-0">
-                  <TelegramImageSettings number="1" title="국내 지도" profileLabel="MARKETRY" saved={savedView(defaults.data?.marketry, snapshots.marketry, 'marketry', tiers, marketryNames)} current={snapshots.marketry?.values ?? null} loadState={loadStates.marketry} isSaved={savedSnapshots.marketry !== null && savedSnapshots.marketry === JSON.stringify(snapshots.marketry)} onLoad={() => handleLoad('marketry')} onSave={() => void handleSave('marketry')} />
+                  <TelegramImageSettings number="1" title="지도" profileLabel="MARKETRY" saved={savedView(defaults.data?.marketry, 'marketry', tiers)} current={snapshots.marketry?.values ?? null} loadState={loadStates.marketry} isSaved={savedSnapshots.marketry !== null && savedSnapshots.marketry === JSON.stringify(snapshots.marketry)} onLoad={() => handleLoad('marketry')} onSave={() => void handleSave('marketry')} />
                 </div>
-                <TelegramImageSettings number="2" title="" profileLabel="거래소" saved={savedView(defaults.data?.exchange, snapshots.exchange, 'exchange', tiers, marketryNames)} current={snapshots.exchange?.values ?? null} loadState={loadStates.exchange} isSaved={savedSnapshots.exchange !== null && savedSnapshots.exchange === JSON.stringify(snapshots.exchange)} onLoad={() => handleLoad('exchange')} onSave={() => void handleSave('exchange')} />
-                <TelegramImageSettings number="2" title="해외 지도" profileLabel="일본" saved={japanMapDisplayValues(japanManaged)} current={japanSnapshot ? japanMapDisplayValues(japanSnapshot) : null} loadState={japanSnapshot ? 'ready' : 'idle'} isSaved={savedSnapshots.japan !== null && savedSnapshots.japan === JSON.stringify(japanSnapshot)} onLoad={handleLoadJapan} onSave={() => void handleSaveJapan()} />
-                <TelegramImageSettings number="4" title="" profileLabel="미국" saved={japanMapDisplayValues(usaManaged)} current={usaSnapshot ? japanMapDisplayValues(usaSnapshot) : null} loadState={usaSnapshot ? 'ready' : 'idle'} isSaved={savedSnapshots.usa !== null && savedSnapshots.usa === JSON.stringify(usaSnapshot)} onLoad={handleLoadUsa} onSave={() => void handleSaveUsa()} />
+                <TelegramImageSettings number="2" title="" profileLabel="거래소" saved={savedView(defaults.data?.exchange, 'exchange', tiers)} current={snapshots.exchange?.values ?? null} loadState={loadStates.exchange} isSaved={savedSnapshots.exchange !== null && savedSnapshots.exchange === JSON.stringify(snapshots.exchange)} onLoad={() => handleLoad('exchange')} onSave={() => void handleSave('exchange')} />
               </article>}
             </PageMainFrame>
           </>}

@@ -27,8 +27,10 @@ import { MARKET_MAP_SNAPSHOT_PLACEHOLDER_ISO, toSnapshotDateLabel, toSnapshotTim
 import { useIsLoggedIn, useSession } from '@/hooks/useSession'
 import { useLoginGate } from '@/hooks/useLoginGate'
 import { useCustomPreferences } from '@/hooks/useCustomPreferences'
-import { saveSettingEntries } from '@/utils/browserProfileSettings'
 import { commitDrafts, discardDrafts, draftScopeOfKeyMap, useHasDraftForKeys, useHasDrafts, type DraftScope } from '@/utils/settingsDraft'
+import { COLOR_SCALE_SETTING_KEY, isResettableSetting } from '@/utils/settingsSchema'
+import { createDefaultColorScale } from '@/utils/heatmapColorScale'
+import { colorScaleDraftSession } from '@/utils/colorScaleDraftSession'
 import { MINE_COLOR_SETTING_KEYS, profileSettingKey, type SettingsProfile } from '@/utils/settingsSchema'
 import Spinner from '@/components/Spinner'
 import { REFRESH_FEEDBACK_MIN_DURATION_MS } from '@/utils/uiFeedback'
@@ -1003,8 +1005,10 @@ function SliderTickLabels({
   blockedFromIndex?: number
   onBlockedHintChange?: (visible: boolean, index?: number) => void
 }) {
+  // 칸이 일곱 개(시가총액 범위)면 이웃한 세 글자 이름이 맞닿는다. 글자를 조금 줄이고 마지막 이름을 바깥으로 민다.
+  const isDense = steps >= 6
   return (
-    <div className={`relative mt-1 h-4 text-[13px]/4 text-ui-muted ${inset ? 'mx-2' : ''}`}>
+    <div className={`relative mt-1 h-4 ${isDense ? 'text-[12px]/4' : 'text-[13px]/4'} text-ui-muted ${inset ? 'mx-2' : ''}`}>
       {labels.map((label, index) => {
         const decimalIndex = alignDecimalPoint ? label.indexOf('.') : -1
         const blocked = blockedFromIndex !== undefined && index >= blockedFromIndex
@@ -1017,7 +1021,7 @@ function SliderTickLabels({
             className={`absolute whitespace-nowrap transition-colors duration-300 ${blocked ? 'cursor-not-allowed text-ui-muted' : highlighted ? 'font-medium text-ui-white' : 'text-ui-muted'} ${
               '-translate-x-1/2'
             }`}
-            style={{ left: `${(index / steps) * 100}%` }}
+            style={{ left: isDense && index === steps ? 'calc(100% + 8px)' : `${(index / steps) * 100}%` }}
             onPointerEnter={blocked ? () => onBlockedHintChange?.(true, index) : undefined}
             onPointerLeave={blocked ? () => onBlockedHintChange?.(false) : undefined}
             onPointerDown={blocked ? () => onBlockedHintChange?.(true, index) : undefined}
@@ -1857,6 +1861,21 @@ export function SettingsStockMoveSection({
   )
 }
 
+// 공통 설정 탭의 마지막 항목 — 지금 Mode의 설정을 기본값으로 되돌린다(로그인한 회원).
+function SettingsResetSection({ disabled, onReset }: { disabled: boolean; onReset: () => void }) {
+  return (
+    <div className="settings-plain-button-item h-[180px] text-sm text-ui-white">
+      <span className="flex max-w-full items-center text-left text-[15px] text-ui-white">
+        <span className="settings-plain-title">기본값으로 되돌리기</span>
+      </span>
+      <SettingDescription>현재 Mode의 설정을 기본값으로 변경</SettingDescription>
+      <div className="settings-button-area max-w-full settings-control-inset">
+        <button type="button" disabled={disabled} onClick={onReset} className="min-h-[25px] w-full rounded-[4px] border-0 bg-ui-control px-1 py-1 text-[13px]/4 font-medium text-ui-white transition-colors hover:bg-ui-control-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-35">되돌리기</button>
+      </div>
+    </div>
+  )
+}
+
 export function SettingsStockPopupSection({
   stockPopupOnHover,
   onChangeStockPopupOnHover,
@@ -2546,7 +2565,7 @@ export default function SettingsPanel({
     if (onRequestLogin) onRequestLogin()
     else void requireLogin(`${pathname}${search}${hash}`)
   }
-  const { commitPreferences, isLoaded: preferencesLoaded } = useCustomPreferences()
+  const { data: preferences, commitPreferences, isLoaded: preferencesLoaded } = useCustomPreferences()
   const selectedTaxonomy: TaxonomyKey = taxonomy ?? (isCustom ? 'MARKETRY' : 'KRX')
   const settingsProfile: SettingsProfile = selectedTaxonomy === 'MARKETRY'
     ? 'marketry'
@@ -2579,6 +2598,29 @@ export default function SettingsPanel({
     const timer = setTimeout(() => setLoadWaitExpired(true), SETTINGS_LOAD_WAIT_MS)
     return () => clearTimeout(timer)
   }, [isLoggedIn, preferencesLoaded])
+  // 지금 Mode의 화면 설정을 지워 기본값으로 되돌린다. 태그와 제외 그룹은 남긴다.
+  const resetToDefaults = async () => {
+    if (!preferences) return
+    const taxonomyName = TAXONOMY_NAMES[selectedTaxonomy].title
+    if (!await appConfirm(`[${taxonomyName}] 모드의 설정을 기본값으로 되돌리시겠습니까?`, {
+      title: '기본값으로 되돌리기',
+      mutedMessage: '한국, 일본, 대만, 미국에 모두 적용됩니다.',
+      followupMessage: '(태그와 제외 그룹은 그대로 남습니다.)',
+    })) return
+    const entries: Array<[string, unknown]> = Object.keys(preferences).filter(key => isResettableSetting(key, settingsProfile)).map(key => [key, undefined])
+    // 색상 구간을 지우면 예전 자리에 저장한 색이 다시 보이므로 기본 색을 저장한다.
+    if (settingsProfile === 'mine') entries.push([COLOR_SCALE_SETTING_KEY, createDefaultColorScale()])
+    setIsSavingPreferences(true)
+    runPreferenceAction(() => {
+      commitPreferences(entries)
+        .then(() => {
+          discardDrafts(draftScope)
+          if (settingsProfile === 'mine') colorScaleDraftSession.replace(createDefaultColorScale())
+        })
+        .catch(() => appAlert('기본값으로 되돌리지 못했습니다.\n잠시 후 다시 시도해 주세요.', { title: '되돌리기 실패' }))
+        .finally(() => setIsSavingPreferences(false))
+    })
+  }
   // 좌우 이동 탭은 "Mode" 줄(앞에 색 막대가 있는 줄)의 높이에 맞춘다. 그 줄이 없으면 가운데에 둔다.
   const tabStorageKey = `settingsPanel.tab.${tabStorageName ?? pageLabel ?? 'Settings'}`
   const [activeSection, setActiveSection] = useState<SettingsPanelSectionId>(() => {
@@ -2648,9 +2690,9 @@ export default function SettingsPanel({
   const sideName = isOnLeft ? 'left' : 'right'
   const animationClass = !animated ? '' : isOpen ? `settings-panel-enter-${sideName}` : `settings-panel-leave-${sideName} pointer-events-none`
 
-  // 내 기준에서 바꾼 값은 임시값이라 저장을 눌러야 이 브라우저에 저장된다. 초기화는 임시값을 버리고 저장값으로 돌아간다. 비로그인은 저장할 곳이 없어 로그인 창을 띄운다.
+  // 내 기준에서 바꾼 값은 임시값이라 저장을 눌러야 계정에 저장된다. 초기화는 임시값을 버리고 저장값으로 돌아간다. 비로그인은 저장할 곳이 없어 로그인 창을 띄운다.
   // 오른쪽으로 7px 당겨(-mr-[7px]) 되돌리기·저장 아이콘의 중심을 상단 F11·설정 아이콘 중심선에 맞춘다.
-  // 거래소·MARKETRY 모드는 값을 바꾸면 이 브라우저에 바로 저장되므로 저장·되돌리기 아이콘을 두지 않는다(사용자 결정 2026-11-16). 내 기준·일본·미국은 그대로 둔다.
+  // 거래소·MARKETRY 모드는 값을 바꾸면 계정에 바로 저장되므로 저장·되돌리기 아이콘을 두지 않는다(사용자 결정 2026-11-16). 내 기준·일본·미국은 그대로 둔다.
   const showSaveRevert = draftScope !== 'marketry' && draftScope !== 'exchange'
   const preferenceActions = showPreferenceActions && showSaveRevert ? (
     <div className="-mr-[7px] ml-auto flex shrink-0 items-center gap-1">
@@ -2678,7 +2720,7 @@ export default function SettingsPanel({
           // 저장에 실패하면 임시값은 그대로 남아 있으니 알리고, 사용자가 다시 저장하게 한다.
           setIsSavingPreferences(true)
           runPreferenceAction(() => {
-            commitDrafts(entries => saveSettingEntries(entries, commitPreferences), draftScope)
+            commitDrafts(commitPreferences, draftScope)
               .catch(() => appAlert('저장하지 못했습니다.\n변경한 값은 그대로 남아 있으니 잠시 후 다시 저장해 주세요.', { title: '저장 실패' }))
               .finally(() => setIsSavingPreferences(false))
           })
@@ -2795,6 +2837,11 @@ export default function SettingsPanel({
               <SettingsTaxonomySelector taxonomy={selectedTaxonomy} onSelectTaxonomy={handleSelectTaxonomy} />
             )}
             {sectionContent.get(selectedSection.id)?.map((content, index) => <Fragment key={index}>{content}</Fragment>)}
+            {selectedSection.id === 'special' && hasTaxonomySelector && isLoggedIn && (
+              <div className="settings-plain-content settings-section-plain-items">
+                <SettingsResetSection disabled={isPreferenceFeedbackActive} onReset={() => void resetToDefaults()} />
+              </div>
+            )}
           </div>
         </ScrollArea>
       )}

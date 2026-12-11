@@ -8,7 +8,6 @@ import { useTransientSetting } from '@/hooks/useTransientSetting'
 import { useHeatmap, usePriceAdjustments, useSnapshotDays, usePreviousTradingDay } from '@/hooks/useHeatmap'
 import { useDateSelection } from '@/hooks/useDateSelection'
 import { useSnapshotTimeOnOrBefore } from '@/hooks/useDayLookup'
-import { withStableSectorIds } from '@/utils/guestSectorIds'
 import type { MarketQuery, HeatmapResponse, HeatmapSectorNode } from '@/types/api'
 import { buildRangeChangeRateTree } from '@/utils/rangeChangeRate'
 
@@ -23,11 +22,9 @@ function withPriceLabels(nodes: HeatmapSectorNode[], labels: { base: string; end
 }
 
 // 한국의 시세·날짜·등락률 기준(누적·종가·별도)·기간. 시세 출처를 바꿔도 이 값의 모양은 그대로다.
-export function useKoreaQuotes({ market, source, isLoggedIn, isMarketry, isWaitingForSession, needsTree, allowChangeRateMode, readOnly }: {
+export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly }: {
   market: MarketQuery
   source: TaxonomySource
-  isLoggedIn: boolean
-  isMarketry: boolean
   isWaitingForSession: boolean
   needsTree: boolean
   allowChangeRateMode: boolean
@@ -176,12 +173,7 @@ export function useKoreaQuotes({ market, source, isLoggedIn, isMarketry, isWaiti
   const changeRateMode: ChangeRateMode = isAfterHoursSelectable ? requestedBasis : 'daily'
   const changeRateChoice: ChangeRateChoice = requestedChoice === 'close' && !isCloseUnavailable ? 'close' : changeRateMode
   const rawRootNodes = data?.items
-  // 비로그인의 거래소 분류는 업종 id가 모두 0이라, 제외 기능이 동작하도록 이름 기반 고유 id를 붙인다.
-  // MARKETRY는 비로그인도 진짜 업종 id를 받으므로 그대로 쓴다.
-  const rootNodes = useMemo(
-    () => (isLoggedIn || isMarketry ? (rawRootNodes ?? []) : withStableSectorIds(rawRootNodes ?? [])),
-    [isLoggedIn, isMarketry, rawRootNodes],
-  )
+  const rootNodes = useMemo(() => rawRootNodes ?? [], [rawRootNodes])
   return {
     nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays,
     pinnedSnapshotTime, rangeStartTime, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks,

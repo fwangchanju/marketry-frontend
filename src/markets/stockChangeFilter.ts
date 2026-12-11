@@ -27,12 +27,14 @@ export interface StockChangeSectionState {
 
 const ZERO_BASELINE = () => 0
 
-// 종목 등락 방향(켜기·끄기 + 상승·하락 + 0%·지수 기준). 값은 저장하지 않고 이 탭의 메모리에만 둔다(시장·모드마다 keyOf로 따로).
+// 종목 등락 방향(켜기·끄기 + 상승·하락 + 0%·지수 기준). 값은 저장하지 않고 이 탭의 메모리에만 둔다. 같은 모드의 네 나라가 함께 쓴다(2026-12-11 사용자 결정).
 // 지수 값이 없는 보기에서는 고른 기준은 그대로 두고 0% 기준으로 따라간다 — 설정창에 보이는 값과 실제로 적용되는 값이 같게 한다.
-export function useStockChangeFilter(keyOf: (name: string) => string, index: StockChangeIndex, active = true) {
-  const [enabled, setEnabled] = useTransientSetting(keyOf('stockChangeEnabled'), false)
-  const [direction, setDirection] = useTransientSetting<StockChangeDirection>(keyOf('stockChangeDirection'), 'rising')
-  const [basis, setBasis] = useTransientSetting<StockChangeBasis>(keyOf('stockChangeBasis'), 'zero')
+export const stockChangeKey = (taxonomy: string, name: string) => `stockChange.${taxonomy}.${name}`
+
+export function useStockChangeFilter(taxonomy: string, index: StockChangeIndex, active = true) {
+  const [enabled, setEnabled] = useTransientSetting(stockChangeKey(taxonomy, 'enabled'), false)
+  const [direction, setDirection] = useTransientSetting<StockChangeDirection>(stockChangeKey(taxonomy, 'direction'), 'rising')
+  const [basis, setBasis] = useTransientSetting<StockChangeBasis>(stockChangeKey(taxonomy, 'basis'), 'zero')
   const rateOf = index.rateOf
   const effectiveBasis: StockChangeBasis = basis === 'index' && rateOf ? 'index' : 'zero'
   const rule = useMemo<StockChangeRule | null>(() => {

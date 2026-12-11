@@ -1,13 +1,8 @@
-import MarketFlagIcon from '@/components/MarketFlagIcon'
-import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { InfoSection } from '@/components/InfoDocument'
 import { EXCHANGE_ACCENT_HEX } from '@/utils/settingDefaults'
 import type { TelegramImageValues } from '@/hooks/useTelegramImageSetting'
 import { ACCENT_PALETTE } from '@/utils/accentPalette'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
-import { ChevronDownIcon } from '@/components/icons/AppIcons'
-import { compareKoreanText } from '@/utils/koreanSort'
 // 텔레그램 설정의 MARKETRY 그림도 확정 심볼(투명 배경)을 쓴다(2026-11-16 사용자 결정, 정사각형이라 찌그러지지 않는다).
 import marketrySymbol from '@/assets/marketry-symbol-confirmed.png'
 import krxLogo from '@/assets/krx-logo.png'
@@ -15,7 +10,7 @@ import krxLogo from '@/assets/krx-logo.png'
 const DEPTHS = ['대분류', '중분류', '소분류']
 // 설정창 탭과 같은 묶음 — rows는 아래 names의 번호다. 상위 그룹 강조는 그룹 분류, 강조 색상은 공통 설정에 둔다(2026-12-09 색상 탭 정리).
 const TABS: { label: string; icon: SettingsSectionIconName; rows: number[] }[] = [
-  { label: '종목 구성', icon: 'composition', rows: [0, 1] },
+  { label: '종목 구성', icon: 'composition', rows: [0] },
   { label: '그룹 분류', icon: 'industry', rows: [2, 3, 4, 9] },
   { label: '종목 박스', icon: 'stock-display', rows: [5, 6, 7] },
   { label: '공통 설정', icon: 'experiment', rows: [8] },
@@ -72,21 +67,10 @@ function labels(values: TelegramImageValues, profileLabel: string) {
   ]
 }
 
-function exclusionNames(value: TelegramImageValues) {
-  return value.preferences['sectorFilterEnabled'] === false ? [] : value.excludedSectors.map(([, name]) => name).sort(compareKoreanText)
-}
-
-function Exclusions({ value }: { value: TelegramImageValues }) {
-  const names = exclusionNames(value)
-  if (!names.length) return <>없음</>
-  return <>{names[0]}{names.length > 1 ? ` 외 ${names.length - 1}개` : ''}</>
-}
-
 function SettingValue({ value, index, profileLabel }: { value: TelegramImageValues | null; index: number; profileLabel: string }) {
   if (!value) return <>-</>
   const items = labels(value, profileLabel)
-  if (index === 1) return <Exclusions value={value} />
-  if (index === 8 && (profileLabel === 'MARKETRY' || profileLabel === '일본' || profileLabel === '미국')) return <>청록 (고정)</>
+  if (index === 8 && profileLabel === 'MARKETRY') return <>청록 (고정)</>
   if (index === 8 && profileLabel === '거래소') return <>하늘 (고정)</>
   if (index === 8) return <ColorValue color={items[index]} />
   return <>{items[index]}</>
@@ -94,10 +78,6 @@ function SettingValue({ value, index, profileLabel }: { value: TelegramImageValu
 
 function hasDifferentValue(saved: TelegramImageValues | null, current: TelegramImageValues | null, index: number, profileLabel: string) {
   if (!saved || !current) return false
-  if (index === 1) {
-    const keys = (value: TelegramImageValues) => value.preferences['sectorFilterEnabled'] === false ? [] : value.excludedSectors.map(([key]) => key).sort()
-    return JSON.stringify(keys(saved)) !== JSON.stringify(keys(current))
-  }
   if (index === 8) return String(saved.preferences['strongIndustryColor'] ?? '').toLowerCase() !== String(current.preferences['strongIndustryColor'] ?? '').toLowerCase()
   return labels(saved, profileLabel)[index] !== labels(current, profileLabel)[index]
 }
@@ -123,51 +103,13 @@ export default function TelegramImageSettings({
   onLoad: () => void
   onSave: () => void
 }) {
-  const [exclusionsOpen, setExclusionsOpen] = useState(false)
-  const [exclusionsColumn, setExclusionsColumn] = useState<'saved' | 'current'>('current')
-  const [exclusionsRect, setExclusionsRect] = useState<{ top: number; left: number; width: number } | null>(null)
-  const savedExclusionsTriggerRef = useRef<HTMLSpanElement>(null)
-  const currentExclusionsTriggerRef = useRef<HTMLSpanElement>(null)
-  const exclusionsPopupRef = useRef<HTMLDivElement>(null)
   const names = ['시가총액 범위', '그룹 제외', '그룹 분류 깊이', '그룹 지표', '지표 표시 단계', '박스 크기', '박스 내 표기', '등락률 소수점', '강조 색상', '상위 그룹 강조']
-  const hasMoreExclusions = (value: TelegramImageValues | null) => Boolean(value && value.preferences['sectorFilterEnabled'] !== false && value.excludedSectors.length > 0)
-  const popupValue = exclusionsColumn === 'saved' ? saved : current
-  const popupNames = popupValue ? exclusionNames(popupValue) : []
-  useEffect(() => {
-    if (!exclusionsOpen) return
-    const close = (event: PointerEvent) => {
-      const target = event.target as Node
-      if (exclusionsPopupRef.current?.contains(target) || savedExclusionsTriggerRef.current?.contains(target) || currentExclusionsTriggerRef.current?.contains(target)) return
-      setExclusionsOpen(false)
-    }
-    const closeOnScroll = () => setExclusionsOpen(false)
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setExclusionsOpen(false) }
-    document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', escape)
-    document.addEventListener('scroll', closeOnScroll, true)
-    return () => {
-      document.removeEventListener('pointerdown', close)
-      document.removeEventListener('keydown', escape)
-      document.removeEventListener('scroll', closeOnScroll, true)
-    }
-  }, [exclusionsOpen])
-  const toggleExclusions = (column: 'saved' | 'current') => {
-    const triggerRef = column === 'saved' ? savedExclusionsTriggerRef : currentExclusionsTriggerRef
-    const rect = triggerRef.current?.getBoundingClientRect()
-    if (exclusionsOpen && exclusionsColumn === column) { setExclusionsOpen(false); return }
-    if (rect) setExclusionsRect({ top: rect.top, left: rect.left, width: rect.width })
-    setExclusionsColumn(column)
-    setExclusionsOpen(true)
-  }
-
-  const hasChange = saved !== null && current !== null && [0, 1, 2, 3, 4, 5, 6, 7, 9].some(index => hasDifferentValue(saved, current, index, profileLabel))
+  const hasChange = saved !== null && current !== null && [0, 2, 3, 4, 5, 6, 7, 9].some(index => hasDifferentValue(saved, current, index, profileLabel))
   return <InfoSection number={number} title={title}>
     <div className="mx-auto w-full max-w-[674px] overflow-hidden border border-ui-border bg-ui-panel p-4 text-sm">
       <div className="space-y-3">
         <section aria-label={profileLabel} className="rounded-md border border-ui-border bg-ui-background/50 px-3 py-2">
-          <h3 className="flex items-center gap-2 text-lg font-semibold text-ui-white">{profileLabel === '일본' || profileLabel === '미국'
-            ? <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center"><MarketFlagIcon flag={profileLabel === '일본' ? 'JP' : 'US'} /></span>
-            : <img src={profileLabel === '거래소' ? krxLogo : marketrySymbol} alt="" aria-hidden="true" className="h-10 w-10 shrink-0 object-contain" style={profileLabel === '거래소' ? { clipPath: 'circle(44.7% at 53% 50.4%)' } : undefined} />}{profileLabel}</h3>
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-ui-white"><img src={profileLabel === '거래소' ? krxLogo : marketrySymbol} alt="" aria-hidden="true" className="h-10 w-10 shrink-0 object-contain" style={profileLabel === '거래소' ? { clipPath: 'circle(44.7% at 53% 50.4%)' } : undefined} />{profileLabel}</h3>
         </section>
         {TABS.map(tab => {
           return <section key={tab.label} aria-label={tab.label} className="rounded-md border border-ui-border bg-ui-background/50 p-3">
@@ -178,29 +120,17 @@ export default function TelegramImageSettings({
               const isDifferent = hasDifferentValue(saved, current, index, profileLabel)
               return <div key={name} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] gap-2 border-t border-ui-border/50 py-2">
                 <span className={LABEL_CLASS}>{name}</span>
-                <span ref={index === 1 && hasMoreExclusions(saved) ? savedExclusionsTriggerRef : undefined} className={`${VALUE_CLASS} flex items-center justify-between gap-1 text-ui-white`}>
+                <span className={`${VALUE_CLASS} flex items-center justify-between gap-1 text-ui-white`}>
                   <span className="min-w-0"><SettingValue value={saved} index={index} profileLabel={profileLabel} /></span>
-                  {index === 1 && hasMoreExclusions(saved) && <button type="button" aria-haspopup="dialog" aria-label="설정값 제외 그룹 목록 열기" aria-expanded={exclusionsOpen && exclusionsColumn === 'saved'} onClick={() => toggleExclusions('saved')} className="inline-flex h-4 w-4 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-ui-muted hover:text-ui-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"><ChevronDownIcon aria-hidden="true" className={`h-3.5 w-3.5 transition-transform ${exclusionsOpen && exclusionsColumn === 'saved' ? 'rotate-180' : ''}`} /></button>}
                 </span>
-                <span ref={index === 1 && hasMoreExclusions(current) ? currentExclusionsTriggerRef : undefined} className={`${VALUE_CLASS} flex items-center justify-between gap-1 ${isDifferent ? '!border-brand !bg-[var(--brand-surface)] text-ui-white' : 'text-ui-white'}`}>
-                  <span className="min-w-0">{isDifferent && <span className="sr-only">설정값과 다름: </span>}{index === 8 && (profileLabel === 'MARKETRY' || profileLabel === '거래소' || profileLabel === '일본' || profileLabel === '미국') ? '-' : <SettingValue value={current} index={index} profileLabel={profileLabel} />}</span>
-                  {index === 1 && hasMoreExclusions(current) && <button type="button" aria-haspopup="dialog" aria-label="현재값 제외 그룹 목록 열기" aria-expanded={exclusionsOpen && exclusionsColumn === 'current'} onClick={() => toggleExclusions('current')} className="inline-flex h-4 w-4 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-ui-muted hover:text-ui-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"><ChevronDownIcon aria-hidden="true" className={`h-3.5 w-3.5 transition-transform ${exclusionsOpen && exclusionsColumn === 'current' ? 'rotate-180' : ''}`} /></button>}
+                <span className={`${VALUE_CLASS} flex items-center justify-between gap-1 ${isDifferent ? '!border-brand !bg-[var(--brand-surface)] text-ui-white' : 'text-ui-white'}`}>
+                  <span className="min-w-0">{isDifferent && <span className="sr-only">설정값과 다름: </span>}{index === 8 && (profileLabel === 'MARKETRY' || profileLabel === '거래소') ? '-' : <SettingValue value={current} index={index} profileLabel={profileLabel} />}</span>
                 </span>
               </div>
             })}
           </section>
         })}
       </div>
-      {exclusionsOpen && exclusionsRect && createPortal(
-        <div ref={exclusionsPopupRef} role="dialog" aria-label={`${exclusionsColumn === 'saved' ? '설정값' : '현재값'} 제외 그룹 목록`}
-          style={{ position: 'fixed', top: exclusionsRect.top, left: exclusionsRect.left, width: exclusionsRect.width }}
-          className={`${VALUE_CLASS} z-50 flex items-start justify-between gap-1 text-ui-white shadow-xl`}>
-          <span className="space-y-2">{popupNames.map(name => <div key={name}>{name}</div>)}</span>
-          <button type="button" aria-label="그룹 제외 목록 접기" onClick={() => setExclusionsOpen(false)} className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-ui-muted hover:text-ui-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand">
-            <ChevronDownIcon aria-hidden="true" className="h-3.5 w-3.5 rotate-180" />
-          </button>
-        </div>, document.body,
-      )}
       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-ui-border pt-3">
         <button type="button" disabled={loadState === 'loading'} onClick={onLoad} className={`${ACTION_CLASS} bg-ui-control font-medium hover:bg-ui-control-hover focus-visible:outline-brand`}>{loadState === 'loading' ? '불러오는 중' : '불러오기'}</button>
         <button type="button" disabled={loadState !== 'ready' || !hasChange} onClick={onSave} className={`${ACTION_CLASS} bg-brand-surface hover:bg-brand-surface-hover focus-visible:outline-brand`}>저장</button>

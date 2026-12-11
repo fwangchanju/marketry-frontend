@@ -30,6 +30,11 @@ export function createColorScaleDraftSession() {
       }
       notify()
     },
+    // 저장값 자체가 바뀌었을 때(기본값으로 되돌리기) 임시값과 복원 기준을 함께 바꾼다.
+    replace: (saved: ColorScaleConfig) => {
+      state = { ...emptyState(), owner: state.owner, draft: saved }
+      notify()
+    },
     setDraft: (next: Update<ColorScaleConfig | null>) => {
       state = { ...state, draft: typeof next === 'function' ? next(state.draft) : next }
       notify()

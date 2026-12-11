@@ -3,19 +3,19 @@ import { useCustomPreferences } from './useCustomPreferences'
 import { useIsLoggedIn } from './useSession'
 import { isTelegramMapCapture, useTelegramCaptureSetting } from './useTelegramImageSetting'
 import { resolveTelegramPreference } from '@/utils/telegramImageSetting'
-import { clearDraft, notifySettingsChanged, readDraft, registerDraftKey, useDraftVersion, writeDraft } from '@/utils/settingsDraft'
-import { clearBrowserSetting, readSavedSetting, writeBrowserSetting } from '@/utils/browserProfileSettings'
+import { clearDraft, readDraft, registerDraftKey, useDraftVersion, writeDraft } from '@/utils/settingsDraft'
 import { useDefaultPreferences } from './useDefaultPreferences'
-import { profileDefaultForSettingKey, settingPlace, storedSettingKey } from '@/utils/settingsSchema'
+import { profileDefaultForSettingKey, readSavedSetting, settingSaveTiming } from '@/utils/settingsSchema'
 
 // 화면 설정(마켓맵/섹터 페이지의 옵션 사이드바 값 등) 하나를 다루는 훅 — useState와 같은 [value, setValue] 시그니처.
 //
-// 로그인한 사용자의 값을 두는 곳은 settingPlace가 정한다(2026-12-11 사용자 결정).
-// - 태그·제외 그룹: 바꾸는 즉시 계정에 저장한다.
-// - 거래소·MARKETRY의 화면 설정: 바꾸는 즉시 이 브라우저에 저장한다.
-// - 내 기준의 화면 설정: 임시값으로 두었다가 설정창의 저장 버튼을 누르면 이 브라우저에 저장한다. 되돌리기·새로고침이면 저장값으로 돌아온다.
+// 로그인한 사용자의 값은 모두 계정에 저장하고, 저장하는 때는 settingSaveTiming이 정한다(2026-12-11 사용자 결정).
+// - 거래소·MARKETRY의 화면 설정, 태그·제외 그룹: 바꾸는 즉시 저장한다.
+// - 내 기준의 화면 설정: 임시값으로 두었다가 설정창의 저장 버튼을 누르면 저장한다. 되돌리기·새로고침이면 저장값으로 돌아온다.
 // 나라 공통 설정은 어느 나라에서 바꿔도 같은 값이다(storedSettingKey). 비로그인은 이 화면의 메모리(settingsDraft.ts)에만 둔다.
 // 저장값이 없으면 관리 기본값, 그것도 없으면 initialValue를 쓴다.
+
+const isSameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 export function usePageSetting<T>(key: string, initialValue: T): [T, Dispatch<SetStateAction<T>>] {
   const isLoggedIn = useIsLoggedIn()
@@ -29,9 +29,7 @@ export function usePageSetting<T>(key: string, initialValue: T): [T, Dispatch<Se
   }, [key])
 
   const draft = readDraft(key)
-  const place = settingPlace(key)
-  const browserSaved = isLoggedIn && place === 'browser'
-  const accountSaved = isLoggedIn && place === 'account'
+  const savesNow = isLoggedIn && settingSaveTiming(key) === 'now'
   const configured = profileDefaultForSettingKey(defaults.data, key, initialValue)
   const saved = isLoggedIn ? readSavedSetting(key, isLoaded ? preferences : undefined) : { found: false, value: undefined }
   const savedValue = saved.found ? (saved.value as T) : configured.value
@@ -41,25 +39,18 @@ export function usePageSetting<T>(key: string, initialValue: T): [T, Dispatch<Se
   const capturePreferences = capture.data?.values?.preferences
   const value = isCapture
     ? resolveTelegramPreference(true, capturePreferences, key, captureFallback)
-    : !browserSaved && !accountSaved && draft.found ? (draft.value as T) : savedValue
+    : !savesNow && draft.found ? (draft.value as T) : savedValue
 
   const setValue = useCallback<Dispatch<SetStateAction<T>>>(
     next => {
       const nextValue = typeof next === 'function' ? (next as (prev: T) => T)(value) : next
-      if (accountSaved) {
-        // 계정 설정을 받기 전에는 쓰지 않는다(빈 값이 저장값을 덮지 않게).
+      if (savesNow) {
+        // 계정 설정을 받기 전에는 쓰지 않는다(저장값을 모르는 채로 덮지 않게).
         if (!isLoaded) return
-        setPreference(key, nextValue)
-        return
-      }
-      if (browserSaved) {
-        const stored = storedSettingKey(key)
         // 기본값과 같으면 저장을 지워 두어, 나중에 관리자 기본값이 바뀌면 그대로 따라가게 한다.
-        // 나라 공통 값은 나라마다 기본값이 다를 수 있어 지우지 않고 그대로 쓴다.
-        if (stored === key && JSON.stringify(nextValue) === JSON.stringify(configured.value)) clearBrowserSetting(key)
-        else writeBrowserSetting(stored, nextValue)
-        clearDraft(key, false)
-        notifySettingsChanged()
+        // 관리자 기본값을 아직 못 받았으면 같은지 알 수 없어 그대로 저장한다.
+        setPreference(key, defaults.isSuccess && isSameValue(nextValue, configured.value) ? undefined : nextValue)
+        clearDraft(key)
         return
       }
       const currentDraft = readDraft(key)
@@ -71,9 +62,9 @@ export function usePageSetting<T>(key: string, initialValue: T): [T, Dispatch<Se
         return
       }
       if (currentDraft.found && Object.is(currentDraft.value, nextValue)) return
-      writeDraft(key, nextValue)
+      writeDraft(key, nextValue, defaults.isSuccess && isSameValue(nextValue, configured.value))
     },
-    [value, key, savedValue, browserSaved, accountSaved, isLoaded, setPreference, configured.value],
+    [value, key, savedValue, savesNow, isLoaded, setPreference, configured.value, defaults.isSuccess],
   )
 
   return [value, setValue]
