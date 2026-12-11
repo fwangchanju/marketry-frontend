@@ -66,7 +66,7 @@ test('필터가 걸린 열이 많아 다 숨겨도 안 맞으면 숨길 수 있�
   for (const key of ['market', 'sizeTier']) assert.ok(widths[key] !== undefined, key)
 })
 
-test('일본·미국 표: 규모·마켓 묶음은 시가총액(₩) 칸과 같은 자리다', () => {
+test('일본·미국 표: 규모·마켓 묶음은 시가총액(KRW) 칸과 같은 자리다', () => {
   for (const width of [1126, 1000, 900, 800, 650, 560]) {
     const korean = computeStockColumnWidths(width)
     const japan = stockColumnWidthsWithoutTiers(korean)
@@ -76,10 +76,10 @@ test('일본·미국 표: 규모·마켓 묶음은 시가총액(₩) 칸과 같�
   }
 })
 
-test('일본·미국 표: 시가총액(₩)은 132이고, 규모·마켓이 함께 숨으면 같이 숨는다(중간에 줄어들지 않는다)', () => {
+test('일본·미국 표: 시가총액(KRW)은 132이고, 규모·마켓이 함께 숨으면 같이 숨는다(중간에 줄어들지 않는다)', () => {
   const full = stockColumnWidthsWithoutTiers(computeStockColumnWidths(1126))
   assert.equal(full.totalMarketValueKrw, 132)
-  // 열이 숨는 모든 너비에서 시가총액(₩)은 132이거나 없다.
+  // 열이 숨는 모든 너비에서 시가총액(KRW)은 132이거나 없다.
   for (let width = 1126; width >= 450; width -= 1) {
     const krw = stockColumnWidthsWithoutTiers(computeStockColumnWidths(width)).totalMarketValueKrw
     assert.ok(krw === 132 || krw === undefined, `영역 ${width}px: ${krw}`)
