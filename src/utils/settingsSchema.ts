@@ -108,18 +108,28 @@ export function readSavedSetting(key: string, account: Readonly<Record<string, u
   return { found: true, value }
 }
 
-// 관리 기본값(default_preference)에서 찾을 자리. 기본값은 나라가 아니라 모드마다 하나다(2026-12-11 사용자 결정).
-// 네 나라가 같이 쓰는 항목은 어느 나라에서 찾아도 같고, 나라마다 다른 항목(시가총액 범위)은 한국만 여기서 찾는다.
-// 내 기준은 MARKETRY 기본값을 따르되 색상은 자기 기본값을 쓴다. 제외 그룹은 기본값이 없다.
+// 관리 기본값(default_preference)에서 찾을 자리. 기본값은 국가가 아니라 MODE마다 하나다(2026-12-11 사용자 결정).
+// - 네 국가가 같이 쓰는 항목은 어느 국가에서 찾아도 같은 자리다.
+// - 국가별로 따로 두는 시가총액 범위는 한국이 앞머리 없는 이름(tierRangeMinValue), 다른 국가는 "국가.tierRangeMinValue"다(2026-12-12).
+// - 내 기준은 자기 기본값(mine)을 먼저 찾고, 없으면 MARKETRY 기본값을 따른다. 색상은 MARKETRY를 따르지 않는다.
+// - 종목 정보·종목 차트 여는 방식은 MODE와 상관없는 공통 기본값(common)이다. 그룹 제외는 기본값이 없다.
+export type DefaultProfileName = 'exchange' | 'marketry' | 'mine' | 'common'
 const OWN_DEFAULT_IN_MINE = new Set(['strongIndustryColor', 'colorCustomOn'])
-export function profileFromSettingKey(key: string): { profile: 'exchange' | 'marketry'; key: string } | null {
+const MARKET_TIER_ITEMS = new Set(['tierRangeMinValue', 'tierRangeMaxValue'])
+export const COMMON_DEFAULT_ITEMS: Readonly<Record<string, string>> = {
+  [STOCK_CHART_TRIGGER_KEY]: 'stockChartTrigger',
+  [STOCK_POPUP_ON_HOVER_KEY]: 'stockPopupOnHover',
+}
+export function profileFromSettingKey(key: string): { profile: DefaultProfileName; key: string; fallback?: 'marketry' } | null {
+  if (Object.hasOwn(COMMON_DEFAULT_ITEMS, key)) return { profile: 'common', key: COMMON_DEFAULT_ITEMS[key] }
   const match = PROFILE_KEY.exec(key)
   if (!match || GROUP_ITEMS.has(match[3])) return null
   const stored = PROFILE_KEY.exec(storedSettingKey(key))
   const sharedName = stored && stored[1] === 'shared' ? SHARED_ITEMS[stored[3]] ?? null : null
-  if (sharedName === null && match[1] !== 'korea') return null
-  if (match[2] === 'mine' && OWN_DEFAULT_IN_MINE.has(match[3])) return null
-  return { profile: match[2] === 'exchange' ? 'exchange' : 'marketry', key: sharedName ?? match[3] }
+  const item = sharedName ?? (match[1] === 'korea' ? match[3] : MARKET_TIER_ITEMS.has(match[3]) ? `${match[1]}.${match[3]}` : null)
+  if (item === null) return null
+  if (match[2] === 'mine') return OWN_DEFAULT_IN_MINE.has(match[3]) ? { profile: 'mine', key: item } : { profile: 'mine', key: item, fallback: 'marketry' }
+  return { profile: match[2] === 'exchange' ? 'exchange' : 'marketry', key: item }
 }
 
 // 옛 저장 이름 → 지금 이름. null이면 더는 쓰지 않는 값이라 지운다. 지금 이름이거나 모르는 이름은 그대로 돌려준다.
@@ -142,9 +152,12 @@ export function profileDefaultForSettingKey<T>(
   fallback: T,
 ): { found: boolean; value: T } {
   const scoped = profileFromSettingKey(key)
-  const settings = scoped ? profiles?.[scoped.profile] : undefined
-  if (!scoped || !settings || !Object.hasOwn(settings, scoped.key)) return { found: false, value: fallback }
-  return { found: true, value: settings[scoped.key] as T }
+  if (!scoped) return { found: false, value: fallback }
+  for (const name of [scoped.profile, scoped.fallback]) {
+    const settings = name ? profiles?.[name] : undefined
+    if (settings && Object.hasOwn(settings, scoped.key)) return { found: true, value: settings[scoped.key] as T }
+  }
+  return { found: false, value: fallback }
 }
 
 type Preferences = Record<string, unknown>

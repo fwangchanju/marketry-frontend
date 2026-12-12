@@ -5,16 +5,26 @@ import { ACCENT_PALETTE } from '@/utils/accentPalette'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
 // 텔레그램 설정의 MARKETRY 그림도 확정 심볼(투명 배경)을 쓴다(2026-11-16 사용자 결정, 정사각형이라 찌그러지지 않는다).
 import marketrySymbol from '@/assets/marketry-symbol-confirmed.png'
-import krxLogo from '@/assets/krx-logo.png'
 
 const DEPTHS = ['대분류', '중분류', '소분류']
-// 설정창 탭과 같은 묶음 — rows는 아래 names의 번호다. 상위 그룹 강조는 그룹 분류, 강조 색상은 공통 설정에 둔다(2026-12-09 색상 탭 정리).
-const TABS: { label: string; icon: SettingsSectionIconName; rows: number[] }[] = [
-  { label: '종목 구성', icon: 'composition', rows: [0] },
-  { label: '그룹 분류', icon: 'industry', rows: [2, 3, 4, 9] },
+// 설정창 탭과 같은 묶음·순서(종목 구성 → 종목 박스 → 그룹 분류 → 공통 설정, 2026-12-12 사용자 결정 "페이지 순으로").
+// rows는 아래 NAMES의 번호다. 상위 그룹 강조는 그룹 분류, 강조 색상은 공통 설정에 둔다(2026-12-09 색상 탭 정리).
+// 종목 구성은 국가별로 따로 두는 시가총액 범위를 국가마다 한 줄씩 적는다(COUNTRIES).
+export type DefaultModeProfile = 'marketry' | 'exchange' | 'mine'
+const TABS: { label: string; icon: SettingsSectionIconName; rows: number[]; countries?: boolean }[] = [
+  { label: '종목 구성', icon: 'composition', rows: [], countries: true },
   { label: '종목 박스', icon: 'stock-display', rows: [5, 6, 7] },
-  { label: '공통 설정', icon: 'experiment', rows: [8] },
+  { label: '그룹 분류', icon: 'industry', rows: [2, 3, 4, 9] },
+  { label: '공통 설정', icon: 'experiment', rows: [8, 10] },
 ]
+// 사이트의 국가 순서(한국 → 일본 → 대만 → 미국). 한국은 앞머리 없는 옛 이름이고 다른 국가는 "국가." 앞머리를 붙인다.
+const DEFAULT_TIER_COUNTRIES = [
+  { prefix: '', label: '한국 (KRW)' },
+  { prefix: 'japan.', label: '일본 (JPY)' },
+  { prefix: 'taiwan.', label: '대만 (TWD)' },
+  { prefix: 'usa.', label: '미국 (USD)' },
+] as const
+const NAMES = ['시가총액 범위', '그룹 제외', '그룹 분류 깊이', '그룹 지표', '지표 표시 단계', '박스 크기', '박스 내 표기', '등락률 소수점', '강조 색상', '상위 그룹 강조', '등락률 색상 켜기']
 const METRICS: Record<string, string> = {
   weightedAvgChangeRate: '시총 가중 등락률', simpleAvgChangeRate: '동일 가중 등락률',
   upDownCount: '상승/하락 종목 수', marketValue: '그룹 시가총액 합계',
@@ -34,9 +44,10 @@ function ColorValue({ color }: { color: string }) {
   return <span className="inline-flex h-4 items-center gap-2 leading-4"><span aria-hidden="true" className="h-3.5 w-[8px] shrink-0 border border-ui-white/35 [clip-path:polygon(50%_0,100%_18%,100%_100%,0_100%,0_18%)]" style={{ backgroundColor: color }} />{label}</span>
 }
 
-function range(values: Record<string, unknown>) {
-  const min = Number(values['tierRangeMinValue'] ?? 0)
-  const max = values['tierRangeMaxValue'] as number | null
+// 금액 표기는 MAP 설정창 시가총액 범위와 같다(화폐 단위는 국가 이름 옆에 한 번 적는다).
+function range(values: Record<string, unknown>, prefix = '') {
+  const min = Number(values[`${prefix}tierRangeMinValue`] ?? 0)
+  const max = (values[`${prefix}tierRangeMaxValue`] ?? null) as number | null
   if (!min && max == null) return '전체 시가총액'
   if (!min) return `${won(max!)} 미만`
   if (max == null) return `${won(min)} 이상`
@@ -64,11 +75,19 @@ function labels(values: TelegramImageValues, profileLabel: string) {
     `${p['boxSizeMarketCapRatio']}%`, enabled('stockLabelEnabled', stock),
     ['정수', '소수 첫째자리', '소수 둘째자리'][Number(p['decimalPlacesIndex'])] ?? '-',
     String(p['strongIndustryColor'] ?? '-'), enabled('topPickEnabled', top),
+    p['colorCustomOn'] === true ? '켜기' : '끄기',
   ]
 }
 
-function SettingValue({ value, index, profileLabel }: { value: TelegramImageValues | null; index: number; profileLabel: string }) {
+// 행 번호 또는 국가별 시가총액 줄("tier:japan.")의 표시 글자.
+type RowId = number | `tier:${string}`
+function rowText(values: TelegramImageValues, row: RowId, profileLabel: string) {
+  return typeof row === 'number' ? labels(values, profileLabel)[row] : range(values.preferences, row.slice('tier:'.length))
+}
+
+function SettingValue({ value, index, profileLabel }: { value: TelegramImageValues | null; index: RowId; profileLabel: string }) {
   if (!value) return <>-</>
+  if (typeof index !== 'number') return <>{rowText(value, index, profileLabel)}</>
   const items = labels(value, profileLabel)
   if (index === 8 && profileLabel === 'MARKETRY') return <>청록 (고정)</>
   if (index === 8 && profileLabel === '거래소') return <>하늘 (고정)</>
@@ -76,16 +95,73 @@ function SettingValue({ value, index, profileLabel }: { value: TelegramImageValu
   return <>{items[index]}</>
 }
 
-function hasDifferentValue(saved: TelegramImageValues | null, current: TelegramImageValues | null, index: number, profileLabel: string) {
+function hasDifferentValue(saved: TelegramImageValues | null, current: TelegramImageValues | null, index: RowId, profileLabel: string) {
   if (!saved || !current) return false
-  if (index === 8) return String(saved.preferences['strongIndustryColor'] ?? '').toLowerCase() !== String(current.preferences['strongIndustryColor'] ?? '').toLowerCase()
-  return labels(saved, profileLabel)[index] !== labels(current, profileLabel)[index]
+  // MARKETRY·거래소의 강조 색상은 고정이라 비교하지 않는다.
+  if (index === 8) return profileLabel === '내 기준' && String(saved.preferences['strongIndustryColor'] ?? '').toLowerCase() !== String(current.preferences['strongIndustryColor'] ?? '').toLowerCase()
+  return rowText(saved, index, profileLabel) !== rowText(current, index, profileLabel)
+}
+
+function ValueRow({ name, index, saved, current, profileLabel, indent = false }: { name: string; index: RowId; saved: TelegramImageValues | null; current: TelegramImageValues | null; profileLabel: string; indent?: boolean }) {
+  const isDifferent = hasDifferentValue(saved, current, index, profileLabel)
+  const fixedColor = index === 8 && profileLabel !== '내 기준'
+  return <div className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] gap-2 ${indent ? 'py-1' : 'border-t border-ui-border/50 py-2'}`}>
+    <span className={`${LABEL_CLASS} ${indent ? 'whitespace-nowrap pl-4 text-ui-text' : ''}`}>{name}</span>
+    <span className={`${VALUE_CLASS} flex items-center justify-between gap-1 text-ui-white`}>
+      <span className="min-w-0"><SettingValue value={saved} index={index} profileLabel={profileLabel} /></span>
+    </span>
+    <span className={`${VALUE_CLASS} flex items-center justify-between gap-1 ${isDifferent ? '!border-brand !bg-[var(--brand-surface)] text-ui-white' : 'text-ui-white'}`}>
+      <span className="min-w-0">{isDifferent && <span className="sr-only">설정값과 다름: </span>}{fixedColor ? '-' : <SettingValue value={current} index={index} profileLabel={profileLabel} />}</span>
+    </span>
+  </div>
+}
+
+const COLUMN_HEAD = <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] gap-x-2 text-center text-xs font-semibold text-ui-muted"><span>항목</span><span>설정값</span><span>현재값</span></div>
+
+// 불러오기·저장 버튼 줄. 공통 설정 칸도 같은 모양을 쓴다.
+export function DefaultActions({ loadState, canSave, isSaved, onLoad, onSave }: { loadState: 'idle' | 'loading' | 'ready' | 'error'; canSave: boolean; isSaved: boolean; onLoad: () => void; onSave: () => void }) {
+  return <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-ui-border pt-3">
+    <button type="button" disabled={loadState === 'loading'} onClick={onLoad} className={`${ACTION_CLASS} bg-ui-control font-medium hover:bg-ui-control-hover focus-visible:outline-brand`}>{loadState === 'loading' ? '불러오는 중' : '불러오기'}</button>
+    <button type="button" disabled={loadState !== 'ready' || !canSave} onClick={onSave} className={`${ACTION_CLASS} bg-brand-surface hover:bg-brand-surface-hover focus-visible:outline-brand`}>저장</button>
+    {loadState === 'ready' && <span role="status" className="text-xs text-ui-muted">{canSave ? '저장 전' : isSaved ? '저장 완료' : '변경 없음'}</span>}
+    {loadState === 'error' && <span role="alert" className="text-xs text-ui-muted">불러오지 못했습니다.</span>}
+  </div>
+}
+
+// MODE와 상관없는 공통 기본값(종목 정보·종목 차트 여는 방식). 설정창 공통 설정 탭의 글자를 그대로 쓴다.
+export type CommonDefaultValues = { stockPopupOnHover: boolean; stockChartTrigger: string }
+const CHART_TRIGGER_LABELS: Record<string, string> = { rightClick: '우클릭', click: '원 클릭', doubleClick: '더블 클릭' }
+const commonRows = (values: CommonDefaultValues | null) => values
+  ? [values.stockPopupOnHover ? '마우스 올리기' : '우클릭', CHART_TRIGGER_LABELS[values.stockChartTrigger] ?? '-']
+  : ['-', '-']
+
+export function CommonDefaultSettings({ number, saved, current, loadState, isSaved, onLoad, onSave }: { number: string; saved: CommonDefaultValues; current: CommonDefaultValues | null; loadState: 'idle' | 'loading' | 'ready' | 'error'; isSaved: boolean; onLoad: () => void; onSave: () => void }) {
+  const savedRows = commonRows(saved)
+  const currentRows = commonRows(current)
+  const hasChange = current !== null && savedRows.some((value, index) => value !== currentRows[index])
+  return <InfoSection number={number} title="공통 설정">
+    <div className="mx-auto w-full max-w-[674px] overflow-hidden border border-ui-border bg-ui-panel p-4 text-sm">
+      <section aria-label="공통 설정" className="rounded-md border border-ui-border bg-ui-background/50 p-3">
+        <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-ui-white"><SettingsSectionIcon icon="experiment" className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />공통 설정<span className="h-px flex-1 bg-ui-border" /></h3>
+        {COLUMN_HEAD}
+        {['종목 정보 여는 방식', '종목 차트 여는 방식'].map((name, index) => {
+          const isDifferent = current !== null && savedRows[index] !== currentRows[index]
+          return <div key={name} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] gap-2 border-t border-ui-border/50 py-2">
+            <span className={LABEL_CLASS}>{name}</span>
+            <span className={`${VALUE_CLASS} text-ui-white`}>{savedRows[index]}</span>
+            <span className={`${VALUE_CLASS} ${isDifferent ? '!border-brand !bg-[var(--brand-surface)]' : ''} text-ui-white`}>{isDifferent && <span className="sr-only">설정값과 다름: </span>}{currentRows[index]}</span>
+          </div>
+        })}
+      </section>
+      <DefaultActions loadState={loadState} canSave={hasChange} isSaved={isSaved} onLoad={onLoad} onSave={onSave} />
+    </div>
+  </InfoSection>
 }
 
 export default function TelegramImageSettings({
   number,
-  title,
   profileLabel,
+  sources,
   saved,
   current,
   loadState,
@@ -94,8 +170,9 @@ export default function TelegramImageSettings({
   onSave,
 }: {
   number: string
-  title: string
-  profileLabel: string
+  profileLabel: 'MARKETRY' | '거래소' | '내 기준'
+  // 거래소 MODE는 국가마다 분류 출처가 다르다(한국거래소·야후파이낸스·대만거래소). 칸 맨 위에 국가별로 적는다.
+  sources?: readonly (readonly [string, string])[]
   saved: TelegramImageValues | null
   current: TelegramImageValues | null
   loadState: 'idle' | 'loading' | 'ready' | 'error'
@@ -103,39 +180,35 @@ export default function TelegramImageSettings({
   onLoad: () => void
   onSave: () => void
 }) {
-  const names = ['시가총액 범위', '그룹 제외', '그룹 분류 깊이', '그룹 지표', '지표 표시 단계', '박스 크기', '박스 내 표기', '등락률 소수점', '강조 색상', '상위 그룹 강조']
-  const hasChange = saved !== null && current !== null && [0, 2, 3, 4, 5, 6, 7, 9].some(index => hasDifferentValue(saved, current, index, profileLabel))
-  return <InfoSection number={number} title={title}>
+  // 내 기준만 강조 색상을 고를 수 있고 등락률 색상 켜기가 있다. MARKETRY·거래소의 강조 색상은 고정이다.
+  const rowsOf = (rows: number[]) => rows.filter(row => row !== 10 || profileLabel === '내 기준')
+  const allRows: RowId[] = [
+    ...DEFAULT_TIER_COUNTRIES.map(country => `tier:${country.prefix}` as const),
+    ...TABS.flatMap(tab => rowsOf(tab.rows)),
+  ]
+  const hasChange = saved !== null && current !== null && allRows.some(index => hasDifferentValue(saved, current, index, profileLabel))
+  return <InfoSection number={number} title={profileLabel}>
     <div className="mx-auto w-full max-w-[674px] overflow-hidden border border-ui-border bg-ui-panel p-4 text-sm">
       <div className="space-y-3">
-        <section aria-label={profileLabel} className="rounded-md border border-ui-border bg-ui-background/50 px-3 py-2">
-          <h3 className="flex items-center gap-2 text-lg font-semibold text-ui-white"><img src={profileLabel === '거래소' ? krxLogo : marketrySymbol} alt="" aria-hidden="true" className="h-10 w-10 shrink-0 object-contain" style={profileLabel === '거래소' ? { clipPath: 'circle(44.7% at 53% 50.4%)' } : undefined} />{profileLabel}</h3>
-        </section>
+        {profileLabel === 'MARKETRY' && <section aria-label={profileLabel} className="rounded-md border border-ui-border bg-ui-background/50 px-3 py-2">
+          <h3 className="flex items-center gap-2 text-lg font-semibold text-ui-white"><img src={marketrySymbol} alt="" aria-hidden="true" className="h-10 w-10 shrink-0 object-contain" />{profileLabel}</h3>
+        </section>}
+        {sources && <section aria-label="국가별 분류" className="flex flex-wrap gap-x-4 gap-y-1 rounded-md border border-ui-border bg-ui-background/50 px-3 py-2 text-[13px]/5">
+          {sources.map(([country, source]) => <span key={country} className="whitespace-nowrap"><span className="mr-1.5 font-semibold text-ui-muted">{country}</span><span className="text-ui-white">{source}</span></span>)}
+        </section>}
         {TABS.map(tab => {
           return <section key={tab.label} aria-label={tab.label} className="rounded-md border border-ui-border bg-ui-background/50 p-3">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-ui-white"><SettingsSectionIcon icon={tab.icon} className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />{tab.label}<span className="h-px flex-1 bg-ui-border" /></h3>
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] gap-x-2 text-center text-xs font-semibold text-ui-muted"><span>항목</span><span>설정값</span><span>현재값</span></div>
-            {tab.rows.map(index => {
-              const name = names[index]
-              const isDifferent = hasDifferentValue(saved, current, index, profileLabel)
-              return <div key={name} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] gap-2 border-t border-ui-border/50 py-2">
-                <span className={LABEL_CLASS}>{name}</span>
-                <span className={`${VALUE_CLASS} flex items-center justify-between gap-1 text-ui-white`}>
-                  <span className="min-w-0"><SettingValue value={saved} index={index} profileLabel={profileLabel} /></span>
-                </span>
-                <span className={`${VALUE_CLASS} flex items-center justify-between gap-1 ${isDifferent ? '!border-brand !bg-[var(--brand-surface)] text-ui-white' : 'text-ui-white'}`}>
-                  <span className="min-w-0">{isDifferent && <span className="sr-only">설정값과 다름: </span>}{index === 8 && (profileLabel === 'MARKETRY' || profileLabel === '거래소') ? '-' : <SettingValue value={current} index={index} profileLabel={profileLabel} />}</span>
-                </span>
-              </div>
-            })}
+            {COLUMN_HEAD}
+            {tab.countries && <>
+              <div className="border-t border-ui-border/50 pt-2"><span className={LABEL_CLASS}>{NAMES[0]}</span></div>
+              {DEFAULT_TIER_COUNTRIES.map(country => <ValueRow key={country.label} indent name={country.label} index={`tier:${country.prefix}`} saved={saved} current={current} profileLabel={profileLabel} />)}
+            </>}
+            {rowsOf(tab.rows).map(index => <ValueRow key={NAMES[index]} name={NAMES[index]} index={index} saved={saved} current={current} profileLabel={profileLabel} />)}
           </section>
         })}
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-ui-border pt-3">
-        <button type="button" disabled={loadState === 'loading'} onClick={onLoad} className={`${ACTION_CLASS} bg-ui-control font-medium hover:bg-ui-control-hover focus-visible:outline-brand`}>{loadState === 'loading' ? '불러오는 중' : '불러오기'}</button>
-        <button type="button" disabled={loadState !== 'ready' || !hasChange} onClick={onSave} className={`${ACTION_CLASS} bg-brand-surface hover:bg-brand-surface-hover focus-visible:outline-brand`}>저장</button>
-        {loadState === 'ready' && <span role="status" className="text-xs text-ui-muted">{hasChange ? '저장 전' : isSaved ? '저장 완료' : '변경 없음'}</span>}
-      </div>
+      <DefaultActions loadState={loadState} canSave={hasChange} isSaved={isSaved} onLoad={onLoad} onSave={onSave} />
     </div>
   </InfoSection>
 }

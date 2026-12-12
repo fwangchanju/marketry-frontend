@@ -2,18 +2,31 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { isResettableSetting, marketSettingKey, migratePreferences, readSavedSetting, settingSaveTiming, storedSettingKey, profileDefaultForSettingKey, profileFromSettingKey, profileSettingKey, renameSettingKey } from './settingsSchema.ts'
 
-test('새 기본값 조회 키는 기본값을 모드마다 하나에서 찾는다(내 기준은 MARKETRY를 따른다)', () => {
+test('기본값은 MODE마다 하나에서 찾는다(내 기준은 자기 값 → MARKETRY, 시가총액은 국가별, 공통 설정은 common)', () => {
   assert.deepEqual(profileFromSettingKey(profileSettingKey('marketry', 'heatmap.boxSizeMarketCapRatio')), {
     profile: 'marketry', key: 'boxSizeMarketCapRatio',
   })
   assert.deepEqual(profileFromSettingKey(profileSettingKey('exchange', 'heatmap.tierRangeMaxValue')), {
     profile: 'exchange', key: 'tierRangeMaxValue',
   })
-  assert.deepEqual(profileFromSettingKey(profileSettingKey('mine', 'heatmap.boxSizeMarketCapRatio')), { profile: 'marketry', key: 'boxSizeMarketCapRatio' })
+  assert.deepEqual(profileFromSettingKey(profileSettingKey('mine', 'heatmap.boxSizeMarketCapRatio')), { profile: 'mine', key: 'boxSizeMarketCapRatio', fallback: 'marketry' })
   assert.deepEqual(profileFromSettingKey('taiwan.exchange.maxDepth'), { profile: 'exchange', key: 'selectedMaxDepth' })
-  // 시가총액 범위는 한국만, 내 기준 색상과 제외 그룹은 관리 기본값을 쓰지 않는다.
-  for (const key of ['japan.marketry.tierRangeMinValue', 'shared.mine.strongIndustryColor', 'korea.marketry.excludedSectorKeys']) assert.equal(profileFromSettingKey(key), null, key)
+  assert.deepEqual(profileFromSettingKey('japan.marketry.tierRangeMinValue'), { profile: 'marketry', key: 'japan.tierRangeMinValue' })
+  assert.deepEqual(profileFromSettingKey('taiwan.mine.tierRangeMaxValue'), { profile: 'mine', key: 'taiwan.tierRangeMaxValue', fallback: 'marketry' })
+  assert.deepEqual(profileFromSettingKey('shared.mine.strongIndustryColor'), { profile: 'mine', key: 'strongIndustryColor' })
+  assert.deepEqual(profileFromSettingKey('common.stockChartTrigger'), { profile: 'common', key: 'stockChartTrigger' })
+  // 그룹 제외는 기본값이 없고, 한국이 아닌 국가의 국가별 항목은 시가총액 범위만 찾는다.
+  for (const key of ['korea.marketry.excludedSectorKeys', 'japan.marketry.tierRangeMinIndex']) assert.equal(profileFromSettingKey(key), null, key)
   assert.equal(profileFromSettingKey('heatmap.colorScale'), null)
+})
+
+test('내 기준은 자기 기본값이 없으면 MARKETRY 기본값을 쓰고, 색상은 따르지 않는다', () => {
+  const defaults = { marketry: { boxSizeMarketCapRatio: 40, strongIndustryColor: '#12b8a6', 'japan.tierRangeMinValue': 5e11 }, mine: { topPickCount: 3 } }
+  assert.deepEqual(profileDefaultForSettingKey(defaults, profileSettingKey('mine', 'heatmap.boxSizeMarketCapRatio'), 45), { found: true, value: 40 })
+  assert.deepEqual(profileDefaultForSettingKey(defaults, profileSettingKey('mine', 'heatmap.topPickCount'), 2), { found: true, value: 3 })
+  assert.deepEqual(profileDefaultForSettingKey(defaults, 'shared.mine.strongIndustryColor', '#fff59d'), { found: false, value: '#fff59d' })
+  assert.deepEqual(profileDefaultForSettingKey(defaults, 'japan.marketry.tierRangeMinValue', 0), { found: true, value: 5e11 })
+  assert.deepEqual(profileDefaultForSettingKey(defaults, 'usa.marketry.tierRangeMinValue', 0), { found: false, value: 0 })
 })
 
 test('비어 있거나 false인 명시적 기본값도 저장된 값으로 구분한다', () => {
