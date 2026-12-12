@@ -1414,7 +1414,11 @@ function SettingsTaxonomySelector({
               label="업데이트"
               // 말풍선마다 주어를 빨간 굵은 글씨로 강조한다(합산/별도 말풍선의 전일·당일과 같은 모양). 조사(가)는 강조하지 않는다.
               description={
-                isExchange ? (
+                isExchange && exchangeName !== '한국거래소' ? (
+                  <>
+                    <b className="text-status-error-ink">{exchangeName}</b>에서 받은{'\n'}종목·업종 정보를{'\n'}마지막으로 갱신한 시각입니다.
+                  </>
+                ) : isExchange ? (
                   <>
                     <b className="text-status-error-ink">키움증권</b>에서 받은{'\n'}종목·업종 정보를 서버에{'\n'}마지막으로 동기화한 시각입니다.{'\n\n'}시세 갱신 시각이나 거래소의{'\n'}공식 분류 변경 시각과는 다릅니다.
                   </>
