@@ -1,9 +1,8 @@
 // 개인정보처리방침 — 소셜 로그인 제공자 동의 화면에 등록한 공개 문서다. 누구나 볼 수 있고,
 // 공통 상단 계정 영역은 현재 로그인 상태에 따라 표시한다.
 import DocumentPageLayout from '@/components/DocumentPageLayout'
-import { INFO_FACTS, INFO_LIST, InfoCallout, InfoFact, InfoPageHeading, InfoSection } from '@/components/InfoDocument'
+import { INFO_CARDS, INFO_LIST, InfoCallout, InfoCard, InfoEmailButton, InfoPageHeading, InfoSection } from '@/components/InfoDocument'
 
-const CONTACT_EMAIL = 'marketry2026@gmail.com'
 const EFFECTIVE_DATE = '2026-09-26'
 
 export default function PrivacyPolicyPage() {
@@ -35,12 +34,12 @@ export default function PrivacyPolicyPage() {
             유입 경로는 이전 페이지의 도메인이나 주소의 utm_source 값을 네이버·구글·직접·기타로 분류합니다. 이전 페이지의 전체 주소와 utm_source 원문은
             집계 기록에 보관하지 않습니다. 집계 기록은 180일 뒤 삭제합니다.
           </InfoCallout>
-          <div className={INFO_FACTS}>
-            <InfoFact label="로그인 정보">구글·네이버·카카오 계정 식별자와 발급자, 제공자가 전달한 경우 이메일 주소</InfoFact>
-            <InfoFact label="프로필">이용자가 등록한 닉네임과 프로필 사진</InfoFact>
-            <InfoFact label="저장 데이터">회원의 화면 설정, 내 기준과 내 분류, 저장해 둔 스냅샷</InfoFact>
-            <InfoFact label="접속 기록">마지막 접속 시각과 접속한 날짜</InfoFact>
-            <InfoFact label="운영 지표">화면별 표시 시간, 오류 횟수, 모바일 지도 캡처 시간. 날짜·화면·측정 종류별 합계만 저장하며 계정 식별자, IP 주소, 오류 내용은 측정 기록에 넣지 않습니다.</InfoFact>
+          <div className={INFO_CARDS}>
+            <InfoCard title="로그인 정보">구글·네이버·카카오 계정 식별자와 발급자, 제공자가 전달한 경우 이메일 주소</InfoCard>
+            <InfoCard title="프로필">이용자가 등록한 닉네임과 프로필 사진</InfoCard>
+            <InfoCard title="저장 데이터">회원의 화면 설정, 내 기준과 내 분류, 저장해 둔 스냅샷</InfoCard>
+            <InfoCard title="접속 기록">마지막 접속 시각과 접속한 날짜</InfoCard>
+            <InfoCard title="운영 지표">화면별 표시 시간, 오류 횟수, 모바일 지도 캡처 시간. 날짜·화면·측정 종류별 합계만 저장하며 계정 식별자, IP 주소, 오류 내용은 측정 기록에 넣지 않습니다.</InfoCard>
           </div>
         </InfoSection>
 
@@ -64,21 +63,21 @@ export default function PrivacyPolicyPage() {
 
         <InfoSection number="5" title="외부 서비스와 정보 처리">
           <p>개인정보를 광고주나 다른 사업자에게 판매하지 않습니다. 로그인 인증과 서비스 운영을 위해 아래 외부 서비스를 이용합니다.</p>
-          <div className={INFO_FACTS}>
-            <InfoFact label="구글·네이버·카카오">로그인 인증을 처리합니다. 제공자의 개인정보처리방침에 따라 로그인 정보가 처리되며, 서비스는 계정 식별자와 제공된 이메일 주소를 받습니다.</InfoFact>
-            <InfoFact label="Cloudflare">서비스 접속을 중계하고 보호합니다. 접속 IP와 요청 정보가 전 세계 네트워크를 통해 처리될 수 있습니다.</InfoFact>
-            <InfoFact label="Cloudflare 웹 분석">페이지 로딩 속도를 측정합니다. 쿠키를 저장하지 않으며, 이용자를 개별로 추적하지 않습니다.</InfoFact>
-            <InfoFact label="Cloudflare R2">장애에 대비해 서비스 데이터를 하루 한 번 백업합니다. 백업에는 회원 정보가 포함되며 저장 위치는 R2 버킷 설정에 따릅니다.</InfoFact>
-            <InfoFact label="외부 사이트">광고 배너 링크를 누르면 외부 사이트로 이동할 수 있습니다. 해당 사이트의 개인정보 처리는 각 사이트의 방침을 따릅니다.</InfoFact>
+          <div className={INFO_CARDS}>
+            <InfoCard title="구글·네이버·카카오">로그인 인증을 처리합니다. 제공자의 개인정보처리방침에 따라 로그인 정보가 처리되며, 서비스는 계정 식별자와 제공된 이메일 주소를 받습니다.</InfoCard>
+            <InfoCard title="Cloudflare">서비스 접속을 중계하고 보호합니다. 접속 IP와 요청 정보가 전 세계 네트워크를 통해 처리될 수 있습니다.</InfoCard>
+            <InfoCard title="Cloudflare 웹 분석">페이지 로딩 속도를 측정합니다. 쿠키를 저장하지 않으며, 이용자를 개별로 추적하지 않습니다.</InfoCard>
+            <InfoCard title="Cloudflare R2">장애에 대비해 서비스 데이터를 하루 한 번 백업합니다. 백업에는 회원 정보가 포함되며 저장 위치는 R2 버킷 설정에 따릅니다.</InfoCard>
+            <InfoCard title="외부 사이트">광고 배너 링크를 누르면 외부 사이트로 이동할 수 있습니다. 해당 사이트의 개인정보 처리는 각 사이트의 방침을 따릅니다.</InfoCard>
           </div>
         </InfoSection>
 
         <InfoSection number="6" title="보관 기간과 삭제">
-          <div className={INFO_FACTS}>
-            <InfoFact label="회원 정보">탈퇴하기 전까지 보관합니다. 탈퇴하면 운영 데이터에서 개인정보와 저장한 데이터를 삭제합니다.</InfoFact>
-            <InfoFact label="장애 대비 백업">서버 백업은 7일, Cloudflare R2 백업은 10일 보관한 뒤 자동으로 삭제합니다. 백업 복원 시 탈퇴한 정보는 다시 삭제합니다.</InfoFact>
-            <InfoFact label="비회원 방문 집계">180일 보관한 뒤 삭제합니다.</InfoFact>
-            <InfoFact label="운영 지표">날짜별 합계로 30일 보관한 뒤 삭제합니다.</InfoFact>
+          <div className={INFO_CARDS}>
+            <InfoCard title="회원 정보">탈퇴하기 전까지 보관합니다. 탈퇴하면 운영 데이터에서 개인정보와 저장한 데이터를 삭제합니다.</InfoCard>
+            <InfoCard title="장애 대비 백업">서버 백업은 7일, Cloudflare R2 백업은 10일 보관한 뒤 자동으로 삭제합니다. 백업 복원 시 탈퇴한 정보는 다시 삭제합니다.</InfoCard>
+            <InfoCard title="비회원 방문 집계">180일 보관한 뒤 삭제합니다.</InfoCard>
+            <InfoCard title="운영 지표">날짜별 합계로 30일 보관한 뒤 삭제합니다.</InfoCard>
           </div>
           <InfoCallout title="탈퇴 후 백업">
             탈퇴 직후 운영 데이터에서는 삭제되지만, 이미 만들어진 백업에는 보관 기간 동안 정보가 남을 수 있습니다. 백업에서 복구하는 경우 탈퇴 정보도 다시 삭제합니다.
@@ -94,9 +93,7 @@ export default function PrivacyPolicyPage() {
 
         <InfoSection number="8" title="문의">
           <p>개인정보 관련 문의와 권리 행사는 아래 이메일로 요청해 주세요.</p>
-          <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex border-0 bg-brand-surface px-3 py-2 font-bold text-ui-white hover:bg-brand-surface-hover focus-visible:bg-brand-surface-hover">
-            {CONTACT_EMAIL}
-          </a>
+          <InfoEmailButton />
         </InfoSection>
 
         <InfoSection title="개정 이력">

@@ -1,5 +1,5 @@
 import DocumentPageLayout from '@/components/DocumentPageLayout'
-import { INFO_LIST, InfoPageHeading, InfoSection } from '@/components/InfoDocument'
+import { INFO_CARDS, INFO_LIST, InfoCard, InfoPageHeading, InfoSection } from '@/components/InfoDocument'
 
 const DATA_SOURCES: { source: string; category: string; items: string[] }[] = [
   { source: '키움증권', category: '국내 시장 데이터', items: ['시세 · 등락률 · 시가총액', '코스피 · 코스닥 지수 · 거래대금', '종목명 · 업종명', '신규 상장 종목', 'NXT 거래 가능 종목'] },
@@ -41,20 +41,13 @@ export default function SourcePage() {
     >
       <article className="mx-auto max-w-4xl space-y-5">
         <InfoSection number="1" title="출처">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className={INFO_CARDS}>
             {DATA_SOURCES.map(({ source, category, items }) => (
-              <section key={source} className="border border-ui-border bg-ui-panel p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="flex items-center gap-2 text-base font-bold text-ui-white">
-                    <span aria-hidden="true" className="h-4 w-1 rounded-sm bg-brand" />
-                    {source}
-                  </h3>
-                  <span className="border border-ui-border px-2 py-1 text-xs text-ui-muted">{category}</span>
-                </div>
-                <ul className={`${INFO_LIST} mt-3`}>
+              <InfoCard key={source} title={source} badge={category}>
+                <ul className={INFO_LIST}>
                   {items.map(item => <li key={item}>{item}</li>)}
                 </ul>
-              </section>
+              </InfoCard>
             ))}
           </div>
         </InfoSection>

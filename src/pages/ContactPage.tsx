@@ -1,7 +1,6 @@
 import DocumentPageLayout from '@/components/DocumentPageLayout'
-import { InfoPageHeading, InfoSection } from '@/components/InfoDocument'
+import { InfoEmailButton, InfoPageHeading, InfoSection } from '@/components/InfoDocument'
 
-const CONTACT_EMAIL = 'marketry2026@gmail.com'
 
 export default function ContactPage() {
   return (
@@ -16,14 +15,7 @@ export default function ContactPage() {
           <p>
             문의 내용을 확인할 수 있도록 어떤 화면에서 무엇을 하셨는지 함께 적어 주세요. 개인정보 관련 요청은 개인정보처리방침도 확인해 주세요.
           </p>
-          <div className="mt-4 border border-ui-border bg-ui-panel p-5">
-            <p className="text-xs font-bold text-ui-muted">이메일</p>
-            <span
-              className="mt-2 inline-flex min-h-10 items-center border border-brand bg-brand-surface px-4 text-sm font-bold text-ui-white"
-            >
-              {CONTACT_EMAIL}
-            </span>
-          </div>
+          <InfoEmailButton />
         </InfoSection>
       </article>
     </DocumentPageLayout>

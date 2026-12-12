@@ -1,8 +1,7 @@
 import DocumentPageLayout from '@/components/DocumentPageLayout'
 import { Link } from 'react-router-dom'
-import { INFO_LIST, InfoCallout, InfoPageHeading, InfoSection } from '@/components/InfoDocument'
+import { INFO_LIST, InfoCallout, InfoEmailButton, InfoPageHeading, InfoSection } from '@/components/InfoDocument'
 
-const CONTACT_EMAIL = 'marketry2026@gmail.com'
 const EFFECTIVE_DATE = '2026-10-22'
 
 export default function TermsPage() {
@@ -77,12 +76,8 @@ export default function TermsPage() {
 
         <InfoSection number="7" title="약관의 변경과 문의">
           <p>약관을 바꾸면 이 페이지에 시행일과 함께 올립니다.</p>
-          <p>
-            문의:{' '}
-            <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold text-[var(--accent)] hover:underline">
-              {CONTACT_EMAIL}
-            </a>
-          </p>
+          <p>문의는 아래 이메일로 보내 주세요.</p>
+          <InfoEmailButton />
         </InfoSection>
 
         <InfoSection title="개정 이력">
