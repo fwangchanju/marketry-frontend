@@ -86,7 +86,7 @@ export default function AdminPage() {
                 onToggleSide={toggleSettingsSide}
                 sectionOrder={['adminManage']}
                 sectionIconOverrides={{ adminManage: 'members' }}
-                sectionLabelOverrides={{ adminManage: '유저 관리' }}
+                sectionLabelOverrides={{ adminManage: '회원 관리' }}
               >
                 <SettingsPanelGroup section="adminManage">
                   <div className="settings-plain-content">

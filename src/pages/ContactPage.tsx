@@ -1,5 +1,5 @@
 import DocumentPageLayout from '@/components/DocumentPageLayout'
-import { InfoCallout, InfoPageHeading, InfoSection } from '@/components/InfoDocument'
+import { InfoPageHeading, InfoSection } from '@/components/InfoDocument'
 
 const CONTACT_EMAIL = 'marketry2026@gmail.com'
 
@@ -13,9 +13,9 @@ export default function ContactPage() {
     >
       <article className="mx-auto flex min-h-full w-full max-w-4xl flex-col">
         <InfoSection number="1" title="이메일 문의">
-          <InfoCallout title="MARKETRY 문의처">
+          <p>
             문의 내용을 확인할 수 있도록 어떤 화면에서 무엇을 하셨는지 함께 적어 주세요. 개인정보 관련 요청은 개인정보처리방침도 확인해 주세요.
-          </InfoCallout>
+          </p>
           <div className="mt-4 border border-ui-border bg-ui-panel p-5">
             <p className="text-xs font-bold text-ui-muted">이메일</p>
             <span

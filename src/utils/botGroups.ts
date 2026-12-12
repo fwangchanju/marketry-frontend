@@ -3,7 +3,7 @@
 // 색은 headless(어두운 --brand-surface)와 헷갈리지 않게 구글은 --brand, 네이버·다음은 흰색 쪽으로 밝힌 --brand, 빙은 어둡게 섞은 --brand로 둔다.
 // 순서는 범례·그날 숫자의 순서다. 가장 많은 headless를 맨 앞에 둔다(2026-12-06 사용자 지시). 막대는 이 순서로 아래부터 쌓는다.
 export const BOT_GROUPS = [
-  { key: 'headless', label: 'headless', color: 'var(--brand-surface)' },
+  { key: 'headless', label: '헤드리스', color: 'var(--brand-surface)' },
   { key: 'google', label: '구글', color: 'var(--brand)' },
   { key: 'naver', label: '네이버', color: 'color-mix(in srgb, var(--brand) 50%, var(--ui-white))' },
   { key: 'daum', label: '다음', color: 'color-mix(in srgb, var(--brand) 20%, var(--ui-white))' },
