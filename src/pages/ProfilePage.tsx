@@ -321,7 +321,7 @@ export default function ProfilePage() {
                       {checkNickname.isPending ? '확인 중...' : updateNickname.isPending ? '등록 중...' : '확인'}
                     </button>
                   </div>
-                  <p className="mt-2 text-sm leading-relaxed text-ui-text">확인을 누르면 사용 가능 여부를 확인한 뒤 등록합니다.</p>
+                  <p className="mt-2 text-sm leading-relaxed text-ui-text">누르면 사용 가능 여부를 확인하고 등록합니다.</p>
                   {/* 결과·제한 사유 문구가 뜰 자리를 늘 비워 둔다 — 문구가 나타나도 입력칸이 움직이지 않게 한다. */}
                   <div className="mt-2 min-h-6">
                     {nicknameLiveText ? (

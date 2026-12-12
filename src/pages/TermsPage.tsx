@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { INFO_LIST, InfoCallout, InfoPageHeading, InfoSection } from '@/components/InfoDocument'
 
 const CONTACT_EMAIL = 'marketry2026@gmail.com'
-const EFFECTIVE_DATE = '2026-11-04'
+const EFFECTIVE_DATE = '2026-10-22'
 
 export default function TermsPage() {
   return (
@@ -20,15 +20,14 @@ export default function TermsPage() {
       )}
     >
       <article className="mx-auto max-w-4xl space-y-5">
-        <InfoCallout title="투자 정보는 참고 자료입니다">
-          서비스의 시세와 통계는 외부 데이터를 가공해 보여 주며 지연되거나 틀릴 수 있습니다. 투자 권유나 자문이 아니므로 투자 판단과 결과는 이용자 본인의 책임입니다.
-        </InfoCallout>
-
         <InfoSection number="1" title="서비스">
           <p>
             MARKETRY(marketry.co.kr)는 개인이 운영하는 시장 데이터 조회·시각화 서비스입니다. 대부분의 화면은 로그인 없이 볼 수
             있고, 구글·네이버·카카오 계정으로 가입하거나 로그인하면 설정과 내 기준을 저장할 수 있습니다.
           </p>
+          <InfoCallout title="투자 정보는 참고 자료입니다">
+            서비스의 시세와 통계는 외부 데이터를 가공해 보여 주며 지연되거나 틀릴 수 있습니다. 투자 권유나 자문이 아니므로 투자 판단과 결과는 이용자 본인의 책임입니다.
+          </InfoCallout>
         </InfoSection>
 
         <InfoSection number="2" title="회원 가입과 탈퇴">
@@ -87,9 +86,7 @@ export default function TermsPage() {
         </InfoSection>
 
         <InfoSection title="개정 이력">
-          <ul className={INFO_LIST}>
-            <li>2026-11-04: 1년 미접속 계정 삭제 조항 삭제</li>
-            <li>2026-10-25: 구글·네이버·카카오 가입·로그인, 공지·광고 배너, 탈퇴 후 백업 보관 안내 반영</li>
+          <ul className={`${INFO_LIST} tabular-nums`}>
             <li>2026-10-22: 최초 시행</li>
           </ul>
         </InfoSection>

@@ -363,7 +363,7 @@ export default function AdminDashboardPage() {
                     <div className="settings-ops-item h-[180px] text-sm">
                       <div className="settings-custom-control">
                         <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">기간</h2>
-                        <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">차트에 보여 줄 기간 (접속 빈도는 늘 30일)</p>
+                        <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">차트 기간, 접속 빈도는 30일 고정</p>
                         <SettingsSegmentedControl label="기간" options={PERIOD_OPTIONS.map(option => ({ value: option, label: `${option}일` }))} value={period} onChange={setPeriod} />
                       </div>
                     </div>
