@@ -6,7 +6,7 @@ import { SUSPENDED_EXCLUDE_HINT, SUSPENDED_SECTOR_NAME } from '@/utils/protected
 import { toCount } from '@/utils/format'
 import { CountLabelWithBadge } from '@/components/KindBadge'
 import ScrollArea from '@/components/ScrollArea'
-import { Children, Fragment, createContext, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode } from 'react'
+import { Children, Fragment, createContext, isValidElement, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'
 import type { DepthMetric } from '@/utils/heatmapTypes'
@@ -14,6 +14,7 @@ import { HINT_BUBBLE_CLASS } from '@/components/hintBubbleStyle'
 import type { StockChangeDirection, StockChangeSectionState } from '@/markets/stockChangeFilter'
 import { hexToHsl, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import HeatmapColorThresholdEditorPanel, { type ColorThresholdEditorProps } from '@/components/HeatmapColorThresholdEditorPanel'
+import { SettingsMemberInfoButton, SettingsMemberInfoPopover } from '@/components/SettingsMemberInfo'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
 import SettingsPanelSideToggle from '@/components/SettingsPanelSideToggle'
 import { SETTINGS_PANEL_TAB_ICON_CLASS, SettingsPanelHeader, SettingsPanelTabList } from '@/components/SettingsPanelChrome'
@@ -2659,6 +2660,8 @@ export default function SettingsPanel({
   const ungroupedNodes = childNodes.filter(node => !isSettingsPanelGroup(node))
   if (ungroupedNodes.length > 0) addSectionContent('composition', ungroupedNodes)
   const hasTaxonomySelector = Boolean(taxonomy && onSelectTaxonomy) || (typeof isCustom === 'boolean' && Boolean(onToggleCustom))
+  const [isMemberInfoOpen, setIsMemberInfoOpen] = useState(false)
+  const closeMemberInfo = useCallback(() => setIsMemberInfoOpen(false), [])
   const handleSelectTaxonomy = onSelectTaxonomy ?? (() => onToggleCustom?.())
 
   const availableSections = SETTINGS_SECTIONS.filter(section => sectionContent.has(section.id) && (isAdminSessionNow || !ADMIN_ONLY_SECTIONS.has(section.id)) && (canSeeSpecialSections || !SPECIAL_SECTIONS.has(section.id))).map(section => (section.id === 'custom' ? { ...section, label: customTabLabel ?? section.label, icon: customTabIcon ?? section.icon } : section))
@@ -2746,14 +2749,21 @@ export default function SettingsPanel({
             {isAdminPage ? 'Admin' : pageLabel ?? '설정'}
           </p>
           {stockCountLabel && (
-            <span className="ml-auto mr-[23px] flex h-7 w-[7.5rem] shrink-0 items-center whitespace-nowrap text-sm leading-none text-ui-muted">
+            <span className={`ml-auto ${hasTaxonomySelector ? 'mr-[6px]' : 'mr-[23px]'} flex h-7 w-[7.5rem] shrink-0 items-center whitespace-nowrap text-sm leading-none text-ui-muted`}>
               <CountLabelWithBadge label={stockCountLabel} alignEnd />
+            </span>
+          )}
+          {/* i 아이콘은 종목 배지 바로 오른쪽. 배지 오른쪽 23px 자리(아이콘 20px + 3px)를 그대로 써서 배지 위치는 바뀌지 않는다. */}
+          {stockCountLabel && hasTaxonomySelector && (
+            <span className="mr-[3px] flex">
+              <SettingsMemberInfoButton open={isMemberInfoOpen} onToggle={() => setIsMemberInfoOpen(open => !open)} />
             </span>
           )}
         </div>
         {!(taxonomyAtBottom && hasTaxonomySelector) && preferenceActions}
         {headerRight && <div className="-mr-[7px] ml-auto flex shrink-0 items-center">{headerRight}</div>}
       </SettingsPanelHeader>
+      {isMemberInfoOpen && stockCountLabel && hasTaxonomySelector && <SettingsMemberInfoPopover onClose={closeMemberInfo} />}
       {menuSections.length > 0 && (
       <SettingsPanelTabList ariaLabel={pageLabel ? `${pageLabel} 설정 분류` : '설정 분류'}>
           {menuSections.map(section => {
