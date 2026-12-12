@@ -17,11 +17,11 @@ export const EMPTY_MINE_MESSAGE = '내 마음대로 시장 지도를 만들어 �
 
 const MESSAGE_CLASS = 'pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center whitespace-pre-line px-6 text-center text-base text-ui-text'
 
-// 원 안(로딩 숫자·"다시 시도"가 오는 자리)에 놓는 "바로 가기" 배지 링크(커스텀 페이지의 업종 화면(대·중·소분류를 먼저 만드는 곳)으로 이동) — 눌러서 커스텀 페이지로 이동한다. 크기는 로딩 화면의 "다시 시도" 버튼(Spinner, 기본 원 320px 기준)과 같다. 안내 영역은 마우스를 받지 않으므로 링크만 다시 받게 한다.
+// 원 안(로딩 숫자·"다시 불러오기"가 오는 자리)에 놓는 "지도 만들기" 배지 링크(2026-12-12 "바로 가기"에서 바꿈)(커스텀 페이지의 업종 화면(대·중·소분류를 먼저 만드는 곳)으로 이동) — 눌러서 커스텀 페이지로 이동한다. 크기는 오류 화면의 "다시 불러오기" 버튼(Spinner, 기본 원 320px 기준)과 같다. 안내 영역은 마우스를 받지 않으므로 링크만 다시 받게 한다.
 export function CustomPageBadgeLink({ onClick, to = SECTOR_KOREA }: { onClick?: () => void; to?: string }) {
   return (
     <Link to={to} onClick={onClick} className="pointer-events-auto inline-block whitespace-nowrap rounded border-0 bg-[var(--brand-surface)] px-[8.3px] py-[2.6px] text-[13.6px] font-bold text-ui-white no-underline transition-colors hover:brightness-125">
-      바로 가기
+      지도 만들기
     </Link>
   )
 }
@@ -40,13 +40,13 @@ export default function EmptyMessage({ message, topClass = 'top-8', children }: 
   return <div className={`${MESSAGE_CLASS} ${topClass} flex-col`}>{body}</div>
 }
 
-// 내 분류가 비어 있을 때처럼 다음 행동을 안내하는 화면 — 로딩·오류 원과 같은 자리(MainAreaLoading)에 같은 원·로고(움직이지 않음)를 두고,
+// 내 분류가 비어 있을 때처럼 다음 행동을 안내하는 화면 — 로딩·오류 원과 같은 자리(MainAreaLoading)에 같은 크기의 로고(움직이지 않음)를 원 테두리 없이 두고,
 // children(배지)은 원 안 상태 칸에, 문구는 원 아래에 매단다. 문구는 원의 가운데 정렬에 영향을 주지 않는다.
 export function EmptyLogoMessage({ message, children }: { message: string; children?: ReactNode }) {
   return (
     <MainAreaLoading>
       <div className="relative">
-        <Spinner still stillContent={children} />
+        <Spinner still hideRing stillContent={children} />
         <div className="absolute left-1/2 top-full mt-4 -translate-x-1/2 whitespace-nowrap text-center text-base text-ui-text">{message}</div>
       </div>
     </MainAreaLoading>

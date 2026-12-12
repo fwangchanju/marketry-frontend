@@ -265,7 +265,7 @@ export default function ProfilePage() {
           >
             <section className="mx-auto w-full max-w-4xl">
           {isError ? (
-            // 다른 화면의 불러오기 실패와 같은 오류 원(문구와 "다시 시도")으로 보여 준다.
+            // 다른 화면의 불러오기 실패와 같은 오류 원(문구와 "다시 불러오기")으로 보여 준다.
             <div className="flex justify-center py-4">
               <Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={() => void refetch()} />
             </div>

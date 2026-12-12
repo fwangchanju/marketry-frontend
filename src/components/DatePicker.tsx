@@ -209,7 +209,7 @@ function MonthGrid({ market, holidayColor, month, onMoveMonth, onSetMonth, isMon
     setDecadeStart(Math.floor(month.year / 10) * 10)
     setView(next)
   }
-  // 서버 오류가 계속되면 기본 재시도(3회)가 달력을 30초 넘게 기다리게 하므로 1번만 다시 시도하고, 그 뒤에는 "다시 시도"로 받는다.
+  // 서버 오류가 계속되면 기본 재시도(3회)가 달력을 30초 넘게 기다리게 하므로 1번만 다시 시도하고, 그 뒤에는 "다시 불러오기"로 받는다.
   const { data: days, isLoading, isError, refetch } = useCalendarDays(market, monthKey, { retry: 1 })
   const closingTimeByDate = new Map((days ?? []).map(day => [day.date, day.snapshotTime]))
   // 이전 달 목록도 함께 본다 — 데이터가 없는 달로는 넘어가지 못하게 하고, 앞선 거래일이 있는지도 따진다.
@@ -557,7 +557,7 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
   const rangeRightDays = useCalendarDays(market, toMonthKey(addMonths(rangeLeftMonth, 1)), { enabled: isOpen && !isMobile, retry: 1 })
   const isCalendarLoading = rangeLeftDays.isLoading || (!isMobile && rangeRightDays.isLoading)
   const isCalendarError = !isCalendarLoading && (rangeLeftDays.isError || (!isMobile && rangeRightDays.isError))
-  // 오류 화면의 "다시 시도"는 실패한 달만 다시 받는다.
+  // 오류 화면의 "다시 불러오기"는 실패한 달만 다시 받는다.
   const retryRange = () => {
     if (rangeLeftDays.isError) void rangeLeftDays.refetch()
     if (!isMobile && rangeRightDays.isError) void rangeRightDays.refetch()

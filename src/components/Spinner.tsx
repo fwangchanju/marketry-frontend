@@ -22,6 +22,9 @@ interface Props {
   // 관리자 메인처럼 불러오는 작업이 없는 정적 표시.
   still?: boolean
   stillContent?: ReactNode
+  // 정지 표시에서 바깥 원 테두리를 숨긴다 — 내 지도가 없을 때 안내 화면(2026-12-12 사용자 결정). 원 크기 자리는 그대로 둔다.
+  // 오류 표시는 이 값과 상관없이 원을 그리지 않는다(같은 날 사용자 결정: 원은 불러오는 중이라는 표시라 멈춘 뒤에는 남기지 않는다).
+  hideRing?: boolean
 }
 
 // 페이지를 열 때의 로딩원(delayReveal)은 이 시간 동안 자리만 잡고 숨긴다. 금방 끝나는 로딩에서 원이 잠깐 비쳤다 사라지는 깜빡임을 없앤다
@@ -29,7 +32,7 @@ interface Props {
 // 누른 반응이 바로 보여야 하므로 쓰지 않는다(같은 날 사용자 결정). 오류·정지 표시는 바로 보인다. 경과 초는 처음부터 센다.
 export const LOADING_REVEAL_DELAY_MS = 500
 
-export default function Spinner({ className, showElapsed = false, centerContent = false, showLogo = false, errorMessage, onRetry, message, still = false, stillContent, delayReveal = false }: Props) {
+export default function Spinner({ className, showElapsed = false, centerContent = false, showLogo = false, errorMessage, onRetry, message, still = false, stillContent, hideRing = false, delayReveal = false }: Props) {
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const isLoading = !still && !errorMessage
   const delaysReveal = isLoading && showElapsed && delayReveal
@@ -63,9 +66,11 @@ export default function Spinner({ className, showElapsed = false, centerContent 
       className={`@container relative ${sizeClass} ${delaysReveal && !revealed ? 'invisible' : ''}`}
     >
       {/* 회전하는 사각 경계가 부모의 스크롤 영역을 늘리지 않도록 링만 고정 영역 안에서 자른다. */}
-      <div aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-full">
-        <div className={`absolute inset-0 rounded-full border-[1.9cqw] border-ui-border ${isLoading ? 'animate-spin border-t-[var(--brand)]' : ''}`} />
-      </div>
+      {(isLoading || (still && !hideRing)) && (
+        <div aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-full">
+          <div className={`absolute inset-0 rounded-full border-[1.9cqw] border-ui-border ${isLoading ? 'animate-spin border-t-[var(--brand)]' : ''}`} />
+        </div>
+      )}
       {message && isLoading && (
         <span className="absolute inset-x-[12%] top-[8%] text-center text-[4.25cqw] leading-tight text-ui-text">{message}</span>
       )}
@@ -79,7 +84,7 @@ export default function Spinner({ className, showElapsed = false, centerContent 
                 onClick={onRetry}
                 className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded border-0 bg-[var(--brand-surface)] px-[2.6cqw] py-[0.8cqw] text-[4.25cqw] font-bold text-ui-white transition-colors hover:bg-[var(--brand-surface-hover)]"
               >
-                다시 시도
+                다시 불러오기
               </button>
             ) : (
               <span className="absolute left-1/2 top-1/2 w-[76%] -translate-x-1/2 -translate-y-1/2 text-center text-[4.25cqw] leading-tight text-ui-white">{errorMessage}</span>
