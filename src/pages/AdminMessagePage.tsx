@@ -40,16 +40,16 @@ import { isAdminSession } from '@/utils/adminAccess'
 const SEND_OPTIONS = [{ value: true, label: '켜기' }, { value: false, label: '끄기' }] as const
 const SAMPLE_TIME = '15:40'
 const KOREA_SAMPLE_CAPTION = '#코스피 #코스닥\n반도체 소·부·장 +6.5%\n경기 소비재 +4.8%'
-const JAPAN_SAMPLE_CAPTION = '#니케이225 (20분 지연)\n소프트웨어 +2.3%\n경기 소비재 +1.7%'
-const USA_SAMPLE_CAPTION = '#SNP500\n하이퍼 스케일러 +1.2%\n경기 소비재 +0.6%'
-const SAMPLE_HASHTAG_PATTERN = /(#코스피|#코스닥|#니케이225|#SNP500)/g
+const JAPAN_SAMPLE_CAPTION = '#닛케이 (20분 지연)\n소프트웨어 +2.3%\n경기 소비재 +1.7%'
+const USA_SAMPLE_CAPTION = '#SP500\n하이퍼 스케일러 +1.2%\n경기 소비재 +0.6%'
+const SAMPLE_HASHTAG_PATTERN = /(#코스피|#코스닥|#닛케이|#SP500)/g
 
 function renderSampleCaption(caption: string) {
   const lines = caption.split('\n')
   return lines.map((line, lineIndex) => (
     <span key={lineIndex}>
       {line.split(SAMPLE_HASHTAG_PATTERN).map((part, partIndex) => (
-        /^#(?:코스피|코스닥|니케이225|SNP500)$/.test(part)
+        /^#(?:코스피|코스닥|닛케이|SP500)$/.test(part)
           ? <span key={partIndex} className="text-[var(--sub-yellow)]">{part}</span>
           : part
       ))}
@@ -432,7 +432,7 @@ export default function AdminMessagePage() {
                         <div className="settings-ops-item h-[180px] text-sm">
                           <div className="settings-custom-control">
                             <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">정기발송</h2>
-                            <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">정기 리포트를 텔레그램으로 보낼지</p>
+                            <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">정기 리포트 발송 여부</p>
                             <SettingsSegmentedControl label="정기발송" options={SEND_OPTIONS} value={draft.enabled} onChange={value => updateDraft({ enabled: value })} />
                           </div>
                         </div>
@@ -448,7 +448,7 @@ export default function AdminMessagePage() {
                         <div className="settings-ops-item h-[180px] text-sm">
                           <div className="settings-custom-control">
                             <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">정기발송 간격</h2>
-                            <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">정기 홈 리포트를 몇 분마다 보낼지</p>
+                            <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">정기 리포트 발송 간격</p>
                             <div className="mt-auto mb-auto grid max-w-full grid-cols-[minmax(0,1fr)_100px_minmax(0,1fr)] items-center settings-control-inset">
                               <div className="col-start-2">
                                 <IntervalDial label="정기발송 간격" unit="분" size={100} value={draft.sectorSendIntervalMinutes} step={saved.collectIntervalMinutes} onChange={value => updateDraft({ sectorSendIntervalMinutes: value })} />

@@ -446,7 +446,7 @@ export default function AdminBannerPage() {
       const fallback = status === 404
         ? '배너 종료 기능을 찾을 수 없습니다. 서버 업데이트 후 다시 시도해 주세요.'
         : status === 409
-          ? '게재 중인 배너만 종료할 수 있습니다.'
+          ? '게시 중인 배너만 종료할 수 있습니다.'
           : '배너를 종료하지 못했습니다. 잠시 후 다시 시도해 주세요.'
       const message = isAxiosError(error) ? error.response?.data?.detail ?? error.response?.data?.message ?? fallback : fallback
       void appAlert(String(message), { title: '종료 실패' })
@@ -636,7 +636,7 @@ export default function AdminBannerPage() {
   }
   const handleEnd = async () => {
     if (!draft.id || selectedCampaign?.status !== 'LIVE' || isDirty) return
-    if (await appWarnConfirm('현재 게재 중인 배너를 지금 종료하시겠습니까?', { title: '배너 종료' })) endMutation.mutate(draft.id)
+    if (await appWarnConfirm('게시 중인 배너를 지금 종료하시겠습니까?', { title: '배너 종료' })) endMutation.mutate(draft.id)
   }
   const handleCancelScheduled = async () => {
     if (!draft.id || selectedCampaign?.status !== 'SCHEDULED' || isDirty) return
@@ -905,9 +905,9 @@ export default function AdminBannerPage() {
                 <SettingsPanelGroup section="adminBanner">
                     <div className="settings-plain-content">
                     {([
-                      { title: '게시', description: '현재 게재 중인 배너', items: postedCampaigns },
+                      { title: '게시', description: '지금 게시 중인 배너', items: postedCampaigns },
                       { title: '대기', description: '예약되었거나 게시할 수 있는 배너', items: pendingCampaigns },
-                      { title: '종료', description: '게재가 종료된 배너', items: endedCampaigns },
+                      { title: '종료', description: '게시가 끝난 배너', items: endedCampaigns },
                     ] as const).map(section => (
                       <div key={section.title} className="settings-ops-item h-[180px] text-sm">
                         <div className="settings-custom-control">

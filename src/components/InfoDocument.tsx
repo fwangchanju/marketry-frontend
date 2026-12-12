@@ -10,7 +10,7 @@ export function InfoPageHeading({ title, summary, effectiveDate, actions, flushB
         </h1>
         {(effectiveDate || actions) && <div className="flex shrink-0 items-center gap-2">
           {actions}
-          {effectiveDate && <p className="inline-flex shrink-0 whitespace-nowrap border border-ui-border bg-ui-panel px-2 py-1 text-xs text-ui-muted">시행일 {effectiveDate}</p>}
+          {effectiveDate && <p className="inline-flex shrink-0 whitespace-nowrap border border-ui-border bg-ui-panel px-2 py-1 text-xs text-ui-muted tabular-nums">시행일 {effectiveDate}</p>}
         </div>}
       </div>
       <p className="mt-3 text-sm leading-relaxed text-ui-text">{summary}</p>
