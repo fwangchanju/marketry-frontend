@@ -1,4 +1,5 @@
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
+import { SETTINGS_ACTION_CLASS } from '@/utils/settingsActionClass'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { adminMenu } from '@/utils/marketMenu'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -36,7 +37,7 @@ type LoadState = 'idle' | 'loading' | 'ready' | 'error'
 const MODE_PROFILES: DefaultModeProfile[] = ['marketry', 'exchange', 'mine']
 const PROFILE_LABELS = { marketry: 'MARKETRY', exchange: '거래소', mine: '내 기준' } as const
 // 거래소 MODE의 국가별 분류 출처(사이트 국가 순서). 모두 대분류만 있어 기본값은 네 국가가 같이 쓴다(2026-12-12 사용자 확인).
-const EXCHANGE_SOURCES = [['한국', '한국거래소'], ['일본', '야후파이낸스'], ['대만', '대만거래소'], ['미국', '야후파이낸스']] as const
+const EXCHANGE_SOURCES = [['KR', '한국거래소'], ['JP', '야후파이낸스'], ['TW', '대만거래소'], ['US', '야후파이낸스']] as const
 // 한국이 아닌 국가의 시가총액 범위 — 그 국가 화면의 처음 값(SNAPSHOT_MARKET_VALUE_DEFAULT_MIN)과 같은 순서다.
 const OTHER_TIER_MARKETS = [
   { market: 'japan', unit: 'JPY' },
@@ -289,9 +290,11 @@ export default function AdminDefaultPage() {
         <div ref={screenshotRef} data-main-area className="relative mt-[4px] flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
           {isLoading ? <p role="status" className="m-auto text-base text-ui-text">관리자 권한을 확인하는 중입니다.</p> : !isAdmin ? <p className="m-auto text-center text-base text-ui-text">관리자 전용 페이지입니다.</p> : <>
             <Toolbar><ToolbarModeText page="ADMIN" label="DEFAULT" showChevron menu={adminMenu('DEFAULT')} /></Toolbar>
-            <PageMainFrame borderless className="p-0" heading={<div className="mx-auto w-full max-w-4xl"><InfoPageHeading flushBottom title="기본값" summary="써 보다가 마음에 든 지금 계정의 설정을 불러와 저장하면 그 MODE의 기본값이 바뀝니다. 그 항목을 바꾼 적 없는 사람에게 보이고, MARKETRY 기본값은 비회원 첫 화면과 텔레그램에도 쓰입니다. 내 기준 기본값이 없는 항목은 MARKETRY 기본값을 따릅니다." /></div>}>
+            <PageMainFrame borderless className="p-0" heading={<div className="mx-auto w-full max-w-4xl"><InfoPageHeading flushBottom title="기본값" actions={<>{/* MODE 1~3 바로 가기. 머리(제목·설명·구분선)를 고정해 스크롤해도 버튼이 남는다(2026-12-13 사용자 결정, 배너 머리 버튼 모양). */}{MODE_PROFILES.map((profile, index) => <button key={profile} type="button" onClick={() => document.getElementById(`default-mode-${index + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2`}>MODE {index + 1}</button>)}</>} summary="관리자의 설정을 불러와 저장하면 유저의 기본값이 됩니다." /></div>}>
               {defaults.isError ? <p role="alert" className="m-0 text-sm text-ui-text">기본값을 불러오지 못했습니다.</p> : <article aria-label="기본값" className="mx-auto min-h-full w-full max-w-4xl space-y-5">
-                {MODE_PROFILES.map((profile, index) => <TelegramImageSettings key={profile} number={String(index + 1)} profileLabel={PROFILE_LABELS[profile]} sources={profile === 'exchange' ? EXCHANGE_SOURCES : undefined} saved={savedView(defaults.data?.[profile], profile, tiers, profile === 'mine' ? defaults.data?.marketry : undefined)} current={snapshots[profile]?.values ?? null} loadState={loadStates[profile]} isSaved={isSavedNow(profile)} onLoad={() => handleLoad(profile)} onSave={() => void handleSave(profile)} />)}
+
+                {/* 머리의 MODE 1~3 버튼이 이 자리로 바로 내려간다(2026-12-13 사용자 요청, 배너 페이지 머리 버튼 모양). */}
+                {MODE_PROFILES.map((profile, index) => <TelegramImageSettings key={profile} id={`default-mode-${index + 1}`} number={String(index + 1)} title={`MODE ${index + 1}`} profileLabel={PROFILE_LABELS[profile]} sources={profile === 'exchange' ? EXCHANGE_SOURCES : undefined} saved={savedView(defaults.data?.[profile], profile, tiers, profile === 'mine' ? defaults.data?.marketry : undefined)} current={snapshots[profile]?.values ?? null} loadState={loadStates[profile]} isSaved={isSavedNow(profile)} onLoad={() => handleLoad(profile)} onSave={() => void handleSave(profile)} />)}
                 <CommonDefaultSettings number="4" saved={savedCommon} current={commonCurrent} loadState={loadStates.common} isSaved={isSavedNow('common')} onLoad={() => handleLoad('common')} onSave={() => void handleSave('common')} />
               </article>}
             </PageMainFrame>

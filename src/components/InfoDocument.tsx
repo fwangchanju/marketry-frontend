@@ -18,9 +18,9 @@ export function InfoPageHeading({ title, summary, effectiveDate, actions, flushB
   )
 }
 
-export function InfoSection({ number, title, children }: { number?: string; title: string; children: ReactNode }) {
+export function InfoSection({ id, number, title, children }: { id?: string; number?: string; title: string; children: ReactNode }) {
   return (
-    <section className="border-b border-ui-border pb-5 last:border-b-0">
+    <section id={id} className="scroll-mt-4 border-b border-ui-border pb-5 last:border-b-0">
       {title && <h2 className="flex items-center gap-2 text-lg font-bold text-ui-white">
         {number && <span aria-hidden="true" className="inline-flex h-6 min-w-6 items-center justify-center bg-brand-surface px-1.5 text-xs font-bold text-brand">{number}</span>}
         {!number && <span className="h-4 w-1 shrink-0 rounded-sm bg-brand" />}

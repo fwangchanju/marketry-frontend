@@ -35,7 +35,7 @@ export default function SourcePage() {
         <InfoPageHeading
           flushBottom
           title="데이터"
-          summary="MARKETRY는 아래 출처의 정보를 가공해 시장 지도를 보여 줍니다. 데이터는 오류가 있거나 늦게 반영될 수 있으며 투자 참고용으로만 제공합니다."
+          summary="아래 출처의 정보를 가공해 시장 지도를 보여 줍니다. 오류나 지연이 있을 수 있으며 투자 참고용으로만 제공합니다."
         />
       )}
     >

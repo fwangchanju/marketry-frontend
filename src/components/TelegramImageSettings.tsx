@@ -4,6 +4,8 @@ import type { TelegramImageValues } from '@/hooks/useTelegramImageSetting'
 import { ACCENT_PALETTE } from '@/utils/accentPalette'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
 // 텔레그램 설정의 MARKETRY 그림도 확정 심볼(투명 배경)을 쓴다(2026-11-16 사용자 결정, 정사각형이라 찌그러지지 않는다).
+import MarketFlagIcon from '@/components/MarketFlagIcon'
+import type { MarketFlag } from '@/utils/marketFlag'
 import marketrySymbol from '@/assets/marketry-symbol-confirmed.png'
 
 const DEPTHS = ['대분류', '중분류', '소분류']
@@ -30,7 +32,8 @@ const METRICS: Record<string, string> = {
   upDownCount: '상승/하락 종목 수', marketValue: '그룹 시가총액 합계',
 }
 const ACTION_CLASS = 'flex h-[25px] w-[90px] shrink-0 items-center justify-center gap-1.5 rounded-[4px] border-0 px-1.5 text-[13px]/4 font-semibold text-ui-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-35'
-const VALUE_CLASS = 'min-h-[25px] min-w-0 rounded-[4px] border border-transparent bg-[var(--ui-control)] px-2 py-1 text-[13px]/4 font-medium'
+// 설정값·현재값 글자는 칸 머리와 맞춰 가운데 정렬한다(2026-12-13 사용자 결정).
+const VALUE_CLASS = 'min-h-[25px] min-w-0 text-center rounded-[4px] border border-transparent bg-[var(--ui-control)] px-2 py-1 text-[13px]/4 font-medium'
 const LABEL_CLASS = 'flex min-h-[25px] min-w-0 items-center gap-1 px-1 text-[13px]/4 font-medium text-ui-white'
 
 function won(value: number) {
@@ -38,10 +41,10 @@ function won(value: number) {
   return `${(value / 1e8).toLocaleString('ko-KR')}억`
 }
 
-function ColorValue({ color }: { color: string }) {
+function ColorValue({ color, fixed = false }: { color: string; fixed?: boolean }) {
   const fixedLabels: Record<string, string> = { '#12b8a6': '청록', [EXCHANGE_ACCENT_HEX]: '하늘', '#6688ff': '선명한 파랑', '#aabaff': '연한 파랑' }
   const label = fixedLabels[color.toLowerCase()] ?? ACCENT_PALETTE.find(option => option.value.toLowerCase() === color.toLowerCase())?.label ?? color
-  return <span className="inline-flex h-4 items-center gap-2 leading-4"><span aria-hidden="true" className="h-3.5 w-[8px] shrink-0 border border-ui-white/35 [clip-path:polygon(50%_0,100%_18%,100%_100%,0_100%,0_18%)]" style={{ backgroundColor: color }} />{label}</span>
+  return <span className="inline-flex h-4 items-center gap-2 leading-4"><span aria-hidden="true" className="h-3.5 w-[8px] shrink-0 border border-ui-white/35 [clip-path:polygon(50%_0,100%_18%,100%_100%,0_100%,0_18%)]" style={{ backgroundColor: color }} />{label}{fixed && ' (고정)'}</span>
 }
 
 // 금액 표기는 MAP 설정창 시가총액 범위와 같다(화폐 단위는 국가 이름 옆에 한 번 적는다).
@@ -89,8 +92,9 @@ function SettingValue({ value, index, profileLabel }: { value: TelegramImageValu
   if (!value) return <>-</>
   if (typeof index !== 'number') return <>{rowText(value, index, profileLabel)}</>
   const items = labels(value, profileLabel)
-  if (index === 8 && profileLabel === 'MARKETRY') return <>청록 (고정)</>
-  if (index === 8 && profileLabel === '거래소') return <>하늘 (고정)</>
+  // MARKETRY·거래소의 고정 색상도 내 기준과 같은 견본을 붙인다(2026-12-13 사용자 결정).
+  if (index === 8 && profileLabel === 'MARKETRY') return <ColorValue color="#12b8a6" fixed />
+  if (index === 8 && profileLabel === '거래소') return <ColorValue color={EXCHANGE_ACCENT_HEX} fixed />
   if (index === 8) return <ColorValue color={items[index]} />
   return <>{items[index]}</>
 }
@@ -102,21 +106,21 @@ function hasDifferentValue(saved: TelegramImageValues | null, current: TelegramI
   return rowText(saved, index, profileLabel) !== rowText(current, index, profileLabel)
 }
 
-function ValueRow({ name, index, saved, current, profileLabel, indent = false }: { name: string; index: RowId; saved: TelegramImageValues | null; current: TelegramImageValues | null; profileLabel: string; indent?: boolean }) {
+function ValueRow({ name, index, saved, current, profileLabel }: { name: string; index: RowId; saved: TelegramImageValues | null; current: TelegramImageValues | null; profileLabel: string }) {
   const isDifferent = hasDifferentValue(saved, current, index, profileLabel)
   const fixedColor = index === 8 && profileLabel !== '내 기준'
-  return <div className={`grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] gap-2 ${indent ? 'py-1' : 'border-t border-ui-border/50 py-2'}`}>
-    <span className={`${LABEL_CLASS} ${indent ? 'whitespace-nowrap pl-4 text-ui-text' : ''}`}>{name}</span>
-    <span className={`${VALUE_CLASS} flex items-center justify-between gap-1 text-ui-white`}>
+  return <div className={`grid grid-cols-3 gap-2 border-t border-ui-border/50 py-2`}>
+    <span className={`${LABEL_CLASS} whitespace-nowrap justify-center`}>{name}</span>
+    <span className={`${VALUE_CLASS} flex items-center justify-center gap-1 text-center text-ui-white`}>
       <span className="min-w-0"><SettingValue value={saved} index={index} profileLabel={profileLabel} /></span>
     </span>
-    <span className={`${VALUE_CLASS} flex items-center justify-between gap-1 ${isDifferent ? '!border-brand !bg-[var(--brand-surface)] text-ui-white' : 'text-ui-white'}`}>
+    <span className={`${VALUE_CLASS} flex items-center justify-center gap-1 text-center ${isDifferent ? '!border-brand !bg-[var(--brand-surface)] text-ui-white' : 'text-ui-white'}`}>
       <span className="min-w-0">{isDifferent && <span className="sr-only">설정값과 다름: </span>}{fixedColor ? '-' : <SettingValue value={current} index={index} profileLabel={profileLabel} />}</span>
     </span>
   </div>
 }
 
-const COLUMN_HEAD = <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] gap-x-2 text-center text-xs font-semibold text-ui-muted"><span>항목</span><span>설정값</span><span>현재값</span></div>
+const COLUMN_HEAD = <div className="grid grid-cols-3 gap-x-2 text-center text-xs font-semibold text-ui-muted"><span>항목</span><span>설정값</span><span>현재값</span></div>
 
 // 불러오기·저장 버튼 줄. 공통 설정 칸도 같은 모양을 쓴다.
 export function DefaultActions({ loadState, canSave, isSaved, onLoad, onSave }: { loadState: 'idle' | 'loading' | 'ready' | 'error'; canSave: boolean; isSaved: boolean; onLoad: () => void; onSave: () => void }) {
@@ -146,8 +150,8 @@ export function CommonDefaultSettings({ number, saved, current, loadState, isSav
         {COLUMN_HEAD}
         {['종목 정보 여는 방식', '종목 차트 여는 방식'].map((name, index) => {
           const isDifferent = current !== null && savedRows[index] !== currentRows[index]
-          return <div key={name} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] gap-2 border-t border-ui-border/50 py-2">
-            <span className={LABEL_CLASS}>{name}</span>
+          return <div key={name} className="grid grid-cols-3 gap-2 border-t border-ui-border/50 py-2">
+            <span className={`${LABEL_CLASS} justify-center`}>{name}</span>
             <span className={`${VALUE_CLASS} text-ui-white`}>{savedRows[index]}</span>
             <span className={`${VALUE_CLASS} ${isDifferent ? '!border-brand !bg-[var(--brand-surface)]' : ''} text-ui-white`}>{isDifferent && <span className="sr-only">설정값과 다름: </span>}{currentRows[index]}</span>
           </div>
@@ -159,7 +163,9 @@ export function CommonDefaultSettings({ number, saved, current, loadState, isSav
 }
 
 export default function TelegramImageSettings({
+  id,
   number,
+  title,
   profileLabel,
   sources,
   saved,
@@ -169,10 +175,12 @@ export default function TelegramImageSettings({
   onLoad,
   onSave,
 }: {
+  id?: string
   number: string
+  title: string
   profileLabel: 'MARKETRY' | '거래소' | '내 기준'
   // 거래소 MODE는 국가마다 분류 출처가 다르다(한국거래소·야후파이낸스·대만거래소). 칸 맨 위에 국가별로 적는다.
-  sources?: readonly (readonly [string, string])[]
+  sources?: readonly (readonly [MarketFlag, string])[]
   saved: TelegramImageValues | null
   current: TelegramImageValues | null
   loadState: 'idle' | 'loading' | 'ready' | 'error'
@@ -187,22 +195,27 @@ export default function TelegramImageSettings({
     ...TABS.flatMap(tab => rowsOf(tab.rows)),
   ]
   const hasChange = saved !== null && current !== null && allRows.some(index => hasDifferentValue(saved, current, index, profileLabel))
-  return <InfoSection number={number} title={profileLabel}>
+  return <InfoSection id={id} number={number} title={title}>
     <div className="mx-auto w-full max-w-[674px] overflow-hidden border border-ui-border bg-ui-panel p-4 text-sm">
       <div className="space-y-3">
-        {profileLabel === 'MARKETRY' && <section aria-label={profileLabel} className="rounded-md border border-ui-border bg-ui-background/50 px-3 py-2">
-          <h3 className="flex items-center gap-2 text-lg font-semibold text-ui-white"><img src={marketrySymbol} alt="" aria-hidden="true" className="h-10 w-10 shrink-0 object-contain" />{profileLabel}</h3>
-        </section>}
-        {sources && <section aria-label="국가별 분류" className="flex flex-wrap gap-x-4 gap-y-1 rounded-md border border-ui-border bg-ui-background/50 px-3 py-2 text-[13px]/5">
-          {sources.map(([country, source]) => <span key={country} className="whitespace-nowrap"><span className="mr-1.5 font-semibold text-ui-muted">{country}</span><span className="text-ui-white">{source}</span></span>)}
-        </section>}
+        {/* 칸 제목은 MODE 1~3이고, 첫 상자는 세 MODE 모두 같은 높이·글자 크기·색의 한 줄이다(2026-12-13 사용자 결정).
+            MARKETRY는 로고와 이름, 거래소는 국기와 그 국가의 분류 출처, 내 기준은 SECTOR 메뉴 아이콘과 이름을 적는다. */}
+        <section aria-label={profileLabel} className="rounded-md border border-ui-border bg-ui-background/50 px-3 py-2">
+          <h3 className="flex min-h-10 flex-wrap items-center gap-x-5 gap-y-1 text-lg font-semibold text-ui-white">
+            {sources
+              ? sources.map(([country, source]) => <span key={country} className="inline-flex items-center gap-2 whitespace-nowrap"><MarketFlagIcon flag={country} className="!h-5" />{source}</span>)
+              : <>{profileLabel === 'MARKETRY'
+                ? <img src={marketrySymbol} alt="" aria-hidden="true" className="-my-1 mr-[-12px] h-10 w-10 shrink-0 object-contain" />
+                : <span aria-hidden="true" className="-my-1 mr-[-12px] inline-flex h-10 w-10 shrink-0 items-center justify-center"><SettingsSectionIcon icon="custom-edit" className="h-7 w-7 text-brand" /></span>}{profileLabel}</>}
+          </h3>
+        </section>
         {TABS.map(tab => {
           return <section key={tab.label} aria-label={tab.label} className="rounded-md border border-ui-border bg-ui-background/50 p-3">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-ui-white"><SettingsSectionIcon icon={tab.icon} className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />{tab.label}<span className="h-px flex-1 bg-ui-border" /></h3>
             {COLUMN_HEAD}
             {tab.countries && <>
-              <div className="border-t border-ui-border/50 pt-2"><span className={LABEL_CLASS}>{NAMES[0]}</span></div>
-              {DEFAULT_TIER_COUNTRIES.map(country => <ValueRow key={country.label} indent name={country.label} index={`tier:${country.prefix}`} saved={saved} current={current} profileLabel={profileLabel} />)}
+              {/* 국가별 시가총액 범위는 한 줄에 "시가총액 범위 - 한국 (KRW)"처럼 적는다(2026-12-13 사용자 결정). */}
+              {DEFAULT_TIER_COUNTRIES.map(country => <ValueRow key={country.label} name={`시가총액 범위 - ${country.label}`} index={`tier:${country.prefix}`} saved={saved} current={current} profileLabel={profileLabel} />)}
             </>}
             {rowsOf(tab.rows).map(index => <ValueRow key={NAMES[index]} name={NAMES[index]} index={index} saved={saved} current={current} profileLabel={profileLabel} />)}
           </section>

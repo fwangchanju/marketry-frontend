@@ -16,7 +16,7 @@ export default function PrivacyPolicyPage() {
           flushBottom
           title="개인정보처리방침"
           effectiveDate={EFFECTIVE_DATE}
-          summary="MARKETRY가 어떤 정보를 수집하고, 어디에 쓰며, 언제 삭제하는지 안내합니다."
+          summary="어떤 정보를 수집하고, 어디에 쓰며, 언제 삭제하는지 안내합니다."
         />
       )}
     >
