@@ -15,7 +15,7 @@ export default function TermsPage() {
           flushBottom
           title="이용약관"
           effectiveDate={EFFECTIVE_DATE}
-          summary="MARKETRY 서비스를 이용할 때 적용되는 기준입니다. 비회원 방문과 회원 기능 모두 이 약관의 적용을 받습니다."
+          summary="서비스 이용 기준입니다."
         />
       )}
     >

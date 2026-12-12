@@ -311,8 +311,8 @@ export default function AdminMessagePage() {
                     <div className="mx-auto w-full max-w-4xl">
                       <InfoPageHeading
                         flushBottom
-                        title="텔레그램"
-                        summary="한국·일본·미국 증시 지도를 각각 텔레그램 메시지로 받아봅니다. 정기 발송 여부와 시각은 설정창에서 조정합니다."
+                        title="메시지"
+                        summary="증시 지도를 텔레그램으로 받아봅니다."
                       />
                     </div>
                   )}
