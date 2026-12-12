@@ -40,14 +40,33 @@ export function InfoCallout({ title, children }: { title: string; children: Reac
   )
 }
 
-export function InfoFact({ label, children }: { label: string; children: ReactNode }) {
+// 이름과 내용이 짝인 정보 — 데이터 페이지 출처 카드와 같은 모양(청록 막대 제목 + 본문, 2열 카드)이다(2026-12-13 사용자 결정).
+// badge를 주면 제목 오른쪽에 분류 배지를 붙인다. 여러 개는 INFO_CARDS 격자로 감싼다.
+export function InfoCard({ title, badge, children }: { title: string; badge?: string; children: ReactNode }) {
   return (
-    <div className="border-b border-ui-border px-3 py-3 last:border-b-0 sm:grid sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4">
-      <h3 className="font-bold text-ui-white">{label}</h3>
-      <div className="mt-1 leading-relaxed text-ui-text sm:mt-0">{children}</div>
-    </div>
+    <section className="border border-ui-border bg-ui-panel p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-base font-bold text-ui-white">
+          <span aria-hidden="true" className="h-4 w-1 rounded-sm bg-brand" />
+          {title}
+        </h3>
+        {badge && <span className="border border-ui-border px-2 py-1 text-xs text-ui-muted">{badge}</span>}
+      </div>
+      <div className="mt-3 text-sm leading-relaxed text-ui-text">{children}</div>
+    </section>
+  )
+}
+
+// 문의 이메일 — 이용약관·개인정보처리방침·문의 세 페이지가 같은 버튼을 쓴다. 누르면 메일 앱이 열린다(2026-12-13 사용자 결정).
+export const CONTACT_EMAIL = 'marketry2026@gmail.com'
+
+export function InfoEmailButton() {
+  return (
+    <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex border-0 bg-brand-surface px-3 py-2 text-sm font-bold text-ui-white hover:bg-brand-surface-hover focus-visible:bg-brand-surface-hover">
+      {CONTACT_EMAIL}
+    </a>
   )
 }
 
 export const INFO_LIST = 'list-disc space-y-1 pl-5 text-sm leading-relaxed text-ui-text'
-export const INFO_FACTS = 'overflow-hidden border border-ui-border bg-ui-panel'
+export const INFO_CARDS = 'grid grid-cols-1 gap-3 md:grid-cols-2'
