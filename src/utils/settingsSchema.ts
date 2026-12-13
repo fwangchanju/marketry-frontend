@@ -82,6 +82,9 @@ export const STOCK_POPUP_ON_HOVER_KEY = 'common.stockPopupOnHover'
 // 분류에 딸린 값(태그, 제외 그룹). 어느 모드든 누르는 즉시 저장한다.
 const GROUP_ITEMS = new Set(['sectorTags', 'excludedSectorKeys', 'excludedSectorIds', 'excludedSectorNames', 'excludedSectorKeysMigrated'])
 
+// 지도 태그를 기본값에서 찾을 나라. 업종 이름표와 태그 번호가 나라마다 달라 나라별로 따로 둔다.
+const TAG_MARKETS = new Set(['korea', 'japan', 'taiwan', 'usa'])
+
 // 회원의 설정은 모두 계정에 저장한다(2026-12-11 사용자 결정). 다른 것은 저장하는 때뿐이다.
 // - now: 바꾸는 즉시(거래소·MARKETRY의 값, 태그·제외 그룹, 종목 정보·종목 차트)
 // - onSave: 저장 버튼을 누를 때(내 기준의 화면 설정)
@@ -123,7 +126,13 @@ export const COMMON_DEFAULT_ITEMS: Readonly<Record<string, string>> = {
 export function profileFromSettingKey(key: string): { profile: DefaultProfileName; key: string; fallback?: 'marketry' } | null {
   if (Object.hasOwn(COMMON_DEFAULT_ITEMS, key)) return { profile: 'common', key: COMMON_DEFAULT_ITEMS[key] }
   const match = PROFILE_KEY.exec(key)
-  if (!match || GROUP_ITEMS.has(match[3])) return null
+  if (!match) return null
+  // 지도 태그는 나라별로 따로 두고(MARKETRY·거래소만) 기본값 이름은 "나라.sectorTags"다.
+  // 예) korea.marketry.sectorTags → marketry의 korea.sectorTags, japan.exchange.sectorTags → exchange의 japan.sectorTags.
+  if (match[3] === 'sectorTags' && match[2] !== 'mine' && TAG_MARKETS.has(match[1])) {
+    return { profile: match[2] === 'exchange' ? 'exchange' : 'marketry', key: `${match[1]}.sectorTags` }
+  }
+  if (GROUP_ITEMS.has(match[3])) return null
   const stored = PROFILE_KEY.exec(storedSettingKey(key))
   const sharedName = stored && stored[1] === 'shared' ? SHARED_ITEMS[stored[3]] ?? null : null
   const item = sharedName ?? (match[1] === 'korea' ? match[3] : MARKET_TIER_ITEMS.has(match[3]) ? `${match[1]}.${match[3]}` : null)
