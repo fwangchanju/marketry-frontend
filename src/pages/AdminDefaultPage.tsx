@@ -23,6 +23,8 @@ import { useSession } from '@/hooks/useSession'
 import type { TelegramImageValues } from '@/hooks/useTelegramImageSetting'
 import { useDefaultPreferences, type DefaultProfiles } from '@/hooks/useDefaultPreferences'
 import { useCustomPreferences } from '@/hooks/useCustomPreferences'
+import { useDefaultTagRows } from '@/hooks/useDefaultTagRows'
+import { TAG_MARKETS } from '@/utils/defaultTagRows'
 import { STOCK_CHART_TRIGGER_KEY, STOCK_POPUP_ON_HOVER_KEY, profileDefaultForSettingKey, readSavedSetting } from '@/utils/settingsSchema'
 import { SNAPSHOT_MARKET_VALUE_DEFAULT_MIN } from '@/utils/snapshotMarketValue'
 import { isAdminSession } from '@/utils/adminAccess'
@@ -178,6 +180,8 @@ function savedView(profileSettings: Record<string, unknown> | undefined, profile
   for (const source of [fallback, profileSettings]) {
     for (const [key, value] of Object.entries(source ?? {})) {
       if (key === 'excludedSectorKeys' || key === 'excludedSectorNames') continue
+      // 지도 태그는 태그 칸이 따로 보여 주고, 저장할 때 현재 태그를 명시해 넣는다.
+      if (key.endsWith('.sectorTags')) continue
       if (key === 'strongIndustryColor' && profile !== 'mine') continue
       if (source === fallback && own(key)) continue
       preferences[key] = value
@@ -229,6 +233,10 @@ export default function AdminDefaultPage() {
     enabled: isAdmin,
     retry: false,
   })
+  // 지도 태그 칸 — 설정값은 이 MODE의 기본값, 현재값은 불러오기 뒤 계정 태그(없으면 공개 기본값)다.
+  // 저장할 때는 지금 계정의 태그를 그대로 이 MODE의 기본값에 넣는다.
+  const marketryTags = useDefaultTagRows('marketry', defaults.data?.marketry, loadStates.marketry === 'ready')
+  const exchangeTags = useDefaultTagRows('exchange', defaults.data?.exchange, loadStates.exchange === 'ready')
   const save = useMutation({
     mutationFn: ({ value }: { value: DefaultProfiles; profile: DefaultProfile; snapshot: string }) => saveAdminDefaults(value),
     onSuccess: (result, variables) => {
@@ -274,9 +282,16 @@ export default function AdminDefaultPage() {
     const snapshot = snapshots[profile]
     if (!snapshot) return
     if (!await appConfirm(`[${label}] 설정을 기본값으로 저장하시겠습니까?`, { title: '기본값 저장' })) return
+    const payload = profilePayload(snapshot, profile)
+    // 저장할 때 화면에 없는 값(지도 태그)은 남겨 둔다 — 태그 칸이 없어도 저장으로 지워지지 않게.
+    // 지도 태그는 나라별로 지금 계정의 태그(없으면 공개 기본값)를 그 MODE의 기본값에 넣는다. 내 기준은 자기 분류에 붙인다.
+    const tags = profile === 'marketry' ? marketryTags.currentByMarket : profile === 'exchange' ? exchangeTags.currentByMarket : null
+    if (tags) for (const market of TAG_MARKETS) payload[`${market}.sectorTags`] = tags[market]
+    // 태그를 아직 조회하지 못했을 때는 이 MODE에 저장돼 있던 태그만 남기고, 화면에 없는 옛 항목은 지운다.
+    const previousTags = Object.fromEntries(Object.entries(defaults.data?.[profile] ?? {}).filter(([key]) => key.endsWith('.sectorTags')))
     const next: DefaultProfiles = {
       ...defaults.data,
-      [profile]: profilePayload(snapshot, profile),
+      [profile]: { ...previousTags, ...payload },
     }
     save.mutate({ value: next, profile, snapshot: JSON.stringify(snapshot) })
   }
@@ -294,7 +309,7 @@ export default function AdminDefaultPage() {
               {defaults.isError ? <p role="alert" className="m-0 text-sm text-ui-text">기본값을 불러오지 못했습니다.</p> : <article aria-label="기본값" className="mx-auto min-h-full w-full max-w-4xl space-y-5">
 
                 {/* 머리의 MODE 1~3 버튼이 이 자리로 바로 내려간다(2026-12-13 사용자 요청, 배너 페이지 머리 버튼 모양). */}
-                {MODE_PROFILES.map((profile, index) => <TelegramImageSettings key={profile} id={`default-mode-${index + 1}`} number={String(index + 1)} title={`MODE ${index + 1}`} profileLabel={PROFILE_LABELS[profile]} sources={profile === 'exchange' ? EXCHANGE_SOURCES : undefined} saved={savedView(defaults.data?.[profile], profile, tiers, profile === 'mine' ? defaults.data?.marketry : undefined)} current={snapshots[profile]?.values ?? null} loadState={loadStates[profile]} isSaved={isSavedNow(profile)} onLoad={() => handleLoad(profile)} onSave={() => void handleSave(profile)} />)}
+                {MODE_PROFILES.map((profile, index) => <TelegramImageSettings key={profile} id={`default-mode-${index + 1}`} number={String(index + 1)} title={`MODE ${index + 1}`} profileLabel={PROFILE_LABELS[profile]} sources={profile === 'exchange' ? EXCHANGE_SOURCES : undefined} tagRows={profile === 'marketry' ? marketryTags.rows : profile === 'exchange' ? exchangeTags.rows : undefined} saved={savedView(defaults.data?.[profile], profile, tiers, profile === 'mine' ? defaults.data?.marketry : undefined)} current={snapshots[profile]?.values ?? null} loadState={loadStates[profile]} isSaved={isSavedNow(profile)} onLoad={() => handleLoad(profile)} onSave={() => void handleSave(profile)} />)}
                 <CommonDefaultSettings number="4" saved={savedCommon} current={commonCurrent} loadState={loadStates.common} isSaved={isSavedNow('common')} onLoad={() => handleLoad('common')} onSave={() => void handleSave('common')} />
               </article>}
             </PageMainFrame>

@@ -59,7 +59,7 @@
 
 설정창 선택형 항목의 기본 상태는 **미선택 회색 → 호버 흰색 → 선택 청록색**이다. 미선택 칸은 `--ui-control`, 호버 칸은 `--ui-control-hover`, 선택 칸은 역할에 따라 `--brand`(선택 탭·아이콘) 또는 `--brand-surface`(버튼·토글 배경)를 쓴다. 선택된 버튼에는 호버를 겹치지 않고, 선택 불가 상태는 opacity로 흐리게 표시한다. 레일형 단계 선택은 선택 위치를 청록 손잡이로 나타내며, 단계 행은 회색 계열을 유지한다. 실제 색상 견본은 각 견본 색과 선택 체크를 유지한다.
 
-거래소 분류의 설정창 안에서는 선택 표시·손잡이에 하늘색 `#55C8F2`, 선택 버튼·토글 바탕에 진한 파랑 `#2E6F9C`을 쓴다. 내 기준 설정창의 선택 표시·손잡이는 선택한 강조색을 쓰고, 버튼·토글 바탕은 강조색 60%와 어두운색을 섞는다. 내 기준의 기본 강조색은 연노랑이다.
+거래소 분류의 설정창 안에서는 선택 표시·손잡이에 하늘색 `#55C8F2`, 선택 버튼·토글 바탕에 진한 파랑 `#2E6F9C`을 쓴다. 내 기준 설정창의 선택 표시·손잡이는 선택한 강조색을 쓰고, 버튼·토글 바탕은 강조색 60%와 어두운색을 섞는다. 내 기준의 기본 강조색은 연노랑이다. 기본값 페이지의 MODE 1~3 칸도 같은 색을 쓴다(2026-12-13 사용자 결정): 칸 안에서만 `--brand`·`--brand-surface`를 바꿔 항목 아이콘과, 설정값과 다른 현재값의 테두리·바탕에 쓰고, 불러오기·저장 버튼은 공통 청록을 유지한다.
 
 홈에서 거래소 분류일 때 업종 지도·그룹 등락률 제목 배지는 같은 진한 파랑을 쓰고, 코스피·코스닥 참조 막대·이름·값은 같은 하늘색을 쓴다. 내 기준의 배지는 설정창 버튼과 같은 혼합색을, 지수 이름·막대·값은 선택한 강조색을 쓴다. MARKETRY 배지는 청록을 유지한다.
 
@@ -135,6 +135,7 @@ PC·모바일 모두 어두운 팔레트 한 벌만 쓴다. `color-scheme: dark`
 | 지도 설정창 강조 색 | `components/MapScreen.tsx` `<SettingsPanel strongIndustryColor>` | 강조 색 | 연동 |
 | 차트 종목명 | `components/StockChartView.tsx`, `MapStockChart.tsx`, `MapScreen.tsx` `accentColor` | 내 기준 강조 색 / 거래소 `--exchange-accent` | 연동 |
 | 분류 배지 | `components/TaxonomyBadge.tsx` | 내 기준 강조 색 + 60% 혼합 | 연동 |
+| 기본값 페이지 설정 비교표 | `components/TelegramImageSettings.tsx` (MODE 칸 안 `--brand`·`--brand-surface`) | MARKETRY 청록 / 거래소 `--exchange-accent`·`--exchange-surface` / 내 기준 강조 색 + 60% 혼합 | 연동 |
 | 설정 기본값 | `utils/settingDefaults.ts` `profileAccent` | 거래소 `#55c8f2` | 미연동 |
 | 텔레그램 색 이름표 | `components/TelegramImageSettings.tsx` `fixedLabels` | 거래소 `#55c8f2` | 미연동 |
 

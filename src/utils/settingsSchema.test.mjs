@@ -15,9 +15,21 @@ test('기본값은 MODE마다 하나에서 찾는다(내 기준은 자기 값 �
   assert.deepEqual(profileFromSettingKey('taiwan.mine.tierRangeMaxValue'), { profile: 'mine', key: 'taiwan.tierRangeMaxValue', fallback: 'marketry' })
   assert.deepEqual(profileFromSettingKey('shared.mine.strongIndustryColor'), { profile: 'mine', key: 'strongIndustryColor' })
   assert.deepEqual(profileFromSettingKey('common.stockChartTrigger'), { profile: 'common', key: 'stockChartTrigger' })
+  // 지도 태그는 나라별로 찾고, 내 기준은 각자 만든 분류에 붙이므로 기본값이 없다.
+  assert.deepEqual(profileFromSettingKey('korea.marketry.sectorTags'), { profile: 'marketry', key: 'korea.sectorTags' })
+  assert.deepEqual(profileFromSettingKey('japan.exchange.sectorTags'), { profile: 'exchange', key: 'japan.sectorTags' })
+  for (const key of ['korea.mine.sectorTags', 'shared.mine.sectorTags']) assert.equal(profileFromSettingKey(key), null, key)
   // 그룹 제외는 기본값이 없고, 한국이 아닌 국가의 국가별 항목은 시가총액 범위만 찾는다.
   for (const key of ['korea.marketry.excludedSectorKeys', 'japan.marketry.tierRangeMinIndex']) assert.equal(profileFromSettingKey(key), null, key)
   assert.equal(profileFromSettingKey('heatmap.colorScale'), null)
+})
+
+test('지도 태그 기본값은 나라별로 찾는다(MARKETRY·거래소만)', () => {
+  const defaults = { marketry: { 'korea.sectorTags': { a: 2 } }, exchange: { 'japan.sectorTags': { b: 4 } } }
+  assert.deepEqual(profileDefaultForSettingKey(defaults, 'korea.marketry.sectorTags', {}), { found: true, value: { a: 2 } })
+  assert.deepEqual(profileDefaultForSettingKey(defaults, 'japan.exchange.sectorTags', {}), { found: true, value: { b: 4 } })
+  assert.deepEqual(profileDefaultForSettingKey(defaults, 'usa.marketry.sectorTags', {}), { found: false, value: {} })
+  assert.deepEqual(profileDefaultForSettingKey(defaults, 'korea.mine.sectorTags', {}), { found: false, value: {} })
 })
 
 test('내 기준은 자기 기본값이 없으면 MARKETRY 기본값을 쓰고, 색상은 따르지 않는다', () => {
