@@ -270,7 +270,7 @@ function BannerDraftSlot({ draft, savedCampaign, onMetricsChange }: { draft: Ban
   }, [draft.type, draft.textScalePercent, onMetricsChange])
   return (
     <div ref={previewSlotRef} aria-hidden="true" inert data-ad-banner-slot="728x90" data-banner-draft-preview="" className="pointer-events-none fixed left-[-10000px] top-0 h-[90px] w-[728px] overflow-hidden">
-      <BannerPreview type={draft.type} title={draft.title} text={draft.text} imageUrl={imageUrl} size={{ width: 728, height: 90 }} textScalePercent={draft.textScalePercent} textBold={draft.textBold} emptyMessage="광고 이미지를 선택해 주세요." className="border-0 bg-transparent" framed={false} />
+      <BannerPreview type={draft.type} title={draft.title} text={draft.text} imageUrl={imageUrl} size={{ width: 728, height: 90 }} textScalePercent={draft.textScalePercent} textBold={draft.textBold} emptyMessage="이미지를 선택해 주세요." className="border-0 bg-transparent" framed={false} />
     </div>
   )
 }
@@ -297,7 +297,7 @@ function BannerEditorPreviews({ draft, campaign }: { draft: BannerDraftInput; ca
         imageUrl={draftImage?.file === draft.file ? draftImage.url : campaign?.hasImage ? campaignImageUrl(campaign) : null}
         textScalePercent={draft.textScalePercent}
         textBold={draft.textBold}
-        emptyMessage="광고 이미지를 선택해 주세요."
+        emptyMessage="이미지를 선택해 주세요."
       />
     </div>
   )
@@ -543,7 +543,7 @@ export default function AdminBannerPage() {
       return
     }
     if (!draft.title.trim() || !draft.startsAt || (draft.type === 'NOTICE' && !draft.text.trim()) || (draft.type === 'AD' && !draft.file && !savedCampaign?.hasImage)) {
-      void appAlert('제목, 문구 또는 광고 이미지와 게시 시작 시각을 확인해 주세요.', { title: '입력 확인' })
+      void appAlert('제목, 내용 또는 이미지와 게시 시작 시각을 확인해 주세요.', { title: '입력 확인' })
       return
     }
     const willPublish = !selectedCampaign || selectedCampaign.status === 'DRAFT' || selectedCampaign.status === 'ENDED'
@@ -668,7 +668,7 @@ export default function AdminBannerPage() {
     return (
       <div className="flex flex-col gap-1">
         {items.map(item => (
-          <button key={item.id} type="button" data-banner-campaign-card="" disabled={isMutating} onClick={() => void selectCampaign(item)} aria-label={`${item.type === 'AD' ? '광고' : '공지'} 배너 ${item.title} 편집`} className="flex w-full flex-col gap-2 border border-ui-border bg-ui-panel p-3 text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand disabled:cursor-wait">
+          <button key={item.id} type="button" data-banner-campaign-card="" disabled={isMutating} onClick={() => void selectCampaign(item)} aria-label={`${item.type === 'AD' ? '이미지' : '텍스트'} 배너 ${item.title} 편집`} className="flex w-full flex-col gap-2 border border-ui-border bg-ui-panel p-3 text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand disabled:cursor-wait">
             <div className="flex min-w-0 flex-col gap-1 text-sm">
               <span className="flex min-w-0 items-center gap-2">
                 <BannerTypeBadge type={item.type} size="normal" />
@@ -720,12 +720,12 @@ export default function AdminBannerPage() {
                       <InfoPageHeading
                         flushBottom
                         title="배너"
-                        summary="게시·대기·종료 상태별로 공지·광고를 확인하고 수정합니다."
+                        summary="게시·대기·종료 상태별로 텍스트·이미지 배너를 확인하고 수정합니다."
                         actions={(
                           <>
                             <button type="button" aria-pressed onClick={() => void openCampaignList()} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 bg-brand-surface`}>목록</button>
-                            <button type="button" aria-pressed={isNewNotice} onClick={() => openType('NOTICE')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewNotice ? 'bg-brand-surface' : ''}`}>신규 공지</button>
-                            <button type="button" aria-pressed={isNewAd} onClick={() => openType('AD')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewAd ? 'bg-brand-surface' : ''}`}>신규 광고</button>
+                            <button type="button" aria-pressed={isNewNotice} onClick={() => openType('NOTICE')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewNotice ? 'bg-brand-surface' : ''}`}>텍스트</button>
+                            <button type="button" aria-pressed={isNewAd} onClick={() => openType('AD')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewAd ? 'bg-brand-surface' : ''}`}>이미지</button>
                           </>
                         )}
                       />
@@ -748,8 +748,8 @@ export default function AdminBannerPage() {
                           </h1>
                           <div className="flex shrink-0 items-center gap-2">
                             <button type="button" onClick={() => void openCampaignList()} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2`}>목록</button>
-                            <button type="button" aria-pressed={isNewNotice} onClick={() => openType('NOTICE')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewNotice ? 'bg-brand-surface' : ''}`}>신규 공지</button>
-                            <button type="button" aria-pressed={isNewAd} onClick={() => openType('AD')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewAd ? 'bg-brand-surface' : ''}`}>신규 광고</button>
+                            <button type="button" aria-pressed={isNewNotice} onClick={() => openType('NOTICE')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewNotice ? 'bg-brand-surface' : ''}`}>텍스트</button>
+                            <button type="button" aria-pressed={isNewAd} onClick={() => openType('AD')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewAd ? 'bg-brand-surface' : ''}`}>이미지</button>
                           </div>
                         </div>
                         {!canEdit && isEditingCampaign && <p className="mt-2 mb-0 text-sm text-ui-muted">확인 전용</p>}

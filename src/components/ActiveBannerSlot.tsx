@@ -8,7 +8,7 @@ const SLIDE_DURATION_MS = 450
 
 function bannerContent(banner: ActiveBanner, size: AdBannerSize) {
   return banner.type === 'AD' && banner.imageUrl ? (
-    <BannerImage src={banner.imageUrl} title={banner.title ?? '광고'} size={size} linkUrl={banner.linkUrl} />
+    <BannerImage src={banner.imageUrl} title={banner.title ?? '배너'} size={size} linkUrl={banner.linkUrl} />
   ) : banner.type === 'NOTICE' ? (
     <NoticeBanner title={banner.title ?? '공지'} text={banner.text ?? ''} linkUrl={banner.linkUrl} size={size} textScalePercent={banner.textScalePercent} textBold={banner.textBold} />
   ) : null
