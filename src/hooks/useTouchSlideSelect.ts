@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { swallowNextClick } from '@/utils/swallowNextClick'
 
 // 팝업 목록에서 손가락을 누른 채 위아래로 밀면 손가락 밑 항목으로 바탕이 따라가고, 손을 뗀 항목이 선택된다(아이폰 길게 누르기 메뉴와 같은 방식, 2026-11-27 사용자 결정).
 // 마우스는 건드리지 않는다(PC는 기존 마우스 올림·클릭 그대로). 항목에는 data-slide-item을, 누르는 중인 항목에는 data-touch-active를 붙인다.
@@ -50,6 +51,8 @@ export function useTouchSlideSelect() {
     if (!item) return
     bypassRef.current = true
     try { item.click() } finally { bypassRef.current = false }
+    // 고르면서 팝업이 닫히면 뒤따르는 브라우저 클릭이 목록 밖(방금 뜬 로그인 창의 바깥, 아래 지도)에 떨어져 onClickCapture로는 막지 못한다.
+    swallowNextClick()
   }
   const onPointerCancel = (event: ReactPointerEvent<HTMLElement>) => {
     if (event.pointerId !== pointerIdRef.current) return
