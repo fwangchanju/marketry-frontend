@@ -93,7 +93,7 @@ export default function SummaryScreen({ market, menu, taxonomy, filters, colors,
       <NavBar />
       <NavSubBar actions={<NavBarPageActions onToggleSettings={() => setIsSettingsOpen(open => !open)} isSettingsOpen={isSettingsOpen} isNativeFullscreen={isNativeFullscreen} onToggleFullscreen={handleToggleNativeFullscreen} onOpenShare={() => openScreenshot(mainRef.current)} isScreenshotOpen={isShareOpen} />} />
       <div ref={rowRef} className="main-settings-row relative z-10 flex min-h-0 flex-1 overflow-hidden bg-ui-background text-ui-white">
-        {/* 스크린샷 대상 — 메인 영역 전체(툴바부터 맨 아래 줄까지)다. */}
+        {/* 스크린샷 대상 — 메인 영역(툴바부터 본문까지)이며 맨 아래 줄은 뺀다. */}
         <div ref={mainRef} data-main-area className="mt-[4px] flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">
           <Toolbar>{toolbar}</Toolbar>
           {/* 로딩·오류 원은 모든 페이지 공통 자리(MainAreaLoading)에 하나만 두고 틀은 모두 감춘다. */}
@@ -114,7 +114,7 @@ export default function SummaryScreen({ market, menu, taxonomy, filters, colors,
               </div>
             )}
           </div>
-          <DisclaimerFooter captureFullWidthAlign rightContent={<ChangeRateBar swatches={legendSwatches} />} />
+          <DisclaimerFooter rightContent={<ChangeRateBar swatches={legendSwatches} />} />
         </div>
         <div className={`flex shrink-0 pt-[4px] ${isOnLeft ? 'order-first' : ''}`}>
           <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} sectionOrder={SECTION_ORDER} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Summary" taxonomyAtBottom isOpen={isSettingsOpen} onOpenChange={setIsSettingsOpen} isOnLeft={isOnLeft} onToggleSide={toggleSide}>

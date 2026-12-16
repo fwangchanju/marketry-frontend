@@ -8,7 +8,7 @@
 |---|---|---|---|
 | **상단 영역** | `#1a1a1a` (어두운 중립 회색) | 맨 위 줄. 로고, 계정 배지·프로필, 오른쪽 끝 버튼 4개(브라우저 저장값 초기화·스크린샷·전체 화면·설정) | `NavBar`, `NavBarPageActions` |
 | **좌측 메뉴** | `#2a2a2a` (중립 회색) | 상단 영역 아래 왼쪽 80px 세로줄. 맨 위 시장 국기, MAP · GRAPH · SUMMARY · CHART · SECTOR · STOCK 메뉴(글자 위에 설정창과 같은 아이콘, CHART는 2026-12-09에 넣었고 지금 나라의 시가총액 1위 종목 차트로 간다), 관리자에게만 맨 아래 ADMIN | `NavSubBar`, `MarketFlagIcon` |
-| **메인 영역** | `#0a0a0a` (거의 검정) | 가운데. 페이지마다 다르다(Map은 히트맵, Graph는 막대 그래프, Custom은 표). 화면 스크린샷은 메인 영역만 찍는다. | `src/components/MapScreen.tsx`, `GraphPage.tsx`, `CustomPage.tsx` |
+| **메인 영역** | `#0a0a0a` (거의 검정) | 가운데. 페이지마다 다르다(Map은 히트맵, Graph는 막대 그래프, Custom은 표). 화면 스크린샷은 메인 영역에서 맨 아래 줄(면책 문구·범례)을 뺀 부분만 찍는다. | `src/components/MapScreen.tsx`, `GraphPage.tsx`, `CustomPage.tsx` |
 | **사이드 영역** (설정창·정보 패널) | `#2a2a2a` (중립 회색) | 옆에 붙은 설정·정보 영역. 이동 버튼으로 왼쪽과 오른쪽을 바꿀 수 있고 접을 수도 있다. | `SettingsPanel`, `PageInfoPanel` |
 
 - 영역을 구분할 때는 바탕색을 기준으로 한다. 색이 같은 줄은 같은 영역이다. 다만 좌측 메뉴와 사이드 영역은 바탕색(`#2a2a2a`)이 같아 위치(왼쪽 세로줄 / 옆 설정창)로 구분한다.
