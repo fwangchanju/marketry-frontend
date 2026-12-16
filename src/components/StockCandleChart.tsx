@@ -28,7 +28,7 @@ const DOWN_COLOR = '#3182f6'
 // 봉 한 칸의 최소 폭(px) — 더 줄이면 몸통·꼬리가 선처럼 뭉개져 이 폭에서 축소를 멈춘다(라이브러리 기본 0.5).
 // 2026-12-06에 4px로 정했으나 MOBILE에서 일봉이 3개월 반까지만 보여 PC·MOBILE 모두 3px로 낮췄다(2026-12-09 사용자 결정).
 const MIN_BAR_SPACING = 3
-// 날짜 줄 글자 하나가 차지한다고 볼 글자 수(라이브러리 기본 8). "2026년"이 겹치지 않는 가장 좁은 값.
+// 날짜 줄 글자 하나가 차지한다고 볼 글자 수(라이브러리 기본 8). 연도를 두 자리로 줄인 뒤에도 눈금이 촘촘해지지 않게 그대로 둔다.
 const TICK_MARK_CHARACTERS = 4
 // 회색은 새 값을 만들지 않고 공통 무채색 단계(docs/ui-colors.md)만 쓴다(2026-12-16 사용자 결정). 캔버스에 그리는 곳은 resolveColor로 실제 값을 읽어 넘긴다.
 // 커서 가격 배지와 0% 현재가 배지의 회색.
@@ -222,6 +222,8 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
     const monthStartIndex = new Map<string, number>()
     bars.forEach((bar, index) => { if (!monthStartIndex.has(bar.date.slice(0, 7))) monthStartIndex.set(bar.date.slice(0, 7), index) })
     const tickMarkFormatter = (time: Time, type: TickMarkType) => {
+      // 연도는 두 자리(26년)로 쓴다 — 네 자리는 창이 좁을 때 월봉에서 옆 연도와 겹쳤다(2026-12-16 사용자 요청).
+      if (type === TickMarkType.Year && typeof time === 'string') return `${time.slice(2, 4)}년`
       if (type !== TickMarkType.DayOfMonth || typeof time !== 'string') return null
       const index = indexOfDate.get(time)
       const start = monthStartIndex.get(time.slice(0, 7))
@@ -251,7 +253,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       // 휠로 확대·축소할 때 커서 자리가 아니라 오른쪽 끝을 기준으로 해 마지막 봉과 빈칸 5개 자리는 그대로 두고 왼쪽 끝만 움직인다(2026-12-06 사용자 요청).
       // 첫 봉 왼쪽으로는 빈 공간이 생기지 않게 막고, 창 크기가 바뀌어도 보이던 기간을 그대로 둔다(같은 날 사용자 요청).
       // 오른쪽 끝은 라이브러리 fixRightEdge를 쓰면 빈칸 5개까지 없어져서, 아래에서 빈칸 5개를 넘지 않게 직접 되돌린다.
-      // 날짜 줄 글자 폭은 실제 글자("3월", "2026년")에 맞춰 잡는다. 라이브러리 기본(8글자)은 실제보다 넓어 거래일이 적은 달의 "n월"이 자주 빠졌다.
+      // 날짜 줄 글자 폭은 실제 글자("3월", "26년")에 맞춰 잡는다. 라이브러리 기본(8글자)은 실제보다 넓어 거래일이 적은 달의 "n월"이 자주 빠졌다.
       timeScale: { borderVisible: false, rightOffset: RIGHT_OFFSET_BARS, rightBarStaysOnScroll: true, fixLeftEdge: true, lockVisibleTimeRangeOnResize: true, tickMarkMaxCharacterLength: TICK_MARK_CHARACTERS, tickMarkFormatter, minBarSpacing: MIN_BAR_SPACING },
       // 터치로 밀고 놓았을 때 미끄러지지 않게 한다. 미끄러지는 동안은 라이브러리가 매 프레임 위치를 다시 정해 빈칸 5개 되돌리기가 먹지 않아서,
       // MOBILE에서 빈칸 너머로 밀렸다가 멈춘 뒤에 제자리로 돌아왔다(2026-12-07 사용자 제보). 마우스는 원래 미끄러지지 않는다.
