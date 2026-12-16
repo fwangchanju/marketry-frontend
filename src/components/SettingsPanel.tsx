@@ -310,7 +310,7 @@ const excludedSectorHint = (sectorName: string, coveredByParent: boolean, stockC
   `제외 그룹\n${sectorName}${coveredByParent ? '\n~~상위 그룹도 제외됨~~' : ''}${stockCount === 0 ? '\n~~현재 조건에서 제외되는 종목이 없습니다.~~' : ''}`
 
 // checked가 꺼지면 라벨 텍스트도 같이 옅어져서, 꺼져있다는 게 스위치 색뿐 아니라 글자로도 드러난다.
-function ToggleSwitch({
+export function ToggleSwitch({
   checked,
   onChange,
   label,

@@ -9,11 +9,13 @@ import sampleTaiwanMapImage from '@/assets/telegram-taiwan-map-sample.png'
 import sampleUsaMapImage from '@/assets/telegram-usa-map-sample.png'
 import {
   getTelegramSendSetting,
+  sortCountries,
   saveTelegramSendSetting,
   sendTelegramReportOnce,
   sendJapanTelegramReportOnce,
   sendTaiwanTelegramReportOnce,
   sendUsaTelegramReportOnce,
+  type SendCountry,
   type TelegramSendSetting,
   type TelegramSendSettingInput,
 } from '@/api/adminTelegram'
@@ -23,8 +25,7 @@ import NavBar from '@/components/NavBar'
 import NavBarPageActions from '@/components/NavBarPageActions'
 import NavSubBar from '@/components/NavSubBar'
 import ScreenshotModal from '@/components/ScreenshotModal'
-import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
-import SettingsSegmentedControl from '@/components/SettingsSegmentedControl'
+import SettingsPanel, { SettingsPanelGroup, ToggleSwitch } from '@/components/SettingsPanel'
 import { InfoPageHeading, InfoSection } from '@/components/InfoDocument'
 import PageMainFrame from '@/components/PageMainFrame'
 import Toolbar from '@/components/Toolbar'
@@ -39,13 +40,13 @@ import { appAlert, appConfirm, appWarnConfirm } from '@/utils/appDialogBus'
 import { copyDataUrlToClipboard, screenshotElementToClipboard } from '@/utils/screenshotToClipboard'
 import { isAdminSession } from '@/utils/adminAccess'
 
-const SEND_OPTIONS = [{ value: true, label: '켜기' }, { value: false, label: '끄기' }] as const
 const SAMPLE_TIME = '15:40'
 // 발송 테스트 버튼과 미리보기는 왼쪽 메뉴의 나라 순서(한국 → 일본 → 대만 → 미국)로 두 개씩 두 줄이다(2026-12-16 사용자 결정).
 // 미리보기 네 장은 모두 2026-12-14 종가 지도다. 날짜가 어긋나지 않게 바꿀 때는 네 장을 함께 바꾸고 글도 그림의 값에 맞춘다.
 // errorMessages는 서버가 돌려주는 errorCode별 안내다.
 const SEND_MARKETS = [{
   key: 'korea',
+  country: 'KR',
   label: '한국',
   name: '국내',
   image: sampleMapImage,
@@ -58,6 +59,7 @@ const SEND_MARKETS = [{
   },
 }, {
   key: 'japan',
+  country: 'JP',
   label: '일본',
   name: '일본',
   image: sampleJapanMapImage,
@@ -66,6 +68,7 @@ const SEND_MARKETS = [{
   errorMessages: overseasErrorMessages('JAPAN', '일본'),
 }, {
   key: 'taiwan',
+  country: 'TW',
   label: '대만',
   name: '대만',
   image: sampleTaiwanMapImage,
@@ -74,6 +77,7 @@ const SEND_MARKETS = [{
   errorMessages: overseasErrorMessages('TAIWAN', '대만'),
 }, {
   key: 'usa',
+  country: 'US',
   label: '미국',
   name: '미국',
   image: sampleUsaMapImage,
@@ -110,6 +114,7 @@ function renderSampleCaption(caption: string) {
 function toDraft(setting: TelegramSendSetting): TelegramSendSettingInput {
   return {
     enabled: setting.enabled,
+    countries: setting.countries,
     sectorSendMinute: setting.sectorSendMinute,
     sectorSendIntervalMinutes: setting.sectorSendIntervalMinutes,
   }
@@ -126,6 +131,7 @@ function isValidDraft(draft: TelegramSendSettingInput, setting: TelegramSendSett
 function isSameDraft(a: TelegramSendSettingInput, b: TelegramSendSettingInput) {
   return (
     a.enabled === b.enabled &&
+    a.countries.join() === b.countries.join() &&
     a.sectorSendMinute === b.sectorSendMinute &&
     a.sectorSendIntervalMinutes === b.sectorSendIntervalMinutes
   )
@@ -255,6 +261,10 @@ export default function AdminMessagePage() {
 
   const updateDraft = (patch: Partial<TelegramSendSettingInput>) => setDraft(previous => (previous ? { ...previous, ...patch } : previous))
 
+  const toggleCountry = (country: SendCountry) => setDraft(previous => (previous
+    ? { ...previous, countries: sortCountries(previous.countries.includes(country) ? previous.countries.filter(value => value !== country) : [...previous.countries, country]) }
+    : previous))
+
   return (
     <div className="flex h-screen select-none flex-col overflow-hidden bg-ui-background">
       <NavBar />
@@ -370,9 +380,29 @@ export default function AdminMessagePage() {
                         </div>
                         <div className="settings-ops-item h-[180px] text-sm">
                           <div className="settings-custom-control">
-                            <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">정기발송</h2>
-                            <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">정기 리포트 발송 여부</p>
-                            <SettingsSegmentedControl label="정기발송" options={SEND_OPTIONS} value={draft.enabled} onChange={value => updateDraft({ enabled: value })} />
+                            {/* 제목 오른쪽 스위치가 전체를 켜고 끄고, 아래 배지로 나라를 고른다. 전체를 꺼도 고른 나라는 남는다(2026-12-16 사용자 결정). */}
+                            <div className="flex max-w-full items-center justify-between">
+                              <h2 className={`settings-plain-title m-0 text-[15px] font-medium leading-[22px] ${draft.enabled ? 'text-ui-white' : 'text-ui-muted'}`}>정기발송</h2>
+                              <ToggleSwitch checked={draft.enabled} onChange={() => updateDraft({ enabled: !draft.enabled })} label="정기발송" hideLabel />
+                            </div>
+                            <p className={`settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted ${draft.enabled ? '' : 'opacity-35'}`}>정기 리포트를 보낼 국가</p>
+                            <div role="group" aria-label="정기발송 국가" className="mt-auto mb-auto grid max-w-full grid-cols-2 gap-[6px] settings-control-inset">
+                              {SEND_MARKETS.map(market => {
+                                const isOn = draft.countries.includes(market.country)
+                                return (
+                                  <button
+                                    key={market.key}
+                                    type="button"
+                                    aria-pressed={isOn}
+                                    disabled={!draft.enabled}
+                                    onClick={() => toggleCountry(market.country)}
+                                    className={`flex h-[25px] items-center justify-center settings-chip-hover rounded-[4px] border-0 text-[13px] leading-[1.3] font-medium text-ui-white disabled:cursor-not-allowed disabled:opacity-35 ${isOn ? 'bg-brand-surface focus-visible:bg-brand-surface-hover' : 'bg-ui-control focus-visible:bg-ui-control-hover'}`}
+                                  >
+                                    {market.label}
+                                  </button>
+                                )
+                              })}
+                            </div>
                           </div>
                         </div>
                         <div className="settings-ops-item h-[180px] text-sm">
