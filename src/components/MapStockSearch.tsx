@@ -40,10 +40,11 @@ export function MapStockSearchMobileButton({ isOpen, disabled, onToggle, buttonR
 }
 
 // MAP 종목 검색 창(2026-12-16 사용자 결정) — PC는 지도 가운데, MOBILE은 글자판에 가리지 않게 상단 줄 바로 아래에 뜬다.
-// 고르면 지도가 그 종목을 가운데에 두고 확대한다. 시가총액 범위·그룹 제외 등으로 지금 지도에 없는 종목은 흐리게 보이고 고를 수 없다.
-export default function MapStockSearch({ nodes, shownCodes, isMobile, onSelect, onClose, triggerRef }: {
+// 고르면 지도가 그 종목을 가운데에 두고 확대한다. 시가총액 범위·그룹 제외 등으로 지금 지도에 없는 종목은 흐리게 이유와 함께 보이고 고를 수 없다.
+export default function MapStockSearch({ nodes, hiddenReasons, isMobile, onSelect, onClose, triggerRef }: {
   nodes: readonly HeatmapSectorNode[]
-  shownCodes: ReadonlySet<string>
+  // 지금 지도에 없는 종목의 이유(종목 코드별).
+  hiddenReasons: ReadonlyMap<string, string>
   isMobile: boolean
   onSelect: (stockCode: string) => void
   onClose: () => void
@@ -72,7 +73,7 @@ export default function MapStockSearch({ nodes, shownCodes, isMobile, onSelect, 
   }, [isMobile, onClose, triggerRef])
 
   const select = (row: StockSearchRow) => {
-    if (shownCodes.has(row.code)) onSelect(row.code)
+    if (!hiddenReasons.has(row.code)) onSelect(row.code)
   }
   const panel = (
     <div
@@ -103,7 +104,7 @@ export default function MapStockSearch({ nodes, shownCodes, isMobile, onSelect, 
           className="min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-ui-white outline-none placeholder:text-ui-muted"
         />
       </label>
-      <StockSearchList results={results} activeIndex={activeIndex} onActivate={setActiveIndex} onSelect={select} listRef={listRef} isMobile={isMobile} fixedHeight isSelectable={row => shownCodes.has(row.code)} />
+      <StockSearchList results={results} activeIndex={activeIndex} onActivate={setActiveIndex} onSelect={select} listRef={listRef} isMobile={isMobile} fixedHeight hiddenReasonOf={row => hiddenReasons.get(row.code) ?? null} />
     </div>
   )
   if (!isMobile) {
