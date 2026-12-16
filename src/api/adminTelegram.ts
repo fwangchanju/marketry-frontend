@@ -39,6 +39,10 @@ export function sendJapanTelegramReportOnce() {
   return client.post('/admin/telegram-settings/send-japan-once').then(() => undefined)
 }
 
+export function sendTaiwanTelegramReportOnce() {
+  return client.post('/admin/telegram-settings/send-taiwan-once').then(() => undefined)
+}
+
 export function sendUsaTelegramReportOnce() {
   return client.post('/admin/telegram-settings/send-usa-once').then(() => undefined)
 }

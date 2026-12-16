@@ -5,12 +5,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import sampleMapImage from '@/assets/telegram-map-sample.png'
 import sampleJapanMapImage from '@/assets/telegram-japan-map-sample.png'
+import sampleTaiwanMapImage from '@/assets/telegram-taiwan-map-sample.png'
 import sampleUsaMapImage from '@/assets/telegram-usa-map-sample.png'
 import {
   getTelegramSendSetting,
   saveTelegramSendSetting,
   sendTelegramReportOnce,
   sendJapanTelegramReportOnce,
+  sendTaiwanTelegramReportOnce,
   sendUsaTelegramReportOnce,
   type TelegramSendSetting,
   type TelegramSendSettingInput,
@@ -39,17 +41,63 @@ import { isAdminSession } from '@/utils/adminAccess'
 
 const SEND_OPTIONS = [{ value: true, label: '켜기' }, { value: false, label: '끄기' }] as const
 const SAMPLE_TIME = '15:40'
-const KOREA_SAMPLE_CAPTION = '#코스피 #코스닥\n반도체 소·부·장 +6.5%\n경기 소비재 +4.8%'
-const JAPAN_SAMPLE_CAPTION = '#닛케이 (20분 지연)\n소프트웨어 +2.3%\n경기 소비재 +1.7%'
-const USA_SAMPLE_CAPTION = '#SP500\n하이퍼 스케일러 +1.2%\n경기 소비재 +0.6%'
-const SAMPLE_HASHTAG_PATTERN = /(#코스피|#코스닥|#닛케이|#SP500)/g
+// 발송 테스트 버튼과 미리보기는 왼쪽 메뉴의 나라 순서(한국 → 일본 → 대만 → 미국)로 두 개씩 두 줄이다(2026-12-16 사용자 결정).
+// errorMessages는 서버가 돌려주는 errorCode별 안내다.
+const SEND_MARKETS = [{
+  key: 'korea',
+  label: '한국',
+  name: '국내',
+  image: sampleMapImage,
+  caption: '#코스피 #코스닥\n반도체 소·부·장 +6.5%\n경기 소비재 +4.8%',
+  send: sendTelegramReportOnce,
+  errorMessages: {
+    KOREA_NO_COMMON_SNAPSHOT: '발송할 국내 공통 스냅샷이 없어 보내지 않았습니다.',
+    KOREA_MAP_CAPTURE_FAILED: '국내 지도 캡처에 실패했습니다.',
+    KOREA_TELEGRAM_SEND_FAILED: '텔레그램 전송에 실패했습니다.',
+  },
+}, {
+  key: 'japan',
+  label: '일본',
+  name: '일본',
+  image: sampleJapanMapImage,
+  caption: '#닛케이 (20분 지연)\n소프트웨어 +2.3%\n경기 소비재 +1.7%',
+  send: sendJapanTelegramReportOnce,
+  errorMessages: overseasErrorMessages('JAPAN', '일본'),
+}, {
+  key: 'taiwan',
+  label: '대만',
+  name: '대만',
+  image: sampleTaiwanMapImage,
+  caption: '#대만가권\n유틸리티 +10.0%\n전자 부품 +4.8%',
+  send: sendTaiwanTelegramReportOnce,
+  errorMessages: overseasErrorMessages('TAIWAN', '대만'),
+}, {
+  key: 'usa',
+  label: '미국',
+  name: '미국',
+  image: sampleUsaMapImage,
+  caption: '#SP500\n하이퍼 스케일러 +1.2%\n경기 소비재 +0.6%',
+  send: sendUsaTelegramReportOnce,
+  errorMessages: overseasErrorMessages('USA', '미국'),
+}] as const
+type SendMarket = (typeof SEND_MARKETS)[number]
+const SAMPLE_HASHTAG_PATTERN = /(#코스피|#코스닥|#닛케이|#대만가권|#SP500)/g
+
+function overseasErrorMessages(code: string, name: string): Record<string, string> {
+  return {
+    [`NO_${code}_QUOTES`]: `발송할 ${name} 시세가 없습니다.`,
+    [`${code}_QUOTE_LOOKUP_FAILED`]: `${name} 시세 조회에 실패했습니다.`,
+    [`${code}_MAP_CAPTURE_FAILED`]: `${name} 지도 캡처에 실패했습니다.`,
+    [`${code}_TELEGRAM_SEND_FAILED`]: '텔레그램 전송에 실패했습니다.',
+  }
+}
 
 function renderSampleCaption(caption: string) {
   const lines = caption.split('\n')
   return lines.map((line, lineIndex) => (
     <span key={lineIndex}>
       {line.split(SAMPLE_HASHTAG_PATTERN).map((part, partIndex) => (
-        /^#(?:코스피|코스닥|닛케이|SP500)$/.test(part)
+        /^#(?:코스피|코스닥|닛케이|대만가권|SP500)$/.test(part)
           ? <span key={partIndex} className="text-[var(--sub-yellow)]">{part}</span>
           : part
       ))}
@@ -123,88 +171,29 @@ export default function AdminMessagePage() {
     },
   })
 
-  const sendKoreaOnce = useMutation({
-    mutationFn: sendTelegramReportOnce,
+  // 발송 테스트는 한 번에 한 나라만 보낸다.
+  const sendOnce = useMutation({
+    mutationFn: (market: SendMarket) => market.send(),
     meta: { skipGlobalError: true },
-    onSuccess: () => {
-      void appAlert('국내증시 지도를 텔레그램에 보냈습니다.', { title: '국내 발송 완료' })
+    onSuccess: (_, { key, name }) => {
+      void appAlert(`${key === 'korea' ? '국내증시' : name} 지도를 텔레그램에 보냈습니다.`, { title: `${name} 발송 완료` })
     },
-    onError: error => {
+    onError: (error, { name, errorMessages }) => {
       const response = isAxiosError(error) ? error.response : undefined
       const body = response?.data as
         | { errorCode?: string; properties?: { errorCode?: string } }
         | string
         | undefined
       const errorCode = typeof body === 'object' && body !== null ? body.errorCode ?? body.properties?.errorCode : undefined
-      const messages: Record<string, string> = {
-        KOREA_NO_COMMON_SNAPSHOT: '발송할 국내 공통 스냅샷이 없어 보내지 않았습니다.',
-        KOREA_MAP_CAPTURE_FAILED: '국내 지도 캡처에 실패했습니다.',
-        KOREA_TELEGRAM_SEND_FAILED: '텔레그램 전송에 실패했습니다.',
-      }
       const message =
-        messages[errorCode ?? ''] ??
+        (errorMessages as Record<string, string>)[errorCode ?? ''] ??
         (response
-          ? `국내 지도 발송에 실패했습니다. (HTTP ${response.status}) 다시 시도해 주세요.`
+          ? `${name} 지도 발송에 실패했습니다. (HTTP ${response.status}) 다시 시도해 주세요.`
           : '서버 응답을 확인하지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요.')
-      void appAlert(message, { title: '국내 발송 실패' })
+      void appAlert(message, { title: `${name} 발송 실패` })
     },
   })
-
-  const sendJapanOnce = useMutation({
-    mutationFn: sendJapanTelegramReportOnce,
-    meta: { skipGlobalError: true },
-    onSuccess: () => {
-      void appAlert('일본 지도를 텔레그램에 보냈습니다.', { title: '일본 발송 완료' })
-    },
-    onError: error => {
-      const response = isAxiosError(error) ? error.response : undefined
-      const body = response?.data as
-        | { errorCode?: string; properties?: { errorCode?: string } }
-        | string
-        | undefined
-      const errorCode = typeof body === 'object' && body !== null ? body.errorCode ?? body.properties?.errorCode : undefined
-      const messages: Record<string, string> = {
-        NO_JAPAN_QUOTES: '발송할 일본 시세가 없습니다.',
-        JAPAN_QUOTE_LOOKUP_FAILED: '일본 시세 조회에 실패했습니다.',
-        JAPAN_MAP_CAPTURE_FAILED: '일본 지도 캡처에 실패했습니다.',
-        JAPAN_TELEGRAM_SEND_FAILED: '텔레그램 전송에 실패했습니다.',
-      }
-      const message =
-        messages[errorCode ?? ''] ??
-        (response
-          ? `일본 지도 발송에 실패했습니다. (HTTP ${response.status}) 다시 시도해 주세요.`
-          : '서버 응답을 확인하지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요.')
-      void appAlert(message, { title: '일본 발송 실패' })
-    },
-  })
-
-  const sendUsaOnce = useMutation({
-    mutationFn: sendUsaTelegramReportOnce,
-    meta: { skipGlobalError: true },
-    onSuccess: () => {
-      void appAlert('미국 지도를 텔레그램에 보냈습니다.', { title: '미국 발송 완료' })
-    },
-    onError: error => {
-      const response = isAxiosError(error) ? error.response : undefined
-      const body = response?.data as
-        | { errorCode?: string; properties?: { errorCode?: string } }
-        | string
-        | undefined
-      const errorCode = typeof body === 'object' && body !== null ? body.errorCode ?? body.properties?.errorCode : undefined
-      const messages: Record<string, string> = {
-        NO_USA_QUOTES: '발송할 미국 시세가 없습니다.',
-        USA_QUOTE_LOOKUP_FAILED: '미국 시세 조회에 실패했습니다.',
-        USA_MAP_CAPTURE_FAILED: '미국 지도 캡처에 실패했습니다.',
-        USA_TELEGRAM_SEND_FAILED: '텔레그램 전송에 실패했습니다.',
-      }
-      const message =
-        messages[errorCode ?? ''] ??
-        (response
-          ? `미국 지도 발송에 실패했습니다. (HTTP ${response.status}) 다시 시도해 주세요.`
-          : '서버 응답을 확인하지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요.')
-      void appAlert(message, { title: '미국 발송 실패' })
-    },
-  })
+  const sendingKey = sendOnce.isPending ? sendOnce.variables.key : null
 
   const handleCopy = async (previewSrc?: string | null) => {
     if (!previewSrc && !screenshotRef.current) return
@@ -237,31 +226,13 @@ export default function AdminMessagePage() {
     }
     if (await appConfirm('지금 변경사항을 저장하시겠습니까?', { title: '저장하기' })) save.mutate(draft)
   }
-  const handleSendKoreaOnce = async () => {
-    if (sendKoreaOnce.isPending || sendJapanOnce.isPending || sendUsaOnce.isPending) return
-    if (await appWarnConfirm('가장 최근 국내증시 지도를 1회 전송합니다.', {
-      title: '국내 발송 테스트 1회',
+  const handleSendOnce = async (market: SendMarket) => {
+    if (sendOnce.isPending) return
+    if (await appWarnConfirm(`가장 최근 ${market.name}증시 지도를 1회 전송합니다.`, {
+      title: `${market.name} 발송 테스트 1회`,
       mutedMessage: '정기발송은 그대로 진행됩니다.',
     })) {
-      sendKoreaOnce.mutate()
-    }
-  }
-  const handleSendJapanOnce = async () => {
-    if (sendKoreaOnce.isPending || sendJapanOnce.isPending || sendUsaOnce.isPending) return
-    if (await appWarnConfirm('가장 최근 일본증시 지도를 1회 전송합니다.', {
-      title: '일본 발송 테스트 1회',
-      mutedMessage: '정기발송은 그대로 진행됩니다.',
-    })) {
-      sendJapanOnce.mutate()
-    }
-  }
-  const handleSendUsaOnce = async () => {
-    if (sendKoreaOnce.isPending || sendJapanOnce.isPending || sendUsaOnce.isPending) return
-    if (await appWarnConfirm('가장 최근 미국증시 지도를 1회 전송합니다.', {
-      title: '미국 발송 테스트 1회',
-      mutedMessage: '정기발송은 그대로 진행됩니다.',
-    })) {
-      sendUsaOnce.mutate()
+      sendOnce.mutate(market)
     }
   }
   const headerActions = (
@@ -322,34 +293,13 @@ export default function AdminMessagePage() {
                       {setting.isError ? (
                         <p role="alert" className="m-0 text-sm text-ui-text">불러오지 못했습니다.</p>
                       ) : saved ? (
-                        <div className="grid grid-cols-1 items-start justify-items-center gap-4 lg:grid-cols-3">
-                          {[{
-                            key: 'korea',
-                            title: 'MARKETRY',
-                            image: sampleMapImage,
-                            alt: '텔레그램 국내증시 지도 발송 예시',
-                            caption: KOREA_SAMPLE_CAPTION,
-                            pending: sendKoreaOnce.isPending,
-                          }, {
-                            key: 'japan',
-                            title: 'MARKETRY',
-                            image: sampleJapanMapImage,
-                            alt: '텔레그램 일본증시 지도 발송 예시',
-                            caption: JAPAN_SAMPLE_CAPTION,
-                            pending: sendJapanOnce.isPending,
-                          }, {
-                            key: 'usa',
-                            title: 'MARKETRY',
-                            image: sampleUsaMapImage,
-                            alt: '텔레그램 미국증시 지도 발송 예시',
-                            caption: USA_SAMPLE_CAPTION,
-                            pending: sendUsaOnce.isPending,
-                          }].map(sample => (
+                        <div className="mx-auto grid grid-cols-1 items-start justify-items-center gap-4 lg:grid-cols-2" style={{ maxWidth: `calc(${SAMPLE_CARD_MAX_WIDTH} * 2 + 1rem)` }}>
+                          {SEND_MARKETS.map(sample => (
                             <div key={sample.key} className="mx-auto w-full rounded-2xl rounded-bl-md bg-ui-control p-1 [container-type:inline-size]" style={{ maxWidth: SAMPLE_CARD_MAX_WIDTH }}>
-                              <p className={`m-0 px-3 pb-1 pt-1.5 ${SAMPLE_TEXT} font-medium text-[var(--sub-yellow)]`}>{sample.title}</p>
+                              <p className={`m-0 px-3 pb-1 pt-1.5 ${SAMPLE_TEXT} font-medium text-[var(--sub-yellow)]`}>MARKETRY</p>
                               <div className="relative overflow-hidden rounded-[10px]">
-                                <img src={sample.image} alt={sample.alt} className="block h-auto w-full" draggable={false} />
-                                {sample.pending && (
+                                <img src={sample.image} alt={`텔레그램 ${sample.name}증시 지도 발송 예시`} className="block h-auto w-full" draggable={false} />
+                                {sendingKey === sample.key && (
                                   <div className="absolute inset-0 flex items-center justify-center bg-ui-background/60">
                                     <Spinner className="h-16 w-16" />
                                   </div>
@@ -397,35 +347,20 @@ export default function AdminMessagePage() {
                         <div className="settings-ops-item h-[180px] text-sm">
                           <div className="settings-custom-control">
                             <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">발송 테스트</h2>
-                            <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">한국·일본·미국 지도를 따로 전송</p>
-                            <div className="mt-auto mb-auto grid max-w-full grid-cols-3 gap-[6px] settings-control-inset">
-                              <button
-                                type="button"
-                                disabled={sendKoreaOnce.isPending || sendJapanOnce.isPending || sendUsaOnce.isPending}
-                                aria-busy={sendKoreaOnce.isPending}
-                                onClick={() => void handleSendKoreaOnce()}
-                                className="flex h-[25px] items-center justify-center settings-chip-hover rounded-[4px] border-0 bg-brand-surface text-[13px] leading-[1.3] font-medium text-ui-white focus-visible:bg-brand-surface-hover disabled:cursor-not-allowed disabled:opacity-35"
-                              >
-                                {sendKoreaOnce.isPending ? <Spinner className="h-4 w-4" /> : '한국'}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={sendKoreaOnce.isPending || sendJapanOnce.isPending || sendUsaOnce.isPending}
-                                aria-busy={sendJapanOnce.isPending}
-                                onClick={() => void handleSendJapanOnce()}
-                                className="flex h-[25px] items-center justify-center settings-chip-hover rounded-[4px] border-0 bg-brand-surface text-[13px] leading-[1.3] font-medium text-ui-white focus-visible:bg-brand-surface-hover disabled:cursor-not-allowed disabled:opacity-35"
-                              >
-                                {sendJapanOnce.isPending ? <Spinner className="h-4 w-4" /> : '일본'}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={sendKoreaOnce.isPending || sendJapanOnce.isPending || sendUsaOnce.isPending}
-                                aria-busy={sendUsaOnce.isPending}
-                                onClick={() => void handleSendUsaOnce()}
-                                className="flex h-[25px] items-center justify-center settings-chip-hover rounded-[4px] border-0 bg-brand-surface text-[13px] leading-[1.3] font-medium text-ui-white focus-visible:bg-brand-surface-hover disabled:cursor-not-allowed disabled:opacity-35"
-                              >
-                                {sendUsaOnce.isPending ? <Spinner className="h-4 w-4" /> : '미국'}
-                              </button>
+                            <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">한국·일본·대만·미국 지도를 따로 전송</p>
+                            <div className="mt-auto mb-auto grid max-w-full grid-cols-2 gap-[6px] settings-control-inset">
+                              {SEND_MARKETS.map(market => (
+                                <button
+                                  key={market.key}
+                                  type="button"
+                                  disabled={sendOnce.isPending}
+                                  aria-busy={sendingKey === market.key}
+                                  onClick={() => void handleSendOnce(market)}
+                                  className="flex h-[25px] items-center justify-center settings-chip-hover rounded-[4px] border-0 bg-brand-surface text-[13px] leading-[1.3] font-medium text-ui-white focus-visible:bg-brand-surface-hover disabled:cursor-not-allowed disabled:opacity-35"
+                                >
+                                  {sendingKey === market.key ? <Spinner className="h-4 w-4" /> : market.label}
+                                </button>
+                              ))}
                             </div>
                           </div>
                         </div>
