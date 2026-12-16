@@ -42,13 +42,14 @@ import { isAdminSession } from '@/utils/adminAccess'
 const SEND_OPTIONS = [{ value: true, label: '켜기' }, { value: false, label: '끄기' }] as const
 const SAMPLE_TIME = '15:40'
 // 발송 테스트 버튼과 미리보기는 왼쪽 메뉴의 나라 순서(한국 → 일본 → 대만 → 미국)로 두 개씩 두 줄이다(2026-12-16 사용자 결정).
+// 미리보기 네 장은 모두 2026-12-14 종가 지도다. 날짜가 어긋나지 않게 바꿀 때는 네 장을 함께 바꾸고 글도 그림의 값에 맞춘다.
 // errorMessages는 서버가 돌려주는 errorCode별 안내다.
 const SEND_MARKETS = [{
   key: 'korea',
   label: '한국',
   name: '국내',
   image: sampleMapImage,
-  caption: '#코스피 #코스닥\n반도체 소·부·장 +6.5%\n경기 소비재 +4.8%',
+  caption: '#코스피 #코스닥 #마감\n헬스케어 +5.4%\n배터리 +5.1%',
   send: sendTelegramReportOnce,
   errorMessages: {
     KOREA_NO_COMMON_SNAPSHOT: '발송할 국내 공통 스냅샷이 없어 보내지 않았습니다.',
@@ -60,7 +61,7 @@ const SEND_MARKETS = [{
   label: '일본',
   name: '일본',
   image: sampleJapanMapImage,
-  caption: '#닛케이 (20분 지연)\n소프트웨어 +2.3%\n경기 소비재 +1.7%',
+  caption: '#닛케이 #마감 (20분 지연)\n전자 부품 +3.4%\nAI 인프라 +2.6%',
   send: sendJapanTelegramReportOnce,
   errorMessages: overseasErrorMessages('JAPAN', '일본'),
 }, {
@@ -68,7 +69,7 @@ const SEND_MARKETS = [{
   label: '대만',
   name: '대만',
   image: sampleTaiwanMapImage,
-  caption: '#대만가권\n유틸리티 +10.0%\n전자 부품 +4.8%',
+  caption: '#대만가권 #마감\n소프트웨어 +7.4%\n운송 +1.9%',
   send: sendTaiwanTelegramReportOnce,
   errorMessages: overseasErrorMessages('TAIWAN', '대만'),
 }, {
@@ -76,12 +77,12 @@ const SEND_MARKETS = [{
   label: '미국',
   name: '미국',
   image: sampleUsaMapImage,
-  caption: '#SP500\n하이퍼 스케일러 +1.2%\n경기 소비재 +0.6%',
+  caption: '#SP500 #마감\n유틸리티 +0.4%\nAI 인프라 +0.2%',
   send: sendUsaTelegramReportOnce,
   errorMessages: overseasErrorMessages('USA', '미국'),
 }] as const
 type SendMarket = (typeof SEND_MARKETS)[number]
-const SAMPLE_HASHTAG_PATTERN = /(#코스피|#코스닥|#닛케이|#대만가권|#SP500)/g
+const SAMPLE_HASHTAG_PATTERN = /(#코스피|#코스닥|#닛케이|#대만가권|#SP500|#마감)/g
 
 function overseasErrorMessages(code: string, name: string): Record<string, string> {
   return {
@@ -97,7 +98,7 @@ function renderSampleCaption(caption: string) {
   return lines.map((line, lineIndex) => (
     <span key={lineIndex}>
       {line.split(SAMPLE_HASHTAG_PATTERN).map((part, partIndex) => (
-        /^#(?:코스피|코스닥|닛케이|대만가권|SP500)$/.test(part)
+        /^#(?:코스피|코스닥|닛케이|대만가권|SP500|마감)$/.test(part)
           ? <span key={partIndex} className="text-[var(--sub-yellow)]">{part}</span>
           : part
       ))}
