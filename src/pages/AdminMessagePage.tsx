@@ -131,8 +131,11 @@ function isSameDraft(a: TelegramSendSettingInput, b: TelegramSendSettingInput) {
   )
 }
 
-// 발송 미리보기가 스크롤 없이 보이도록 화면 높이에 맞춰 카드 전체를 줄인다. 400px은 카드 위아래 고정 영역, 1.9는 카드 높이÷너비(이미지 비율 1295/810 + 글자 줄)다.
-const SAMPLE_CARD_MAX_WIDTH = 'min(26rem, calc((100dvh - 400px) / 1.9))'
+// 나라마다 번호 칸을 두고 한 화면에 한 나라만 보이게 세로로 놓는다(2026-12-16 사용자 결정).
+// 163px은 본문 밖의 고정 영역(상단 줄·툴바·하단 정보줄), 77px은 칸 안의 나머지(이동 여백 16 + 제목 줄 40 + 아래 여백 20 + 구분선 1)다.
+// 1.9는 카드 높이÷너비(이미지 비율 1295/810 + 글자 줄)다.
+const SAMPLE_SLOT_HEIGHT = 'calc(100dvh - 163px - 77px)'
+const SAMPLE_CARD_MAX_WIDTH = `min(32rem, calc(${SAMPLE_SLOT_HEIGHT} / 1.9))`
 // 카드 안 글자도 카드 너비에 맞춰 함께 줄인다. 최대 18px은 기존 text-lg와 같다.
 const SAMPLE_TEXT = 'text-[clamp(8px,4.35cqw,18px)]'
 
@@ -229,6 +232,8 @@ export default function AdminMessagePage() {
   }
   const handleSendOnce = async (market: SendMarket) => {
     if (sendOnce.isPending) return
+    // 보내는 동안 이미지 위 로딩이 보이도록 그 나라 카드로 먼저 이동한다.
+    document.getElementById(`message-sample-${market.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     if (await appWarnConfirm(`가장 최근 ${market.name}증시 지도를 1회 전송합니다.`, {
       title: `${market.name} 발송 테스트 1회`,
       mutedMessage: '정기발송은 그대로 진행됩니다.',
@@ -290,37 +295,35 @@ export default function AdminMessagePage() {
                   )}
                 >
                   <article aria-label="메시지" className="mx-auto min-h-full w-full max-w-4xl space-y-5">
-                    <InfoSection number="1" title="발송 미리보기">
-                      {setting.isError ? (
-                        <p role="alert" className="m-0 text-sm text-ui-text">불러오지 못했습니다.</p>
-                      ) : saved ? (
-                        <div className="mx-auto grid grid-cols-1 items-start justify-items-center gap-4 lg:grid-cols-2" style={{ maxWidth: `calc(${SAMPLE_CARD_MAX_WIDTH} * 2 + 1rem)` }}>
-                          {SEND_MARKETS.map(sample => (
-                            <div key={sample.key} className="mx-auto w-full rounded-2xl rounded-bl-md bg-ui-control p-1 [container-type:inline-size]" style={{ maxWidth: SAMPLE_CARD_MAX_WIDTH }}>
-                              <p className={`m-0 px-3 pb-1 pt-1.5 ${SAMPLE_TEXT} font-medium text-[var(--sub-yellow)]`}>MARKETRY</p>
-                              <div className="relative overflow-hidden rounded-[10px]">
-                                <img src={sample.image} alt={`텔레그램 ${sample.name}증시 지도 발송 예시`} className="block h-auto w-full" draggable={false} />
-                                {sendingKey === sample.key && (
-                                  <div className="absolute inset-0 flex items-center justify-center bg-ui-background/60">
-                                    <Spinner className="h-16 w-16" />
-                                  </div>
-                                )}
-                              </div>
-                              <div className="flex flex-wrap items-end justify-between gap-2 px-3 pb-1.5 pt-2">
-                                <p className={`m-0 whitespace-pre-line ${SAMPLE_TEXT} leading-snug text-ui-white`}>{renderSampleCaption(sample.caption)}</p>
-                                <span className={`flex shrink-0 items-center gap-1.5 ${SAMPLE_TEXT} text-ui-text`}>
-                                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[1em] fill-none stroke-current" strokeWidth="2"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12Z" /><circle cx="12" cy="12" r="3" /></svg>
-                                  2
-                                  <span className="ml-1.5">{SAMPLE_TIME}</span>
-                                </span>
-                              </div>
+                    {setting.isError ? (
+                      <p role="alert" className="m-0 text-sm text-ui-text">불러오지 못했습니다.</p>
+                    ) : saved ? SEND_MARKETS.map((sample, index) => (
+                      <InfoSection key={sample.key} id={`message-sample-${sample.key}`} number={String(index + 1)} title={sample.label}>
+                        <div className="flex items-center justify-center" style={{ minHeight: SAMPLE_SLOT_HEIGHT }}>
+                          <div className="w-full rounded-2xl rounded-bl-md bg-ui-control p-1 [container-type:inline-size]" style={{ maxWidth: SAMPLE_CARD_MAX_WIDTH }}>
+                            <p className={`m-0 px-3 pb-1 pt-1.5 ${SAMPLE_TEXT} font-medium text-[var(--sub-yellow)]`}>MARKETRY</p>
+                            <div className="relative overflow-hidden">
+                              <img src={sample.image} alt={`텔레그램 ${sample.name}증시 지도 발송 예시`} className="block h-auto w-full" draggable={false} />
+                              {sendingKey === sample.key && (
+                                <div className="absolute inset-0 flex items-center justify-center bg-ui-background/60">
+                                  <Spinner className="h-16 w-16" />
+                                </div>
+                              )}
                             </div>
-                          ))}
+                            <div className="flex flex-wrap items-end justify-between gap-2 px-3 pb-1.5 pt-2">
+                              <p className={`m-0 whitespace-pre-line ${SAMPLE_TEXT} leading-snug text-ui-white`}>{renderSampleCaption(sample.caption)}</p>
+                              <span className={`flex shrink-0 items-center gap-1.5 ${SAMPLE_TEXT} text-ui-text`}>
+                                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[1em] fill-none stroke-current" strokeWidth="2"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+                                2
+                                <span className="ml-1.5">{SAMPLE_TIME}</span>
+                              </span>
+                            </div>
+                          </div>
                         </div>
-                      ) : (
-                        <div className="flex justify-center py-10"><Spinner className="h-12 w-12" /></div>
-                      )}
-                    </InfoSection>
+                      </InfoSection>
+                    )) : (
+                      <div className="flex justify-center py-10"><Spinner className="h-12 w-12" /></div>
+                    )}
                   </article>
                 </PageMainFrame>
               </>
