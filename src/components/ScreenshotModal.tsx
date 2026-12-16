@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { metricPageFromPath, reportClientMetric } from '@/utils/clientMetrics'
 import { CaptureWidthError, SUMMARY_CAPTURE_FRAME_WIDTH, MAP_MOBILE_CAPTURE_FRAME_HEIGHT, screenshotElementToDataUrl, screenshotFixedSummaryFrameToDataUrl } from '@/utils/screenshotToPreview'
 import { captureRegionRect, fullScreenshotSize } from '@/utils/screenshotScale'
-import { CheckIcon, CopyIcon, SummaryFrameCaptureIcon, MonitorIcon, SmartphoneIcon } from '@/components/icons/AppIcons'
+import { screenshotFileName, downloadDataUrl } from '@/utils/screenshotToDownload'
+import { CheckIcon, CopyIcon, DownloadIcon, SummaryFrameCaptureIcon, MonitorIcon, SmartphoneIcon } from '@/components/icons/AppIcons'
 import Spinner from '@/components/Spinner'
 
 // 팝업 미리보기 높이 상한(px) — 큰 창에서 팝업이 지나치게 커지지 않게 한다.
@@ -383,6 +384,16 @@ export default function ScreenshotModal({
             })}
           </div>
           <div className="ml-auto flex items-center gap-2">
+            {/* 다운로드는 미리보기에 보이는 이미지를 그대로 저장한다. 파일 이름의 화면 이름은 왼쪽 위 툴바 배지 글자다. */}
+            <button
+              type="button"
+              onClick={() => { if (previewSrc) downloadDataUrl(previewSrc, screenshotFileName(document.querySelector<HTMLElement>('[data-toolbar-label]')?.dataset.toolbarLabel, selectedCapture === 'mobile')) }}
+              disabled={!previewSrc}
+              className={BUTTON_BASE_CLASS}
+            >
+              <DownloadIcon className="h-4 w-4" />
+              다운로드
+            </button>
             {/* 복사는 자동으로 하지 않고 이 버튼으로만 한다. 공유는 대부분 붙여 넣는 용도라 이 버튼이 강조 버튼이다(청록). 글자는 다른 버튼과 같은 4글자로 고정하고,
                 상태는 아이콘(복사 중=스피너, 완료=체크)으로 보여준다. 실패만 "복사실패"(4글자). */}
             <button
