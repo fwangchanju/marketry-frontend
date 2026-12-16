@@ -10,6 +10,8 @@ const RESET_MS = 300
 // 검색한 종목으로 옮겨 가는 시간과, 지도 배치가 잡히기를 기다리는 한도(ms).
 const FOCUS_MS = 500
 const FOCUS_WAIT_MS = 2000
+// 이미 확대한 검색. 날짜·기간·모드를 바꾸면 로딩 동안 지도가 사라졌다 새로 만들어지므로, 부품 안에 기억하면 지난 검색으로 또 확대된다(2026-12-17 사용자 제보).
+const handledFocuses = new WeakSet<HeatmapFocus>()
 // 이만큼 굴러야 휠 한 칸으로 본다. 잘게 나눠 보내는 마우스·트랙패드가 한 번에 여러 단계를 건너뛰지 않게 한다.
 const WHEEL_NOTCH = 40
 
@@ -64,10 +66,9 @@ export default function HeatmapZoom({ width, height, resetKey, focus = null, chi
 
   // 검색에서 고른 종목을 가운데로 — 분류 안에 들어가 있다가 전체로 나온 경우 새 배치가 그려질 때까지 기다린다.
   const planeRef = useRef<HTMLDivElement>(null)
-  const handledFocus = useRef<HeatmapFocus | null>(null)
   const [focused, setFocused] = useState<{ key: string; code: string } | null>(null)
   useEffect(() => {
-    if (!focus || handledFocus.current === focus) return
+    if (!focus || handledFocuses.has(focus)) return
     const startedAt = performance.now()
     let frame = 0
     const find = () => {
@@ -75,9 +76,11 @@ export default function HeatmapZoom({ width, height, resetKey, focus = null, chi
       const box = plane?.querySelector<HTMLElement>(`[data-stock-code="${CSS.escape(focus.stockCode)}"]`)
       if (!plane || !box) {
         if (performance.now() - startedAt < FOCUS_WAIT_MS) frame = requestAnimationFrame(find)
+        // 끝내 못 찾은 검색도 끝난 것으로 본다. 나중에 그 종목이 있는 지도가 뜰 때 뒤늦게 확대되지 않게 한다.
+        else handledFocuses.add(focus)
         return
       }
-      handledFocus.current = focus
+      handledFocuses.add(focus)
       const { width: w, height: h, resetKey: key } = latestRef.current
       const planeRect = plane.getBoundingClientRect()
       const rect = box.getBoundingClientRect()
