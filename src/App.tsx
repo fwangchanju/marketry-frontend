@@ -7,7 +7,6 @@ import MobileSummaryPage from './pages/MobileSummaryPage'
 import LoginGateProvider from './components/LoginGateProvider'
 import AppDialogHost from './components/AppDialogHost'
 import HoverHintLayer from './components/HoverHintLayer'
-import MobileNotice from './components/MobileNotice'
 import SearchMetadata from './components/SearchMetadata'
 import { marketRoute } from '@/utils/marketRoute'
 import { SNAPSHOT_MARKET_LIST, TAIWAN_LISTINGS, isAdminOnlyMarketPath, snapshotRoute, type SnapshotMarket } from '@/utils/markets'
@@ -180,7 +179,7 @@ function isMobileMarketPath(pathname: string) {
 function MobileGate({ children }: { children: ReactNode }) {
   const isNarrow = useIsNarrowScreen()
   const { pathname } = useLocation()
-  if (isNarrow && !isMobileOpenPath(pathname) && !isMobileMarketPath(pathname)) return <MobileNotice />
+  if (isNarrow && !isMobileOpenPath(pathname) && !isMobileMarketPath(pathname)) return <MobileSummaryPage />
   return <>{children}</>
 }
 
