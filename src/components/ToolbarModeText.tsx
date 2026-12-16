@@ -71,6 +71,7 @@ export default function ToolbarModeText({ page, label, showChevron = false, menu
   return (
     <div
       ref={rootRef}
+      data-toolbar-label={label}
       className="font-roboto-latin relative shrink-0"
       onBlur={isMenu ? event => {
         const next = event.relatedTarget as Node | null
