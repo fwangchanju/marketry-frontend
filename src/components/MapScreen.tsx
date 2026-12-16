@@ -50,6 +50,7 @@ import { useScreenshotShare } from '@/hooks/useScreenshotShare'
 import { CAPTURE_ID } from '@/utils/captureIds'
 import { SUMMARY_CAPTURE_FRAME_WIDTH, MAP_MOBILE_CAPTURE_FRAME_HEIGHT, screenshotElementToDataUrl } from '@/utils/screenshotToPreview'
 import { reportClientMetric } from '@/utils/clientMetrics'
+import { collectHiddenReasons } from '@/utils/hiddenStockReason'
 import MapStockSearch, { MapStockSearchChip, MapStockSearchMobileButton } from '@/components/MapStockSearch'
 import type { HeatmapFocus } from '@/utils/heatmapFocus'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
@@ -90,6 +91,7 @@ function toFlatDisplayGroup(items: HeatmapItem[]): DisplayGroup {
   }
 }
 const NO_STOCK_MOVES: StockMoves = {}
+const NO_HIDDEN_REASONS: ReadonlyMap<string, string> = new Map()
 // 등락률 평균/상승·하락·보합 종목수는 개별 종목(changeRate) 기준이라, 지금 화면에 보이는
 // 그룹들의 종목을 전부(하위 섹터 포함) 펼쳐서 모아야 한다.
 function collectItems(groups: DisplayGroup[]): HeatmapItem[] {
@@ -247,17 +249,34 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const [searchFocus, setSearchFocus] = useState<HeatmapFocus | null>(null)
   const searchButtonRef = useRef<HTMLButtonElement>(null)
   const closeSearch = useCallback(() => setIsSearchOpen(false), [])
-  const shownCodes = useMemo(() => new Set(flattenAllItems(filteredRootNodes).map(item => item.stockCode)), [filteredRootNodes])
   // 지도가 없거나(로딩·오류·빈 화면) 종목 이동으로 지도 확대를 꺼 둔 동안에는 쓸 수 없다.
   const isSearchDisabled = isLoading || isError || visibleItems.length === 0 || stockMoveEnabled
   const canSearch = isSearchOpen && !isSearchDisabled
+  // 거래 정지 종목은 지도 자료에 없어서 검색 창이 열려 있을 때만 따로 받는다.
+  const { suspended } = map
+  const setSuspendedNeeded = suspended?.setNeeded
+  useEffect(() => {
+    if (!canSearch || !setSuspendedNeeded) return
+    setSuspendedNeeded(true)
+    return () => setSuspendedNeeded(false)
+  }, [canSearch, setSuspendedNeeded])
+  const suspendedNodes = suspended?.nodes
+  const searchNodes = useMemo(() => [...rootNodes, ...(suspendedNodes ?? [])], [rootNodes, suspendedNodes])
+  const hiddenReasons = useMemo(() => canSearch ? collectHiddenReasons({
+    nodes: rootNodes,
+    suspendedNodes: suspendedNodes ?? [],
+    shownCodes: new Set(flattenAllItems(filteredRootNodes).map(item => item.stockCode)),
+    excludedSectorIds: sectorExclusion.excludedIds,
+    exclusions: valueRange.excluded,
+    isDirectionFiltered: map.changeFilters.enabled,
+  }) : NO_HIDDEN_REASONS, [canSearch, rootNodes, suspendedNodes, filteredRootNodes, sectorExclusion.excludedIds, valueRange.excluded, map.changeFilters.enabled])
   const handleSearchSelect = (stockCode: string) => {
     setIsSearchOpen(false)
     if (path.length > 0 && !visibleItems.some(item => item.stockCode === stockCode)) reset()
     setSearchFocus({ stockCode })
   }
   const searchButtonProps = { isOpen: canSearch, disabled: isSearchDisabled, onToggle: () => setIsSearchOpen(open => !open), buttonRef: searchButtonRef }
-  const stockSearchNode = canSearch && <MapStockSearch nodes={rootNodes} shownCodes={shownCodes} isMobile={isMobileMapFrame} onSelect={handleSearchSelect} onClose={closeSearch} triggerRef={searchButtonRef} />
+  const stockSearchNode = canSearch && <MapStockSearch nodes={searchNodes} hiddenReasons={hiddenReasons} isMobile={isMobileMapFrame} onSelect={row => handleSearchSelect(row.code)} onClose={closeSearch} triggerRef={searchButtonRef} />
   // 끌어서 놓은 종목을 화면에서만 옮긴다. 저장되지 않는다는 안내는 켤 때 한 번만 띄운다.
   const handleMoveStock = (drop: StockDrop) => {
     setStockMoveState(previous => ({

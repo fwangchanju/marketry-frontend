@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import MapScreen from '@/components/MapScreen'
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
@@ -10,6 +10,8 @@ import { marketMenu } from '@/utils/marketMenu'
 import { marketRoute } from '@/utils/marketRoute'
 import { collectItems } from '@/utils/sectorAverage'
 import { NO_SECTOR_TAGS, type SectorTags } from '@/utils/sectorTags'
+import { useHeatmap } from '@/hooks/useHeatmap'
+import { collectSuspendedNodes } from '@/utils/hiddenStockReason'
 import { usePageSetting } from '@/hooks/usePageSetting'
 import { profileSettingKey } from '@/utils/settingsSchema'
 import { koreaPanel } from '@/markets/marketPanel'
@@ -52,6 +54,9 @@ export default function KoreaMap() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 파라미터가 있을 때만 반응하면 됨
   }, [searchParams])
   const suspendedStockCount = data?.suspendedStockCount ?? 0
+  const [isSuspendedNeeded, setIsSuspendedNeeded] = useState(false)
+  const { data: fullData } = useHeatmap(market, settings.source, false, { enabled: isSuspendedNeeded && suspendedStockCount > 0, snapshotTime: settings.pinnedSnapshotTime, includeSuspended: true })
+  const suspendedNodes = useMemo(() => (fullData ? collectSuspendedNodes(fullData.items, rootNodes, settings.nxtOnly) : []), [fullData, rootNodes, settings.nxtOnly])
   return (
     <MapScreen
       market={koreaMarketData(settings, index.indexBars, isLoading)}
@@ -70,6 +75,7 @@ export default function KoreaMap() {
         sectorTags, setSectorTags,
         sectorLevel: settingsModalProps,
         topPick: settingsModalProps,
+        suspended: { nodes: suspendedNodes, setNeeded: setIsSuspendedNeeded },
         isIndexPending: index.isLoading || index.isFetching,
       }}
       menu={marketMenu('/map', market, true)}

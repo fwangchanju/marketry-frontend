@@ -125,6 +125,8 @@ export interface MarketMap {
   setSectorTags: (tags: SectorTags) => void
   sectorLevel: ComponentProps<typeof SettingsSectorLevelSection>
   topPick: ComponentProps<typeof SettingsTopPickSection>
+  // 거래 정지로 지도 자료에서 빠진 종목. 종목 검색 창이 열려 있을 때만 받는다(setNeeded). 따로 빠지는 종목이 없는 시장은 null.
+  suspended: { nodes: HeatmapSectorNode[]; setNeeded: (needed: boolean) => void } | null
   // 지수를 받거나 다시 받는 중(그룹 등락률 미리보기가 기다린다).
   isIndexPending: boolean
 }

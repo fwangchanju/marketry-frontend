@@ -152,3 +152,11 @@ test('공통 설정의 초기화는 그 모드의 화면 설정만 지운다', (
   for (const key of ['shared.mine.maxDepth', 'taiwan.mine.tierRangeMinValue']) assert.equal(isResettableSetting(key, 'mine'), true, key)
   for (const key of ['shared.marketry.maxDepth', 'korea.mine.sectorTags', 'korea.mine.sectorFilterEnabled', 'japan.mine.excludedSectorKeys', 'common.stockChartTrigger', 'settings.version']) assert.equal(isResettableSetting(key, 'mine'), false, key)
 })
+
+test('등락 방향의 기준과 상승·하락은 모드마다 하나를 네 나라가 같이 저장한다', () => {
+  assert.equal(storedSettingKey(profileSettingKey('marketry', 'heatmap.stockChangeBasis')), 'shared.marketry.stockChangeBasis')
+  assert.equal(storedSettingKey('japan.mine.stockChangeBasis'), 'shared.mine.stockChangeBasis')
+  assert.equal(storedSettingKey('usa.exchange.stockChangeDirection'), 'shared.exchange.stockChangeDirection')
+  assert.equal(settingSaveTiming('korea.exchange.stockChangeBasis'), 'now')
+  assert.equal(settingSaveTiming('korea.mine.stockChangeBasis'), 'onSave')
+})

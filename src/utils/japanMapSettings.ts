@@ -85,6 +85,8 @@ export const JAPAN_MAP_DRAFT_KEY_MAP: Readonly<Record<string, string>> = {
   'heatmap.tierRangeMinValue': `${JAPAN_MAP_SETTING_PREFIX}tierRangeMinValue`,
   'heatmap.tierRangeMaxValue': `${JAPAN_MAP_SETTING_PREFIX}tierRangeMaxValue`,
   'heatmap.sectorFilterEnabled': `${JAPAN_MAP_SETTING_PREFIX}sectorFilterEnabled`,
+  'heatmap.stockChangeBasis': `${JAPAN_MAP_SETTING_PREFIX}stockChangeBasis`,
+  'heatmap.stockChangeDirection': `${JAPAN_MAP_SETTING_PREFIX}stockChangeDirection`,
   'heatmap.excludedSectorKeys': `${JAPAN_MAP_SETTING_PREFIX}excludedSectorIds`,
 }
 

@@ -36,6 +36,8 @@ export const USA_MAP_DRAFT_KEY_MAP: Readonly<Record<string, string>> = {
   'heatmap.tierRangeMinValue': `${USA_MAP_SETTING_PREFIX}tierRangeMinValue`,
   'heatmap.tierRangeMaxValue': `${USA_MAP_SETTING_PREFIX}tierRangeMaxValue`,
   'heatmap.sectorFilterEnabled': `${USA_MAP_SETTING_PREFIX}sectorFilterEnabled`,
+  'heatmap.stockChangeBasis': `${USA_MAP_SETTING_PREFIX}stockChangeBasis`,
+  'heatmap.stockChangeDirection': `${USA_MAP_SETTING_PREFIX}stockChangeDirection`,
   'heatmap.excludedSectorKeys': `${USA_MAP_SETTING_PREFIX}excludedSectorIds`,
 }
 

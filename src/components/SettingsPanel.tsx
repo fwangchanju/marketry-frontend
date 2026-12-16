@@ -70,12 +70,12 @@ const TAXONOMY_BACKGROUND_COLOR = 'var(--ui-panel)'
 // 말풍선 폭은 가장 긴 줄에 맞춘다(w-max whitespace-pre) — 줄바꿈은 문구마다 \n(문자열) 또는 <br />(JSX)로 직접 정한다. 줄 하나가 설정창(18rem)
 // 안에 들어와야 하니 한 줄을 23글자 안쪽으로 쓴다.
 // 저장되지 않는 설정 항목의 제목 옆에 붙이는 표시(원에 사선). 올리면 저장되지 않는다고 알려 준다.
-function SettingNotSavedMark() {
+function SettingNotSavedMark({ hint = '저장되지 않습니다.\n새로고침하면 처음으로 돌아갑니다.' }: { hint?: string }) {
   return (
     <span
       role="img"
       aria-label="저장되지 않는 항목"
-      data-hint={"저장되지 않습니다.\n새로고침하면 처음으로 돌아갑니다."}
+      data-hint={hint}
       className="ml-1 inline-flex h-4 w-4 shrink-0 items-center justify-center align-middle text-ui-muted"
     >
       <NotSavedIcon aria-hidden="true" strokeWidth={1.8} className="h-3.5 w-3.5" />
@@ -202,7 +202,7 @@ function useSettingDraftDot(
 
 // 설정창 탭에 속한 항목들의 저장 이름 — 항목 제목의 변경 점과 같은 이름이다. 탭 아이콘 우상단 점이 이 중 하나라도 바뀌었는지 본다.
 const SECTION_DRAFT_KEYS: Partial<Record<SettingsPanelSectionId, readonly string[]>> = {
-  composition: ['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue', 'heatmap.sectorFilterEnabled', 'heatmap.excludedSectorKeys'],
+  composition: ['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue', 'heatmap.sectorFilterEnabled', 'heatmap.excludedSectorKeys', 'heatmap.stockChangeBasis', 'heatmap.stockChangeDirection'],
   industry: ['heatmap.selectedMaxDepth', 'heatmap.sectorLevelEnabled', 'heatmap.activeDepthMetric', 'heatmap.depthMetricEnabled', 'heatmap.depthMetricMinIndex', 'heatmap.depthMetricMaxIndex', 'heatmap.topPickEnabled', 'heatmap.topPickDepth', 'heatmap.topPickCount'],
   stockDisplay: ['heatmap.boxSizeMarketCapRatio', 'heatmap.stockLabelEnabled', 'heatmap.stockLabelModeIndex', 'heatmap.decimalPlacesIndex'],
   special: ['heatmap.colorCustomOn', 'heatmap.colorScale', 'heatmap.strongIndustryColor'],
@@ -2061,7 +2061,7 @@ const DIRECTION_OPTIONS: { value: StockChangeDirection; label: string }[] = [
 
 // 종목 구성 탭의 "종목 등락 방향" — 제목 오른쪽 스위치로 켜고 끈다(끄면 전체 종목). 켜면 상승·하락 중 하나를 고른다.
 // 같은 줄 맨 왼쪽 선택창으로 기준을 `0% 대비`·`지수 대비` 중에서 고른다.
-// 값은 저장하지 않고 이 탭의 메모리에만 둔다(시장·모드마다 따로). 항목 높이 180px, 제목 번호는 탭의 번호를 이어서 매긴다.
+// 기준과 상승·하락은 저장하고, 켜기·끄기는 이 탭의 메모리에만 둔다(모드마다 따로). 항목 높이 180px, 제목 번호는 탭의 번호를 이어서 매긴다.
 export function SettingsStockChangeSection({
   enabled,
   onToggle,
@@ -2076,8 +2076,8 @@ export function SettingsStockChangeSection({
     <div className="settings-third-stock-change settings-admin-item h-[180px] text-sm text-ui-white">
       <div className="flex max-w-full items-center justify-between text-[15px] leading-[22px]">
         <span className={`flex items-center gap-1 ${enabled ? 'text-ui-white' : 'text-ui-muted'}`}>
-          <span className="settings-plain-title">등락 방향</span>
-          <SettingNotSavedMark />
+          <span className="settings-plain-title">등락 방향<SettingChangeDot draftKeys={['heatmap.stockChangeBasis', 'heatmap.stockChangeDirection']} /></span>
+          <SettingNotSavedMark hint="새로고침하면 토글이 꺼집니다." />
         </span>
         <ToggleSwitch checked={enabled} onChange={onToggle} label="종목 등락 방향" hideLabel />
       </div>
@@ -2826,7 +2826,8 @@ export default function SettingsPanel({
       <SettingsDraftDotsContext.Provider value={showPreferenceActions}>
       <SettingsDraftKeyMapContext.Provider value={draftKeyMap ?? null}>
       {selectedSection && (
-        <ScrollArea overlay scrollLabel="설정 내용" className="min-h-0 flex-1">
+        // 마지막 항목 아래의 빈 여백(41px)은 스크롤 길이에서 뺀다 — 여백만 넘칠 때 스크롤바가 생기지 않게 한다. 화면이 넉넉하면 여백과 끝 구분선이 그대로 보인다.
+        <ScrollArea overlay scrollLabel="설정 내용" className="min-h-0 flex-1" contentClassName={taxonomyAtBottom ? 'min-h-full overflow-hidden' : undefined}>
           <div
             role="tabpanel"
             id={`settings-panel-${selectedSection.id}`}
@@ -2835,7 +2836,7 @@ export default function SettingsPanel({
             aria-busy={waitingForPreferences || undefined}
             inert={waitingForPreferences || undefined}
             className={`${waitingForPreferences ? 'opacity-35 transition-opacity' : ''} settings-section-list settings-panel-tab-content px-[22px] text-sm ${selectedSection.id === 'graph' || selectedSection.id === 'custom' || selectedSection.id === 'adminOps' || selectedSection.id === 'adminManage' || selectedSection.id === 'adminBanner' ? 'settings-plain-content pt-3' : ''} ${ADMIN_ONLY_SECTIONS.has(selectedSection.id) ? 'settings-admin-section' : ''} ${
-              isNonScrollingSection ? 'pb-2' : 'pb-8'
+              isNonScrollingSection ? 'pb-2' : taxonomyAtBottom ? 'pb-8 -mb-[41px]' : 'pb-8'
             }`}
           >
             {!taxonomyAtBottom && selectedSection.id === taxonomySection && hasTaxonomySelector && (

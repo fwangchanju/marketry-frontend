@@ -149,7 +149,8 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
     [isRangeActive, rangeResult, snapshotData, isCloseActive, requestedBasis],
   )
   const rangeExcludedStocks = rangeResult?.excludedStocks ?? []
-  const isHeatmapLoading = isSnapshotLoading || (isRangeActive && (rangePreviousDay === undefined || isRangeStartLoading))
+  // 분할 비율까지 와야 기간 지도를 그린다 — 기다리는 동안 "표시할 데이터가 없습니다."가 아니라 로딩원이 보이게 함께 센다.
+  const isHeatmapLoading = isSnapshotLoading || (isRangeActive && (rangePreviousDay === undefined || isRangeStartLoading || rangeAdjustmentData === undefined))
   const isError = isSnapshotError || (isRangeActive && isRangeStartError)
   const isHeatmapSuccess = isSnapshotSuccess && (!isRangeActive || rangeResult !== null)
   const refetchHeatmap = async () => {

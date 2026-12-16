@@ -1,7 +1,10 @@
 import { useMemo } from 'react'
+import { usePageSetting } from '@/hooks/usePageSetting'
 import { useTransientSetting } from '@/hooks/useTransientSetting'
 import type { StockChangeRule } from '@/hooks/useFilteredHeatmap'
 import type { HeatmapItem } from '@/types/api'
+import { profileSettingKey, type SettingsProfile } from '@/utils/settingsSchema'
+import type { TaxonomySource } from '@/utils/taxonomyNames'
 
 export type StockChangeDirection = 'rising' | 'falling'
 export type StockChangeBasis = 'zero' | 'index'
@@ -27,14 +30,17 @@ export interface StockChangeSectionState {
 
 const ZERO_BASELINE = () => 0
 
-// 종목 등락 방향(켜기·끄기 + 상승·하락 + 0%·지수 기준). 값은 저장하지 않고 이 탭의 메모리에만 둔다. 같은 모드의 네 나라가 함께 쓴다(2026-12-11 사용자 결정).
+// 종목 등락 방향(켜기·끄기 + 상승·하락 + 0%·지수 기준). 같은 모드의 네 나라가 함께 쓴다(2026-12-11 사용자 결정).
+// 기준(0%·지수)과 상승·하락은 다른 화면 설정처럼 계정에 저장한다(2026-12-16 사용자 결정). 켜기·끄기만 켜 둔 채 잊지 않게 저장하지 않고 이 탭의 메모리에만 둔다.
 // 지수 값이 없는 보기에서는 고른 기준은 그대로 두고 0% 기준으로 따라간다 — 설정창에 보이는 값과 실제로 적용되는 값이 같게 한다.
 export const stockChangeKey = (taxonomy: string, name: string) => `stockChange.${taxonomy}.${name}`
 
-export function useStockChangeFilter(taxonomy: string, index: StockChangeIndex, active = true) {
+const PROFILE_OF: Record<TaxonomySource, SettingsProfile> = { MARKETRY: 'marketry', KRX: 'exchange', MINE: 'mine' }
+
+export function useStockChangeFilter(taxonomy: TaxonomySource, index: StockChangeIndex, active = true) {
   const [enabled, setEnabled] = useTransientSetting(stockChangeKey(taxonomy, 'enabled'), false)
-  const [direction, setDirection] = useTransientSetting<StockChangeDirection>(stockChangeKey(taxonomy, 'direction'), 'rising')
-  const [basis, setBasis] = useTransientSetting<StockChangeBasis>(stockChangeKey(taxonomy, 'basis'), 'zero')
+  const [direction, setDirection] = usePageSetting<StockChangeDirection>(profileSettingKey(PROFILE_OF[taxonomy], 'heatmap.stockChangeDirection'), 'rising')
+  const [basis, setBasis] = usePageSetting<StockChangeBasis>(profileSettingKey(PROFILE_OF[taxonomy], 'heatmap.stockChangeBasis'), 'zero')
   const rateOf = index.rateOf
   const effectiveBasis: StockChangeBasis = basis === 'index' && rateOf ? 'index' : 'zero'
   const rule = useMemo<StockChangeRule | null>(() => {
@@ -46,7 +52,8 @@ export function useStockChangeFilter(taxonomy: string, index: StockChangeIndex, 
     onToggle: () => setEnabled(prev => !prev),
     direction,
     onChangeDirection: setDirection,
-    basis: effectiveBasis,
+    // 꺼 둔 동안에는 거르지 않으니 저장한 기준을 그대로 보여 준다(한국은 꺼 두면 지수 값을 받지 않아 늘 0%로 보였다).
+    basis: enabled ? effectiveBasis : basis,
     onChangeBasis: setBasis,
     indexUnavailableReason: rateOf ? null : index.reason,
   }

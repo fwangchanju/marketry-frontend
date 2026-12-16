@@ -19,7 +19,7 @@ function collectRows(nodes: readonly HeatmapSectorNode[], parents: string[] = []
   return rows
 }
 
-// 종목 검색 목록 — CHART 검색창과 MAP 검색 창이 같이 쓴다. 이름·코드·약칭·분류 이름(초성도 된다)으로 찾고 시가총액 큰 순서로 돌려준다.
+// 종목 검색 목록 — MAP·CHART 검색 창이 쓴다. 이름·코드·약칭·분류 이름(초성도 된다)으로 찾고 시가총액 큰 순서로 돌려준다.
 // listRef는 결과 줄(role="option")이 든 목록이다. 위·아래 키로 고른 줄이 보이게 스크롤한다.
 export function useStockSearch(nodes: readonly HeatmapSectorNode[] | undefined, listRef: RefObject<HTMLElement | null>) {
   const [query, setQueryState] = useState('')
@@ -48,5 +48,5 @@ export function useStockSearch(nodes: readonly HeatmapSectorNode[] | undefined, 
     else if (event.key === 'ArrowUp') { event.preventDefault(); moveActive(Math.max(0, activeIndex - 1)) }
     else if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); onSelect(results[activeIndex] ?? results[0]) }
   }
-  return { query, setQuery, rows, results, activeIndex, setActiveIndex, handleListKeyDown }
+  return { query, setQuery, results, activeIndex, setActiveIndex, handleListKeyDown }
 }
