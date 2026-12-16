@@ -4,11 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { adminMenu } from '@/utils/marketMenu'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getAdminDefaults, saveAdminDefaults } from '@/api/adminDefaults'
+import { MainLoadError } from '@/components/LoadState'
 import NavBar from '@/components/NavBar'
 import NavSubBar from '@/components/NavSubBar'
 import NavBarPageActions from '@/components/NavBarPageActions'
-import MainAreaLoading from '@/components/MainAreaLoading'
-import Spinner from '@/components/Spinner'
 import PageMainFrame from '@/components/PageMainFrame'
 import Toolbar from '@/components/Toolbar'
 import ToolbarModeText from '@/components/ToolbarModeText'
@@ -308,7 +307,7 @@ export default function AdminDefaultPage() {
           {isLoading ? <p role="status" className="m-auto text-base text-ui-text">관리자 권한을 확인하는 중입니다.</p> : !isAdmin ? <p className="m-auto text-center text-base text-ui-text">관리자 전용 페이지입니다.</p> : <>
             <Toolbar><ToolbarModeText page="ADMIN" label="DEFAULT" showChevron menu={adminMenu('DEFAULT')} /></Toolbar>
             <PageMainFrame borderless fixHeading className="p-0" heading={defaults.isError ? undefined : <div className="mx-auto w-full max-w-4xl"><InfoPageHeading flushBottom title="기본값" actions={<>{/* MODE 1~3 바로 가기. 머리(제목·설명·구분선)를 고정해 스크롤해도 버튼이 남는다(2026-12-13 사용자 결정, 배너 머리 버튼 모양). */}{MODE_PROFILES.map((profile, index) => <button key={profile} type="button" onClick={() => document.getElementById(`default-mode-${index + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2`}>MODE {index + 1}</button>)}</>} summary="관리자의 설정을 불러와 저장하면 유저의 기본값이 됩니다." /></div>}>
-              {defaults.isError ? <MainAreaLoading><Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={() => void defaults.refetch()} /></MainAreaLoading> : <article aria-label="기본값" className="mx-auto min-h-full w-full max-w-4xl space-y-5 [&>section:first-child]:scroll-mt-7">
+              {defaults.isError ? <MainLoadError onRetry={() => void defaults.refetch()} /> : <article aria-label="기본값" className="mx-auto min-h-full w-full max-w-4xl space-y-5 [&>section:first-child]:scroll-mt-7">
                 {/* MODE 1은 첫 칸 위 여백(pt-7)만큼 남겨 맨 위에서 멈춘다. 공통 16px이면 맨 위에서 눌러도 12px 내려갔다. MODE 2·3은 앞 칸 구분선이 보이지 않게 공통 16px 그대로 둔다. */}
                 {/* 머리의 MODE 1~3 버튼이 이 자리로 바로 내려간다(2026-12-13 사용자 요청, 배너 페이지 머리 버튼 모양). */}
                 {MODE_PROFILES.map((profile, index) => <TelegramImageSettings key={profile} id={`default-mode-${index + 1}`} number={String(index + 1)} title={`MODE ${index + 1}`} profileLabel={PROFILE_LABELS[profile]} sources={profile === 'exchange' ? EXCHANGE_SOURCES : undefined} tagRows={profile === 'marketry' ? marketryTags.rows : profile === 'exchange' ? exchangeTags.rows : undefined} saved={savedView(defaults.data?.[profile], profile, tiers, profile === 'mine' ? defaults.data?.marketry : undefined)} current={snapshots[profile]?.values ?? null} loadState={loadStates[profile]} isSaved={isSavedNow(profile)} onLoad={() => handleLoad(profile)} onSave={() => void handleSave(profile)} />)}

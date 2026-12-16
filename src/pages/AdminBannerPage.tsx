@@ -7,6 +7,7 @@ import { isAxiosError } from 'axios'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BannerPreview from '@/components/BannerPreview'
 import { noticeBannerMetrics } from '@/utils/noticeBannerMetrics'
+import { LoadNote, MainLoadError, MainLoading } from '@/components/LoadState'
 import NavBar from '@/components/NavBar'
 import NavSubBar from '@/components/NavSubBar'
 import NavBarPageActions from '@/components/NavBarPageActions'
@@ -657,13 +658,12 @@ export default function AdminBannerPage() {
   }
 
   const campaignsList = campaigns.data ?? []
+  const isCampaignListFailed = campaigns.isError && campaigns.data === undefined
   const postedCampaigns = campaignsList.filter(item => item.status === 'LIVE').sort(compareCampaignEndAtLatestFirst)
   const pendingCampaigns = campaignsList.filter(item => item.status === 'SCHEDULED' || item.status === 'DRAFT').sort(compareCampaignEndAtLatestFirst)
   const endedCampaigns = campaignsList.filter(item => item.status === 'ENDED').sort(compareCampaignEndAtLatestFirst)
   const isMutating = saveMutation.isPending || cancelScheduleMutation.isPending || endMutation.isPending || deleteMutation.isPending
   const renderCampaignCards = (items: BannerCampaign[], emptyMessage: string) => {
-    if (campaigns.isPending) return <p role="status" className="m-0">배너 목록을 불러오는 중입니다.</p>
-    if (campaigns.isError && campaigns.data === undefined) return <p role="alert" className="m-0">배너 목록을 불러오지 못했습니다.</p>
     if (!items.length) return <p role="status" className="m-0">{emptyMessage}</p>
     return (
       <div className="flex flex-col gap-1">
@@ -714,7 +714,7 @@ export default function AdminBannerPage() {
                 <Toolbar>
                   <ToolbarModeText page="ADMIN" label="BANNER" showChevron menu={adminMenu('BANNER')} />
                 </Toolbar>
-                <PageMainFrame borderless className="p-0" heading={(
+                <PageMainFrame borderless className="p-0" heading={showCampaignList && isCampaignListFailed ? undefined : (
                     <article aria-label="배너 운영" className="mx-auto w-full max-w-4xl">
                     {showCampaignList ? (
                       <InfoPageHeading
@@ -758,15 +758,19 @@ export default function AdminBannerPage() {
                     </article>
                   )}>
                   <article aria-label="배너 운영 콘텐츠" className="mx-auto w-full max-w-4xl space-y-5">
-                    {showCampaignList ? (
+                    {showCampaignList && isCampaignListFailed ? (
+                      <MainLoadError onRetry={() => void campaigns.refetch()} />
+                    ) : showCampaignList && campaigns.isPending ? (
+                      <MainLoading />
+                    ) : showCampaignList ? (
                       <div className="flex flex-col gap-3">
-                        <InfoSection number="1" title={`게시 (${campaigns.isError && campaigns.data === undefined ? '—' : postedCampaigns.length}개)`}>
+                        <InfoSection number="1" title={`게시 (${postedCampaigns.length}개)`}>
                           {renderCampaignCards(postedCampaigns, '게시 중인 배너가 없습니다.')}
                         </InfoSection>
-                        <InfoSection number="2" title={`대기 (${campaigns.isError && campaigns.data === undefined ? '—' : pendingCampaigns.length}개)`}>
+                        <InfoSection number="2" title={`대기 (${pendingCampaigns.length}개)`}>
                           {renderCampaignCards(pendingCampaigns, '대기 중인 배너가 없습니다.')}
                         </InfoSection>
-                        <InfoSection number="3" title={`종료 (${campaigns.isError && campaigns.data === undefined ? '—' : endedCampaigns.length}개)`}>
+                        <InfoSection number="3" title={`종료 (${endedCampaigns.length}개)`}>
                           {renderCampaignCards(endedCampaigns, '종료 항목이 없습니다.')}
                         </InfoSection>
                       </div>
@@ -914,8 +918,8 @@ export default function AdminBannerPage() {
                           <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">{section.title}</h2>
                           <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">{section.description}</p>
                           <ScrollArea className="settings-control-inset h-[92px] max-h-[92px] flex-shrink-0">
-                            {campaigns.isPending ? <span className="text-ui-muted">목록을 불러오는 중입니다.</span>
-                              : campaigns.isError && campaigns.data === undefined ? <span role="alert" className="text-ui-muted">목록을 불러오지 못했습니다.</span>
+                            {campaigns.isPending ? <LoadNote state="loading" className="text-ui-muted" />
+                              : isCampaignListFailed ? <LoadNote state="error" className="text-ui-muted" />
                                 : section.items.length ? section.items.map(item => (
                                   <button key={item.id} type="button" onClick={() => { void selectCampaign(item) }} className="flex h-5 w-full min-w-0 shrink-0 items-center justify-start gap-1.5 border-0 bg-transparent pl-2 pr-1.5 text-left text-[13px] font-medium text-ui-white transition-colors hover:bg-[var(--accent)]/35 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
                                     <BannerTypeBadge type={item.type} />
@@ -948,7 +952,7 @@ export default function AdminBannerPage() {
                             {rotationInterval}초
                           </span>
                         </div>
-                        {rotationSetting.isError && <p role="alert" className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">설정을 불러오지 못했습니다. 간격을 선택해 다시 저장해 주세요.</p>}
+                        {rotationSetting.isError && <LoadNote state="error" hint="간격을 선택해 다시 저장해 주세요." className="settings-description mt-1 block max-w-full text-xs font-medium text-ui-muted" />}
                       </div>
                     </div>
                   </div>

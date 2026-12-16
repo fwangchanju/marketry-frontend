@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import ChangeRateBar from '@/components/ChangeRateBar'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import EmptyMessage, { CustomPageBadgeLink, EmptyLogoMessage, EMPTY_DATA_MESSAGE, EMPTY_FILTER_MESSAGE, EMPTY_MINE_MESSAGE } from '@/components/EmptyMessage'
-import MainAreaLoading from '@/components/MainAreaLoading'
+import { MainLoadError, MainLoading } from '@/components/LoadState'
 import NavBar from '@/components/NavBar'
 import NavBarPageActions from '@/components/NavBarPageActions'
 import NavSubBar from '@/components/NavSubBar'
@@ -11,7 +11,6 @@ import OverviewMap, { type OverviewMapItem } from '@/components/OverviewMap'
 import RankBars from '@/components/RankBars'
 import ScreenshotModal from '@/components/ScreenshotModal'
 import SettingsPanel, { SettingsColorSection, SettingsExcludeSection, SettingsMarketValueSection, SettingsPanelGroup, SettingsStrongIndustryColorSection, type SettingsPanelSectionId } from '@/components/SettingsPanel'
-import Spinner from '@/components/Spinner'
 import { HiddenSummaryCaptureFrames, SortableSummaryScreenFrames } from '@/components/SummaryFrame'
 import MarketToolbar from '@/components/MarketToolbar'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
@@ -100,9 +99,9 @@ export default function SummaryScreen({ market, menu, taxonomy, filters, colors,
           <div className="relative flex min-h-0 flex-1">
             {features.timeWindowNotice}
             {state.status === 'loading' ? (
-              <MainAreaLoading><Spinner delayReveal showElapsed /></MainAreaLoading>
+              <MainLoading />
             ) : state.status === 'error' ? (
-              <MainAreaLoading><Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={state.retry} /></MainAreaLoading>
+              <MainLoadError onRetry={state.retry} />
             ) : isMineEmpty ? mineGuide : overview.items.length === 0 ? (
               <div className="relative flex-1"><EmptyMessage message={tree.length === 0 ? EMPTY_DATA_MESSAGE : EMPTY_FILTER_MESSAGE} topClass="top-0" /></div>
             ) : (

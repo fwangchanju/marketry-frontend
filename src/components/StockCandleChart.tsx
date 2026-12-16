@@ -4,10 +4,9 @@ import { useQuery } from '@tanstack/react-query'
 import { CandlestickSeries, ColorType, HistogramSeries, LineSeries, LineStyle, createChart, TickMarkType, type ISeriesApi, type Logical, type Time } from 'lightweight-charts'
 import { getJapanStockDailyCandles, getStockDailyCandles, getTaiwanStockDailyCandles, getUsaStockDailyCandles, type StockDailyCandle } from '@/api/stockChart'
 import EmptyMessage, { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
-import MainAreaLoading from '@/components/MainAreaLoading'
-import Spinner from '@/components/Spinner'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
+import { MainLoadError, MainLoading } from '@/components/LoadState'
 
 type Market = 'korea' | 'japan' | 'usa' | 'taiwan'
 type Interval = 'day' | 'week' | 'month'
@@ -520,8 +519,8 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
     for (const [days, line] of averageLinesRef.current) line.applyOptions({ visible: !hiddenAverages.includes(days) })
   }, [hiddenAverages])
 
-  if (isLoading) return <MainAreaLoading><Spinner delayReveal showElapsed /></MainAreaLoading>
-  if (isError) return <MainAreaLoading><Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={() => { void refetch() }} /></MainAreaLoading>
+  if (isLoading) return <MainLoading />
+  if (isError) return <MainLoadError onRetry={() => { void refetch() }} />
   if (!data || data.length === 0) return <div className="relative flex-1"><EmptyMessage message={EMPTY_DATA_MESSAGE} topClass="top-0" /></div>
 
   const latest = data[data.length - 1]

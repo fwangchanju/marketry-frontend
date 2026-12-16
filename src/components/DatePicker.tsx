@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { getSnapshotDays } from '@/api/heatmap'
 import { heatmapKeys } from '@/hooks/queryKeys'
+import { LoadErrorLogo } from '@/components/LoadState'
 import { CalendarIcon, ChevronDownIcon } from '@/components/icons/AppIcons'
 import ToolbarPopup from '@/components/ToolbarPopup'
 import { popupBadgeClass } from '@/components/popupBadgeStyle'
@@ -256,7 +257,7 @@ function MonthGrid({ market, holidayColor, month, onMoveMonth, onSetMonth, isMon
           {isLoading ? (
             <Spinner showElapsed className={CALENDAR_SPINNER_CLASS} />
           ) : (
-            <Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={() => void refetch()} className={CALENDAR_SPINNER_CLASS} />
+            <LoadErrorLogo onRetry={() => void refetch()} className={CALENDAR_SPINNER_CLASS} />
           )}
         </div>
       )}
@@ -798,7 +799,7 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
                     {isCalendarLoading ? (
                       <Spinner showElapsed className={CALENDAR_SPINNER_CLASS} />
                     ) : (
-                      <Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={retryRange} className={CALENDAR_SPINNER_CLASS} />
+                      <LoadErrorLogo onRetry={retryRange} className={CALENDAR_SPINNER_CLASS} />
                     )}
                   </div>
                 )}
@@ -880,7 +881,7 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
                     {isCalendarLoading ? (
                       <Spinner showElapsed className={CALENDAR_SPINNER_CLASS} />
                     ) : (
-                      <Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={retryRange} className={CALENDAR_SPINNER_CLASS} />
+                      <LoadErrorLogo onRetry={retryRange} className={CALENDAR_SPINNER_CLASS} />
                     )}
                   </div>
                 )}

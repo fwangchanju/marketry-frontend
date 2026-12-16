@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { adminMenu } from '@/utils/marketMenu'
 import { createPortal } from 'react-dom'
+import { MainLoadError, MainLoading } from '@/components/LoadState'
 import ScrollArea from '@/components/ScrollArea'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getAdminMembers, resetMembersNickname, setMembersSpecial } from '@/api/adminMembers'
@@ -22,7 +23,6 @@ const controlClass = 'flex h-5 min-w-9 shrink-0 items-center justify-center whit
 type SortKey = 'id' | 'issuer' | 'email' | 'nickname' | 'role' | 'createdAt' | 'lastAccessAt'
 type SortOrder = 'asc' | 'desc'
 // 로딩 원에서 숫자 세기가 끝나면 나오는 "다시 불러오기" 버튼(Spinner)과 같은 모양·글자다(2026-12-12 "다시 시도"에서 바꿈).
-const retryButtonClass = 'rounded border-0 bg-[var(--brand-surface)] px-3 py-1 text-sm font-bold text-ui-white transition-colors hover:bg-[var(--brand-surface-hover)] disabled:opacity-35'
 const columns: { label: string; key: SortKey }[] = [
   { label: '아이디', key: 'id' },
   { label: '연동', key: 'issuer' },
@@ -95,7 +95,7 @@ export default function AdminMembers({ userId, specialContainer, nicknameContain
   })
   // 표에 줄이 없을 때 표 영역 한가운데에 보여 주는 안내(오류는 따로 그린다).
   const centerMessage = noRoleSelected || noIssuerSelected ? '조건에 맞는 회원이 없습니다.'
-    : members.isPending ? '회원 정보를 불러오는 중입니다.'
+    : members.isPending ? null
     : members.data?.items.length === 0 ? (query || excludedRoles.size > 0 || excludedIssuers.size > 0 ? '조건에 맞는 회원이 없습니다.' : '등록된 회원이 없습니다.')
     : null
   const [isChangingSpecial, setIsChangingSpecial] = useState(false)
@@ -298,11 +298,9 @@ export default function AdminMembers({ userId, specialContainer, nicknameContain
           <div role="status" className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center px-6 text-center text-base text-ui-text" style={{ top: STOCK_HEADER_ROW_PX }}>{centerMessage}</div>
         )}
         {members.isError && (
-          <div role="alert" className="absolute inset-x-0 bottom-0 flex flex-col items-center justify-center gap-3 text-base text-ui-text" style={{ top: STOCK_HEADER_ROW_PX }}>
-            <p className="m-0">회원 정보를 불러오지 못했습니다.</p>
-            <button type="button" className={retryButtonClass} disabled={members.isFetching} onClick={() => { void members.refetch() }}>다시 불러오기</button>
-          </div>
+          <MainLoadError onRetry={() => { void members.refetch() }} />
         )}
+        {!noRoleSelected && !noIssuerSelected && members.isPending && <MainLoading />}
       </ScrollArea>
       {paginationContainer && createPortal(
         <div className="flex h-7 items-end gap-1.5 pb-[4px] text-[11px] leading-none text-ui-muted">

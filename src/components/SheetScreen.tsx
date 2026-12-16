@@ -2,13 +2,12 @@ import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, t
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import { CustomPageBadgeLink, EmptyLogoMessage, EMPTY_MINE_MESSAGE } from '@/components/EmptyMessage'
 import { FONT_BAR_MODE_STATUS } from '@/components/FontStyle'
-import MainAreaLoading from '@/components/MainAreaLoading'
+import { MainLoadError, MainLoading } from '@/components/LoadState'
 import NavBar from '@/components/NavBar'
 import NavBarPageActions from '@/components/NavBarPageActions'
 import NavSubBar from '@/components/NavSubBar'
 import ScreenshotModal from '@/components/ScreenshotModal'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
-import Spinner from '@/components/Spinner'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import ToolbarModeText from '@/components/ToolbarModeText'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
@@ -101,8 +100,8 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
                   style={!isStock && taxonomy === 'MINE' ? { '--brand': mineStrongColor, '--brand-surface': `color-mix(in srgb, ${mineStrongColor} 60%, #0a0a0a)`, '--brand-surface-hover': 'color-mix(in srgb, var(--brand-surface) 80%, var(--brand))' } as CSSProperties : undefined}
                 >
                   {/* 자료를 기다리는 동안에는 본문 자리에 로딩 원만 보여 주고 툴바와 설정창은 그대로 둔다. */}
-                  {state.status === 'loading' ? <MainAreaLoading><Spinner delayReveal showElapsed /></MainAreaLoading>
-                    : state.status === 'error' ? <MainAreaLoading><Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={state.retry} /></MainAreaLoading>
+                  {state.status === 'loading' ? <MainLoading />
+                    : state.status === 'error' ? <MainLoadError onRetry={state.retry} />
                       : children({ toolbar, history, bulk, excel, reset, setCountLabel })}
                 </div>
               </div>
