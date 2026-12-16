@@ -5,7 +5,6 @@ import { adminMenu } from '@/utils/marketMenu'
 import { useQuery } from '@tanstack/react-query'
 import { getAdminAccessFrequency, getAdminBotVisits, getAdminDailyAccess, getAdminSignups, getAdminVisitorDevices, getAdminVisitorSources, getAdminVisitors } from '@/api/adminMembers'
 import { getAdminDashboardMetrics } from '@/api/adminDashboard'
-import DailyAccessChart from '@/components/DailyAccessChart'
 import FrameBadge from '@/components/FrameBadge'
 import HorizontalBarsChart from '@/components/HorizontalBarsChart'
 import DonutChart from '@/components/DonutChart'
@@ -30,13 +29,13 @@ import { formatCount } from '@/utils/formatCount'
 import { isVisitIgnored, setVisitIgnored } from '@/utils/visitIgnore'
 
 // 모든 차트가 같이 쓰는 기간(일) — 서버의 일별 접속 조회 한도(90일)를 넘지 않는다. 접속 빈도만 최근 30일로 고정이다.
-// 90일은 2026-12-04 사용자 지시로 뺐다.
-const PERIOD_OPTIONS = [7, 14, 30] as const
+// 90일은 2026-12-04 사용자 지시로 뺐고, 1일(오늘)은 2026-12-16 사용자 지시로 넣었다.
+const PERIOD_OPTIONS = [1, 7, 14, 30] as const
 type Period = (typeof PERIOD_OPTIONS)[number]
 const DASHBOARD_CARD_MIN_HEIGHT = 280
 const DASHBOARD_GRID_GAP = 12
 // 접속 빈도 구간의 막대 색 — 자주 올수록 진한 청록이고, 한 번도 안 온 회원은 흐린 회색이다.
-const VISITOR_SOURCE_LABELS = { DIRECT: '주소 입력', GOOGLE: '구글', NAVER: '네이버', OTHER: '기타' } as const
+const VISITOR_SOURCE_LABELS = { DIRECT: '직접 방문', GOOGLE: '구글', NAVER: '네이버', OTHER: '기타' } as const
 const VISITOR_SOURCE_ORDER = ['DIRECT', 'GOOGLE', 'NAVER', 'OTHER']
 const DASHBOARD_PAGE_ORDER = ['MAP', 'GRAPH', 'HOME', 'SECTOR', 'STOCK', 'CHART']
 const DASHBOARD_PAGE_LABELS: Record<string, string> = { HOME: 'SUMMARY', MAP: 'MAP', GRAPH: 'GRAPH', SECTOR: 'SECTOR', STOCK: 'STOCK', CHART: 'CHART' }
@@ -190,7 +189,7 @@ export default function AdminDashboardPage() {
                   contentClassName="grid auto-rows-[280px] grid-cols-[repeat(auto-fill,minmax(380px,1fr))] gap-3"
                   contentStyle={{ gridTemplateRows: `repeat(${dashboardRowSize.count}, ${dashboardRowSize.height}px)` }}
                 >
-                  {/* 칸 순서는 묶음별이다 — 방문자(총 방문자·유입 경로·PC·MOBILE·많이 본 화면) → 회원(가입·접속 회원 수·접속 빈도·첫 분류·7일 재방문) → 점검(봇 접속·화면 속도·오류). 2026-12-06 사용자 결정. */}
+                  {/* 칸 순서는 묶음별이다 — 방문자(총 방문자·유입 경로·PC·MOBILE·많이 본 화면) → 회원(가입·접속 빈도·첫 분류·7일 재방문) → 점검(봇 접속·화면 속도·오류). 2026-12-06 사용자 결정. */}
                   <ChartFrame title="총 방문자" onShowAll={() => setVisitorPart(null)} headerContent={<StackedDailyLegend only={visitorPart} onSelect={setVisitorPart} />}>
                     {visitors.isError || dailyAccess.isError ? (
                       <DashboardMetricError />
@@ -279,18 +278,7 @@ export default function AdminDashboardPage() {
                       <DashboardMetricLoading />
                     )}
                   </ChartFrame>
-                  <ChartFrame
-                    title="접속 회원 수"
-                    note="하루 한 번 이상 들어온 회원"
-                  >
-                    {dailyAccess.isError ? (
-                      <DashboardMetricError />
-                    ) : dailyAccess.data ? (
-                      <DailyAccessChart rows={dailyAccess.data} />
-                    ) : (
-                      <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
-                    )}
-                  </ChartFrame>
+                  {/* 예전 "접속 회원 수" 칸은 총 방문자에서 "회원"만 본 것과 같은 자료라 뺐다(2026-12-16 사용자 결정). */}
                   <ChartFrame title="접속 빈도" note="최근 30일 동안 들어온 날 수별 회원 수">
                     {accessFrequency.isError ? (
                       <DashboardMetricError />

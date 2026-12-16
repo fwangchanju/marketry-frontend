@@ -1,4 +1,4 @@
-// 날짜 글자 — DailyAccessChart와 같은 규칙이다(7일 이하는 월/일, 20일까지는 일만, 31일까지는 하루 건너, 그보다 많으면 눈금 간격마다 월/일).
+// 날짜 글자 — STATS의 일별 막대그래프가 같이 쓴다(7일 이하는 월/일, 20일까지는 일만, 31일까지는 하루 건너, 그보다 많으면 눈금 간격마다 월/일).
 export function dailyChartDateLabel(date: string, index: number, total: number) {
   const month = Number(date.slice(5, 7))
   const day = Number(date.slice(8, 10))
