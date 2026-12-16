@@ -228,13 +228,13 @@ export default function AdminDashboardPage() {
                       <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
                     )}
                   </ChartFrame>
-                  <ChartFrame title="PC·MOBILE" note="비회원이 본 화면 종류">
+                  <ChartFrame title="PC · MOBILE" note="비회원이 본 화면 종류">
                     {visitorDevices.isError ? (
                       <DashboardMetricError />
                     ) : visitorDevices.data ? (
                       visitorDevices.data.some(row => row.visitors > 0) ? (
                         <DonutChart
-                          ariaLabel="PC·MOBILE 분포"
+                          ariaLabel="PC · MOBILE 분포"
                           totalLabel="비회원"
                           slices={visitorDevices.data.map(row => ({
                             key: row.device,
@@ -288,7 +288,7 @@ export default function AdminDashboardPage() {
                     )}
                   </ChartFrame>
                   {/* 신규 가입·가입 전환율·누적 회원 수를 한 칸으로 합쳤다 — 회원이 적은 동안 세 칸이 거의 비어 있어서(2026-12-04 사용자 지시). */}
-                  <ChartFrame title="회원 가입" note="가입률·누적 회원">
+                  <ChartFrame title="회원 가입" note="가입률 · 누적 회원">
                     {visitors.isError || signups.isError ? (
                       <DashboardMetricError />
                     ) : visitors.data && signups.data ? (

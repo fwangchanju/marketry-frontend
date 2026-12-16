@@ -1,6 +1,6 @@
 import MainAreaLoading from '@/components/MainAreaLoading'
 import { revealMobileCapture } from '@/utils/revealMobileCapture'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSettled } from '@/hooks/useSettled'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 import MobileSectorMapFrame from '@/components/MobileSectorMapFrame'
@@ -50,6 +50,8 @@ import { useScreenshotShare } from '@/hooks/useScreenshotShare'
 import { CAPTURE_ID } from '@/utils/captureIds'
 import { SUMMARY_CAPTURE_FRAME_WIDTH, MAP_MOBILE_CAPTURE_FRAME_HEIGHT, screenshotElementToDataUrl } from '@/utils/screenshotToPreview'
 import { reportClientMetric } from '@/utils/clientMetrics'
+import MapStockSearch, { MapStockSearchChip, MapStockSearchMobileButton } from '@/components/MapStockSearch'
+import type { HeatmapFocus } from '@/utils/heatmapFocus'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import { useMapDrilldownHistory, useMapSectorEntry } from '@/hooks/useMapDrilldownHistory'
 import { limitDepth, flattenAllItems } from '@/hooks/useFilteredHeatmap'
@@ -240,6 +242,22 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   // 일본·미국 지도와 같은 부품(useMapDrilldownHistory)이 한다.
   const { markEntryFromOtherPage } = useMapDrilldownHistory({ path, setPath, zoomOutRequestDepth, handleGoToDepth, isShareOpen })
   useMapSectorEntry({ filteredRootNodes, enterSector, pathLength: path.length, markEntryFromOtherPage })
+  // 종목 검색 — 고른 종목을 지도 가운데로 확대한다. 지금 들어가 있는 분류 안에 없는 종목이면 전체 지도로 나온 뒤 확대한다.
+  const [isSearchOpen, setIsSearchOpen] = useState(false)
+  const [searchFocus, setSearchFocus] = useState<HeatmapFocus | null>(null)
+  const searchButtonRef = useRef<HTMLButtonElement>(null)
+  const closeSearch = useCallback(() => setIsSearchOpen(false), [])
+  const shownCodes = useMemo(() => new Set(flattenAllItems(filteredRootNodes).map(item => item.stockCode)), [filteredRootNodes])
+  // 지도가 없거나(로딩·오류·빈 화면) 종목 이동으로 지도 확대를 꺼 둔 동안에는 쓸 수 없다.
+  const isSearchDisabled = isLoading || isError || visibleItems.length === 0 || stockMoveEnabled
+  const canSearch = isSearchOpen && !isSearchDisabled
+  const handleSearchSelect = (stockCode: string) => {
+    setIsSearchOpen(false)
+    if (path.length > 0 && !visibleItems.some(item => item.stockCode === stockCode)) reset()
+    setSearchFocus({ stockCode })
+  }
+  const searchButtonProps = { isOpen: canSearch, disabled: isSearchDisabled, onToggle: () => setIsSearchOpen(open => !open), buttonRef: searchButtonRef }
+  const stockSearchNode = canSearch && <MapStockSearch nodes={rootNodes} shownCodes={shownCodes} isMobile={isMobileMapFrame} onSelect={handleSearchSelect} onClose={closeSearch} triggerRef={searchButtonRef} />
   // 끌어서 놓은 종목을 화면에서만 옮긴다. 저장되지 않는다는 안내는 켤 때 한 번만 띄운다.
   const handleMoveStock = (drop: StockDrop) => {
     setStockMoveState(previous => ({
@@ -281,7 +299,12 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     return () => { delete window.marketryCaptureMap }
   }, [isMobileCaptureMode, isMobileCaptureReady])
   // PC 툴바. 화면에서는 이 자리에, MOBILE 판에서는 캡처와 같은 방식으로 복제할 원본으로 쓴다.
-  const mapToolbarNode = <Toolbar><MarketToolbar page="MAP" market={market} menu={menu} right={isMobileMapFrame ? null : <TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />} /></Toolbar>
+  const mapToolbarNode = <Toolbar><MarketToolbar page="MAP" market={market} menu={menu} right={isMobileMapFrame ? null : (
+    <span className="flex min-w-0 items-center gap-1">
+      {!isMobileCaptureMode && <MapStockSearchChip {...searchButtonProps} />}
+      <TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />
+    </span>
+  )} /></Toolbar>
   // 모바일 판 프레임(캡처 모드와 MOBILE 화면이 같이 쓴다). 데이터·배치 준비가 끝난 뒤에만 그린다.
   const mobileFrameNode = ((isShareOpen && isMobileScreenshotSelected) || isMobileFrameVisible) && !isLoading && !isError && visibleItems.length > 0 && (
             <div
@@ -335,6 +358,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                   // 실제 MOBILE 화면에서만 종목 팝업을 툴바 줄 팝업과 같은 배율로 키운다. 캡처·미리보기는 그대로다.
                   mobilePopupEnlarged: isMobileMapFrame,
                   // 실제 MOBILE 화면에서만 지도 자체 확대를 켠다(finviz 방식). 캡처·미리보기는 그대로다. 시장이나 경로가 바뀌면 처음 크기로 돌아간다.
+                  focus: isMobileMapFrame ? searchFocus : undefined,
                   zoomKey: isMobileMapFrame ? `${routeMarket}|${path.join('/')}` : undefined,
                   decimalPlaces,
                   topPickSectorKeys,
@@ -391,6 +415,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           onSwipe={direction => navigate(direction === 'next' ? routes.summary : routes.graph)}
           toolbar={mapToolbarNode}
           pageTitle="MAP"
+          topAction={<MapStockSearchMobileButton {...searchButtonProps} />}
           frameHeight={MAP_MOBILE_CAPTURE_FRAME_HEIGHT * mobileFrameScale}
           frame={mobileFrameNode || mobileStatusFrame}
           nextPreview={sectorPreview}
@@ -399,6 +424,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           boxSize={mobileBoxSizeRatio}
           onChangeBoxSize={onChangeMobileBoxSizeRatio}
         />
+        {stockSearchNode}
       </>
     )
   }
@@ -429,6 +455,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
             <div className="flex min-h-0 flex-1">
               <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">
               {features.timeWindowNotice}
+              {stockSearchNode}
               {path.length > 0 && (
                 // 이름마다 "그 단계로만" 이동하는 링크다 — 줄 전체를 눌러 전체로 가던 동작은 없앴다. 지금 보고 있는 마지막 이름은 현재 위치 표시다.
                 <PathBar
@@ -495,6 +522,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                     onMoveStock={handleMoveStock}
                     onZoomOutComplete={handleZoomOutComplete}
                     // PC도 휠로 지도 자체를 확대한다(2026-12-06 사용자 결정, MOBILE과 같은 부품). 종목 이동을 켜 둔 동안은 끌기가 겹치므로 끈다.
+                    focus={searchFocus}
                     zoomKey={stockMoveEnabled ? undefined : `${routeMarket}|${path.join('/')}`}
                   />
                 </div>

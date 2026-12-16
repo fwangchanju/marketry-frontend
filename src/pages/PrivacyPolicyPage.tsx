@@ -64,7 +64,7 @@ export default function PrivacyPolicyPage() {
         <InfoSection number="5" title="외부 서비스와 정보 처리">
           <p>개인정보를 광고주나 다른 사업자에게 판매하지 않습니다. 로그인 인증과 서비스 운영을 위해 아래 외부 서비스를 이용합니다.</p>
           <div className={INFO_CARDS}>
-            <InfoCard title="구글·네이버·카카오">로그인 인증을 처리합니다. 제공자의 개인정보처리방침에 따라 로그인 정보가 처리되며, 서비스는 계정 식별자와 제공된 이메일 주소를 받습니다.</InfoCard>
+            <InfoCard title="구글 · 네이버 · 카카오">로그인 인증을 처리합니다. 제공자의 개인정보처리방침에 따라 로그인 정보가 처리되며, 서비스는 계정 식별자와 제공된 이메일 주소를 받습니다.</InfoCard>
             <InfoCard title="Cloudflare">서비스 접속을 중계하고 보호합니다. 접속 IP와 요청 정보가 전 세계 네트워크를 통해 처리될 수 있습니다.</InfoCard>
             <InfoCard title="Cloudflare 웹 분석">페이지 로딩 속도를 측정합니다. 쿠키를 저장하지 않으며, 이용자를 개별로 추적하지 않습니다.</InfoCard>
             <InfoCard title="Cloudflare R2">장애에 대비해 서비스 데이터를 하루 한 번 백업합니다. 백업에는 회원 정보가 포함되며 저장 위치는 R2 버킷 설정에 따릅니다.</InfoCard>
