@@ -31,23 +31,34 @@ const DOWN_COLOR = '#3182f6'
 const MIN_BAR_SPACING = 3
 // 날짜 줄 글자 하나가 차지한다고 볼 글자 수(라이브러리 기본 8). "2026년"이 겹치지 않는 가장 좁은 값.
 const TICK_MARK_CHARACTERS = 4
+// 회색은 새 값을 만들지 않고 공통 무채색 단계(docs/ui-colors.md)만 쓴다(2026-12-16 사용자 결정). 캔버스에 그리는 곳은 resolveColor로 실제 값을 읽어 넘긴다.
 // 커서 가격 배지와 0% 현재가 배지의 회색.
-const FLAT_BADGE_COLOR = '#3a3a3a'
-// 이동평균선 — 가는 선이라 밝은 색으로 구분한다(노랑·주황·연보라·밝은 회색). 초록 계열과 봉 색(빨강·파랑)은 쓰지 않는다.
+const FLAT_BADGE_COLOR = 'var(--ui-control)'
+// 이동평균선 — 키움 HTS 차트와 같은 색 계열(자홍·노랑·초록·회색, 2026-12-16 사용자 결정)을 어두운 배경에 맞춰 밝게 쓴다. 2026-11-20의 초록 금지를 대체한다.
 const MOVING_AVERAGES = [
-  { days: 5, color: '#ffd54a' },
-  { days: 20, color: '#ff9f43' },
-  { days: 60, color: '#c084fc' },
-  { days: 120, color: '#e5e7eb' },
+  { days: 5, color: '#f04fd0' },
+  { days: 20, color: '#efae00' },
+  { days: 60, color: '#2fc463' },
+  { days: 120, color: 'var(--ui-muted)' },
 ] as const
 // 장중 임시 봉의 몸통 — 같은 빨강·파랑을 옅게 칠해 확정된 봉과 구분한다(테두리·심지는 진한 색 그대로).
 const PROVISIONAL_UP_BODY = 'rgba(240, 68, 82, 0.35)'
 const PROVISIONAL_DOWN_BODY = 'rgba(49, 130, 246, 0.35)'
-const VOLUME_COLOR = 'rgba(140, 146, 155, 0.45)'
-const GRID_COLOR = '#1c1c1c'
-const LINE_COLOR = '#2a2a2a'
-const CROSSHAIR_COLOR = '#6b7280'
-const AXIS_TEXT_COLOR = '#b0b8c1'
+const VOLUME_COLOR = 'var(--ui-control)'
+const GRID_COLOR = 'var(--ui-surface)'
+const LINE_COLOR = 'var(--ui-panel)'
+const CROSSHAIR_COLOR = 'var(--ui-control-hover)'
+const AXIS_TEXT_COLOR = 'var(--ui-muted)'
+// 차트 라이브러리는 캔버스에 그려 CSS 변수를 못 읽는다. 변수의 실제 색을 rgb()로 바꾼다(섞은 색은 브라우저가 color(srgb 0~1)로 돌려준다).
+function resolveColor(container: HTMLElement, color: string): string {
+  const probe = document.createElement('span')
+  probe.style.color = color
+  container.append(probe)
+  const computed = getComputedStyle(probe).color
+  probe.remove()
+  const mixed = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(computed)
+  return mixed ? `rgb(${mixed.slice(1).map(channel => Math.round(Number(channel) * 255)).join(', ')})` : computed
+}
 const VOLUME_PANE_HEIGHT = 110
 // MOBILE 거래량 칸 높이 — 좁은 화면에서 110px는 가격 칸을 너무 많이 가린다(2026-12-09 사용자 결정).
 const MOBILE_VOLUME_PANE_HEIGHT = 70
@@ -60,13 +71,11 @@ const PRICE_TEXT_INSET = 5
 // 직접 그리는 날짜 배지의 높이.
 const BADGE_HEIGHT = 22
 // 가격 배지(현재가·커서) — 축 너비를 다 채우지 않고 자기 숫자에 맞춘 칸을 축 오른쪽 끝에 붙인다. 숫자 상하좌우가 약 4px로 보이게 한다.
-// 축 너비에 맞추면 축에서 가장 긴 숫자(거래량 등)에 따라 왼쪽이 들쭉날쭉 비었다(2026-12-09 사용자 요청). 칸 왼쪽 남는 자리는 축 바탕색으로 덮어 뒤 눈금 숫자를 가린다.
+// 축 너비에 맞추면 축에서 가장 긴 숫자(거래량 등)에 따라 왼쪽이 들쭉날쭉 비었다(2026-12-09 사용자 요청). 배지 둘레를 축 바탕색으로 덮던 칸은 눈금 숫자와 다른 배지를 잘라 보이게 해 없앴다(2026-12-16 사용자 결정).
 const PRICE_BADGE_PAD_X = 4
 const PRICE_BADGE_PAD_TOP = 3
 const PRICE_BADGE_PAD_BOTTOM = 2
 const PRICE_BADGE_LINE_GAP = 4
-// 배지 위아래로 축 바탕을 이만큼 더 덮어, 배지에 반쯤 걸친 눈금 숫자가 삐져나와 보이지 않게 한다.
-const PRICE_BADGE_COVER_Y = 8
 
 // 숨긴 이동평균선(일수 목록)의 처음 값 — 모두 보인다. 매 렌더 새 배열을 넘기지 않게 상수로 둔다.
 const NO_HIDDEN_AVERAGES: number[] = []
@@ -229,15 +238,15 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       autoSize: true,
       layout: {
         background: { type: ColorType.Solid, color: 'rgba(0, 0, 0, 0)' },
-        textColor: AXIS_TEXT_COLOR,
+        textColor: resolveColor(container, AXIS_TEXT_COLOR),
         fontSize: AXIS_FONT_SIZE,
         // 축·날짜 배지 글자를 사이트 글꼴로 그린다. 기본 글꼴(윈도우에서는 Trebuchet 등)은 한글 요일이 섞이면 글자가 배지 아래로 처진다.
         fontFamily: getComputedStyle(document.body).fontFamily,
-        panes: { separatorColor: LINE_COLOR },
+        panes: { separatorColor: resolveColor(container, LINE_COLOR) },
         // 라이브러리 기본 로고는 끄고, 아래에서 같은 출처 링크를 둥근 배지로 직접 그린다(출처 표시는 유지한다).
         attributionLogo: false,
       },
-      grid: { vertLines: { visible: false }, horzLines: { color: GRID_COLOR } },
+      grid: { vertLines: { visible: false }, horzLines: { color: resolveColor(container, GRID_COLOR) } },
       // 가격 칸 위아래 빈 공간은 5%씩(2026-12-10 사용자 지시, 예전 10%. 라이브러리 기본은 위 20%·아래 10%).
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.05, bottom: 0.05 } },
       // 휠로 확대·축소할 때 커서 자리가 아니라 오른쪽 끝을 기준으로 해 마지막 봉과 빈칸 5개 자리는 그대로 두고 왼쪽 끝만 움직인다(2026-12-06 사용자 요청).
@@ -252,9 +261,9 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
         mode: 0,
         // 커서 십자선은 현재가 선과 같은 점선으로 그린다(기본 큰 점선은 너무 눈에 띈다, 2026-11-20 사용자 결정).
         // 아래 날짜 배지는 라이브러리 것 대신 직접 그린다(글자와 배지 가운데를 정확히 맞추려고, 2026-11-20 사용자 요청).
-        vertLine: { color: CROSSHAIR_COLOR, style: LineStyle.Dashed, labelVisible: false },
+        vertLine: { color: resolveColor(container, CROSSHAIR_COLOR), style: LineStyle.Dashed, labelVisible: false },
         // 오른쪽 가격 배지(커서 가격·현재가)도 직접 그린다 — 라이브러리 배지는 글자 왼쪽 여백이 더 넓다(2026-11-20 사용자 요청).
-        horzLine: { color: CROSSHAIR_COLOR, style: LineStyle.Dashed, labelVisible: false },
+        horzLine: { color: resolveColor(container, CROSSHAIR_COLOR), style: LineStyle.Dashed, labelVisible: false },
       },
       // 커서 아래 날짜 표시는 정보 줄과 같은 모양(2026-10-20 (화))으로 쓴다.
       // 가격 표시는 시리즈마다 따로 정한다(전체에 걸면 거래량 칸까지 소수점이 붙는다).
@@ -307,12 +316,12 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
     const averageLines = averageLinesRef.current
     averageLines.clear()
     for (const average of MOVING_AVERAGES) {
-      const line = chart.addSeries(LineSeries, { priceFormat, color: average.color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, visible: !hiddenAveragesRef.current.includes(average.days) })
+      const line = chart.addSeries(LineSeries, { priceFormat, color: resolveColor(container, average.color), lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, visible: !hiddenAveragesRef.current.includes(average.days) })
       line.setData(movingAverage(bars, average.days))
       averageLines.set(average.days, line)
     }
     // 거래량은 봉과 겹치지 않게 아래 칸(두 번째 판)에 회색 막대로 그린다.
-    const volume = chart.addSeries(HistogramSeries, { priceFormat: { type: 'custom', minMove: 1, formatter: (amount: number) => rightAligned(volumeAxisText(amount)) }, color: VOLUME_COLOR, priceLineVisible: false, lastValueVisible: false }, 1)
+    const volume = chart.addSeries(HistogramSeries, { priceFormat: { type: 'custom', minMove: 1, formatter: (amount: number) => rightAligned(volumeAxisText(amount)) }, color: resolveColor(container, VOLUME_COLOR), priceLineVisible: false, lastValueVisible: false }, 1)
     // 위의 여백 5%는 가격 칸만이고, 거래량 칸은 10% 그대로다(여백 설정이 모든 칸에 걸려서 따로 되돌린다).
     volume.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0.1 } })
     // 임시 봉은 거래량이 없어서 막대를 비워 둔다(주봉·월봉은 확정된 날의 거래량 합을 그대로 보인다).
@@ -339,7 +348,8 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
     const badgeRate = (index: number) => (index === bars.length - 1 ? lastRate : changeRate(bars[index].close, bars[index - 1]))
     const badgeRateText = (rate: number | null) => (rate === null ? undefined : `${rate > 0 ? '+' : ''}${rate.toFixed(2)}%`)
     // 배지·점선 색은 봉 색(시가 대비)이 아니라 등락률 부호로 정한다: 오르면 빨강, 내리면 파랑, 0%거나 비교할 앞 봉이 없으면 커서 배지와 같은 회색(2026-12-06 사용자 지시).
-    const badgeRateColor = (rate: number | null) => (rate === null || rate === 0 ? FLAT_BADGE_COLOR : rate > 0 ? UP_COLOR : DOWN_COLOR)
+    const flatBadgeColor = resolveColor(container, FLAT_BADGE_COLOR)
+    const badgeRateColor = (rate: number | null) => (rate === null || rate === 0 ? flatBadgeColor : rate > 0 ? UP_COLOR : DOWN_COLOR)
     const badgePriceLine = candles.createPriceLine({ price: lastBar.close, color: badgeRateColor(lastRate), lineWidth: priceLineWidth, lineStyle: priceLineStyle, axisLabelVisible: false })
     let cursorBadge: PriceBadge | null = null
     // 라이브러리가 그린 축 숫자의 실제 오른쪽 끝과 날짜 눈금 글자의 세로 중심 — 직접 그리는 배지들을 그 자리에 맞춘다. 글자 크기·축 너비가 바뀔 때만 다시 잰다.
@@ -583,7 +593,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
           </div>
         )}
       </div>
-      <div className="relative min-h-0 flex-1 border-t border-[#2a2a2a]">
+      <div className="relative min-h-0 flex-1 border-t border-ui-panel">
         {priceBadges.axisWidth > 0 && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0" style={{ width: priceBadges.axisWidth, backgroundColor: AXIS_BACKGROUND }} />}
         <div ref={containerRef} className="absolute inset-0" />
         {rightGapMask && <div aria-hidden="true" data-chart-right-gap className="pointer-events-none absolute top-0 z-[1] bg-ui-background" style={{ left: rightGapMask.left, width: rightGapMask.width, height: rightGapMask.height }} />}
@@ -592,7 +602,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
             key={order === 0 ? 'last' : 'cursor'}
             aria-hidden="true"
             className="pointer-events-none absolute z-10 flex justify-end whitespace-nowrap leading-none text-ui-white"
-            style={{ fontSize: priceBadges.fontSize, left: priceBadges.textLeft - PRICE_TEXT_INSET, width: priceBadges.axisWidth, top: badge.top - PRICE_BADGE_PAD_TOP - priceBadges.fontSize / 2 - PRICE_BADGE_COVER_Y, padding: `${PRICE_BADGE_COVER_Y}px 0`, backgroundColor: AXIS_BACKGROUND }}
+            style={{ fontSize: priceBadges.fontSize, left: priceBadges.textLeft - PRICE_TEXT_INSET, width: priceBadges.axisWidth, top: badge.top - PRICE_BADGE_PAD_TOP - priceBadges.fontSize / 2 }}
           >
             <div className="flex flex-col items-end" style={{ padding: `${PRICE_BADGE_PAD_TOP}px ${PRICE_BADGE_PAD_X}px ${PRICE_BADGE_PAD_BOTTOM}px`, rowGap: PRICE_BADGE_LINE_GAP, backgroundColor: badge.color }}>
               <span className="shrink-0 font-medium" style={{ height: priceBadges.fontSize }}>{badge.text}</span>
@@ -603,7 +613,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
         {hoverAt && shownBar && hoverIndex !== null && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute z-10 flex -translate-x-1/2 items-center justify-center whitespace-nowrap bg-[#3a3a3a] px-1.5 leading-none text-ui-white"
+            className="pointer-events-none absolute z-10 flex -translate-x-1/2 items-center justify-center whitespace-nowrap bg-ui-control px-1.5 leading-none text-ui-white"
             style={{
               left: Math.min(Math.max(hoverAt.x, 70), hoverAt.width - 70),
               // 배지 높이는 22px로 통일하고, 중심만 뒤의 날짜 눈금 글자 중심에 놓는다.
@@ -639,7 +649,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
           data-hint="TradingView에서 이 종목 차트 열기"
           // 거래량 칸의 왼쪽 아래, 막대 바닥선 바로 위에 막대와 겹쳐 둔다(왼쪽 위는 거래량 글자 자리, 2026-11-26 사용자 결정).
           style={volumeArea ? { top: volumeArea.base - 2, transform: 'translateY(-100%)' } : { bottom: TIME_AXIS_HEIGHT + 14 }}
-          className="absolute left-2 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[#3a3a3a] bg-[#141414] text-ui-white hover:border-[#5a5a5a]"
+          className="absolute left-2 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-ui-control bg-ui-surface text-ui-white hover:border-ui-control-hover"
         >
           <svg aria-hidden="true" width="24" height="13" viewBox="0 0 35 19" fill="currentColor">
             <path fillRule="evenodd" clipRule="evenodd" d="M14 2H2v6h6v9h6V2Zm12 15h-7l6-15h7l-6 15Zm-7-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
