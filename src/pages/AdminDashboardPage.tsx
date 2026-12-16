@@ -10,7 +10,7 @@ import FrameBadge from '@/components/FrameBadge'
 import HorizontalBarsChart from '@/components/HorizontalBarsChart'
 import DonutChart from '@/components/DonutChart'
 import BotDailyChart, { BotDayReadout, BotLegend } from '@/components/BotDailyChart'
-import { BOT_GROUPS, botDays, type BotDay } from '@/utils/botGroups'
+import { BOT_GROUPS, botDays, type BotDay, type BotGroupKey } from '@/utils/botGroups'
 import NavBar from '@/components/NavBar'
 import NavBarPageActions from '@/components/NavBarPageActions'
 import NavSubBar from '@/components/NavSubBar'
@@ -18,7 +18,7 @@ import ScreenshotModal from '@/components/ScreenshotModal'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import SettingsSegmentedControl from '@/components/SettingsSegmentedControl'
 import Toolbar from '@/components/Toolbar'
-import StackedDailyChart, { StackedDailyLegend, type StackedDailyRow } from '@/components/StackedDailyChart'
+import StackedDailyChart, { StackedDailyLegend, type StackedDailyPart, type StackedDailyRow } from '@/components/StackedDailyChart'
 import ToolbarModeText from '@/components/ToolbarModeText'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
@@ -58,6 +58,8 @@ export default function AdminDashboardPage() {
   // 고른 기간은 이 브라우저에 기억한다(2026-12-04 사용자 지시). 예전에 저장된 값이 지금 선택지에 없으면 14일로 본다.
   const [storedPeriod, setPeriod] = useLocalPersistedState<number>('admin.stats.period', 14)
   const period: Period = (PERIOD_OPTIONS as readonly number[]).includes(storedPeriod) ? (storedPeriod as Period) : 14
+  // 총 방문자 칸에서 회원·비회원 중 한쪽만 볼 때 고른 쪽. 제목 배지를 누르거나 새로고침하면 합친 그래프로 돌아온다.
+  const [visitorPart, setVisitorPart] = useState<StackedDailyPart | null>(null)
   const [visitIgnored, setVisitIgnoredState] = useState(isVisitIgnored)
   const screenshotRef = useRef<HTMLDivElement>(null)
   const dashboardGridRef = useRef<HTMLDivElement>(null)
@@ -189,11 +191,11 @@ export default function AdminDashboardPage() {
                   contentStyle={{ gridTemplateRows: `repeat(${dashboardRowSize.count}, ${dashboardRowSize.height}px)` }}
                 >
                   {/* 칸 순서는 묶음별이다 — 방문자(총 방문자·유입 경로·PC·MOBILE·많이 본 화면) → 회원(가입·접속 회원 수·접속 빈도·첫 분류·7일 재방문) → 점검(봇 접속·화면 속도·오류). 2026-12-06 사용자 결정. */}
-                  <ChartFrame title="총 방문자" headerContent={<StackedDailyLegend />}>
+                  <ChartFrame title="총 방문자" onShowAll={() => setVisitorPart(null)} headerContent={<StackedDailyLegend only={visitorPart} onSelect={setVisitorPart} />}>
                     {visitors.isError || dailyAccess.isError ? (
                       <DashboardMetricError />
                     ) : visitors.data && dailyAccess.data ? (
-                      <StackedDailyChart rows={totalVisitorRows(visitors.data, dailyAccess.data)} showLegend={false} />
+                      <StackedDailyChart rows={totalVisitorRows(visitors.data, dailyAccess.data)} showLegend={false} only={visitorPart} />
                     ) : (
                       <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
                     )}
@@ -412,10 +414,13 @@ function totalVisitorRows(visitors: { date: string; visitors: number }[], member
 // 봇 접속 칸 — 범례는 기간 안에 있었던 묶음만, 막대에 마우스를 올리면 칸 오른쪽 위에 그날의 회사별 숫자를 적는다(2026-12-06 사용자 지시).
 function BotVisitsFrame({ query }: { query: { isError: boolean; data?: { byDay: { date: string; visits: number; headless: number }[]; byDayName: { date: string; name: string; visits: number }[] } } }) {
   const [hovered, setHovered] = useState<BotDay | null>(null)
+  const [selected, setSelected] = useState<BotGroupKey | null>(null)
   const legendRef = useRef<HTMLDivElement>(null)
   const readoutRef = useRef<HTMLDivElement>(null)
   const days = query.data ? botDays(query.data.byDay, query.data.byDayName) : []
   const present = BOT_GROUPS.filter(group => days.some(day => (day.counts[group.key] ?? 0) > 0)).map(group => group.key)
+  // 기간을 바꿔 고른 회사가 범례에 없으면 합친 그래프로 보인다.
+  const only = selected !== null && present.includes(selected) ? selected : null
   // 범례와 그날 숫자는 칸이 넓으면 같이 보이고, 둘이 겹칠 만큼 좁을 때만 마우스를 올린 동안 범례를 숨긴다(2026-12-06 사용자 지시).
   // 범례를 먼저 보인 상태로 되돌린 뒤 재서 정한다(화면 그리기 전에 처리해 깜빡이지 않는다).
   useLayoutEffect(() => {
@@ -430,13 +435,14 @@ function BotVisitsFrame({ query }: { query: { isError: boolean; data?: { byDay: 
   return (
     <ChartFrame
       title="봇 접속"
-      headerContent={<div ref={legendRef}><BotLegend keys={present} /></div>}
+      onShowAll={() => setSelected(null)}
+      headerContent={<div ref={legendRef}><BotLegend keys={present} only={only} onSelect={setSelected} /></div>}
       actions={<div ref={readoutRef}><BotDayReadout day={hovered} /></div>}
     >
       {query.isError ? (
         <DashboardMetricError />
       ) : query.data ? (
-        <BotDailyChart days={days} onHover={setHovered} />
+        <BotDailyChart days={days} onHover={setHovered} only={only} />
       ) : (
         <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
       )}
@@ -444,12 +450,19 @@ function BotVisitsFrame({ query }: { query: { isError: boolean; data?: { byDay: 
   )
 }
 
-function ChartFrame({ title, note, headerContent, actions, children }: { title: string; note?: string; headerContent?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+// onShowAll을 주면 제목 배지가 버튼이 되어, 범례로 하나만 보던 그래프를 합친 그래프로 되돌린다(2026-12-16 사용자 결정).
+function ChartFrame({ title, note, headerContent, actions, onShowAll, children }: { title: string; note?: string; onShowAll?: () => void; headerContent?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
     <section aria-label={title} className="flex min-h-0 flex-col border border-ui-border p-[7px]">
       <div className="flex shrink-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <FrameBadge>{title}</FrameBadge>
+          {onShowAll ? (
+            <button type="button" aria-label={`${title} 합쳐 보기`} onClick={onShowAll} className="flex shrink-0 cursor-pointer border-0 bg-transparent p-0 text-left">
+              <FrameBadge>{title}</FrameBadge>
+            </button>
+          ) : (
+            <FrameBadge>{title}</FrameBadge>
+          )}
           {headerContent}
           {note && <p className="m-0 min-w-0 truncate text-xs font-medium leading-tight text-ui-white">{note}</p>}
         </div>
