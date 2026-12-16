@@ -368,6 +368,7 @@
   --ui-border: var(--ui-control);
   --ui-selection: var(--ui-text);
   --ui-popup-border: var(--ui-control);
+  --ui-popup-muted: color-mix(in srgb, var(--ui-panel) 60%, var(--ui-white)); /* 흰 40 — 크림색 팝업·툴팁의 보충 문구 글자(2026-12-16 사용자 결정) */
   /* 밝은 회색 버튼(창의 닫기·취소 등, 바탕 --ui-selection)의 올림 — 흰 90 칸을 패널 쪽으로 30% 섞는다(2026-12-06 사용자 결정). */
   --ui-selection-hover: color-mix(in srgb, var(--ui-selection) 70%, var(--ui-panel));
 

@@ -241,7 +241,7 @@ export default function AdminMessagePage() {
     if (sendKoreaOnce.isPending || sendJapanOnce.isPending || sendUsaOnce.isPending) return
     if (await appWarnConfirm('가장 최근 국내증시 지도를 1회 전송합니다.', {
       title: '국내 발송 테스트 1회',
-      mutedMessage: '(정기발송은 그대로 진행됩니다.)',
+      mutedMessage: '정기발송은 그대로 진행됩니다.',
     })) {
       sendKoreaOnce.mutate()
     }
@@ -250,7 +250,7 @@ export default function AdminMessagePage() {
     if (sendKoreaOnce.isPending || sendJapanOnce.isPending || sendUsaOnce.isPending) return
     if (await appWarnConfirm('가장 최근 일본증시 지도를 1회 전송합니다.', {
       title: '일본 발송 테스트 1회',
-      mutedMessage: '(정기발송은 그대로 진행됩니다.)',
+      mutedMessage: '정기발송은 그대로 진행됩니다.',
     })) {
       sendJapanOnce.mutate()
     }
@@ -259,7 +259,7 @@ export default function AdminMessagePage() {
     if (sendKoreaOnce.isPending || sendJapanOnce.isPending || sendUsaOnce.isPending) return
     if (await appWarnConfirm('가장 최근 미국증시 지도를 1회 전송합니다.', {
       title: '미국 발송 테스트 1회',
-      mutedMessage: '(정기발송은 그대로 진행됩니다.)',
+      mutedMessage: '정기발송은 그대로 진행됩니다.',
     })) {
       sendUsaOnce.mutate()
     }

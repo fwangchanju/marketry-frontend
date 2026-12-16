@@ -94,7 +94,7 @@ export function settingSaveTiming(key: string): 'now' | 'onSave' {
   return match && (GROUP_ITEMS.has(match[3]) || match[2] !== 'mine') ? 'now' : 'onSave'
 }
 
-// "기본값으로 되돌리기"가 지우는 값인지 — 그 모드의 화면 설정. 태그와 제외 그룹(켜기·끄기 포함)은 남긴다.
+// 공통 설정의 "초기화"가 지우는 값인지 — 그 모드의 화면 설정. 태그와 제외 그룹(켜기·끄기 포함)은 남긴다.
 export function isResettableSetting(key: string, profile: SettingsProfile): boolean {
   const match = PROFILE_KEY.exec(key)
   return match !== null && match[2] === profile && !GROUP_ITEMS.has(match[3]) && match[3] !== 'sectorFilterEnabled'

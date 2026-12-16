@@ -107,7 +107,7 @@ export default function NavBarPageActions({
       title: '브라우저 저장값 초기화',
       mutedMessage: '설정창 위치, 캡처창 선택 등',
       mutedTone: 'black',
-      followupMessage: '(화면 설정·종목 분류·태그·제외 그룹은 계정에 남습니다.)',
+      followupMessage: '화면 설정·종목 분류·태그·제외 그룹은 계정에 남습니다.',
       followupTone: 'gray',
     })) return
     try {
