@@ -9,7 +9,7 @@ const MOBILE_VISIBLE_ROWS = 7
 // 목록이 든 창의 PC 폭 — 종목명 140px과 같은 폭의 분류 칸 셋이 들어간다.
 export const STOCK_SEARCH_LIST_WIDTH_CLASS = 'w-[480px]'
 
-// 종목 검색 결과 목록 — CHART 검색창과 MAP 검색 창이 같이 쓴다(2026-12-16 사용자 결정). 검색어와 고른 줄은 useStockSearch가 맡는다.
+// 종목 검색 결과 목록 — MAP·CHART 검색 창이 같이 쓴다(2026-12-16 사용자 결정). 검색어와 고른 줄은 useStockSearch가 맡는다.
 // 칸은 종목명과 대·중·소분류(MOBILE은 폭이 모자라 대·중분류)이고, 분류 칸들은 남는 폭을 똑같이 나눈다.
 export default function StockSearchList({ results, activeIndex, onActivate, onSelect, listRef, isMobile = false, fixedHeight = false, hiddenReasonOf = () => null }: {
   results: readonly StockSearchRow[]
@@ -20,7 +20,7 @@ export default function StockSearchList({ results, activeIndex, onActivate, onSe
   isMobile?: boolean
   // 결과가 적어도 목록 높이를 그대로 둔다 — 화면 가운데에 뜨는 창이 검색어를 칠 때마다 움직이지 않게 한다.
   fixedHeight?: boolean
-  // 지금 지도에 없는 이유. 이유가 있는 종목은 이름만 흐리게 보이고, 분류 자리에 이유가 항목명과 같은 회색으로 나온다.
+  // 지금 지도에 없는 이유(MAP만). 이유가 있는 종목은 이름만 흐리게 보이고, 분류 자리에 이유가 항목명과 같은 회색으로 나온다.
   hiddenReasonOf?: (row: StockSearchRow) => string | null
 }) {
   const rowPx = isMobile ? MOBILE_ROW_PX : DROPDOWN_ROW_PX

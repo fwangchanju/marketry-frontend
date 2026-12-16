@@ -276,7 +276,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     setSearchFocus({ stockCode })
   }
   const searchButtonProps = { isOpen: canSearch, disabled: isSearchDisabled, onToggle: () => setIsSearchOpen(open => !open), buttonRef: searchButtonRef }
-  const stockSearchNode = canSearch && <MapStockSearch nodes={searchNodes} hiddenReasons={hiddenReasons} isMobile={isMobileMapFrame} onSelect={handleSearchSelect} onClose={closeSearch} triggerRef={searchButtonRef} />
+  const stockSearchNode = canSearch && <MapStockSearch nodes={searchNodes} hiddenReasons={hiddenReasons} isMobile={isMobileMapFrame} onSelect={row => handleSearchSelect(row.code)} onClose={closeSearch} triggerRef={searchButtonRef} />
   // 끌어서 놓은 종목을 화면에서만 옮긴다. 저장되지 않는다는 안내는 켤 때 한 번만 띄운다.
   const handleMoveStock = (drop: StockDrop) => {
     setStockMoveState(previous => ({
