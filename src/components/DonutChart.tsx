@@ -1,6 +1,6 @@
 import { formatCount } from '@/utils/formatCount'
 
-// 도넛 차트 — 몇 개 안 되는 항목의 비율을 한눈에 본다(STATS의 PC·MOBILE, 2026-12-06 사용자 결정).
+// 도넛 차트 — 몇 개 안 되는 항목의 비율을 한눈에 본다(STATS의 PC·MOBILE, 2026-12-06 사용자 결정. 유입 경로는 2026-12-16부터).
 // 가운데에 합계, 오른쪽에 항목별 색·이름·수·비율을 적는다. 색은 총 방문자 막대와 같은 짝(--brand, --brand-surface)을 쓴다.
 export interface DonutSlice {
   key: string
@@ -17,6 +17,8 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 export default function DonutChart({ slices, ariaLabel, totalLabel }: { slices: DonutSlice[]; ariaLabel: string; totalLabel: string }) {
   const total = slices.reduce((sum, slice) => sum + slice.count, 0)
   const percent = (count: number) => (total > 0 ? Math.round((count / total) * 100) : 0)
+  // 숫자 칸 폭은 가장 긴 숫자에 맞춰 자릿수가 달라도 오른쪽 끝이 맞게 한다.
+  const countWidth = `${Math.max(...slices.map(slice => formatCount(slice.count).length))}ch`
   // 각 조각의 시작 위치는 앞 조각들 길이의 합이다.
   const lengths = slices.map(slice => (total > 0 ? (slice.count / total) * CIRCUMFERENCE : 0))
   const starts = lengths.map((_, index) => lengths.slice(0, index).reduce((sum, length) => sum + length, 0))
@@ -40,7 +42,7 @@ export default function DonutChart({ slices, ariaLabel, totalLabel }: { slices: 
           <div key={slice.key} className="flex items-center gap-2 text-sm font-medium text-ui-text">
             <span className="size-2.5 shrink-0 rounded-[2px]" style={{ backgroundColor: slice.color }} />
             <span className="w-16">{slice.label}</span>
-            <span className="tabular-nums">{formatCount(slice.count)}</span>
+            <span className="text-right tabular-nums" style={{ minWidth: countWidth }}>{formatCount(slice.count)}</span>
             <span className="tabular-nums text-ui-muted">({percent(slice.count)}%)</span>
           </div>
         ))}
