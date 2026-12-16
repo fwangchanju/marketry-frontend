@@ -4,13 +4,13 @@ import type { ChangeEvent, FormEvent } from 'react'
 import { isAxiosError } from 'axios'
 import { useNavigate } from 'react-router-dom'
 import AuthProviderIcon from '@/components/AuthProviderIcon'
+import { MainLoadError } from '@/components/LoadState'
 import NavBar from '@/components/NavBar'
 import NavBarPageActions from '@/components/NavBarPageActions'
 import NavSubBar from '@/components/NavSubBar'
 import PageInfoPanel from '@/components/PageInfoPanel'
 import PageMainFrame from '@/components/PageMainFrame'
 import ScreenshotModal from '@/components/ScreenshotModal'
-import Spinner from '@/components/Spinner'
 import ProfileAvatar from '@/components/ProfileAvatar'
 import Toolbar from '@/components/Toolbar'
 import ToolbarModeText from '@/components/ToolbarModeText'
@@ -47,7 +47,10 @@ const NICKNAME_RULE_MESSAGE = '닉네임은 2~12자의 한글, 영문, 숫자만
 
 export default function ProfilePage() {
   const navigate = useNavigate()
-  const { data: session, isLoading, isError, refetch } = useSession()
+  const { data: session, isLoading, errorUpdatedAt, refetch } = useSession()
+  // 한 번 실패했으면 다시 확인하는 동안에도 실패 화면을 유지한다. isError로 가르면 실패 화면의 상단바가 로그인 확인을 다시 시작해
+  // 빈 화면으로 돌아가고, 그 요청이 또 실패하면서 화면 전환과 요청이 끝없이 되풀이됐다(2026-12-16).
+  const isError = session === undefined && errorUpdatedAt > 0
   const { requireLogin } = useLoginGate()
   const leaveToEntryPage = useLeaveToEntryPage()
   const logout = useLogout()
@@ -265,10 +268,7 @@ export default function ProfilePage() {
           >
             <section className="mx-auto w-full max-w-4xl">
           {isError ? (
-            // 다른 화면의 불러오기 실패와 같은 오류 원(문구와 "다시 불러오기")으로 보여 준다.
-            <div className="flex justify-center py-4">
-              <Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={() => void refetch()} />
-            </div>
+            <MainLoadError onRetry={() => void refetch()} />
           ) : session?.authenticated ? (
             <>
               <section aria-labelledby="profile-account-heading" className="overflow-hidden border border-ui-border bg-ui-panel">

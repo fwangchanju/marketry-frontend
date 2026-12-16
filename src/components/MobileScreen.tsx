@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react
 import { useNavigate } from 'react-router-dom'
 import { chartSectorPath } from '@/utils/chartSectorPath'
 import { useOpenStockChart } from '@/utils/chartRoute'
+import { LoadErrorLogo } from '@/components/LoadState'
 import MobileSectorMapFrame from '@/components/MobileSectorMapFrame'
 import MobileMapShell from '@/components/MobileMapShell'
 import { useMobileMapInfoPopup } from '@/hooks/useMobileMapInfoPopup'
@@ -370,11 +371,11 @@ export default function MobileScreen({ mode, data }: { mode: 'sector' | 'graph';
   const isGraphPreviewLoading = isLoading || isIndexPending
   const renderSwipePreview = (targetMode: 'stock' | 'sector' | 'graph') => targetMode === 'graph'
     ? isGraphPreviewLoading ? <div className="flex h-full items-center justify-center"><Spinner /></div>
-      : isError ? <div className="flex h-full items-center justify-center"><Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={refetch} /></div>
+      : isError ? <div className="flex h-full items-center justify-center"><LoadErrorLogo onRetry={refetch} /></div>
         : <MobileGraphBars items={swipeGraphItems} colorScale={colorScale} highlightColor={strongIndustryColor} />
     : targetMode === 'stock'
       ? isLoading ? <div className="flex h-full items-center justify-center"><Spinner /></div>
-        : isError ? <div className="flex h-full items-center justify-center"><Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={refetch} /></div>
+        : isError ? <div className="flex h-full items-center justify-center"><LoadErrorLogo onRetry={refetch} /></div>
           : mapPreview.groups.length === 0 ? <p className="flex h-full items-center justify-center text-sm text-ui-muted">표시할 종목이 없습니다.</p>
             // 종목 지도 도착지는 MapScreen의 8px MOBILE 판이다. 예전처럼 4px 판으로 그리면 전환이 끝날 때 지도가 한 번 커져 보인다.
             : <div ref={swipePreviewCanvasRef} style={{ width: `${SUMMARY_CAPTURE_FRAME_WIDTH}px`, height: `${MAP_MOBILE_CAPTURE_FRAME_HEIGHT}px`, padding: '8px', boxSizing: 'border-box', transform: `scale(${frameScale})`, transformOrigin: 'top left' }} className="relative bg-ui-background">
@@ -388,7 +389,7 @@ export default function MobileScreen({ mode, data }: { mode: 'sector' | 'graph';
                 </div>
               </div>
       : isLoading ? <div className="flex h-full items-center justify-center"><Spinner /></div>
-        : isError ? <div className="flex h-full items-center justify-center"><Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={refetch} /></div>
+        : isError ? <div className="flex h-full items-center justify-center"><LoadErrorLogo onRetry={refetch} /></div>
           : marketItems.length === 0 ? <p className="flex h-full items-center justify-center text-sm text-ui-muted">표시할 그룹이 없습니다.</p>
             : <div className="relative flex h-full min-h-0 flex-col bg-ui-surface"><MobileSectorMap items={mapItems} colorScale={colorScale} onSelect={() => undefined} decimalPlaces={MOBILE_DECIMAL_PLACES} /></div>
 
@@ -445,7 +446,7 @@ export default function MobileScreen({ mode, data }: { mode: 'sector' | 'graph';
         {!isLoading && !isError && renderPathNav()}
         <div className="min-h-0 flex-1">
         {isLoading ? <div className="flex h-full items-center justify-center"><Spinner delayReveal showElapsed className={MOBILE_LOADING_SIZE_CLASS} /></div>
-          : isError ? <div className="flex h-full items-center justify-center"><Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={refetch} /></div>
+          : isError ? <div className="flex h-full items-center justify-center"><LoadErrorLogo onRetry={refetch} /></div>
             : isGraph ? <MobileGraphBars items={graphItems} colorScale={colorScale} highlightColor={strongIndustryColor} />
             : viewMode === 'stock' ? stockHeatmapItems.length === 0 ? <p className="flex h-full items-center justify-center text-sm text-ui-muted">표시할 종목이 없습니다.</p> : <MobileStockHeatmap stocks={stockHeatmapItems} boxSizeRatio={boxSizeMarketCapRatio} colorScale={colorScale} decimalPlaces={MOBILE_DECIMAL_PLACES} onSelect={openStockChart} onLongPress={(stock, target) => openStockPopup(stock, target)} />
             : marketItems.length === 0 ? <p className="flex h-full items-center justify-center text-sm text-ui-muted">표시할 그룹이 없습니다.</p> : <div className="relative flex h-full min-h-0 flex-col bg-ui-surface"><MobileSectorMap items={mapItems} colorScale={colorScale} onSelect={selectSector} onLongPress={(item, target) => openSectorPopup(marketItems.find(sector => sector.key === item.key) ?? item, target)} decimalPlaces={MOBILE_DECIMAL_PLACES} /></div>}

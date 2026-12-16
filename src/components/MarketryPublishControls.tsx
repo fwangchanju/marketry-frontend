@@ -9,6 +9,7 @@ import {
 } from '@/api/marketryPublish'
 import { heatmapKeys } from '@/hooks/queryKeys'
 import type { ClassificationMarket } from '@/utils/markets'
+import { LoadNote } from '@/components/LoadState'
 import Spinner from '@/components/Spinner'
 import { useMainAreaRect } from '@/hooks/useMainAreaRect'
 import { appAlert, appWarnConfirm, appWarnConfirmWithInput } from '@/utils/appDialogBus'
@@ -160,7 +161,7 @@ export default function MarketryPublishControls({ market, onChanged }: {
       {isVersionsOpen && (
         <div style={{ maxHeight: dropdownListMaxHeight(10, DROPDOWN_ROW_PX, 2) }} className={`absolute left-0 top-full z-50 mt-1 w-full ${DROPDOWN_SCROLL_CLASS} ${DROPDOWN_PANEL_CLASS} text-sm font-normal`}>
           {versions === null ? (
-            <p className="px-3 py-1 text-ui-muted">불러오는 중…</p>
+            <LoadNote state="loading" className="block px-3 py-1 text-ui-muted" />
           ) : versions.length === 0 ? (
             <p className="px-3 py-1 text-ui-muted">올린 버전이 없습니다.</p>
           ) : (

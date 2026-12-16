@@ -69,7 +69,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const isLoggedIn = useIsLoggedIn()
   // 설정 기본값은 utils/settingDefaults.ts에 모아 두었다(비로그인과 회원이 다르다). 사용자가 값을 바꾸면 저장값이 우선한다.
   const defaults = settingDefaultsFor(isLoggedIn)
-  const { isLoaded: preferencesLoaded } = useCustomPreferences()
+  const { isLoaded: preferencesLoaded, isError: isPreferencesError } = useCustomPreferences()
   const defaultPreferences = useDefaultPreferences()
   // 트리 조회 마켓은 경로를 따른다 — /map, /sector 둘 다 경로 세그먼트가 곧 마켓이라 여기서 바로
   // 우선순위(쿼리 > 경로 > 저장값 > 기본값)를 적용하면, 이 훅을 그대로 쓰는 지도 페이지는 물론
@@ -363,7 +363,8 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     rangeExcludedStocks,
     refetchHeatmap,
     isRefetchingHeatmap,
-    isLoading: isHeatmapLoading || isWaitingForSession || isCloseWaiting || (!defaultPreferences.isSuccess && !defaultPreferences.isError) || (isLoggedIn && !preferencesLoaded) || (isTelegramCapture && (telegramCaptureSetting.isPending || isSessionLoading || !isMarketValueTierRangeReady)),
+    // 개인 설정 조회가 실패하면 해외 화면(useSnapshotMarketSummary)과 같이 기다리기를 멈춘다. 멈추지 않으면 실패 안내 없이 로딩만 돈다.
+    isLoading: isHeatmapLoading || isWaitingForSession || isCloseWaiting || (!defaultPreferences.isSuccess && !defaultPreferences.isError) || (isLoggedIn && !preferencesLoaded && !isPreferencesError) || (isTelegramCapture && (telegramCaptureSetting.isPending || isSessionLoading || !isMarketValueTierRangeReady)),
     // 관리 기본값 조회가 실패하면 코드 기본값으로 지도를 그린다. 공개 기본값 API 장애가
     // 지도 전체 오류 화면으로 번지지 않게 하고, 로딩 중에는 위에서만 잠시 대기한다.
     isError: isError || (isTelegramCapture && telegramCaptureSetting.isError),

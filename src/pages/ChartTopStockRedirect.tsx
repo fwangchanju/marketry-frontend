@@ -1,7 +1,6 @@
 import { Navigate, useParams } from 'react-router-dom'
-import MainAreaLoading from '@/components/MainAreaLoading'
+import { MainLoading } from '@/components/LoadState'
 import PcPageFrame from '@/components/PcPageFrame'
-import Spinner from '@/components/Spinner'
 import ToolbarModeText from '@/components/ToolbarModeText'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 import MarketryChartTree, { type ChartTree } from '@/markets/MarketryChartTree'
@@ -28,10 +27,10 @@ function TopRedirect({ market, tree }: { market: RouteMarket; tree: ChartTree })
     return <Navigate to={chartRoute(market, top.code)} replace state={state} />
   }
   // MOBILE 차트 화면에는 이 목록이 없지만 주소로 바로 들어올 수 있어, 그때는 틀 없이 로딩원만 그린다.
-  if (isNarrow) return <MainAreaLoading><Spinner delayReveal /></MainAreaLoading>
+  if (isNarrow) return <MainLoading showElapsed={false} />
   return (
     <PcPageFrame toolbar={<ToolbarModeText page="CHART" label={label} showChevron menu={chartMarketMenu(market)} />} infoPanel={CHART_INFO_PANEL}>
-      <MainAreaLoading><Spinner delayReveal showElapsed /></MainAreaLoading>
+      <MainLoading />
     </PcPageFrame>
   )
 }

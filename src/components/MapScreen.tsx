@@ -1,8 +1,8 @@
-import MainAreaLoading from '@/components/MainAreaLoading'
 import { revealMobileCapture } from '@/utils/revealMobileCapture'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSettled } from '@/hooks/useSettled'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
+import { LoadErrorLogo, MainLoadError, MainLoading } from '@/components/LoadState'
 import MobileSectorMapFrame from '@/components/MobileSectorMapFrame'
 import MobileMapShell from '@/components/MobileMapShell'
 import { useCarriedBoxSize } from '@/hooks/useCarriedBoxSize'
@@ -396,7 +396,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const mobileStatusFrame = (
     <div className="flex items-center justify-center bg-ui-background" style={{ width: `${SUMMARY_CAPTURE_FRAME_WIDTH}px`, height: `${MAP_MOBILE_CAPTURE_FRAME_HEIGHT}px`, transform: `scale(${mobileFrameScale})`, transformOrigin: 'top left' }}>
       {isLoading ? <Spinner delayReveal showElapsed className={MOBILE_LOADING_SIZE_CLASS} />
-        : isError ? <Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={retry} />
+        : isError ? <LoadErrorLogo onRetry={retry} />
           : <p className="text-[28px] text-ui-muted">{isMineEmpty ? EMPTY_MINE_MESSAGE : totalItemCount === 0 ? EMPTY_DATA_MESSAGE : EMPTY_FILTER_MESSAGE}</p>}
     </div>
   )
@@ -490,9 +490,9 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
               )}
               {/* 로딩·오류 원은 모든 페이지 공통 자리(MainAreaLoading, 메인 영역 기준)에 둔다. */}
               {isLoading ? (
-                <MainAreaLoading><Spinner delayReveal showElapsed /></MainAreaLoading>
+                <MainLoading />
               ) : isError ? (
-                <MainAreaLoading><Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={retry} /></MainAreaLoading>
+                <MainLoadError onRetry={retry} />
               ) : visibleItems.length === 0 ? (
                 isMineEmpty ? (
                   <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}>

@@ -21,6 +21,7 @@ import {
 } from '@/api/adminTelegram'
 import DigitalClockPicker from '@/components/DigitalClockPicker'
 import IntervalDial from '@/components/IntervalDial'
+import { MainLoadError, MainLoading } from '@/components/LoadState'
 import NavBar from '@/components/NavBar'
 import NavBarPageActions from '@/components/NavBarPageActions'
 import NavSubBar from '@/components/NavSubBar'
@@ -31,7 +32,6 @@ import PageMainFrame from '@/components/PageMainFrame'
 import Toolbar from '@/components/Toolbar'
 import ToolbarModeText from '@/components/ToolbarModeText'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
-import MainAreaLoading from '@/components/MainAreaLoading'
 import Spinner from '@/components/Spinner'
 import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
 import { useSession } from '@/hooks/useSession'
@@ -295,7 +295,7 @@ export default function AdminMessagePage() {
                 </Toolbar>
                 <PageMainFrame borderless
                   className="p-0"
-                  heading={saved ? (
+                  heading={!setting.isError ? (
                     <div className="mx-auto w-full max-w-4xl">
                       <InfoPageHeading
                         flushBottom
@@ -307,7 +307,7 @@ export default function AdminMessagePage() {
                 >
                   <article aria-label="메시지" className="mx-auto min-h-full w-full max-w-4xl space-y-5">
                     {setting.isError ? (
-                      <MainAreaLoading><Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={() => void setting.refetch()} /></MainAreaLoading>
+                      <MainLoadError onRetry={() => void setting.refetch()} />
                     ) : saved ? SEND_MARKETS.map((sample, index) => (
                       <InfoSection key={sample.key} id={`message-sample-${sample.key}`} number={String(index + 1)} title={sample.label}>
                         <div className="flex items-center justify-center" style={{ minHeight: SAMPLE_SLOT_HEIGHT }}>
@@ -333,7 +333,7 @@ export default function AdminMessagePage() {
                         </div>
                       </InfoSection>
                     )) : (
-                      <MainAreaLoading><Spinner /></MainAreaLoading>
+                      <MainLoading />
                     )}
                   </article>
                 </PageMainFrame>

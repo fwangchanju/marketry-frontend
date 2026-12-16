@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import ChangeRateBar from '@/components/ChangeRateBar'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import EmptyMessage, { CustomPageBadgeLink, EmptyLogoMessage, EMPTY_DATA_MESSAGE, EMPTY_FILTER_MESSAGE, EMPTY_MINE_MESSAGE } from '@/components/EmptyMessage'
-import MainAreaLoading from '@/components/MainAreaLoading'
+import { MainLoadError, MainLoading } from '@/components/LoadState'
 import MarketToolbar from '@/components/MarketToolbar'
 import NavBar from '@/components/NavBar'
 import NavBarPageActions from '@/components/NavBarPageActions'
@@ -12,7 +12,6 @@ import RankColumns, { type RankColumnItem, type RankIndexMarket } from '@/compon
 import ScreenshotModal from '@/components/ScreenshotModal'
 import ScrollArea from '@/components/ScrollArea'
 import SettingsPanel, { SettingsAverageModeSection, SettingsBeforeMinutesSection, SettingsColorSection, SettingsExcludeSection, SettingsGraphDepthSection, SettingsMarketValueSection, SettingsPanelGroup, SettingsStrongIndustryColorSection, type SettingsPanelSectionId } from '@/components/SettingsPanel'
-import Spinner from '@/components/Spinner'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import Toolbar from '@/components/Toolbar'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
@@ -104,9 +103,9 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
               {features.timeWindowNotice}
               <div className="flex min-h-0 w-full flex-1 flex-col pt-4 pb-[19.5px]">
                 {state.status === 'loading' ? (
-                  <MainAreaLoading><Spinner delayReveal showElapsed /></MainAreaLoading>
+                  <MainLoading />
                 ) : state.status === 'error' ? (
-                  <MainAreaLoading><Spinner errorMessage="데이터를 불러오지 못했습니다." onRetry={state.retry} /></MainAreaLoading>
+                  <MainLoadError onRetry={state.retry} />
                 ) : period.snapshotTime === null ? (
                   <div className="relative flex-1"><EmptyMessage message={EMPTY_DATA_MESSAGE} topClass="top-0" /></div>
                 ) : isMineEmpty ? mineGuide : chart.rankedItems.every(item => item.isReference) ? (

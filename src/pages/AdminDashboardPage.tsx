@@ -1,3 +1,4 @@
+import { LoadNote } from '@/components/LoadState'
 import ScrollArea from '@/components/ScrollArea'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -206,7 +207,7 @@ export default function AdminDashboardPage() {
                     ) : visitors.data && dailyAccess.data ? (
                       <StackedDailyChart rows={totalVisitorRows(visitors.data, dailyAccess.data)} showLegend={false} only={visitorPart} />
                     ) : (
-                      <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
+                      <DashboardMetricLoading />
                     )}
                   </ChartFrame>
                   {/* 예전 "방문자 수"(비회원만) 칸은 총 방문자와 거의 같아 합쳤다(2026-12-04). 비회원 수는 총 방문자 막대의 아랫부분이다. */}
@@ -225,7 +226,7 @@ export default function AdminDashboardPage() {
                         }))}
                       />
                     ) : (
-                      <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
+                      <DashboardMetricLoading />
                     )}
                   </ChartFrame>
                   <ChartFrame title="PC · MOBILE" note="비회원이 본 화면 종류">
@@ -318,7 +319,7 @@ export default function AdminDashboardPage() {
                         }))}
                       />
                     ) : (
-                      <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
+                      <DashboardMetricLoading />
                     )}
                   </ChartFrame>
                   <ChartFrame title="첫 분류 완료율" note="가입 7일 안에 종목을 분류한 회원 비율">
@@ -437,7 +438,7 @@ function BotVisitsFrame({ query }: { query: { isError: boolean; data?: { byDay: 
       ) : query.data ? (
         <BotDailyChart days={days} only={only} />
       ) : (
-        <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
+        <DashboardMetricLoading />
       )}
     </ChartFrame>
   )
@@ -467,11 +468,11 @@ function ChartFrame({ title, note, headerContent, onShowAll, children }: { title
 }
 
 function DashboardMetricError() {
-  return <p role="alert" className="m-auto text-sm text-ui-text">불러오지 못했습니다.</p>
+  return <LoadNote state="error" className="m-auto text-sm text-ui-text" />
 }
 
 function DashboardMetricLoading() {
-  return <p role="status" className="m-auto text-sm text-ui-text">불러오는 중입니다.</p>
+  return <LoadNote state="loading" className="m-auto text-sm text-ui-text" />
 }
 
 function RateMetric({ numerator, denominator, emptyText }: { numerator: number; denominator: number; emptyText: string }) {

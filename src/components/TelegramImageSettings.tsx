@@ -5,6 +5,7 @@ import { SECTOR_TAG_COLORS } from '@/utils/sectorTags'
 import type { DefaultTagEntry, DefaultTagRow } from '@/utils/defaultTagRows'
 import type { TelegramImageValues } from '@/hooks/useTelegramImageSetting'
 import { ACCENT_PALETTE } from '@/utils/accentPalette'
+import { LoadNote } from '@/components/LoadState'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
 // 텔레그램 설정의 MARKETRY 그림도 확정 심볼(투명 배경)을 쓴다(2026-11-16 사용자 결정, 정사각형이라 찌그러지지 않는다).
 import MarketFlagIcon from '@/components/MarketFlagIcon'
@@ -131,7 +132,7 @@ export function DefaultActions({ loadState, canSave, isSaved, onLoad, onSave }: 
     <button type="button" disabled={loadState === 'loading'} onClick={onLoad} className={`${ACTION_CLASS} bg-ui-control font-medium hover:bg-ui-control-hover focus-visible:outline-brand`}>{loadState === 'loading' ? '불러오는 중' : '불러오기'}</button>
     <button type="button" disabled={loadState !== 'ready' || !canSave} onClick={onSave} className={`${ACTION_CLASS} bg-brand-surface hover:bg-brand-surface-hover focus-visible:outline-brand`}>저장</button>
     {loadState === 'ready' && <span role="status" className="text-xs text-ui-muted">{canSave ? '저장 전' : isSaved ? '저장 완료' : '변경 없음'}</span>}
-    {loadState === 'error' && <span role="alert" className="text-xs text-ui-muted">불러오지 못했습니다.</span>}
+    {loadState === 'error' && <LoadNote state="error" className="text-xs text-ui-muted" />}
   </div>
 }
 
@@ -168,8 +169,8 @@ export function CommonDefaultSettings({ number, saved, current, loadState, isSav
 // 태그 칸 — 그룹 분류 아래에 나라별로 저장값·현재값을 같은 색끼리 모아 보여 준다(2026-12-13 사용자 결정).
 // 그룹 이름 앞의 색 점은 지도의 태그 색과 같다.
 function TagChips({ entries, state }: { entries: DefaultTagEntry[]; state: DefaultTagRow['namesState'] }) {
-  if (state === 'loading') return <span className="text-ui-muted">불러오는 중</span>
-  if (state === 'error') return <span className="text-ui-muted">이름을 불러오지 못했습니다.</span>
+  if (state === 'loading') return <LoadNote state="loading" className="text-ui-muted" />
+  if (state === 'error') return <LoadNote state="error" className="text-ui-muted" />
   if (entries.length === 0) return <span className="text-ui-muted">없음</span>
   return <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
     {entries.map(entry => <span key={entry.key} className="inline-flex items-center gap-1 whitespace-nowrap">

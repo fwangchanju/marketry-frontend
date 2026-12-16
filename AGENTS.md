@@ -36,3 +36,7 @@
 # 관리자 전용 노출 방지
 
 - 관리자 화면·메뉴·탭·열을 보여 줄지는 `src/utils/adminAccess.ts`의 `isAdminSession()`만 쓴다. 세션의 `role`을 `'ADMIN'`과 직접 비교하지 않는다(`src/utils/adminAccess.test.mjs`가 막는다). 서버 보호는 `/api/admin/**`의 ADMIN 권한이고, 새 관리자 API는 백엔드 규칙대로 그 주소 아래에만 만든다. 검사는 `npm test`로 돌린다.
+
+# 로딩·실패 안내 공통 규칙
+
+- 불러오는 중·불러오기 실패 안내는 `src/components/LoadState.tsx`의 `MainLoading`·`MainLoadError`·`LoadErrorLogo`·`LoadNote`로만 그린다. 화면에 문구나 원을 직접 적지 않는다(`src/utils/loadState.test.mjs`가 막는다). 서버에서 값을 받는 새 화면은 로딩과 실패를 모두 처리하고, 요청을 막아 실패 화면을 직접 확인한다.
