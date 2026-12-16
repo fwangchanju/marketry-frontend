@@ -44,7 +44,9 @@ function ClockLabel({ snapshotTime, icon }: { snapshotTime: string | null; icon?
 
 // 주소(시장 페이지)가 바뀌면 시계를 새로 그린다 — 시장을 바꿀 때 이전 시장의 시각에서 움직이거나 깜빡이지 않도록 한다.
 // 같은 화면 안에서 날짜를 바꾸면 주소가 그대로이므로 애니메이션은 그대로 나온다.
+// 텔레그램 이미지용 화면(?capture=mobile)은 최신 시각에서 종가 시각으로 바뀌는 도중에 찍혀 초록색·16:01로 남았다(2026-12-16 확인). 그 화면에서는 시각이 바뀌면 시계를 새로 그려 움직임과 색 없이 바로 보여준다.
 export default function AnimatedClockLabel(props: { snapshotTime: string | null; icon?: ReactNode }) {
-  const { pathname } = useLocation()
-  return <ClockLabel key={pathname} {...props} />
+  const { pathname, search } = useLocation()
+  const isCapture = new URLSearchParams(search).get('capture') === 'mobile'
+  return <ClockLabel key={isCapture ? `${pathname}|${props.snapshotTime}` : pathname} {...props} />
 }
