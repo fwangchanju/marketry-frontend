@@ -33,3 +33,29 @@ export function pinchTransform(start: ZoomTransform, startDistance: number, star
 export function panTransform(start: ZoomTransform, dx: number, dy: number, width: number, height: number): ZoomTransform {
   return clampTransform({ scale: start.scale, x: start.x + dx, y: start.y + dy }, width, height)
 }
+
+// 마우스 휠 한 칸마다 옮겨 가는 확대 단계(finviz와 같은 값).
+const WHEEL_SCALES = [1, 1.5, 2.25, 3, 4.5, 6]
+
+// 휠 방향으로 다음 단계 배율. 손가락으로 만든 중간 배율에서도 가장 가까운 다음 단계로 간다. 더 갈 단계가 없으면 null이다.
+export function nextWheelScale(scale: number, zoomIn: boolean): number | null {
+  const next = zoomIn
+    ? WHEEL_SCALES.find(step => step > scale + 0.01)
+    : WHEEL_SCALES.findLast(step => step < scale - 0.01)
+  return next ?? null
+}
+
+// 종목 박스를 가운데 두는 확대 상태. 박스가 지도 폭의 15%(세로로 긴 MOBILE 지도는 30%)나 높이의 20%에 닿을 만큼, 1.5~6배 안에서 키운다.
+export function focusTransform(box: { x: number; y: number; width: number; height: number }, width: number, height: number): ZoomTransform {
+  const widthShare = width < height ? 0.3 : 0.15
+  const scale = Math.min(MAX_SCALE, Math.max(1.5, Math.min((width * widthShare) / box.width, (height * 0.2) / box.height)))
+  return clampTransform({ scale, x: width / 2 - (box.x + box.width / 2) * scale, y: height / 2 - (box.y + box.height / 2) * scale }, width, height)
+}
+
+// 두 확대 상태 사이의 중간 모습(progress 0~1). 화면에 보이는 지도 범위를 일정하게 좁히거나 넓혀, 커서 아래 지점이 움직이는 동안에도 제자리에 있다.
+export function interpolateTransform(from: ZoomTransform, to: ZoomTransform, progress: number): ZoomTransform {
+  if (progress >= 1) return to
+  const mix = (a: number, b: number) => a + (b - a) * progress
+  const scale = 1 / mix(1 / from.scale, 1 / to.scale)
+  return { scale, x: mix(from.x / from.scale, to.x / to.scale) * scale, y: mix(from.y / from.scale, to.y / to.scale) * scale }
+}

@@ -7,6 +7,7 @@ import type { StockLabelMode } from '@/utils/heatmapTypes'
 import { LABEL_LINE_HEIGHT, fitStockLabelForZoom, pickZoomedLabel, stockFitBaseFontPx, useFontsVersion } from '@/utils/stockLabelFit'
 import { currencySuffix, priceSuffix, type CurrencyUnit } from '@/utils/currencyUnit'
 import { useHeatmapLabelZoom } from '@/utils/heatmapLabelZoom'
+import { useIsHeatmapFocused } from '@/utils/heatmapFocus'
 import { MAX_SCALE } from '@/utils/mapZoom'
 
 interface Props {
@@ -68,6 +69,7 @@ export default function StockBox({
   // 숨어 있던 이름은 최대 배율 기준으로 미리 맞춰 둔 크기로, 화면에서 MIN_FONT 이상이 되는 순간 나타난다(pickZoomedLabel).
   // 이름만 보이던 박스에 등락률이 새로 들어가면 그때만 이름이 한 번 작아지거나 두 줄이 될 수 있다(finviz와 같음). 테두리만 화면 1px로 유지한다.
   const zoom = useHeatmapLabelZoom()
+  const isFocused = useIsHeatmapFocused(item.stockCode)
   const fontSize = stockFitBaseFontPx(width, height, wantRate)
   const fontsVersion = useFontsVersion()
   const name = item.alias ?? item.stockName
@@ -113,6 +115,9 @@ export default function StockBox({
         color: isLightColor(backgroundColor) ? 'var(--ui-surface)' : undefined,
         '--heatmap-base-color': backgroundColor,
         borderWidth: zoom === 1 ? undefined : 1 / zoom,
+        // 종목 검색에서 고른 종목은 확대 배율과 상관없이 화면 3px 흰 외곽선을 안쪽에 두른다.
+        outline: isFocused ? `${3 / zoom}px solid var(--ui-white)` : undefined,
+        outlineOffset: isFocused ? -3 / zoom : undefined,
       } as CSSProperties}
       data-stock-code={item.stockCode}
       data-stock-name={name}

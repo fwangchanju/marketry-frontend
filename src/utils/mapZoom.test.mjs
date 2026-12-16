@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { clampTransform, panTransform, pinchTransform, MAX_SCALE } from './mapZoom.ts'
+import { clampTransform, focusTransform, interpolateTransform, nextWheelScale, panTransform, pinchTransform, MAX_SCALE } from './mapZoom.ts'
 
 const W = 400
 const H = 600
@@ -36,4 +36,35 @@ test('한 손가락 이동은 확대한 범위 안에서만 움직인다', () =>
   const start = { scale: 2, x: -100, y: -100 }
   assert.deepEqual(panTransform(start, 30, -20, W, H), { scale: 2, x: -70, y: -120 })
   assert.deepEqual(panTransform(start, 500, 500, W, H), { scale: 2, x: 0, y: 0 })
+})
+
+test('휠 한 칸마다 정해진 단계로 커지고 작아지며, 끝에서는 멈춘다', () => {
+  const steps = []
+  for (let scale = 1; scale !== null; scale = nextWheelScale(scale, true)) steps.push(scale)
+  assert.deepEqual(steps, [1, 1.5, 2.25, 3, 4.5, MAX_SCALE])
+  assert.equal(nextWheelScale(2.7, true), 3)
+  assert.equal(nextWheelScale(2.7, false), 2.25)
+  assert.equal(nextWheelScale(1, false), null)
+})
+
+test('확대가 움직이는 동안에도 커서 아래 지점이 제자리에 있다', () => {
+  const from = { scale: 1.5, x: -60, y: -90 }
+  const cursor = { x: 200, y: 300 }
+  const to = pinchTransform(from, 1, cursor, 2, cursor, W, H)
+  const under = t => [(cursor.x - t.x) / t.scale, (cursor.y - t.y) / t.scale]
+  for (const progress of [0, 0.25, 0.5, 0.9, 1]) {
+    const [x, y] = under(interpolateTransform(from, to, progress))
+    assert.ok(Math.abs(x - under(from)[0]) < 1e-9 && Math.abs(y - under(from)[1]) < 1e-9)
+  }
+  assert.deepEqual(interpolateTransform(from, to, 1), to)
+})
+
+test('검색한 종목은 가운데로 오고, 가장자리 종목은 빈 곳이 보이지 않는 데까지만 온다', () => {
+  const t = focusTransform({ x: 600, y: 400, width: 40, height: 40 }, 1200, 700)
+  assert.equal(t.scale, 3.5)
+  assert.equal(620 * t.scale + t.x, 600)
+  assert.equal(420 * t.scale + t.y, 350)
+  // 큰 박스도 1.5배, 아주 작은 박스도 최대 배율까지만 키운다.
+  assert.deepEqual(focusTransform({ x: 0, y: 0, width: 300, height: 200 }, 1200, 700), { scale: 1.5, x: 0, y: 0 })
+  assert.equal(focusTransform({ x: 600, y: 400, width: 5, height: 5 }, 1200, 700).scale, MAX_SCALE)
 })

@@ -17,9 +17,11 @@ import { holdCountrySwipeArrival } from '@/utils/mobileSwipeArrivalOverlay'
 // 종목·업종·그래프 화면이 같은 틀을 쓴다. 툴바는 판 밖에 두고, 화면 폭에 맞춰 판 가로폭까지 키운다.
 // 하단 설정 줄은 없앴다(2026-11-27 사용자 결정) — 페이지·나라는 밀어서 바꾸고 박스 크기는 상단 줄로 옮겼다.
 
-export default function MobileMapShell({ pageTitle, boxSizeDisabled = false, frameHeight, frame, toolbar, current, boxSize, onChangeBoxSize, onSwipe, onBeforeSwipeNavigate, nextPreview, previousPreview, zoomMode, infoPopup, onCloseInfoPopup, navigationKey }: {
+export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled = false, frameHeight, frame, toolbar, current, boxSize, onChangeBoxSize, onSwipe, onBeforeSwipeNavigate, nextPreview, previousPreview, zoomMode, infoPopup, onCloseInfoPopup, navigationKey }: {
   // 상단 줄 가운데에 보이는 지금 페이지 이름(누르기 기능 없음).
   pageTitle: string
+  // 설정 아이콘 왼쪽에 두는 그 페이지만의 아이콘(MAP의 종목 검색).
+  topAction?: ReactNode
   // 그룹 등락률처럼 박스가 없는 페이지는 박스 크기 아이콘을 흐리게 막는다.
   boxSizeDisabled?: boolean
   onSwipe?: (direction: 'next' | 'previous') => void
@@ -100,7 +102,7 @@ export default function MobileMapShell({ pageTitle, boxSizeDisabled = false, fra
   const frameTop = mobileFrameTop()
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-ui-background">
-      <MobileTopBar title={pageTitle} right={<MobileMapTopActions boxSize={boxSize} onChangeBoxSize={onChangeBoxSize} boxSizeDisabled={boxSizeDisabled} />} />
+      <MobileTopBar title={pageTitle} right={<div className="flex items-center">{topAction}<MobileMapTopActions boxSize={boxSize} onChangeBoxSize={onChangeBoxSize} boxSizeDisabled={boxSizeDisabled} /></div>} />
       <div className="relative flex min-h-0 w-full flex-1 flex-col items-stretch overflow-hidden bg-ui-background">
         {/* 화면 높이가 모자라면(주소창이 큰 폰 브라우저) 툴바 줄이 밀려 나가지 않도록 판 쪽이 줄어들어 아래가 잘린다. */}
         <div className="relative min-h-0 w-full shrink overflow-hidden" style={{ height: `${frameHeight}px`, marginTop: `${frameTop}px` }}>

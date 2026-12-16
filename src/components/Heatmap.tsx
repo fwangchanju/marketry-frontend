@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useHeatmapLayout, type DisplayGroup, type LaidOutSector } from '@/hooks/useHeatmapLayout'
 import SectorBox from './SectorBox'
 import HeatmapZoom from './HeatmapZoom'
+import type { HeatmapFocus } from '@/utils/heatmapFocus'
 import Popup, { type PopupContent, type PopupState } from './Popup'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { SECTOR_TAG_COLORS } from '@/utils/sectorTags'
@@ -66,6 +67,8 @@ interface Props {
   onChangeSectorTag?: (sectorId: number, tag: number | null) => void
   // 넘기면 지도 자체 확대(휠·두 손가락)를 켠다. 값이 바뀌면(시장·경로 이동) 처음 크기로 돌아간다.
   zoomKey?: string
+  // 종목 검색에서 고른 종목 — 지도 자체 확대가 켜진 지도에서만 그 종목을 가운데로 확대한다.
+  focus?: HeatmapFocus | null
 }
 
 // 컨테이너 기준 0~1 비율 좌표 — 컨테이너 크기가 나중에 달라져도(리사이즈) 값이 그대로 유효하다.
@@ -148,6 +151,7 @@ export default function Heatmap({
   sectorTags,
   onChangeSectorTag,
   zoomKey,
+  focus,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   useStockDrag(containerRef, stockMoveEnabled && onMoveStock !== undefined, drop => onMoveStock?.(drop))
@@ -410,7 +414,7 @@ export default function Heatmap({
   // 업종 진입 애니메이션은 transition이 걸리는 동안 브라우저가 알아서 따로 그린다.
   const wrapZoom = (content: React.ReactNode) => zoomKey === undefined
     ? content
-    : <HeatmapZoom width={size.width} height={size.height} resetKey={zoomKey}>{content}</HeatmapZoom>
+    : <HeatmapZoom width={size.width} height={size.height} resetKey={zoomKey} focus={focus}>{content}</HeatmapZoom>
 
   return (
     // d3 반올림 오차로 우측 하단 박스가 컨테이너를 아주 살짝 넘칠 수 있는데, overflow가 열려있으면 그게
