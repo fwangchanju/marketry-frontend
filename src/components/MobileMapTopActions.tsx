@@ -7,7 +7,7 @@ import { useLoginGate } from '@/hooks/useLoginGate'
 import { useModeSelection } from '@/hooks/useModeSelection'
 import { MOBILE_TAXONOMY_STORAGE_KEY, type TaxonomySelection } from '@/hooks/useTaxonomySelection'
 import { useLogout, useSession } from '@/hooks/useSession'
-import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_SCALE, MOBILE_POPUP_TOUCH_VARS, MOBILE_POPUP_Z_CLASS, mobilePopupMinWidth, mobilePopupTopBelowHeader } from '@/utils/mobilePopupScale'
+import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_SCALE, MOBILE_POPUP_TOUCH_VARS, MOBILE_POPUP_Z_CLASS, MOBILE_TOUCH_MIN_HEIGHT_CLASS, mobilePopupMinWidth, mobilePopupTopBelowHeader } from '@/utils/mobilePopupScale'
 import PopupHeader, { PopupListDot } from '@/components/PopupHeader'
 import { popupBadgeClass } from '@/components/popupBadgeStyle'
 import { POPUP_ROW_IDLE_CLASS } from '@/components/popupHeaderStyle'
@@ -26,8 +26,8 @@ const MODE_OPTIONS: { value: TaxonomySelection; label: string }[] = [
   { value: 'MINE', label: '내 기준' },
 ]
 const BOX_OPTIONS: { value: number; label: string }[] = [
-  // 2026-12-09 사용자 요청으로 '시가총액 비례' → '시가총액'.
-  { value: 100, label: '시가총액' },
+  // 2026-12-16 사용자 요청으로 '시가총액' → '시총 비례'(12/09에는 '시가총액 비례' → '시가총액').
+  { value: 100, label: '시총 비례' },
   { value: MOBILE_BALANCED_BOX_SIZE_RATIO, label: '균형 조정' },
   { value: 0, label: '동일 크기' },
 ]
@@ -122,7 +122,10 @@ function SettingsPopup({ boxSize, onChangeBoxSize, boxSizeDisabled, onOpenGuide,
           <div className="flex items-center gap-2 px-1">
             <ProfileAvatar className="size-7 shrink-0 object-cover" />
             <span className="min-w-0 flex-1 truncate font-semibold">{session.nickname || '내 계정'}</span>
-            <button type="button" disabled={logout.isPending} onClick={() => { onClose(); logout.mutate() }} className="h-7 shrink-0 rounded-[5px] border border-ui-border bg-transparent px-2.5 text-[13px] font-medium text-ui-white disabled:opacity-50">로그아웃</button>
+            {/* 보이는 배지는 작게(보이는 높이 약 21px, 글자는 팝업 배지 공통 0.8125rem보다 한 단계 작은 0.75rem), 누르는 칸은 MOBILE 팝업 규칙 3번대로 28px 이상(2026-12-16 사용자 지시). */}
+            <button type="button" disabled={logout.isPending} onClick={() => { onClose(); logout.mutate() }} className={`inline-flex shrink-0 items-center border-0 bg-transparent p-0 text-ui-white disabled:opacity-50 ${MOBILE_TOUCH_MIN_HEIGHT_CLASS}`}>
+              <span className="inline-flex h-5 items-center rounded border border-ui-border px-1.5 text-[0.75rem] font-normal leading-none">로그아웃</span>
+            </button>
           </div>
         ) : (
           <button type="button" onClick={() => { onClose(); void requireLogin(`${pathname}${search}${hash}`, { hideMessage: true }) }} className="h-8 w-full rounded-[5px] border-0 bg-brand-surface text-[13px] font-semibold text-ui-white">로그인</button>
