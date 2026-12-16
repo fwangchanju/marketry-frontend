@@ -82,6 +82,13 @@ export function getAdminVisitorDevices(days: number, signal?: AbortSignal) {
   return client.get('/admin/members/visitor-devices', { params: { days }, signal }).then(response => VisitorDeviceSchema.parse(response.data))
 }
 
+const VisitorHourSchema = z.array(z.object({ hour: z.number(), visitors: z.number() }))
+
+// 최근 N일(오늘 포함)의 비회원 방문을 그날 처음 들어온 시각(0~23시)으로 센 값 — 24개가 모두 오고, 시각을 기록하기 전의 방문은 빠진다.
+export function getAdminVisitorHours(days: number, signal?: AbortSignal) {
+  return client.get('/admin/members/visitor-hours', { params: { days }, signal }).then(response => VisitorHourSchema.parse(response.data))
+}
+
 const AccessFrequencySchema = z.array(z.object({ label: z.string(), members: z.number() }))
 
 // 최근 30일 중 접속한 날 수 구간별 회원 수.

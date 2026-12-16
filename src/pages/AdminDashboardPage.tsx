@@ -3,14 +3,14 @@ import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { adminMenu } from '@/utils/marketMenu'
 import { useQuery } from '@tanstack/react-query'
-import { getAdminAccessFrequency, getAdminBotVisits, getAdminDailyAccess, getAdminSignups, getAdminVisitorDevices, getAdminVisitorSources, getAdminVisitors } from '@/api/adminMembers'
+import { getAdminAccessFrequency, getAdminBotVisits, getAdminDailyAccess, getAdminSignups, getAdminVisitorDevices, getAdminVisitorHours, getAdminVisitorSources, getAdminVisitors } from '@/api/adminMembers'
 import { getAdminDashboardMetrics } from '@/api/adminDashboard'
-import DailyAccessChart from '@/components/DailyAccessChart'
 import FrameBadge from '@/components/FrameBadge'
 import HorizontalBarsChart from '@/components/HorizontalBarsChart'
+import HourlyVisitsChart from '@/components/HourlyVisitsChart'
 import DonutChart from '@/components/DonutChart'
-import BotDailyChart, { BotDayReadout, BotLegend } from '@/components/BotDailyChart'
-import { BOT_GROUPS, botDays, type BotDay } from '@/utils/botGroups'
+import BotDailyChart, { BotLegend } from '@/components/BotDailyChart'
+import { BOT_GROUPS, botDays, type BotGroupKey } from '@/utils/botGroups'
 import NavBar from '@/components/NavBar'
 import NavBarPageActions from '@/components/NavBarPageActions'
 import NavSubBar from '@/components/NavSubBar'
@@ -18,7 +18,7 @@ import ScreenshotModal from '@/components/ScreenshotModal'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import SettingsSegmentedControl from '@/components/SettingsSegmentedControl'
 import Toolbar from '@/components/Toolbar'
-import StackedDailyChart, { StackedDailyLegend, type StackedDailyRow } from '@/components/StackedDailyChart'
+import StackedDailyChart, { StackedDailyLegend, type StackedDailyPart, type StackedDailyRow } from '@/components/StackedDailyChart'
 import ToolbarModeText from '@/components/ToolbarModeText'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
@@ -30,13 +30,15 @@ import { formatCount } from '@/utils/formatCount'
 import { isVisitIgnored, setVisitIgnored } from '@/utils/visitIgnore'
 
 // 모든 차트가 같이 쓰는 기간(일) — 서버의 일별 접속 조회 한도(90일)를 넘지 않는다. 접속 빈도만 최근 30일로 고정이다.
-// 90일은 2026-12-04 사용자 지시로 뺐다.
-const PERIOD_OPTIONS = [7, 14, 30] as const
+// 90일은 2026-12-04 사용자 지시로 뺐고, 1일(오늘)은 2026-12-16 사용자 지시로 넣었다.
+const PERIOD_OPTIONS = [1, 7, 14, 30] as const
 type Period = (typeof PERIOD_OPTIONS)[number]
 const DASHBOARD_CARD_MIN_HEIGHT = 280
 const DASHBOARD_GRID_GAP = 12
 // 접속 빈도 구간의 막대 색 — 자주 올수록 진한 청록이고, 한 번도 안 온 회원은 흐린 회색이다.
-const VISITOR_SOURCE_LABELS = { DIRECT: '주소 입력', GOOGLE: '구글', NAVER: '네이버', OTHER: '기타' } as const
+const VISITOR_SOURCE_LABELS = { DIRECT: '직접 방문', GOOGLE: '구글', NAVER: '네이버', OTHER: '기타' } as const
+// 봇 접속(botGroups)의 구글·네이버·기타와 같은 색이다.
+const VISITOR_SOURCE_COLORS = { DIRECT: 'var(--brand-surface)', GOOGLE: 'var(--brand)', NAVER: 'color-mix(in srgb, var(--brand) 50%, var(--ui-white))', OTHER: 'var(--ui-muted)' } as const
 const VISITOR_SOURCE_ORDER = ['DIRECT', 'GOOGLE', 'NAVER', 'OTHER']
 const DASHBOARD_PAGE_ORDER = ['MAP', 'GRAPH', 'HOME', 'SECTOR', 'STOCK', 'CHART']
 const DASHBOARD_PAGE_LABELS: Record<string, string> = { HOME: 'SUMMARY', MAP: 'MAP', GRAPH: 'GRAPH', SECTOR: 'SECTOR', STOCK: 'STOCK', CHART: 'CHART' }
@@ -58,6 +60,8 @@ export default function AdminDashboardPage() {
   // 고른 기간은 이 브라우저에 기억한다(2026-12-04 사용자 지시). 예전에 저장된 값이 지금 선택지에 없으면 14일로 본다.
   const [storedPeriod, setPeriod] = useLocalPersistedState<number>('admin.stats.period', 14)
   const period: Period = (PERIOD_OPTIONS as readonly number[]).includes(storedPeriod) ? (storedPeriod as Period) : 14
+  // 총 방문자 칸에서 회원·비회원 중 한쪽만 볼 때 고른 쪽. 제목 배지를 누르거나 새로고침하면 합친 그래프로 돌아온다.
+  const [visitorPart, setVisitorPart] = useState<StackedDailyPart | null>(null)
   const [visitIgnored, setVisitIgnoredState] = useState(isVisitIgnored)
   const screenshotRef = useRef<HTMLDivElement>(null)
   const dashboardGridRef = useRef<HTMLDivElement>(null)
@@ -120,6 +124,13 @@ export default function AdminDashboardPage() {
   const visitorDevices = useQuery({
     queryKey: ['admin-member-visitor-devices', session?.userId, period],
     queryFn: ({ signal }) => getAdminVisitorDevices(period, signal),
+    enabled: isAdmin,
+    staleTime: 30_000,
+    retry: false,
+  })
+  const visitorHours = useQuery({
+    queryKey: ['admin-member-visitor-hours', session?.userId, period],
+    queryFn: ({ signal }) => getAdminVisitorHours(period, signal),
     enabled: isAdmin,
     staleTime: 30_000,
     retry: false,
@@ -188,12 +199,12 @@ export default function AdminDashboardPage() {
                   contentClassName="grid auto-rows-[280px] grid-cols-[repeat(auto-fill,minmax(380px,1fr))] gap-3"
                   contentStyle={{ gridTemplateRows: `repeat(${dashboardRowSize.count}, ${dashboardRowSize.height}px)` }}
                 >
-                  {/* 칸 순서는 묶음별이다 — 방문자(총 방문자·유입 경로·PC·MOBILE·많이 본 화면) → 회원(가입·접속 회원 수·접속 빈도·첫 분류·7일 재방문) → 점검(봇 접속·화면 속도·오류). 2026-12-06 사용자 결정. */}
-                  <ChartFrame title="총 방문자" headerContent={<StackedDailyLegend />}>
+                  {/* 칸 순서는 묶음별이다 — 방문자(총 방문자·유입 경로·PC·MOBILE·많이 본 화면·시간대) → 회원(가입·접속 빈도·첫 분류·7일 재방문) → 점검(봇 접속·화면 속도·오류). 2026-12-06 사용자 결정. */}
+                  <ChartFrame title="총 방문자" onShowAll={() => setVisitorPart(null)} headerContent={<StackedDailyLegend only={visitorPart} onSelect={setVisitorPart} />}>
                     {visitors.isError || dailyAccess.isError ? (
                       <DashboardMetricError />
                     ) : visitors.data && dailyAccess.data ? (
-                      <StackedDailyChart rows={totalVisitorRows(visitors.data, dailyAccess.data)} showLegend={false} />
+                      <StackedDailyChart rows={totalVisitorRows(visitors.data, dailyAccess.data)} showLegend={false} only={visitorPart} />
                     ) : (
                       <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
                     )}
@@ -203,14 +214,14 @@ export default function AdminDashboardPage() {
                     {visitorSources.isError ? (
                       <DashboardMetricError />
                     ) : visitorSources.data ? (
-                      <HorizontalBarsChart
+                      <DonutChart
                         ariaLabel="유입 경로 분포"
-                        rows={[...visitorSources.data].sort((a, b) => VISITOR_SOURCE_ORDER.indexOf(a.source) - VISITOR_SOURCE_ORDER.indexOf(b.source)).map(row => ({
+                        totalLabel="비회원"
+                        slices={[...visitorSources.data].sort((a, b) => VISITOR_SOURCE_ORDER.indexOf(a.source) - VISITOR_SOURCE_ORDER.indexOf(b.source)).map(row => ({
                           key: row.source,
                           label: VISITOR_SOURCE_LABELS[row.source],
                           count: row.visitors,
-                          barClass: 'bg-[var(--brand)]',
-                          textClass: 'text-ui-text',
+                          color: VISITOR_SOURCE_COLORS[row.source],
                         }))}
                       />
                     ) : (
@@ -246,6 +257,7 @@ export default function AdminDashboardPage() {
                       shownPages(dashboardMetrics.data.pages).some(row => row.pageLoads > 0) ? (
                         <HorizontalBarsChart
                           ariaLabel="화면별 열림 수"
+                          showPercent
                           // 순서는 좌측 메뉴 순서(화면 속도·오류 표와 같다, 2026-12-06 사용자 결정). 많고 적음은 막대 길이로 본다.
                           rows={shownPages(dashboardMetrics.data.pages).sort((a, b) => DASHBOARD_PAGE_ORDER.indexOf(a.page) - DASHBOARD_PAGE_ORDER.indexOf(b.page)).map(row => ({
                             key: row.page,
@@ -257,6 +269,19 @@ export default function AdminDashboardPage() {
                         />
                       ) : (
                         <p className="m-auto text-sm text-ui-muted">화면 열림을 모으는 중입니다.</p>
+                      )
+                    ) : (
+                      <DashboardMetricLoading />
+                    )}
+                  </ChartFrame>
+                  <ChartFrame title="시간대" note="비회원이 그날 처음 들어온 시각">
+                    {visitorHours.isError ? (
+                      <DashboardMetricError />
+                    ) : visitorHours.data ? (
+                      visitorHours.data.some(row => row.visitors > 0) ? (
+                        <HourlyVisitsChart rows={visitorHours.data} ariaLabel={`최근 ${period}일 시간대별 비회원 방문 수`} />
+                      ) : (
+                        <p className="m-auto text-sm text-ui-muted">들어온 시각을 모으는 중입니다.</p>
                       )
                     ) : (
                       <DashboardMetricLoading />
@@ -277,18 +302,7 @@ export default function AdminDashboardPage() {
                       <DashboardMetricLoading />
                     )}
                   </ChartFrame>
-                  <ChartFrame
-                    title="접속 회원 수"
-                    note="하루 한 번 이상 들어온 회원"
-                  >
-                    {dailyAccess.isError ? (
-                      <DashboardMetricError />
-                    ) : dailyAccess.data ? (
-                      <DailyAccessChart rows={dailyAccess.data} />
-                    ) : (
-                      <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
-                    )}
-                  </ChartFrame>
+                  {/* 예전 "접속 회원 수" 칸은 총 방문자에서 "회원"만 본 것과 같은 자료라 뺐다(2026-12-16 사용자 결정). */}
                   <ChartFrame title="접속 빈도" note="최근 30일 동안 들어온 날 수별 회원 수">
                     {accessFrequency.isError ? (
                       <DashboardMetricError />
@@ -408,35 +422,20 @@ function totalVisitorRows(visitors: { date: string; visitors: number }[], member
   return visitors.map(row => ({ date: row.date, guests: row.visitors, members: memberCounts.get(row.date) ?? 0 }))
 }
 
-// 차트 한 칸 — 제목 배지 오른쪽에 짧은 설명을 두고, 아래에는 차트를 둔다.
-// 봇 접속 칸 — 범례는 기간 안에 있었던 묶음만, 막대에 마우스를 올리면 칸 오른쪽 위에 그날의 회사별 숫자를 적는다(2026-12-06 사용자 지시).
+// 봇 접속 칸 — 범례는 기간 안에 있었던 묶음만 보인다. 막대에 마우스를 올리면 오른쪽 위에 뜨던 그날의 회사별 숫자는
+// 범례를 누르면 같은 숫자가 나와서 뺐다(2026-12-16 사용자 결정).
 function BotVisitsFrame({ query }: { query: { isError: boolean; data?: { byDay: { date: string; visits: number; headless: number }[]; byDayName: { date: string; name: string; visits: number }[] } } }) {
-  const [hovered, setHovered] = useState<BotDay | null>(null)
-  const legendRef = useRef<HTMLDivElement>(null)
-  const readoutRef = useRef<HTMLDivElement>(null)
+  const [selected, setSelected] = useState<BotGroupKey | null>(null)
   const days = query.data ? botDays(query.data.byDay, query.data.byDayName) : []
   const present = BOT_GROUPS.filter(group => days.some(day => (day.counts[group.key] ?? 0) > 0)).map(group => group.key)
-  // 범례와 그날 숫자는 칸이 넓으면 같이 보이고, 둘이 겹칠 만큼 좁을 때만 마우스를 올린 동안 범례를 숨긴다(2026-12-06 사용자 지시).
-  // 범례를 먼저 보인 상태로 되돌린 뒤 재서 정한다(화면 그리기 전에 처리해 깜빡이지 않는다).
-  useLayoutEffect(() => {
-    const legend = legendRef.current
-    const readout = readoutRef.current
-    if (!legend || !readout) return
-    legend.style.display = ''
-    if (!hovered) return
-    const readoutBox = readout.getBoundingClientRect()
-    if (readoutBox.width > 0 && legend.getBoundingClientRect().right + 8 > readoutBox.left) legend.style.display = 'none'
-  }, [hovered])
+  // 기간을 바꿔 고른 회사가 범례에 없으면 합친 그래프로 보인다.
+  const only = selected !== null && present.includes(selected) ? selected : null
   return (
-    <ChartFrame
-      title="봇 접속"
-      headerContent={<div ref={legendRef}><BotLegend keys={present} /></div>}
-      actions={<div ref={readoutRef}><BotDayReadout day={hovered} /></div>}
-    >
+    <ChartFrame title="봇 접속" onShowAll={() => setSelected(null)} headerContent={<BotLegend keys={present} only={only} onSelect={setSelected} />}>
       {query.isError ? (
         <DashboardMetricError />
       ) : query.data ? (
-        <BotDailyChart days={days} onHover={setHovered} />
+        <BotDailyChart days={days} only={only} />
       ) : (
         <p role="status" className="m-0 text-sm text-ui-text">불러오는 중입니다.</p>
       )}
@@ -444,16 +443,23 @@ function BotVisitsFrame({ query }: { query: { isError: boolean; data?: { byDay: 
   )
 }
 
-function ChartFrame({ title, note, headerContent, actions, children }: { title: string; note?: string; headerContent?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+// 차트 한 칸 — 제목 배지 오른쪽에 짧은 설명을 두고, 아래에는 차트를 둔다.
+// onShowAll을 주면 제목 배지가 버튼이 되어, 범례로 하나만 보던 그래프를 합친 그래프로 되돌린다(2026-12-16 사용자 결정).
+function ChartFrame({ title, note, headerContent, onShowAll, children }: { title: string; note?: string; onShowAll?: () => void; headerContent?: ReactNode; children: ReactNode }) {
   return (
     <section aria-label={title} className="flex min-h-0 flex-col border border-ui-border p-[7px]">
-      <div className="flex shrink-0 items-center justify-between gap-2">
+      <div className="flex shrink-0 items-center">
         <div className="flex min-w-0 items-center gap-2">
-          <FrameBadge>{title}</FrameBadge>
+          {onShowAll ? (
+            <button type="button" aria-label={`${title} 합쳐 보기`} onClick={onShowAll} className="flex shrink-0 cursor-pointer border-0 bg-transparent p-0 text-left">
+              <FrameBadge>{title}</FrameBadge>
+            </button>
+          ) : (
+            <FrameBadge>{title}</FrameBadge>
+          )}
           {headerContent}
           {note && <p className="m-0 min-w-0 truncate text-xs font-medium leading-tight text-ui-white">{note}</p>}
         </div>
-        {actions}
       </div>
       <div className="mt-3 flex min-h-0 flex-1 items-end">{children}</div>
     </section>

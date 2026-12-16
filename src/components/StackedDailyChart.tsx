@@ -1,3 +1,4 @@
+import ChartPartLegend from '@/components/ChartPartLegend'
 import { formatCount } from '@/utils/formatCount'
 import { dailyChartDateLabel as dateLabel } from '@/utils/dailyChartDateLabel'
 
@@ -19,22 +20,29 @@ export interface StackedDailyLabels {
 }
 const VISITOR_LABELS: StackedDailyLabels = { top: '회원', bottom: '비회원' }
 
-export function StackedDailyLegend({ labels = VISITOR_LABELS }: { labels?: StackedDailyLabels }) {
+// 한쪽만 볼 때 고른 부분. null이면 둘을 쌓아 합계로 보인다.
+export type StackedDailyPart = 'members' | 'guests'
+
+export function StackedDailyLegend({ labels = VISITOR_LABELS, only = null, onSelect }: { labels?: StackedDailyLabels; only?: StackedDailyPart | null; onSelect?: (part: StackedDailyPart) => void }) {
   return (
-    <div className="flex shrink-0 items-center gap-3 text-[11px] leading-none text-ui-muted">
-      <span className="flex items-center gap-1"><span className="size-2 rounded-[2px]" style={{ backgroundColor: MEMBER_COLOR }} />{labels.top}</span>
-      <span className="flex items-center gap-1"><span className="size-2 rounded-[2px]" style={{ backgroundColor: GUEST_COLOR }} />{labels.bottom}</span>
-    </div>
+    <ChartPartLegend<StackedDailyPart>
+      items={[{ key: 'members', label: labels.top, color: MEMBER_COLOR }, { key: 'guests', label: labels.bottom, color: GUEST_COLOR }]}
+      selected={only}
+      onSelect={onSelect}
+    />
   )
 }
 
-export default function StackedDailyChart({ rows, ariaLabelPrefix = '총 방문자 수', showLegend = true, labels = VISITOR_LABELS }: { rows: StackedDailyRow[]; ariaLabelPrefix?: string; showLegend?: boolean; labels?: StackedDailyLabels }) {
+export default function StackedDailyChart({ rows: allRows, ariaLabelPrefix = '총 방문자 수', showLegend = true, labels = VISITOR_LABELS, only = null }: { rows: StackedDailyRow[]; ariaLabelPrefix?: string; showLegend?: boolean; labels?: StackedDailyLabels; only?: StackedDailyPart | null }) {
+  // 한쪽만 볼 때는 다른 쪽을 0으로 두어 숫자와 막대 높이(가장 큰 날 기준)가 고른 쪽에 맞춰진다.
+  const rows = only === null ? allRows : allRows.map(row => ({ ...row, members: only === 'members' ? row.members : 0, guests: only === 'guests' ? row.guests : 0 }))
+  const partsLabel = only === null ? `${labels.top}·${labels.bottom}` : only === 'members' ? labels.top : labels.bottom
   const max = Math.max(1, ...rows.map(row => row.guests + row.members))
   const dense = rows.length > 31
   return (
     <div className="flex h-full min-h-[140px] w-full flex-col">
       {showLegend && <StackedDailyLegend labels={labels} />}
-      <div className={`flex min-h-0 flex-1 items-end ${dense ? 'gap-px' : 'gap-1'}`} role="img" aria-label={`최근 ${rows.length}일 ${ariaLabelPrefix}(${labels.top}·${labels.bottom})`}>
+      <div className={`flex min-h-0 flex-1 items-end ${dense ? 'gap-px' : 'gap-1'}`} role="img" aria-label={`최근 ${rows.length}일 ${ariaLabelPrefix}(${partsLabel})`}>
         {rows.map((row, index) => {
           const total = row.guests + row.members
           return (
