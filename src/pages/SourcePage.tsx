@@ -13,7 +13,7 @@ const DATA_SOURCES: { source: string; category: string; items: string[] }[] = [
 
 const PROCESSING_RULES: { title: string; description: string }[] = [
   {
-    title: '시각·거래 세션',
+    title: '시각 · 거래 세션',
     description: '시계는 화면 데이터의 기준 시각입니다. 한국·일본은 한국 시간(UTC+9), 대만은 타이베이, 미국은 뉴욕 현지 시간입니다. 한국은 거래일 시간표를 우선 적용하고, 없을 때는 프리마켓 08:00~09:00 · 정규장 09:00~15:40 · 애프터마켓 15:40~다음 개장 직전으로 표시합니다.',
   },
   {
@@ -21,7 +21,7 @@ const PROCESSING_RULES: { title: string; description: string }[] = [
     description: '종목·그룹 박스 면적은 시가총액^(비율÷100)으로 계산합니다. 0%는 같은 크기, 50%는 시가총액의 제곱근 비율, 100%는 시가총액 비례입니다.',
   },
   {
-    title: '등락률·그룹',
+    title: '등락률 · 그룹',
     description: '등락률은 선택한 기준(종가·합산·별도)의 기준 가격과 현재 가격으로 계산합니다. 그룹 시가총액은 포함 종목을 합산하며 MARKETRY 분류 또는 이용자의 내 기준을 사용합니다. 일본 과거 시가총액은 야후의 최신 시가총액을 주가 비율로 환산한 값입니다. 일본·대만·미국의 원화 시가총액은 야후 환율로 환산합니다.',
   },
 ]
