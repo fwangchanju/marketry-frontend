@@ -58,7 +58,7 @@ const SHARED_ITEMS: Readonly<Record<string, string>> = {
   ...Object.fromEntries([
     'sectorLevelEnabled', 'depthMetricEnabled', 'activeDepthMetric', 'depthMetricMinIndex', 'depthMetricMaxIndex',
     'boxSizeMarketCapRatio', 'stockLabelEnabled', 'stockLabelModeIndex', 'topPickEnabled', 'topPickDepth', 'topPickCount',
-    'graphMode', 'graphDepth', 'avgChangeRateUseSimple', 'colorCustomOn', 'strongIndustryColor',
+    'graphMode', 'graphDepth', 'avgChangeRateUseSimple', 'colorCustomOn', 'strongIndustryColor', 'stockChangeBasis', 'stockChangeDirection',
   ].map(name => [name, name])),
 }
 const SHARED_ITEM_OF: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(SHARED_ITEMS).map(([item, koreaName]) => [koreaName, item]))

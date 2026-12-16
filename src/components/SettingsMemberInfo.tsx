@@ -49,7 +49,7 @@ export function SettingsMemberInfoPopover({ onClose }: { onClose: () => void }) 
     { label: 'SECTOR · STOCK', guest: false },
   ]
   return (
-    <div ref={ref} role="dialog" aria-label="비회원·회원 차이" className="absolute inset-x-2 top-[43px] z-30 rounded-xl bg-ui-surface px-4 py-3 text-ui-white shadow-2xl">
+    <div ref={ref} role="dialog" aria-label="비회원·회원 차이" className="absolute inset-x-2 top-[43px] z-30 rounded-md border border-ui-border bg-ui-surface px-4 py-3 text-ui-white shadow-xl">
       <table className="w-full border-collapse text-[13px]">
         <thead>
           <tr className="border-b border-ui-border text-ui-muted">
