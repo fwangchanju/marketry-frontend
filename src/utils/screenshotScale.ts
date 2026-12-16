@@ -8,13 +8,24 @@ function scaleForLongSide(longSide: number): number {
   return Math.min(4, Math.max(0.5, SHARE_IMAGE_LONG_SIDE / longSide))
 }
 
+// 메인 영역 맨 아래 줄(면책 문구·범례, DisclaimerFooter)은 공유 이미지에 담지 않는다. MOBILE 캡처와 같게 본문 아래에 4px만 남긴다.
+const CAPTURE_EXCLUDED_FOOTER_SELECTOR = '[data-capture-exclude-footer]'
+const CAPTURE_BOTTOM_PADDING = 4
+
+function captureHeight(el: HTMLElement): number {
+  const footer = Array.from(el.querySelectorAll<HTMLElement>(CAPTURE_EXCLUDED_FOOTER_SELECTOR)).find(row => row.offsetHeight > 0)
+  if (!footer) return el.offsetHeight
+  const bodyHeight = footer.getBoundingClientRect().top - el.getBoundingClientRect().top
+  return Math.min(el.offsetHeight, Math.round(bodyHeight) + CAPTURE_BOTTOM_PADDING)
+}
+
 // 서머리 전체 캡처는 화면 밖으로 넘친 세 항목의 너비까지 포함한다.
 // 스크롤 내용이 아닌 툴바·바깥 여백은 현재 크기를 그대로 더한다.
 export function fullScreenshotSize(el: HTMLElement): { width: number; height: number } {
   const content = el.querySelector<HTMLElement>('[data-capture-full-width]')
   const overflowWidth = content ? Math.max(0, content.scrollWidth - content.clientWidth) : 0
   const toolbarWidth = Math.max(0, ...Array.from(el.querySelectorAll<HTMLElement>('[data-capture-full-width-align]'), row => row.scrollWidth))
-  return { width: Math.max(el.offsetWidth + overflowWidth, toolbarWidth), height: el.offsetHeight }
+  return { width: Math.max(el.offsetWidth + overflowWidth, toolbarWidth), height: captureHeight(el) }
 }
 
 export function shareScreenshotScale(el: HTMLElement): number {
@@ -86,8 +97,11 @@ function captureBackgroundColor(el: HTMLElement): string {
   return isOpaque ? color : DEFAULT_CAPTURE_BACKGROUND
 }
 
-function hideScrollbars(cloned: Node) {
-  if (cloned instanceof HTMLElement) cloned.style.scrollbarWidth = 'none'
+function prepareClonedNode(cloned: Node) {
+  if (!(cloned instanceof HTMLElement)) return
+  cloned.style.scrollbarWidth = 'none'
+  // 아래 줄을 복제본에서 빼면 본문이 그 자리까지 늘어나므로, 자리는 두고 보이지만 않게 한다(높이는 captureHeight가 자른다).
+  if (cloned.matches(CAPTURE_EXCLUDED_FOOTER_SELECTOR)) cloned.style.opacity = '0'
 }
 
 // regionSelector를 주면 그 요소들이 차지한 영역만 찍는다(없거나 못 찾으면 전체).
@@ -95,17 +109,17 @@ export function shareScreenshotOptions(el: HTMLElement, regionSelector?: string,
   // 복제본에는 스크롤바를 그리지 않는다 — 찍는 것은 사람이 보는 영역이라 스크롤바가 이미지에 들어갈 이유가 없다. Windows처럼 스크롤바가 자리를 차지하는 환경에서는
   // 복제본 표가 조금만 넘쳐도 이미지에 스크롤바가 찍힌다(실제 화면에는 없던 것). 레이아웃은 바꾸지 않고 스크롤바만 숨긴다.
   const filter = regionSelector === MOBILE_CAPTURE_FRAME_SELECTOR ? mobileCaptureFilter(el) : isCapturableWithoutMobileFrame
-  const base = { backgroundColor: captureBackgroundColor(el), filter, onCloneEachNode: hideScrollbars }
+  const base = { backgroundColor: captureBackgroundColor(el), filter, onCloneEachNode: prepareClonedNode }
   const fullSize = fullScreenshotSize(el)
   const selectedRegion = regionSelector ? captureRegionRect(el, regionSelector, regionMode) : null
   const isExpandedFullCapture = !selectedRegion && fullSize.width > el.offsetWidth
-  const baseRegion = selectedRegion ?? (fullSize.width > el.offsetWidth ? { x: 0, y: 0, ...fullSize } : null)
+  const baseRegion = selectedRegion ?? (fullSize.width > el.offsetWidth || fullSize.height < el.offsetHeight ? { x: 0, y: 0, ...fullSize } : null)
   const region = baseRegion
     ? horizontalPadding > 0
       ? { ...baseRegion, x: baseRegion.x - horizontalPadding, width: baseRegion.width + horizontalPadding * 2 }
       : baseRegion
     : horizontalPadding > 0
-      ? { x: -horizontalPadding, y: 0, width: el.offsetWidth + horizontalPadding * 2, height: el.offsetHeight }
+      ? { x: -horizontalPadding, y: 0, width: el.offsetWidth + horizontalPadding * 2, height: fullSize.height }
       : null
   if (!region) return { scale: shareScreenshotScale(el), ...base }
   return {
@@ -121,8 +135,8 @@ export function shareScreenshotOptions(el: HTMLElement, regionSelector?: string,
       transformOrigin: 'top left',
     },
     ...(isExpandedFullCapture || onCloneNode ? {
-      // 본문 항목 크기는 유지하고 툴바와 아래 줄만 이미지 전체 폭으로 넓힌다.
-      // 화면의 DOM은 바꾸지 않고 복제본의 분류 배지와 범례를 오른쪽 끝에 맞춘다.
+      // 본문 항목 크기는 유지하고 툴바만 이미지 전체 폭으로 넓힌다.
+      // 화면의 DOM은 바꾸지 않고 복제본의 분류 배지를 오른쪽 끝에 맞춘다.
       onCloneNode: (cloned: Node) => {
         if (!(cloned instanceof Element)) return
         if (isExpandedFullCapture) {
