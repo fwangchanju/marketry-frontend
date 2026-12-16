@@ -44,8 +44,8 @@ export function appAlert(message: string, options: { title: string }): Promise<v
   return new Promise(resolve => enqueue({ kind: 'alert', message, title: options.title, resolve: () => resolve() }))
 }
 
-export function appConfirm(message: string, options: { title: string; mutedMessage?: string; followupMessage?: string; confirmLabel?: string; cancelLabel?: string }): Promise<boolean> {
-  return new Promise(resolve => enqueue({ kind: 'confirm', message, mutedMessage: options.mutedMessage, followupMessage: options.followupMessage, title: options.title, confirmLabel: options.confirmLabel, cancelLabel: options.cancelLabel, resolve }))
+export function appConfirm(message: string, options: { title: string; mutedMessage?: string; followupMessage?: string; followupTone?: 'black' | 'gray'; confirmLabel?: string; cancelLabel?: string }): Promise<boolean> {
+  return new Promise(resolve => enqueue({ kind: 'confirm', message, mutedMessage: options.mutedMessage, followupMessage: options.followupMessage, followupTone: options.followupTone, title: options.title, confirmLabel: options.confirmLabel, cancelLabel: options.cancelLabel, resolve }))
 }
 
 export function appWarnConfirm(message: string, options: { title: string; mutedMessage?: string; followupMessage?: string; mutedTone?: 'black' | 'gray'; followupTone?: 'black' | 'gray' }): Promise<boolean> {

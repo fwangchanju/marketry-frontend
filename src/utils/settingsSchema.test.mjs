@@ -148,7 +148,7 @@ test('이 브라우저에 저장했던 값을 계정으로 한 번 옮긴다', (
   assert.equal(migratePreferences(preferences, browser).changed, false)
 })
 
-test('기본값으로 되돌리기는 그 모드의 화면 설정만 지운다', () => {
+test('공통 설정의 초기화는 그 모드의 화면 설정만 지운다', () => {
   for (const key of ['shared.mine.maxDepth', 'taiwan.mine.tierRangeMinValue']) assert.equal(isResettableSetting(key, 'mine'), true, key)
   for (const key of ['shared.marketry.maxDepth', 'korea.mine.sectorTags', 'korea.mine.sectorFilterEnabled', 'japan.mine.excludedSectorKeys', 'common.stockChartTrigger', 'settings.version']) assert.equal(isResettableSetting(key, 'mine'), false, key)
 })

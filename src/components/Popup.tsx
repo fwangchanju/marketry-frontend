@@ -361,7 +361,7 @@ function PopupBody({ popup, sectorTag, onExcludeSector, onOpenChart, onEnterSect
           {popup.rows.map((row, index) => (
             <div key={index}>{row}</div>
           ))}
-          {popup.note && <div className="text-[var(--ui-control)]">({popup.note})</div>}
+          {popup.note && <div className="text-[var(--ui-popup-muted)]">{popup.note}</div>}
         </div>
         {sectorTag && popup.tagSectorId !== undefined && !popup.tooltip && (
           <SectorTagPicker

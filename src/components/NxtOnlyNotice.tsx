@@ -61,8 +61,7 @@ function Notice({ active, window, ready, nodes }: Props) {
         <h2 id={titleId} className="flex items-center text-base font-bold text-ui-background"><PopupKindBadge kind="정보" />{window.fromMinutes < 12 * 60 ? '프리마켓' : '애프터마켓'}</h2>
         <p className="mt-3 break-keep text-sm leading-relaxed text-ui-background">
           지금은 NXT 종목 {toCount(stockTotal)}개만 표시됩니다.
-          {blockedLine && <><br /><span className="text-[var(--ui-control)]">{blockedLine}</span></>}
-          {window.fromMinutes >= 12 * 60 && <><br />종가 확인은 상단 애프터마켓 배지 우측 버튼을 이용해 주세요.</>}
+          {blockedLine && <><br /><span className="text-[var(--ui-popup-muted)]">{blockedLine}</span></>}
         </p>
         <div className="mt-auto flex justify-end pt-3">
           <button type="button" onClick={() => setDismissed(true)} className="rounded-lg border-0 bg-ui-selection px-4 py-2 text-sm font-bold text-ui-surface transition-colors hover:bg-ui-selection-hover">닫기</button>

@@ -307,7 +307,7 @@ interface ExcludedSector {
 
 // 제외 업종 툴팁 — 맨 위에 `제외 업종`, 아래에 이름 전체 경로("대분류 > 중분류 > 소분류")를 보여 준다. 목록에서 이름이 말줄임표로 잘려도 여기서 전체를 읽을 수 있다.
 const excludedSectorHint = (sectorName: string, coveredByParent: boolean, stockCount: number | null) =>
-  `제외 그룹\n${sectorName}${coveredByParent ? '\n~~(상위 그룹도 제외됨)~~' : ''}${stockCount === 0 ? '\n~~(현재 조건에서 제외되는 종목이 없습니다.)~~' : ''}`
+  `제외 그룹\n${sectorName}${coveredByParent ? '\n~~상위 그룹도 제외됨~~' : ''}${stockCount === 0 ? '\n~~현재 조건에서 제외되는 종목이 없습니다.~~' : ''}`
 
 // checked가 꺼지면 라벨 텍스트도 같이 옅어져서, 꺼져있다는 게 스위치 색뿐 아니라 글자로도 드러난다.
 function ToggleSwitch({
@@ -1867,16 +1867,16 @@ export function SettingsStockMoveSection({
   )
 }
 
-// 공통 설정 탭의 마지막 항목 — 지금 Mode의 설정을 기본값으로 되돌린다(로그인한 회원).
+// 공통 설정 탭의 마지막 항목 — 지금 Mode의 설정을 기본값으로 초기화한다(로그인한 회원).
 function SettingsResetSection({ disabled, onReset }: { disabled: boolean; onReset: () => void }) {
   return (
     <div className="settings-plain-button-item h-[180px] text-sm text-ui-white">
       <span className="flex max-w-full items-center text-left text-[15px] text-ui-white">
-        <span className="settings-plain-title">기본값으로 되돌리기</span>
+        <span className="settings-plain-title">초기화</span>
       </span>
       <SettingDescription>현재 Mode의 설정을 기본값으로 변경</SettingDescription>
       <div className="settings-button-area max-w-full settings-control-inset">
-        <button type="button" disabled={disabled} onClick={onReset} className="min-h-[25px] w-full rounded-[4px] border-0 bg-ui-control px-1 py-1 text-[13px]/4 font-medium text-ui-white transition-colors hover:bg-ui-control-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-35">되돌리기</button>
+        <button type="button" disabled={disabled} onClick={onReset} className="min-h-[25px] w-full rounded-[4px] border-0 bg-ui-control px-1 py-1 text-[13px]/4 font-medium text-ui-white transition-colors hover:bg-ui-control-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-35">초기화</button>
       </div>
     </div>
   )
@@ -2593,14 +2593,15 @@ export default function SettingsPanel({
     const timer = setTimeout(() => setLoadWaitExpired(true), SETTINGS_LOAD_WAIT_MS)
     return () => clearTimeout(timer)
   }, [isLoggedIn, preferencesLoaded])
-  // 지금 Mode의 화면 설정을 지워 기본값으로 되돌린다. 태그와 제외 그룹은 남긴다.
+  // 지금 Mode의 화면 설정을 지워 기본값으로 초기화한다. 태그와 제외 그룹은 남긴다.
   const resetToDefaults = async () => {
     if (!preferences) return
     const taxonomyName = TAXONOMY_NAMES[selectedTaxonomy].title
-    if (!await appConfirm(`[${taxonomyName}] 모드의 설정을 기본값으로 되돌리시겠습니까?`, {
-      title: '기본값으로 되돌리기',
+    if (!await appConfirm(`[${taxonomyName}] 모드의 설정을 초기화하시겠습니까?`, {
+      title: '설정 초기화',
       mutedMessage: '한국, 일본, 대만, 미국에 모두 적용됩니다.',
-      followupMessage: '(태그와 제외 그룹은 그대로 남습니다.)',
+      followupMessage: '태그와 제외 그룹은 그대로 남습니다.',
+      followupTone: 'gray',
     })) return
     const entries: Array<[string, unknown]> = Object.keys(preferences).filter(key => isResettableSetting(key, settingsProfile)).map(key => [key, undefined])
     // 색상 구간을 지우면 예전 자리에 저장한 색이 다시 보이므로 기본 색을 저장한다.
@@ -2612,7 +2613,7 @@ export default function SettingsPanel({
           discardDrafts(draftScope)
           if (settingsProfile === 'mine') colorScaleDraftSession.replace(createDefaultColorScale())
         })
-        .catch(() => appAlert('기본값으로 되돌리지 못했습니다.\n잠시 후 다시 시도해 주세요.', { title: '되돌리기 실패' }))
+        .catch(() => appAlert('설정을 초기화하지 못했습니다.\n잠시 후 다시 시도해 주세요.', { title: '초기화 실패' }))
         .finally(() => setIsSavingPreferences(false))
     })
   }
