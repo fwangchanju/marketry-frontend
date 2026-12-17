@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import client from '@/api/client'
 import { snapshotMarketInfo, type SnapshotMarket, type TaiwanListing } from '@/utils/markets'
 import type { IndexClose, IntradayIndexQuote } from '@/utils/indexChange'
@@ -12,15 +12,24 @@ export type ListedStock = { symbol: string; name: string; listing?: TaiwanListin
 
 const segmentOf = (market: SnapshotMarket) => snapshotMarketInfo(market).routeSegment
 
-// 시각을 주지 않으면 서버에 저장된 가장 최근 시세를 받는다.
-export function useMarketQuotes(market: SnapshotMarket, snapshotTime: string | null = null, enabled = true) {
+// 한 시각의 시세 조회 이름과 받는 방법. 하루 재생이 미리 받을 때도 같은 이름을 써서 화면이 그대로 꺼내 쓴다.
+export function marketQuotesQuery(market: SnapshotMarket, snapshotTime: string | null) {
   const segment = segmentOf(market)
+  return {
+    queryKey: [segment, 'quotes', snapshotTime] as const,
+    queryFn: async () => (await client.get<MarketQuoteSnapshot>(`/${segment}/quotes`, { params: snapshotTime ? { snapshotTime } : undefined })).data,
+  }
+}
+
+// 시각을 주지 않으면 서버에 저장된 가장 최근 시세를 받는다. keepPrevious면 새 시각을 받는 동안 앞 시각의 지도를 그대로 보여 준다(하루 재생).
+export function useMarketQuotes(market: SnapshotMarket, snapshotTime: string | null = null, enabled = true, keepPrevious = false) {
   return useQuery({
     enabled,
-    queryKey: [segment, 'quotes', snapshotTime],
-    queryFn: async () => (await client.get<MarketQuoteSnapshot>(`/${segment}/quotes`, { params: snapshotTime ? { snapshotTime } : undefined })).data,
+    ...marketQuotesQuery(market, snapshotTime),
     // 최신 시세는 장중에 5분마다 새로 저장되므로 1분마다 다시 받는다(2026-11-27, 일본·미국 공통). 지난 시각의 시세는 바뀌지 않아 그대로 둔다.
     ...(snapshotTime === null ? MARKET_DATA_CACHE : {}),
+    // 재생 중에는 미리 받아 둔 시각을 그대로 꺼내 쓴다(화면이 그 시각을 열 때 다시 받지 않는다).
+    ...(keepPrevious ? { placeholderData: keepPreviousData, staleTime: Infinity } : {}),
   })
 }
 
