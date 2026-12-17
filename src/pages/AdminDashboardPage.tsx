@@ -4,7 +4,7 @@ import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { adminMenu } from '@/utils/marketMenu'
 import { useQuery } from '@tanstack/react-query'
-import { getAdminAccessFrequency, getAdminBotVisits, getAdminDailyAccess, getAdminSignups, getAdminVisitorDevices, getAdminVisitorHours, getAdminVisitorSources, getAdminVisitors } from '@/api/adminMembers'
+import { getAdminAccessFrequency, getAdminBotVisits, getAdminDailyAccess, getAdminLoginFunnel, getAdminSignups, getAdminVisitorDevices, getAdminVisitorHours, getAdminVisitorSources, getAdminVisitors } from '@/api/adminMembers'
 import { getAdminDashboardMetrics } from '@/api/adminDashboard'
 import FrameBadge from '@/components/FrameBadge'
 import HorizontalBarsChart from '@/components/HorizontalBarsChart'
@@ -108,6 +108,13 @@ export default function AdminDashboardPage() {
   const countedDays = (visitors.data ?? []).filter(row => row.visitors > 0)
   const totalVisitors = countedDays.reduce((sum, row) => sum + row.visitors, 0)
   const totalJoined = countedDays.reduce((sum, row) => sum + row.joined, 0)
+  const loginFunnel = useQuery({
+    queryKey: ['admin-member-login-funnel', session?.userId, period],
+    queryFn: ({ signal }) => getAdminLoginFunnel(period, signal),
+    enabled: isAdmin,
+    staleTime: 30_000,
+    retry: false,
+  })
   const botVisits = useQuery({
     queryKey: ['admin-member-bot-visits', session?.userId, period],
     queryFn: ({ signal }) => getAdminBotVisits(period, signal),
@@ -200,7 +207,7 @@ export default function AdminDashboardPage() {
                   contentClassName="grid auto-rows-[280px] grid-cols-[repeat(auto-fill,minmax(380px,1fr))] gap-3"
                   contentStyle={{ gridTemplateRows: `repeat(${dashboardRowSize.count}, ${dashboardRowSize.height}px)` }}
                 >
-                  {/* 칸 순서는 묶음별이다 — 방문자(총 방문자·유입 경로·PC·MOBILE·많이 본 화면·시간대) → 회원(가입·접속 빈도·첫 분류·7일 재방문) → 점검(봇 접속·화면 속도·오류). 2026-12-06 사용자 결정. */}
+                  {/* 칸 순서는 묶음별이다 — 방문자(총 방문자·유입 경로·PC·MOBILE·많이 본 화면·시간대) → 회원(로그인·가입·접속 빈도·첫 분류·7일 재방문) → 점검(봇 접속·화면 속도·오류). 2026-12-06 사용자 결정. */}
                   <ChartFrame title="총 방문자" onShowAll={() => setVisitorPart(null)} headerContent={<StackedDailyLegend only={visitorPart} onSelect={setVisitorPart} />}>
                     {visitors.isError || dailyAccess.isError ? (
                       <DashboardMetricError />
@@ -283,6 +290,20 @@ export default function AdminDashboardPage() {
                         <HourlyVisitsChart rows={visitorHours.data} ariaLabel={`최근 ${period}일 시간대별 비회원 방문 수`} />
                       ) : (
                         <p className="m-auto text-sm text-ui-muted">들어온 시각을 모으는 중입니다.</p>
+                      )
+                    ) : (
+                      <DashboardMetricLoading />
+                    )}
+                  </ChartFrame>
+                  {/* 로그인 단계(2026-12-17) — 가입이 없을 때 어디서 끊기는지 본다. "중간에 그만둠"은 시작했는데 돌아온 결과가 없는 것(제공자 화면에서 닫음). */}
+                  <ChartFrame title="로그인" note="창 열림부터 결과까지">
+                    {loginFunnel.isError ? (
+                      <DashboardMetricError />
+                    ) : loginFunnel.data ? (
+                      loginFunnel.data.opens > 0 || loginFunnel.data.starts > 0 ? (
+                        <HorizontalBarsChart ariaLabel="로그인 단계별 횟수" rows={loginFunnelRows(loginFunnel.data)} />
+                      ) : (
+                        <p className="m-auto text-sm text-ui-muted">로그인 기록을 모으는 중입니다.</p>
                       )
                     ) : (
                       <DashboardMetricLoading />
@@ -418,6 +439,21 @@ export default function AdminDashboardPage() {
 }
 
 // 날짜별 비회원 방문자 수와 그날 접속한 회원 수를 한 줄로 묶는다. 같은 사람이 같은 날 비회원으로 들어왔다가 로그인하면 두 번 센다.
+// 창 열림·시작·성공은 진행(브랜드 색), 취소·실패·중간에 그만둠은 멈춘 곳(흐린 색)으로 그린다.
+function loginFunnelRows(funnel: { opens: number; starts: number; successes: number; cancels: number; failures: number }) {
+  const abandoned = Math.max(0, funnel.starts - funnel.successes - funnel.cancels - funnel.failures)
+  const progress = { barClass: 'bg-[var(--brand)]', textClass: 'text-ui-text' }
+  const stopped = { barClass: 'bg-ui-muted', textClass: 'text-ui-muted' }
+  return [
+    { key: 'open', label: '창 열림', count: funnel.opens, ...progress },
+    { key: 'start', label: '로그인 시작', count: funnel.starts, ...progress },
+    { key: 'success', label: '성공', count: funnel.successes, ...progress },
+    { key: 'cancel', label: '취소', count: funnel.cancels, ...stopped },
+    { key: 'fail', label: '실패', count: funnel.failures, ...stopped },
+    { key: 'abandon', label: '중간에 그만둠', count: abandoned, ...stopped },
+  ]
+}
+
 function totalVisitorRows(visitors: { date: string; visitors: number }[], members: { date: string; members: number }[]): StackedDailyRow[] {
   const memberCounts = new Map(members.map(row => [row.date, row.members]))
   return visitors.map(row => ({ date: row.date, guests: row.visitors, members: memberCounts.get(row.date) ?? 0 }))
