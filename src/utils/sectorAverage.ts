@@ -7,6 +7,11 @@ export interface SectorAverage {
   simpleAvg: number | null
 }
 
+// 화면에 보여 주는 지금 시가총액(현재가 기준). 박스 크기·평균·구간은 기준 시가총액(totalMarketValue, 전일 종가 기준)을 쓴다.
+export function currentMarketValueOf(item: HeatmapItem): number {
+  return item.currentMarketValue ?? item.totalMarketValue
+}
+
 // node.items + 모든 하위 섹터의 items(재귀) — 하위 섹터가 isExcluded여도 포함한다.
 export function collectItems(node: HeatmapSectorNode): HeatmapItem[] {
   const items = [...node.items]
@@ -45,6 +50,8 @@ export interface SectorSummary {
   simpleAvg: number | null
   // 업종 시가총액·오른/내린/보합 종목 수 — 등락률 평균과 같은 종목 모음(원본 노드, 시총 구간 제외만 반영)이다.
   marketValue: number
+  // 팝업에 보여 주는 같은 종목들의 지금 시가총액 합(현재가 기준)
+  currentMarketValue: number
   advancers: number
   decliners: number
   unchanged: number
@@ -64,6 +71,7 @@ export function summarizeSector(node: HeatmapSectorNode, excludedTierLabels: Set
     weightedAvg: average.weightedAvg,
     simpleAvg: average.simpleAvg,
     marketValue: items.reduce((sum, item) => sum + item.totalMarketValue, 0),
+    currentMarketValue: items.reduce((sum, item) => sum + currentMarketValueOf(item), 0),
     advancers,
     decliners,
     unchanged: items.length - advancers - decliners,

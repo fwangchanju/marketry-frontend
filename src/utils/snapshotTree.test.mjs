@@ -53,6 +53,15 @@ test('전일 비교 조회 상태는 당일 필터가 켜졌을 때만 지도를
   assert.deepEqual(staleQuoteQueryState(true, false, false, '2026-11-06T15:30:00', false, true), { isLoading: false, isError: true })
 })
 
+test('박스 시가총액은 전일 종가 기준이고 팝업용 지금 시가총액은 따로 둔다', () => {
+  const tree = buildSnapshotTree([stock('8750')], categories, { 8750: { sector: '금융', industry: null, subIndustry: null } }, {}, [quote('8750')], TIME)
+  const item = tree.find(node => node.sectorName === '금융').items[0]
+  assert.equal(item.totalMarketValue, 0.9e12)
+  assert.equal(item.currentMarketValue, 1e12)
+  const noPrevious = buildSnapshotTree([stock('8750')], categories, { 8750: { sector: '금융', industry: null, subIndustry: null } }, {}, [{ ...quote('8750'), lastPrice: 0 }], TIME)
+  assert.equal(noPrevious.find(node => node.sectorName === '금융').items[0].totalMarketValue, 1e12)
+})
+
 test('분류 단계대로 종목을 넣고 시가총액을 위로 합친다', () => {
   const tree = buildSnapshotTree([stock('8750'), stock('8766')], categories, {
     8750: { sector: '금융', industry: '보험', subIndustry: '생명 보험' },
@@ -60,7 +69,7 @@ test('분류 단계대로 종목을 넣고 시가총액을 위로 합친다', ()
   }, { 8750: '다이이치' }, [quote('8750'), quote('8766')], TIME)
   const finance = tree.find(node => node.sectorName === '금융')
   const insurance = finance.children[0]
-  assert.equal(finance.totalMarketValue, 2e12)
+  assert.equal(finance.totalMarketValue, 1.8e12)
   assert.deepEqual(insurance.items.map(item => item.stockCode), ['8766'])
   assert.equal(insurance.children[0].items[0].stockName, '다이이치')
   assert.equal(insurance.children[0].items[0].snapshotTime, TIME)

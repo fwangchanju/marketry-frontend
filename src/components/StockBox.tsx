@@ -94,7 +94,7 @@ export default function StockBox({
         // 기간 등락률에서는 시작일의 기준가와 종료일의 종가(장중이면 현재가)를 보여 준다.
         `${item.rangeLabels?.end ?? '현재가'}: ${toVolume(item.currentPrice)}${priceSuffix(currencyUnit)}`,
         `${item.rangeLabels?.base ?? '전일종가'}: ${toVolume(item.lastPrice)}${priceSuffix(currencyUnit)}`,
-        `시가총액: ${toJoEok(item.totalMarketValue / 100_000_000)}${currencySuffix(currencyUnit)}`,
+        `시가총액: ${toJoEok((item.currentMarketValue ?? item.totalMarketValue) / 100_000_000)}${currencySuffix(currencyUnit)}`,
       ],
       chartStock: { code: item.stockCode, name: item.stockName },
       targetKey: stockKey,

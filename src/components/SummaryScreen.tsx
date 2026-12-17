@@ -70,7 +70,7 @@ export default function SummaryScreen({ market, menu, taxonomy, filters, colors,
     for (const { node, pathKey } of collectAtDepth(tree, 1, excludedSectorIds as Set<number>, excludedMarketValueTiers)) {
       const summary = summarizeSector(node, excludedMarketValueTiers)
       if (!summary) continue
-      items.push({ key: pathKey, name: node.sectorName, marketValue: summary.marketValue, changeRate: summary.weightedAvg, simpleAvg: summary.simpleAvg, advancers: summary.advancers, decliners: summary.decliners, unchanged: summary.unchanged })
+      items.push({ key: pathKey, name: node.sectorName, marketValue: summary.marketValue, currentMarketValue: summary.currentMarketValue, changeRate: summary.weightedAvg, simpleAvg: summary.simpleAvg, advancers: summary.advancers, decliners: summary.decliners, unchanged: summary.unchanged })
     }
     const entries = items.map(item => ({ key: item.key, sectorName: item.name, value: item.changeRate, isReference: false }))
     // 지수 등락률을 강조 색 참조 막대로 값 순서 자리에 끼운다.
