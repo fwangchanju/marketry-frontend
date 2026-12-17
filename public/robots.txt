@@ -4,3 +4,5 @@ Disallow: /api/admin/
 Disallow: /api/auth/
 
 Sitemap: https://marketry.co.kr/sitemap.xml
+
+#DaumWebMasterTool:6550427a32032f1a1d62248f233451aedaea72b0f9b969ef0faf5e5569703bc0:51hRLgTJBLVdxbR1mhmmuw==
