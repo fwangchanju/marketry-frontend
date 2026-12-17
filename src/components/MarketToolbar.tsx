@@ -22,8 +22,8 @@ export default function MarketToolbar({ page, market, menu, right }: {
   right: ReactNode | null
 }) {
   const { id, label, period, session, refresh } = market
-  // 하루 재생은 MAP에만 있다. 재생 중에는 시계가 재생 시각을 보여 주고(새로고침 없이), 장 상태 칸은 지금 시각의 것이라 숨긴다.
-  const replay = page === 'MAP' ? period.replay : null
+  // 하루 재생은 MAP·GRAPH에만 있다. 재생 중에는 시계가 재생 시각을 보여 주고(새로고침 없이), 장 상태 칸은 지금 시각의 것이라 숨긴다.
+  const replay = page === 'MAP' || page === 'GRAPH' ? period.replay : null
   const isReplaying = replay?.isOpen ?? false
   const clockIcon = <ClockIcon strokeWidth={2.2} className="h-[15px] w-[15px] shrink-0" aria-hidden />
   // 평소·재생 중 모두 같은 새로고침 버튼 틀로 그려 시계 배지 너비가 바뀌지 않게 한다. 재생 중에는 누를 수 없게만 막는다(2026-12-17 사용자 지시).

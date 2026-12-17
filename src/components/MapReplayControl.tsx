@@ -5,6 +5,9 @@ import type { MapReplay } from '@/hooks/useMapReplay'
 
 const timeLabel = (snapshotTime: string) => snapshotTime.slice(11, 16)
 
+// 재생 버튼 설명 — 시계(새로고침) 설명과 같은 말투. 5분 단위 시세는 최근 5거래일만 남는다(SectorPriceSnapshotService 정리 기준).
+export const MAP_REPLAY_HELP = '정규장을 5분 단위로 재생합니다.\n최근 5거래일만 재생할 수 있습니다.'
+
 // 툴바의 하루 재생 버튼 — 돋보기 옆에 두고, 누르면 시계 옆부터 이 버튼 앞까지 재생 막대가 펼쳐진다. 열려 있는 동안은 핀처럼 청록이다.
 export function MapReplayButton({ replay }: { replay: MapReplay }) {
   return (
@@ -13,6 +16,7 @@ export function MapReplayButton({ replay }: { replay: MapReplay }) {
         type="button"
         aria-label={replay.isOpen ? '하루 재생 닫기' : '하루 재생'}
         aria-pressed={replay.isOpen}
+        data-hint={MAP_REPLAY_HELP}
         onClick={replay.toggleOpen}
         className="toolbar-badge-control flex h-6 items-center border-0 bg-transparent px-1.5 text-inherit transition-colors hover:bg-ui-control"
       >
