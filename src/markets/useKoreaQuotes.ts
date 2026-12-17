@@ -11,7 +11,7 @@ import { useTransientSetting } from '@/hooks/useTransientSetting'
 import { useHeatmap, usePriceAdjustments, useSnapshotDays, usePreviousTradingDay } from '@/hooks/useHeatmap'
 import { useDateSelection } from '@/hooks/useDateSelection'
 import { useSnapshotTimeOnOrBefore } from '@/hooks/useDayLookup'
-import type { MarketQuery, HeatmapResponse, HeatmapSectorNode } from '@/types/api'
+import type { Market, MarketQuery, HeatmapResponse, HeatmapSectorNode } from '@/types/api'
 import { buildRangeChangeRateTree } from '@/utils/rangeChangeRate'
 
 const NO_RANGE_ADJUSTMENTS: Readonly<Record<string, number>> = {}
@@ -25,15 +25,17 @@ function withPriceLabels(nodes: HeatmapSectorNode[], labels: { base: string; end
 }
 
 // 한국의 시세·날짜·등락률 기준(누적·종가·별도)·기간. 시세 출처를 바꿔도 이 값의 모양은 그대로다.
-export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly, allowReplay }: {
+export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly, allowReplay, replayIndexes }: {
   market: MarketQuery
   source: TaxonomySource
   isWaitingForSession: boolean
   needsTree: boolean
   allowChangeRateMode: boolean
   readOnly: boolean
-  // PC MAP에서만 하루 재생을 연다(그래프·SUMMARY·MOBILE·텔레그램 캡처는 쓰지 않는다).
+  // PC MAP·GRAPH에서만 하루 재생을 연다(SUMMARY·MOBILE·텔레그램 캡처는 쓰지 않는다).
   allowReplay: boolean
+  // GRAPH: K-STOCK(합친 지도) 응답에는 지수가 없어, 재생 시각마다 코스피·코스닥 지도를 함께 받아 지수 막대를 움직인다.
+  replayIndexes: boolean
 }) {
   // NXT 종목만 보기 — 어느 분류(거래소/MARKETRY)이든 오늘의 시간표가 정한 필터 구간에만
   // 분류는 그대로 두고 NXT 거래 종목만 남기고, 그 밖의 시간에는 전체 종목을 보여준다. 사용자가 직접 켜고 끄지 않는다.
@@ -88,6 +90,9 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   )
   const queryClient = useQueryClient()
   const replayFrameKey = useCallback((snapshotTime: string) => heatmapKeys.map(market, source, false, 'daily', snapshotTime, false), [market, source])
+  // GRAPH 지수 막대용 — 평소 GRAPH가 같은 시각의 지수를 받는 방법(코스피·코스닥 거래소 지도)과 같다.
+  const replayIndexMarkets: Market[] = replayIndexes && market === 'ALL_STOCK' ? ['KOSPI', 'KOSDAQ'] : []
+  const indexFrameKey = (indexMarket: Market, snapshotTime: string) => heatmapKeys.map(indexMarket, 'KRX', false, 'daily', snapshotTime, false)
   // 서버는 최근 몇 거래일만 5분 시세를 남기고 그 앞 날짜는 종가만 둔다. 지난 날짜는 첫 시각(09:00)이 있을 때만 재생 버튼을 보인다.
   // 이 조회는 재생 첫 장과 같은 것이라, 재생을 열면 그대로 쓴다.
   const replayProbeTime = pinnedSnapshotTime !== undefined && candidateReplayTimes?.length ? candidateReplayTimes[0] : null
@@ -103,14 +108,23 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   const replay = useMapReplay({
     times: replayTimes,
     slotCount: replayDate === null ? 0 : regularSessionTimes(replayDate, null).length,
-    isFrameReady: snapshotTime => queryClient.getQueryData(replayFrameKey(snapshotTime)) !== undefined,
-    prefetchFrame: snapshotTime => queryClient.prefetchQuery({ queryKey: replayFrameKey(snapshotTime), queryFn: () => getHeatmap(market, source, snapshotTime), staleTime: Infinity }),
+    isFrameReady: snapshotTime => queryClient.getQueryData(replayFrameKey(snapshotTime)) !== undefined
+      && replayIndexMarkets.every(indexMarket => queryClient.getQueryData(indexFrameKey(indexMarket, snapshotTime)) !== undefined),
+    prefetchFrame: snapshotTime => Promise.all([
+      queryClient.prefetchQuery({ queryKey: replayFrameKey(snapshotTime), queryFn: () => getHeatmap(market, source, snapshotTime), staleTime: Infinity }),
+      ...replayIndexMarkets.map(indexMarket => queryClient.prefetchQuery({ queryKey: indexFrameKey(indexMarket, snapshotTime), queryFn: () => getHeatmap(indexMarket, 'KRX', snapshotTime), staleTime: Infinity })),
+    ]),
   })
   // 중간에 수집이 빠진 시각(빈 응답)은 바로 앞의 있는 시각을 그대로 보여 준다.
   let replayIndex = replay?.isOpen ? replay.index : -1
   while (replay && replayIndex > 0 && queryClient.getQueryData<HeatmapResponse>(replayFrameKey(replay.times[replayIndex]))?.snapshotTime === null) replayIndex -= 1
   const replayTime = replay && replayIndex >= 0 ? replay.times[replayIndex] : null
   const isReplaying = replayTime !== null
+  // 재생 시각의 코스피·코스닥 지수(GRAPH K-STOCK). 그 시각 값이 아니면 넣지 않는다.
+  const replayIndexOverviews: NonNullable<HeatmapResponse['marketOverview']>[] = replayTime === null ? [] : replayIndexMarkets.flatMap(indexMarket => {
+    const overview = queryClient.getQueryData<HeatmapResponse>(indexFrameKey(indexMarket, replayTime))?.marketOverview
+    return overview && overview.market === indexMarket && overview.snapshotTime === replayTime ? [overview] : []
+  })
   // NXT는 별도 거래소/설정 프로필이 아니라 특정 시간대에만 적용하는 종목 필터다.
   // NXT 종목만 보기는 실시간 지도에만 쓴다 — 그 시간대(15:40~16:00 등)에도 종가·지난 날짜·기간은 그날의 전종목을 보여 준다.
   // (종가는 오늘 정규장이 어떻게 끝났는지 보는 것이라 NXT 거래 종목만이 아니다.) 종목 수 분모도 받아 온 종목 수라 같이 전종목이 된다.
@@ -219,6 +233,6 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   return {
     nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays,
     pinnedSnapshotTime, rangeStartTime, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks,
-    data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay,
+    data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay, replayIndexOverviews,
   }
 }

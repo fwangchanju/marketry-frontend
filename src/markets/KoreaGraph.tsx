@@ -16,6 +16,7 @@ import { formatStockCountLabel } from '@/utils/stockCountLabel'
 import { marketRoute } from '@/utils/marketRoute'
 import type { Market } from '@/types/api'
 import { koreaPanel } from '@/markets/marketPanel'
+import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 
 type GraphViewMode = 'current' | 'delta'
 const INDEX_NAMES: Record<Market, string> = { KOSPI: '코스피', KOSDAQ: '코스닥' }
@@ -25,7 +26,9 @@ export default function KoreaGraph() {
   const navigate = useNavigate()
   const [beforeMinutes, setBeforeMinutes] = useTransientSetting('sectorChangeRate.beforeMinutes', 15)
   const [searchParams, setSearchParams] = useSearchParams()
-  const settings = useKoreaSettings({ allowChangeRateMode: true })
+  // 하루 재생은 PC에서만(MAP과 같은 조건). K-STOCK은 재생 시각마다 코스피·코스닥 지수도 함께 받는다.
+  const isMobile = useIsNarrowScreen() && searchParams.get('capture') !== 'mobile'
+  const settings = useKoreaSettings({ allowChangeRateMode: true, allowReplay: !isMobile && searchParams.get('capture') !== 'mobile', replayIndexes: true })
   const { excludedIds: excludedSectorIds } = settings.sectorExclusion
   const { settingsModalProps, avgChangeRateUseSimple, onChangeAvgChangeRateUseSimple, market, source, nxtOnly, changeRateMode, data, rangeStartTime, isLoading: isBaseLoading, isError, isHeatmapSuccess, isMarketValueTierRangeReady, isRefetchingHeatmap, onChangeSectorFilterEnabled, excludedMarketValueTiers, settingsProfile } = settings
   const [graphMode, setGraphMode] = usePageSetting<GraphViewMode>(profileSettingKey(settingsProfile, 'groupPage.graphMode'), 'current')
@@ -34,14 +37,16 @@ export default function KoreaGraph() {
   const selectableDepth = settingsModalProps.taxonomy === 'KRX' || settingsModalProps.taxonomy === 'NXT' ? 1 : 3
   // 기간 등락률을 보는 중이면 "N분 전 대비"는 쓰지 않는다 — before를 받지 않고, 지금 값(data)이 곧 기간 등락률이다.
   const isRangeView = rangeStartTime !== undefined
-  const showDelta = !isRangeView && graphMode === 'delta'
+  // 재생 중에는 "현재"만 보여 준다 — "N분 전 대비"는 시각마다 두 시점을 받아야 해서 재생과 맞지 않는다.
+  const isReplaying = settings.replay?.isOpen ?? false
+  const showDelta = !isRangeView && !isReplaying && graphMode === 'delta'
   // before는 now.snapshotTime에서 계산한 시각을 쌍으로 묶어 조회한다(marketry-backend 지시서 결정 4) — 재조회로 now가 새 tick으로
   // 바뀌는 순간에도 새 now와 옛 before를 섞어 그리지 않는다.
-  const pairQuery = useSectorHeatmapPair(market, source, nxtOnly, beforeMinutes, data, changeRateMode, !isRangeView)
+  const pairQuery = useSectorHeatmapPair(market, source, nxtOnly, beforeMinutes, data, changeRateMode, !isRangeView && !isReplaying)
   // 쌍 쿼리가 에러(재시도 1회 뒤)면 "before 없음"으로 보고 now 쿼리의 현재 data로 그린다.
-  const displayNow = isRangeView ? data : (pairQuery.data?.now ?? (pairQuery.isError ? data : undefined))
-  const displayBefore = isRangeView ? null : (pairQuery.data?.before ?? null)
-  const isPairSettled = isRangeView || pairQuery.isSuccess || pairQuery.isError
+  const displayNow = isRangeView || isReplaying ? data : (pairQuery.data?.now ?? (pairQuery.isError ? data : undefined))
+  const displayBefore = isRangeView || isReplaying ? null : (pairQuery.data?.before ?? null)
+  const isPairSettled = isRangeView || isReplaying || pairQuery.isSuccess || pairQuery.isError
   const periodIndex = useKoreaIndexBars(settings)
   // data-capture-ready(결정 4) — now가 성공했고 비어 있으면(그 시각 데이터가 아예 없음) 그대로
   // "데이터가 없습니다" 화면을 스크린샷으로 찍는다. 그 외에는 쌍 쿼리까지 끝나 있고(성공 또는 에러), placeholder가
@@ -108,7 +113,9 @@ export default function KoreaGraph() {
     const markets: Market[] = market === 'ALL_STOCK' ? ['KOSPI', 'KOSDAQ'] : [market]
     const pairs = changeRateMode !== 'daily' ? [] : displayNow?.marketOverview
       ? [{ now: displayNow.marketOverview, before: displayBefore?.marketOverview ?? null }]
-      : (pairQuery.data?.marketIndexes ?? [])
+      : isReplaying
+        ? settings.replayIndexOverviews.map(now => ({ now, before: null }))
+        : (pairQuery.data?.marketIndexes ?? [])
     const barOf = (id: Market, value: number | undefined): MarketIndexBar => value === undefined
       ? { key: `market-index:${id}`, name: INDEX_NAMES[id], value: null, reason: '이 보기의 지수 값이 없습니다.' }
       : { key: `market-index:${id}`, name: INDEX_NAMES[id], value }
@@ -119,7 +126,7 @@ export default function KoreaGraph() {
       return barOf(id, pair?.before ? pair.now.changeRate - pair.before.changeRate : undefined)
     })
     return { indexBars: current, deltaIndexBars: delta }
-  }, [market, changeRateMode, displayNow, displayBefore, pairQuery.data?.marketIndexes, isRangeView, periodIndex.indexBars])
+  }, [market, changeRateMode, displayNow, displayBefore, pairQuery.data?.marketIndexes, isRangeView, periodIndex.indexBars, isReplaying, settings.replayIndexOverviews])
   // 자료가 있는데 쌍이 아직 안 왔으면 짝이 안 맞는 반쪽 화면을 그리지 않고 기다린다.
   const isLoading = isBaseLoading || (isRangeView && periodIndex.isLoading) || (!isError && data?.snapshotTime != null && !displayNow)
   const marketData = koreaMarketData({ ...settings, data: displayNow, rootNodes: displayNow?.items ?? [], isRefetchingHeatmap: isRefetchingHeatmap || pairQuery.isFetching }, indexBars, isLoading)
