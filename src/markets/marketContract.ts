@@ -11,6 +11,7 @@ import type { MarketValueExclusions } from '@/utils/marketValueTier'
 import type { SectorTags } from '@/utils/sectorTags'
 import type { ExcludedSectorRow } from '@/utils/sectorExclusion'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
+import type { MapReplay } from '@/hooks/useMapReplay'
 
 // 모든 시장이 화면에 넘겨야 하는 것. 화면은 이 모양만 알고 어느 시장인지, 시세가 어디서 오는지 묻지 않는다.
 // 필수 항목에 ?(생략 가능)를 붙이지 않는다 — 한 시장이라도 빠뜨리면 빌드가 실패해야 한다.
@@ -38,6 +39,8 @@ export interface MarketPeriod {
   clear: () => void
   // 날짜 고르기. 달력 모양은 같고 날짜 목록만 시장마다 다르다.
   picker: ReactNode
+  // MAP 하루 재생. 그날 장중 시세가 없거나 지금 쓸 수 없는 시장·화면은 null이다.
+  replay: MapReplay | null
 }
 
 // 나라마다 있고 없는 기능. 없으면 null을 넘긴다. 화면은 시장 이름이 아니라 이 값이 있는지만 본다.

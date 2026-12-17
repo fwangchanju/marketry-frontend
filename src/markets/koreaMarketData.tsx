@@ -16,7 +16,7 @@ type KoreaSettings = ReturnType<typeof useKoreaSettings>
 
 // 한국의 값을 공통 모양으로 바꾼다. PC와 MOBILE이 함께 쓴다.
 export function koreaMarketData(settings: KoreaSettings, indexBars: MarketScreenData['indexBars'], isLoading: boolean): MarketScreenData {
-  const { market, settingsModalProps, data, rootNodes, isError, refetchHeatmap, isRefetchingHeatmap, pinnedSnapshotTime, rangeStartTime, rangeExcludedStocks, changeRateChoice, colorScale, nxtOnly, nxtOnlyWindow, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, isAfterHoursControlsVisible, isAfterHoursSelectable, onChangeChangeRateMode } = settings
+  const { market, settingsModalProps, data, rootNodes, isError, refetchHeatmap, isRefetchingHeatmap, pinnedSnapshotTime, rangeStartTime, rangeExcludedStocks, changeRateChoice, colorScale, nxtOnly, nxtOnlyWindow, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, isAfterHoursControlsVisible, isAfterHoursSelectable, onChangeChangeRateMode, replay } = settings
   const isPastSnapshot = pinnedSnapshotTime !== undefined
   return {
     id: 'KOREA',
@@ -35,6 +35,7 @@ export function koreaMarketData(settings: KoreaSettings, indexBars: MarketScreen
       rangeStart: isPastSnapshot && pinnedSnapshotTime ? rangeStartTime ?? null : null,
       excludedStocks: rangeExcludedStocks,
       clear: () => onChangePinnedSnapshotTime(null),
+      replay,
       picker: (
         <DatePicker
                   market={market}

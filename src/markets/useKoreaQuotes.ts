@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TaxonomySource } from '@/utils/taxonomyNames'
 import { useNxtOnlyWindow } from '@/hooks/useNxtOnlyWindow'
 import { useAfterHoursControlsVisible } from '@/hooks/useTradingSession'
 import { isAfterHoursSelectable as isAfterHoursSelectableAt } from '@/utils/tradingWindow'
-import type { ChangeRateChoice, ChangeRateMode } from '@/api/heatmap'
+import { getHeatmap, type ChangeRateChoice, type ChangeRateMode } from '@/api/heatmap'
+import { heatmapKeys } from '@/hooks/queryKeys'
+import { regularSessionTimes, useMapReplay } from '@/hooks/useMapReplay'
 import { useTransientSetting } from '@/hooks/useTransientSetting'
 import { useHeatmap, usePriceAdjustments, useSnapshotDays, usePreviousTradingDay } from '@/hooks/useHeatmap'
 import { useDateSelection } from '@/hooks/useDateSelection'
@@ -22,13 +25,15 @@ function withPriceLabels(nodes: HeatmapSectorNode[], labels: { base: string; end
 }
 
 // 한국의 시세·날짜·등락률 기준(누적·종가·별도)·기간. 시세 출처를 바꿔도 이 값의 모양은 그대로다.
-export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly }: {
+export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly, allowReplay }: {
   market: MarketQuery
   source: TaxonomySource
   isWaitingForSession: boolean
   needsTree: boolean
   allowChangeRateMode: boolean
   readOnly: boolean
+  // PC MAP에서만 하루 재생을 연다(그래프·SUMMARY·MOBILE·텔레그램 캡처는 쓰지 않는다).
+  allowReplay: boolean
 }) {
   // NXT 종목만 보기 — 어느 분류(거래소/MARKETRY)이든 오늘의 시간표가 정한 필터 구간에만
   // 분류는 그대로 두고 NXT 거래 종목만 남기고, 그 밖의 시간에는 전체 종목을 보여준다. 사용자가 직접 켜고 끄지 않는다.
@@ -73,10 +78,43 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   const rangeStartTime = rangeSelection === null || pinnedSnapshotTime === undefined
     ? undefined
     : (rangeNeedsLookup ? rangeLookedUp : rangeSelection.snapshotTime)
+  // 하루 재생 — 지난 날짜면 그날 정규장 전체, 오늘이면 지금 시각까지. 기간 등락률을 보는 동안에는 쓰지 않는다.
+  // 재생 시각의 지도는 정규장이라 누적 기준·전 종목으로 받는다(NXT 시간대 필터·별도 기준과 상관없다).
+  const replayDate = (pinnedSnapshotTime ?? liveSnapshotTime)?.slice(0, 10) ?? null
+  const replayUntil = pinnedSnapshotTime === undefined ? liveSnapshotTime : null
+  const candidateReplayTimes = useMemo(
+    () => (allowReplay && !readOnly && replayDate !== null && rangeStartTime === undefined && (pinnedSnapshotTime !== undefined || replayUntil !== null) ? regularSessionTimes(replayDate, replayUntil) : null),
+    [allowReplay, readOnly, replayDate, rangeStartTime, pinnedSnapshotTime, replayUntil],
+  )
+  const queryClient = useQueryClient()
+  const replayFrameKey = useCallback((snapshotTime: string) => heatmapKeys.map(market, source, false, 'daily', snapshotTime, false), [market, source])
+  // 서버는 최근 몇 거래일만 5분 시세를 남기고 그 앞 날짜는 종가만 둔다. 지난 날짜는 첫 시각(09:00)이 있을 때만 재생 버튼을 보인다.
+  // 이 조회는 재생 첫 장과 같은 것이라, 재생을 열면 그대로 쓴다.
+  const replayProbeTime = pinnedSnapshotTime !== undefined && candidateReplayTimes?.length ? candidateReplayTimes[0] : null
+  const { data: replayProbe } = useQuery({
+    queryKey: replayFrameKey(replayProbeTime ?? ''),
+    queryFn: () => getHeatmap(market, source, replayProbeTime ?? undefined),
+    enabled: replayProbeTime !== null,
+    staleTime: Infinity,
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
+  })
+  const replayTimes = replayProbeTime === null ? candidateReplayTimes : (replayProbe?.snapshotTime ? candidateReplayTimes : null)
+  const replay = useMapReplay({
+    times: replayTimes,
+    slotCount: replayDate === null ? 0 : regularSessionTimes(replayDate, null).length,
+    isFrameReady: snapshotTime => queryClient.getQueryData(replayFrameKey(snapshotTime)) !== undefined,
+    prefetchFrame: snapshotTime => queryClient.prefetchQuery({ queryKey: replayFrameKey(snapshotTime), queryFn: () => getHeatmap(market, source, snapshotTime), staleTime: Infinity }),
+  })
+  // 중간에 수집이 빠진 시각(빈 응답)은 바로 앞의 있는 시각을 그대로 보여 준다.
+  let replayIndex = replay?.isOpen ? replay.index : -1
+  while (replay && replayIndex > 0 && queryClient.getQueryData<HeatmapResponse>(replayFrameKey(replay.times[replayIndex]))?.snapshotTime === null) replayIndex -= 1
+  const replayTime = replay && replayIndex >= 0 ? replay.times[replayIndex] : null
+  const isReplaying = replayTime !== null
   // NXT는 별도 거래소/설정 프로필이 아니라 특정 시간대에만 적용하는 종목 필터다.
   // NXT 종목만 보기는 실시간 지도에만 쓴다 — 그 시간대(15:40~16:00 등)에도 종가·지난 날짜·기간은 그날의 전종목을 보여 준다.
   // (종가는 오늘 정규장이 어떻게 끝났는지 보는 것이라 NXT 거래 종목만이 아니다.) 종목 수 분모도 받아 온 종목 수라 같이 전종목이 된다.
-  const nxtOnly = nxtOnlyWindow !== null && pinnedSnapshotTime === undefined && requestedChoice !== 'close'
+  const nxtOnly = nxtOnlyWindow !== null && pinnedSnapshotTime === undefined && requestedChoice !== 'close' && !isReplaying
   // 이 계산의 'NXT'는 시간대 필터 상태를 기존 UI에 전달하기 위한 내부값이다. 프로필 분리·저장 키에 사용하지 않는다.
   // 달력이 "오늘(실시간)"을 알아보려면 지난 날짜를 보는 동안에도 최신 스냅샷 시각을 기억해야 한다.
 
@@ -91,7 +129,7 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
     { enabled: wantsClose && liveDate !== undefined, retry: false },
   )
   const closeSnapshotTime = wantsClose ? closeDays?.find(day => day.date === liveDate)?.snapshotTime : undefined
-  const isCloseActive = closeSnapshotTime !== undefined
+  const isCloseActive = closeSnapshotTime !== undefined && !isReplaying
   // 종가 지도가 없는 날(휴장 등)이거나 종가 시각 목록을 받지 못했으면(오류) 종가 선택을 누적으로 보여 준다. 실시간 지도를 보면서 종가라고 표시하지 않는다.
   const isCloseUnavailable = wantsClose && (isCloseDaysSuccess || isCloseDaysError) && !isCloseActive
 
@@ -101,11 +139,13 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
     isError: isSnapshotError,
     isSuccess: isSnapshotSuccess,
     isRefetching: isRefetchingHeatmap,
+    isPlaceholderData: snapshotIsPlaceholder,
     refetch: refetchSnapshot,
   } = useHeatmap(market, source, nxtOnly, {
     enabled: needsTree && !isWaitingForSession,
-    basis: requestedBasis,
-    snapshotTime: pinnedSnapshotTime ?? closeSnapshotTime,
+    basis: isReplaying ? 'daily' : requestedBasis,
+    snapshotTime: replayTime ?? pinnedSnapshotTime ?? closeSnapshotTime,
+    keepPrevious: replay?.isOpen ?? false,
   })
   // 기간 등락률 — 시작일 종가 지도를 따로 받아, 종료일 지도(snapshotData)의 종목마다 시작일 하루 전 종가 대비 등락률로 바꾼다.
   const isRangeActive = rangeStartTime !== undefined
@@ -141,12 +181,12 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
       // 종가를 보는 동안에는 지도가 정규장 종가라서, 종목 팝업의 가격 줄 이름을 "현재가" 대신 "당일종가"로 보여 준다.
       if (isCloseActive && snapshotData) return { ...snapshotData, items: withPriceLabels(snapshotData.items, { base: '전일종가', end: '당일종가' }) }
       // 별도(시간외)는 정규장 종가가 기준가라서, 서버가 전일종가 자리에 그 종가를 담아 보낸다.
-      if (requestedBasis === 'afterHours' && snapshotData && isAfterHoursSelectableAt(snapshotData.snapshotTime, snapshotData.afterHoursStart)) {
+      if (!isReplaying && requestedBasis === 'afterHours' && snapshotData && isAfterHoursSelectableAt(snapshotData.snapshotTime, snapshotData.afterHoursStart)) {
         return { ...snapshotData, items: withPriceLabels(snapshotData.items, { base: '당일종가', end: '현재가' }) }
       }
       return snapshotData
     },
-    [isRangeActive, rangeResult, snapshotData, isCloseActive, requestedBasis],
+    [isRangeActive, rangeResult, snapshotData, isCloseActive, requestedBasis, isReplaying],
   )
   const rangeExcludedStocks = rangeResult?.excludedStocks ?? []
   // 분할 비율까지 와야 기간 지도를 그린다 — 기다리는 동안 "표시할 데이터가 없습니다."가 아니라 로딩원이 보이게 함께 센다.
@@ -167,8 +207,9 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
     if (data) setAfterHoursStart(data.afterHoursStart ?? null)
   }, [data])
   useEffect(() => {
-    if (!readOnly && pinnedSnapshotTime === undefined && !isCloseActive && dataSnapshotTime) setLiveSnapshotTime(dataSnapshotTime)
-  }, [pinnedSnapshotTime, isCloseActive, dataSnapshotTime, setLiveSnapshotTime, readOnly])
+    // 재생 중인 시각은 실시간 시각이 아니다(기억하면 오늘 재생 목록이 그 시각까지 줄어든다).
+    if (!readOnly && pinnedSnapshotTime === undefined && !isCloseActive && !isReplaying && !snapshotIsPlaceholder && dataSnapshotTime) setLiveSnapshotTime(dataSnapshotTime)
+  }, [pinnedSnapshotTime, isCloseActive, isReplaying, snapshotIsPlaceholder, dataSnapshotTime, setLiveSnapshotTime, readOnly])
   // 종가를 보는 동안에는 받은 지도가 정규장 종가라서, 별도가 열렸는지는 실시간 스냅샷으로 따진다.
   const isAfterHoursSelectable = isAfterHoursControlsVisible && isAfterHoursSelectableAt(isCloseActive ? liveSnapshotTime : data?.snapshotTime, data?.afterHoursStart)
   const changeRateMode: ChangeRateMode = isAfterHoursSelectable ? requestedBasis : 'daily'
@@ -178,6 +219,6 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   return {
     nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays,
     pinnedSnapshotTime, rangeStartTime, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks,
-    data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap,
+    data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay,
   }
 }
