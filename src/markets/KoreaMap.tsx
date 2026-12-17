@@ -18,12 +18,12 @@ import { koreaPanel } from '@/markets/marketPanel'
 
 // 한국 MAP의 데이터와 한국에만 있는 기능을 공통 화면에 넘긴다.
 export default function KoreaMap() {
-  const settings = useKoreaSettings({ allowChangeRateMode: true })
+  const [searchParams, setSearchParams] = useSearchParams()
+  // 지수는 MOBILE의 그룹 등락률 미리보기에만 쓰므로 그때만 받는다. 하루 재생은 PC 화면에서만 연다.
+  const isMobile = useIsNarrowScreen() && searchParams.get('capture') !== 'mobile'
+  const settings = useKoreaSettings({ allowChangeRateMode: true, allowReplay: !isMobile && searchParams.get('capture') !== 'mobile' })
   const [sectorTags, setSectorTags] = usePageSetting<SectorTags>(profileSettingKey(settings.settingsProfile, 'heatmap.sectorTags'), NO_SECTOR_TAGS)
   const { settingsModalProps, market, taxonomy, changeRateChoice, data, isLoading, rootNodes, filteredRootNodes, maxDepth, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, boxSizeMarketCapRatio, onChangeBoxSizeMarketCapRatio, topPickSectorKeys, onChangeAvgChangeRateUseSimple, onChangeSectorFilterEnabled, boxLabelMinAreaPercent, stockLabelMode, stockPopupOnHover, setStockPopupOnHover, decimalPlaces, excludedMarketValueTiers, stockChangeSection } = settings
-  const [searchParams, setSearchParams] = useSearchParams()
-  // 지수는 MOBILE의 그룹 등락률 미리보기에만 쓰므로 그때만 받는다.
-  const isMobile = useIsNarrowScreen() && searchParams.get('capture') !== 'mobile'
   const index = useKoreaIndexBars(settings, isMobile)
   // 캡처는 MOBILE 화면과 같은 박스 크기(저장값이 없으면 시총 비례)로 찍는다.
   // 스크린샷 URL의 avgMode/sectorFilter를 반영하고, 소비한 쿼리 파라미터를 주소에서 지운다.

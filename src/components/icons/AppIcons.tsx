@@ -332,3 +332,30 @@ export function KakaoLogoIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   )
 }
+
+// MAP 하루 재생 — 동그라미 안의 재생 삼각형(툴바의 재생 버튼). 시계·달력처럼 동그라미 선 아이콘이라 줄에 섞여도 버튼으로 읽힌다.
+export function ReplayIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M10 8.5v7l5.5-3.5z" fill="currentColor" />
+    </svg>
+  )
+}
+
+export function PlayIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+      <path d="M7 4.5v15l12.5-7.5z" />
+    </svg>
+  )
+}
+
+export function PauseIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+      <rect x="6" y="4.5" width="4" height="15" rx="1" />
+      <rect x="14" y="4.5" width="4" height="15" rx="1" />
+    </svg>
+  )
+}

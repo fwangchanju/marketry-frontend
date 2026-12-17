@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { getHeatmap, getSnapshotDays, getStockCatalog, getNxtBlockedStocks, getPriceAdjustments, getTradingDayGap, type ChangeRateMode, type SnapshotDay } from '@/api/heatmap'
 import { heatmapKeys } from './queryKeys'
 import { MARKET_DATA_CACHE, STATIC_REFERENCE_CACHE } from './cacheConfig'
@@ -9,7 +9,7 @@ export function useHeatmap(
   market: MarketQuery,
   source: TaxonomySource,
   nxtOnly: boolean,
-  options?: { enabled?: boolean; basis?: ChangeRateMode; snapshotTime?: string; includeSuspended?: boolean },
+  options?: { enabled?: boolean; basis?: ChangeRateMode; snapshotTime?: string; includeSuspended?: boolean; keepPrevious?: boolean },
 ) {
   const basis = options?.basis ?? 'daily'
   const snapshotTime = options?.snapshotTime
@@ -21,6 +21,8 @@ export function useHeatmap(
     ...MARKET_DATA_CACHE,
     // 지난 날짜의 지도는 바뀌지 않으니 1분마다 다시 받지 않는다.
     ...(snapshotTime ? { refetchInterval: false, refetchOnWindowFocus: false } : {}),
+    // 하루 재생 중에는 다음 시각을 받는 동안 앞 시각의 지도를 그대로 둔다(로딩 화면으로 깜빡이지 않게).
+    ...(options?.keepPrevious ? { placeholderData: keepPreviousData } : {}),
   })
 }
 
