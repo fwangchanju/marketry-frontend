@@ -95,3 +95,17 @@ const AccessFrequencySchema = z.array(z.object({ label: z.string(), members: z.n
 export function getAdminAccessFrequency(signal?: AbortSignal) {
   return client.get('/admin/members/access-frequency', { signal }).then(response => AccessFrequencySchema.parse(response.data))
 }
+
+const LoginFunnelSchema = z.object({
+  opens: z.number(),
+  starts: z.number(),
+  successes: z.number(),
+  cancels: z.number(),
+  failures: z.number(),
+  byProvider: z.array(z.object({ provider: z.string(), starts: z.number(), successes: z.number(), cancels: z.number(), failures: z.number() })),
+})
+
+// 최근 N일(오늘 포함)의 로그인 단계별 횟수 — 창 열림·시작·성공·취소·실패(2026-12-17부터 쌓임).
+export function getAdminLoginFunnel(days: number, signal?: AbortSignal) {
+  return client.get('/admin/members/login-funnel', { params: { days }, signal }).then(response => LoginFunnelSchema.parse(response.data))
+}

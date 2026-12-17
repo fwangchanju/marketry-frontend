@@ -5,6 +5,7 @@ import { GoogleLogoIcon, KakaoLogoIcon, NaverLogoIcon } from '@/components/icons
 import { useMainAreaRect } from '@/hooks/useMainAreaRect'
 import { useTestMemberToggle } from '@/hooks/useTestMemberToggle'
 import { isLocalSignupEnabled } from '@/utils/localDevLogin'
+import { reportLoginStarted } from '@/utils/loginFunnel'
 
 interface Props {
   // 로그인 성공 후 백엔드가 돌려보낼 프론트 경로("/"로 시작). 로그인 팝업을 연 지점(메뉴 클릭,
@@ -81,7 +82,7 @@ export default function LoginModal({ returnTo, hideMessage = false, loginError =
               XHR로 처리하면 쿠키를 세팅하는 리다이렉트 체인이 브라우저 주소창에서 진행되지 않는다. */}
           <a
             href={googleLoginUrl(returnTo)}
-            onClick={isLocalDev ? event => { event.preventDefault(); if (!isDevLoginPending) void loginAs('admin', returnTo) } : undefined}
+            onClick={isLocalDev ? event => { event.preventDefault(); if (!isDevLoginPending) void loginAs('admin', returnTo) } : () => reportLoginStarted('google')}
             aria-label="구글 로그인"
             className="relative flex items-stretch overflow-hidden rounded-lg bg-ui-white text-sm font-bold text-[#202124] transition-colors hover:bg-[#f1f3f4] max-[767px]:min-h-[44px] max-[767px]:items-center max-[767px]:text-[14px]"
           >
@@ -93,6 +94,7 @@ export default function LoginModal({ returnTo, hideMessage = false, loginError =
           {providers?.naver && (
             <a
               href={naverLoginUrl(returnTo)}
+              onClick={() => reportLoginStarted('naver')}
               aria-label="네이버 로그인"
               className="relative flex items-stretch overflow-hidden rounded-lg bg-[#03a94d] text-sm font-bold text-white transition-opacity hover:opacity-85 max-[767px]:min-h-[44px] max-[767px]:items-center max-[767px]:text-[14px]"
             >
@@ -105,6 +107,7 @@ export default function LoginModal({ returnTo, hideMessage = false, loginError =
           {providers?.kakao && (
             <a
               href={kakaoLoginUrl(returnTo)}
+              onClick={() => reportLoginStarted('kakao')}
               aria-label="카카오 로그인"
               className="relative flex items-stretch overflow-hidden rounded-lg bg-[#fee500] text-sm font-bold text-[#191919] transition-opacity hover:opacity-85 max-[767px]:min-h-[44px] max-[767px]:items-center max-[767px]:text-[14px]"
             >
