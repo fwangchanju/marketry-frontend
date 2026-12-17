@@ -20,7 +20,7 @@ import { collectAllItems } from '@/hooks/useFilteredHeatmap'
 import { changeDirectionOf } from '@/utils/changeDirection'
 import { calculateSectorLayoutWeights, normalizeMobileBoxSizeRatio } from '@/utils/sectorLayoutWeights'
 import { collectAtDepth } from '@/utils/sectorDepth'
-import { summarizeSector, type SectorSummary } from '@/utils/sectorAverage'
+import { currentMarketValueOf, summarizeSector, type SectorSummary } from '@/utils/sectorAverage'
 import { indexSectorsByPath, sectorPathKey } from '@/utils/sectorPath'
 import { resolveMobileStockSelection } from '@/utils/mobileStockSelection'
 import { captureSwipeArrivalOverlay } from '@/utils/mobileSwipeArrivalOverlay'
@@ -41,6 +41,7 @@ const MOBILE_DECIMAL_PLACES = 1
 type MobileSectorItem = MobileSectorMapItem & {
   node: FilteredHeatmapSectorNode | null
   stocks: HeatmapItem[]
+  currentMarketValue?: number
   simpleAvg?: number | null
   advancers?: number
   decliners?: number
@@ -56,6 +57,7 @@ function toMobileSectorItem(node: FilteredHeatmapSectorNode, path: string, summa
     key: path,
     name: node.sectorName,
     marketValue: summary.marketValue,
+    currentMarketValue: summary.currentMarketValue,
     changeRate: summary.weightedAvg,
     simpleAvg: summary.simpleAvg,
     advancers: summary.advancers,
@@ -74,6 +76,7 @@ function toDirectStocksItem(stocks: HeatmapItem[], parentPath: string): MobileSe
     key: `${parentPath}>direct-stocks`,
     name: '나머지',
     marketValue,
+    currentMarketValue: stocks.reduce((sum, stock) => sum + currentMarketValueOf(stock), 0),
     changeRate: stocks.reduce((sum, stock) => sum + stock.changeRate * stock.totalMarketValue, 0) / marketValue,
     advancers: stocks.filter(stock => changeDirectionOf(stock.changeRate) === 'up').length,
     decliners: stocks.filter(stock => changeDirectionOf(stock.changeRate) === 'down').length,
@@ -204,7 +207,7 @@ export default function MobileScreen({ mode, data }: { mode: 'sector' | 'graph';
   const stockHeatmapItems = stockContextItems.slice(0, STOCK_MAP_COUNT)
   const openStockPopup = (stock: HeatmapItem, target: HTMLElement) => openStockPopupBase({
     key: stock.stockCode, name: stock.stockName, changeRate: stock.changeRate,
-    currentPrice: stock.currentPrice, marketValue: stock.totalMarketValue,
+    currentPrice: stock.currentPrice, marketValue: stock.currentMarketValue ?? stock.totalMarketValue,
   }, target, MOBILE_DECIMAL_PLACES)
   const openSectorPopup = (item: MobileSectorMapItem & Partial<MobileSectorItem>, target: HTMLElement) => openSectorPopupBase(item, target, MOBILE_DECIMAL_PLACES)
   // 위쪽 경로 — PC 지도 화면과 같다: 앞 단계는 이름 오른쪽에 ↩ 아이콘이 붙은 버튼(누르면 그 단계로 되돌아감), 마지막(현재 위치)은 강조색 글씨다.

@@ -1454,7 +1454,7 @@ export function SettingsStockSizeSelector({
       <div className="flex items-center justify-between">
         <div className="flex items-center">
           <SettingTitle help className="text-[15px]" draftKeys={['heatmap.boxSizeMarketCapRatio']}>박스 크기</SettingTitle>
-          <SettingHelpBubble label="박스 크기" description={"박스 면적은 시가총액^(비율÷100)으로 계산합니다.\n0%는 모든 종목을 같은 크기로 표시합니다.\n50%는 시가총액의 제곱근 비율로 표시합니다.\n100%는 시가총액에 비례해 표시합니다."} />
+          <SettingHelpBubble label="박스 크기" description={"박스 면적은 시가총액^(비율÷100)으로 계산합니다.\n시가총액은 전일 종가 기준입니다.\n0%는 모든 종목을 같은 크기로 표시합니다.\n50%는 시가총액의 제곱근 비율로 표시합니다.\n100%는 시가총액에 비례해 표시합니다."} />
         </div>
       </div>
       <SettingDescription>시가총액이 박스 크기에 반영되는 정도</SettingDescription>
@@ -2025,7 +2025,7 @@ export function SettingsMarketValueSection({
       <p className="flex items-center text-[15px]">
         <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue']}>{`시가총액 범위 (${currencyCode(currencyUnit)})`}</SettingTitle>
       </p>
-      <SettingDescription>지도를 구성할 종목들의 시가총액</SettingDescription>
+      <SettingDescription>지도를 구성할 종목의 전일 종가 시총</SettingDescription>
       <div className="settings-subsection-list flex min-h-[90px] flex-1 items-center pb-3 text-sm">
         <div className="settings-slider-control">
           <p className="mb-2 flex min-h-[22px] justify-center text-[13px]/4 text-ui-white" aria-live="polite" aria-atomic="true">

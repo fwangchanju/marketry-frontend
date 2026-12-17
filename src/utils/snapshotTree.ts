@@ -28,6 +28,12 @@ export function excludePreviousCloseQuotes(quotes: readonly TreeQuote[], previou
   })
 }
 
+// 시세의 시가총액은 지금 가격 기준이다. 박스 크기·시가총액 범위는 한국처럼 전일 종가 기준으로 맞춘다(시가총액 × 전일 종가 ÷ 현재가).
+function baseMarketValue(quote: TreeQuote): number {
+  if (!(quote.lastPrice > 0) || !(quote.currentPrice > 0)) return quote.totalMarketValue
+  return quote.totalMarketValue * quote.lastPrice / quote.currentPrice
+}
+
 function toItem(quote: TreeQuote, name: string, snapshotTime: string): HeatmapItem {
   return {
     stockCode: quote.stockCode,
@@ -35,10 +41,11 @@ function toItem(quote: TreeQuote, name: string, snapshotTime: string): HeatmapIt
     alias: null,
     currentPrice: quote.currentPrice,
     lastPrice: quote.lastPrice,
-    totalMarketValue: quote.totalMarketValue,
+    totalMarketValue: baseMarketValue(quote),
     marketValueTier: '',
     changeRate: quote.changeRate,
     snapshotTime,
+    currentMarketValue: quote.totalMarketValue,
   }
 }
 

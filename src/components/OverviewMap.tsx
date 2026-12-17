@@ -14,6 +14,8 @@ export interface OverviewMapItem {
   name: string
   // 박스 크기를 정하는 시가총액
   marketValue: number
+  // 팝업에 보여 주는 지금 시가총액(현재가 기준) — 없으면 marketValue를 보여 준다.
+  currentMarketValue?: number
   // 화면에 그릴 박스의 면적 값 — 없으면 기존처럼 marketValue를 쓴다.
   layoutValue?: number
   // 박스 색과 글자로 쓰는 업종 등락률(%) — 시총 가중 평균이다.
@@ -153,7 +155,7 @@ export default function OverviewMap({
         `시총 가중: ${toPctSigned(item.changeRate)}`,
         ...(item.simpleAvg === undefined ? [] : [`동일 가중: ${item.simpleAvg === null ? '-' : toPctSigned(item.simpleAvg)}`]),
         ...(total > 0 ? [`등락 종목: ▲${item.advancers ?? 0} ▼${item.decliners ?? 0} ■${item.unchanged ?? 0}`] : []),
-        `그룹 시총: ${toJoEokDecimal(item.marketValue / 100_000_000)}`,
+        `그룹 시총: ${toJoEokDecimal((item.currentMarketValue ?? item.marketValue) / 100_000_000)}`,
       ],
       // 팝업은 키가 `sector:`로 시작하면 업종 배지를 붙인다. tooltip이면 마우스 이벤트를 받지 않고 pointer 근처에서 커서를 따라간다.
       targetKey: `sector:${item.key}`,

@@ -104,7 +104,7 @@ function SectorBox({
         `시총 가중: ${sector.weightedAvgChangeRate === null ? '-' : toPctSignedGrouped(sector.weightedAvgChangeRate, decimalPlaces)}`,
         `동일 가중: ${sector.simpleAvgChangeRate === null ? '-' : toPctSignedGrouped(sector.simpleAvgChangeRate, decimalPlaces)}`,
         `등락 종목: ▲${advancerCount} ▼${declinerCount} ■${unchangedCount}`,
-        `그룹 시총: ${toJoEokDecimal(sector.totalMarketValue / 100_000_000)}${currencySuffix(currencyUnit)}`,
+        `그룹 시총: ${toJoEokDecimal(sector.currentMarketValue / 100_000_000)}${currencySuffix(currencyUnit)}`,
       ],
       // 위 숫자는 제외한 업종·시가총액 구간을 뺀 종목만으로 계산한 값이다(업종 화면 표는 그룹 안 전체 종목). 안내 줄은 2026-12-09 사용자 요청으로 뺐다.
       excludeSector: canExclude ? { id: sector.sectorId, name: sector.sectorName } : undefined,
@@ -131,7 +131,7 @@ function SectorBox({
     isInDepthRange(upDownCountDepthRange, depth)
       ? `▲${advancerCount} ▼${declinerCount} ■${unchangedCount}`
       : null,
-    isInDepthRange(marketValueDepthRange, depth) ? `${toJoEokDecimal(sector.totalMarketValue / 100_000_000)}${currencySuffix(currencyUnit)}` : null,
+    isInDepthRange(marketValueDepthRange, depth) ? `${toJoEokDecimal(sector.currentMarketValue / 100_000_000)}${currencySuffix(currencyUnit)}` : null,
   ].filter((part): part is string => part !== null)
   const headerSuffix = headerParts.length > 0 ? `${TAB_GAP}${headerParts.join(TAB_GAP)}` : ''
   const absoluteDepth = depthOffset + depth

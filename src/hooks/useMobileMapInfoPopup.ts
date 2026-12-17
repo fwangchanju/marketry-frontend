@@ -18,6 +18,8 @@ export interface MobileMapPopupSector {
   name: string
   changeRate: number
   marketValue: number
+  // 팝업에 보여 주는 지금 시가총액(현재가 기준) — 없으면 marketValue를 보여 준다.
+  currentMarketValue?: number
   simpleAvg?: number | null
   advancers?: number
   decliners?: number
@@ -66,7 +68,7 @@ export function useMobileMapInfoPopup({ currencyUnit, mapBoundsRef }: {
       `시총 가중: ${toPctSigned(sector.changeRate, decimalPlaces)}`,
       ...(sector.simpleAvg === undefined ? [] : [`동일 가중: ${sector.simpleAvg === null ? '-' : toPctSigned(sector.simpleAvg, decimalPlaces)}`]),
       `등락 종목: ▲${sector.advancers ?? 0} ▼${sector.decliners ?? 0} ■${sector.unchanged ?? 0}`,
-      `그룹 시총: ${marketValueText(sector.marketValue)}`,
+      `그룹 시총: ${marketValueText(sector.currentMarketValue ?? sector.marketValue)}`,
     ],
     targetKey: `sector:${sector.key}`,
   }, target)

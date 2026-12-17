@@ -3,6 +3,7 @@ import { changeDirectionOf } from '@/utils/changeDirection'
 import { hierarchy, treemap, treemapBinary, treemapSquarify, type HierarchyRectangularNode } from 'd3-hierarchy'
 import type { HeatmapItem } from '@/types/api'
 import { groupByTag } from '@/utils/sectorTags'
+import { currentMarketValueOf } from '@/utils/sectorAverage'
 
 export interface DisplayGroup {
   sectorId: number
@@ -30,6 +31,8 @@ export interface LaidOutSector {
   sectorId: number
   sectorName: string
   totalMarketValue: number
+  // 그룹 팝업·박스 안 숫자로 보여 주는 지금 시가총액 합(현재가 기준). 배치는 totalMarketValue(전일 종가 기준)로 한다.
+  currentMarketValue: number
   weightedAvgChangeRate: number | null
   simpleAvgChangeRate: number | null
   advancerCount: number
@@ -252,6 +255,7 @@ export function useHeatmapLayout(
       let advancerCount = 0
       let declinerCount = 0
       let unchangedCount = 0
+      let currentMarketValue = 0
 
       for (const child of node.children ?? []) {
         if (child.data.item) {
@@ -266,6 +270,7 @@ export function useHeatmapLayout(
             height: boxHeight,
             areaPercent: ((boxWidth * boxHeight) / (width * height)) * 100,
           })
+          currentMarketValue += currentMarketValueOf(child.data.item)
           const direction = changeDirectionOf(child.data.item.changeRate)
           if (direction === 'up') advancerCount += 1
           else if (direction === 'down') declinerCount += 1
@@ -276,6 +281,7 @@ export function useHeatmapLayout(
           advancerCount += subSector.advancerCount
           declinerCount += subSector.declinerCount
           unchangedCount += subSector.unchangedCount
+          currentMarketValue += subSector.currentMarketValue
         }
       }
 
@@ -283,6 +289,7 @@ export function useHeatmapLayout(
         sectorId: node.data.sectorId ?? -1,
         sectorName: node.data.name,
         totalMarketValue: node.data.totalMarketValue ?? 0,
+        currentMarketValue,
         weightedAvgChangeRate: node.data.weightedAvgChangeRate ?? null,
         simpleAvgChangeRate: node.data.simpleAvgChangeRate ?? null,
         advancerCount,

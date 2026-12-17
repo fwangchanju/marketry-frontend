@@ -86,10 +86,13 @@ const HeatmapItemSchema = z.object({
   alias: z.string().nullable(),
   currentPrice: z.number(),     // 현재가, 원
   lastPrice: z.number(),        // 전일종가, 원
-  totalMarketValue: z.number(), // 원
+  // 박스 크기·그룹 순서·가중 평균·시가총액 범위를 정하는 기준 시가총액 — 전일 종가 × 상장 주식 수(원). 장중에 박스가 흔들리지 않게 한다.
+  totalMarketValue: z.number(),
   marketValueTier: z.string(),
   changeRate: z.number(),
   snapshotTime: z.string(),
+  // 종목 팝업에 보이는 지금 시가총액 — 현재가 × 상장 주식 수. 옛 서버 응답에는 없어서 없으면 기준 시가총액을 쓴다.
+  currentMarketValue: z.number().nullish(),
   // 기간 등락률에서만 프론트가 붙인다(서버는 보내지 않는다) — 종목 팝업의 가격 줄 이름. lastPrice는 기준가, currentPrice는 종료일의 종가(장중이면 현재가)다.
   rangeLabels: z.object({ base: z.string(), end: z.string() }).optional(),
 })
