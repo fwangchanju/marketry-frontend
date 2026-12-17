@@ -5,6 +5,7 @@ import { useNxtOnlyWindow } from '@/hooks/useNxtOnlyWindow'
 import { useAfterHoursControlsVisible } from '@/hooks/useTradingSession'
 import { isAfterHoursSelectable as isAfterHoursSelectableAt } from '@/utils/tradingWindow'
 import { getHeatmap, type ChangeRateChoice, type ChangeRateMode } from '@/api/heatmap'
+import { getMarketIndexIntraday } from '@/api/marketSummary'
 import { heatmapKeys } from '@/hooks/queryKeys'
 import { regularSessionTimes, useMapReplay } from '@/hooks/useMapReplay'
 import { useTransientSetting } from '@/hooks/useTransientSetting'
@@ -90,9 +91,10 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   )
   const queryClient = useQueryClient()
   const replayFrameKey = useCallback((snapshotTime: string) => heatmapKeys.map(market, source, false, 'daily', snapshotTime, false), [market, source])
-  // GRAPH 지수 막대용 — 평소 GRAPH가 같은 시각의 지수를 받는 방법(코스피·코스닥 거래소 지도)과 같다.
+  // GRAPH 지수 막대용 — 칸마다 코스피·코스닥 지도를 통째로 받지 않고, 그날 지수만 한 번에 받는다(지도 응답의 지수와 같은 저장 값).
+  // 오늘은 재생하는 동안 새 칸이 생길 수 있어 1분이 지나면 다음 칸을 받을 때 한 번 더 받는다.
   const replayIndexMarkets: Market[] = replayIndexes && market === 'ALL_STOCK' ? ['KOSPI', 'KOSDAQ'] : []
-  const indexFrameKey = (indexMarket: Market, snapshotTime: string) => heatmapKeys.map(indexMarket, 'KRX', false, 'daily', snapshotTime, false)
+  const indexDayKey = useMemo(() => ['market-index-intraday', replayDate ?? ''] as const, [replayDate])
   // 서버는 최근 몇 거래일만 5분 시세를 남기고 그 앞 날짜는 종가만 둔다. 지난 날짜는 첫 시각(09:00)이 있을 때만 재생 버튼을 보인다.
   // 이 조회는 재생 첫 장과 같은 것이라, 재생을 열면 그대로 쓴다.
   const replayProbeTime = pinnedSnapshotTime !== undefined && candidateReplayTimes?.length ? candidateReplayTimes[0] : null
@@ -108,11 +110,14 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   const replay = useMapReplay({
     times: replayTimes,
     slotCount: replayDate === null ? 0 : regularSessionTimes(replayDate, null).length,
+    // 지수는 받기에 실패해도 재생을 막지 않는다(막대만 "값 없음"으로 보인다).
     isFrameReady: snapshotTime => queryClient.getQueryData(replayFrameKey(snapshotTime)) !== undefined
-      && replayIndexMarkets.every(indexMarket => queryClient.getQueryData(indexFrameKey(indexMarket, snapshotTime)) !== undefined),
+      && (replayIndexMarkets.length === 0 || queryClient.getQueryState(indexDayKey)?.status === 'success' || queryClient.getQueryState(indexDayKey)?.status === 'error'),
     prefetchFrame: snapshotTime => Promise.all([
       queryClient.prefetchQuery({ queryKey: replayFrameKey(snapshotTime), queryFn: () => getHeatmap(market, source, snapshotTime), staleTime: Infinity }),
-      ...replayIndexMarkets.map(indexMarket => queryClient.prefetchQuery({ queryKey: indexFrameKey(indexMarket, snapshotTime), queryFn: () => getHeatmap(indexMarket, 'KRX', snapshotTime), staleTime: Infinity })),
+      ...(replayIndexMarkets.length > 0 && replayDate !== null
+        ? [queryClient.prefetchQuery({ queryKey: indexDayKey, queryFn: () => getMarketIndexIntraday(replayDate), staleTime: 60_000 })]
+        : []),
     ]),
   })
   // 중간에 수집이 빠진 시각(빈 응답)은 바로 앞의 있는 시각을 그대로 보여 준다.
@@ -121,9 +126,10 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   const replayTime = replay && replayIndex >= 0 ? replay.times[replayIndex] : null
   const isReplaying = replayTime !== null
   // 재생 시각의 코스피·코스닥 지수(GRAPH K-STOCK). 그 시각 값이 아니면 넣지 않는다.
+  const replayIndexDay = queryClient.getQueryData<Awaited<ReturnType<typeof getMarketIndexIntraday>>>(indexDayKey)
   const replayIndexOverviews: NonNullable<HeatmapResponse['marketOverview']>[] = replayTime === null ? [] : replayIndexMarkets.flatMap(indexMarket => {
-    const overview = queryClient.getQueryData<HeatmapResponse>(indexFrameKey(indexMarket, replayTime))?.marketOverview
-    return overview && overview.market === indexMarket && overview.snapshotTime === replayTime ? [overview] : []
+    const overview = replayIndexDay?.find(item => item.market === indexMarket && item.snapshotTime === replayTime)
+    return overview ? [overview] : []
   })
   // NXT는 별도 거래소/설정 프로필이 아니라 특정 시간대에만 적용하는 종목 필터다.
   // NXT 종목만 보기는 실시간 지도에만 쓴다 — 그 시간대(15:40~16:00 등)에도 종가·지난 날짜·기간은 그날의 전종목을 보여 준다.
