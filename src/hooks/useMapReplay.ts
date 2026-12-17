@@ -30,6 +30,12 @@ export type ReplaySpeed = 1 | 2 | 4
 // 1x에서 한 칸(5분)을 넘기는 간격. 정규장 79칸이 약 40초에 끝난다.
 const STEP_MS = 500
 const PREFETCH_CONCURRENCY = 4
+// 미리 받기는 이 간격마다 한 시각씩만 시작한다. 서버 앞단(nginx)은 한 사람당 초당 20건·순간 50건까지만 받아, 한꺼번에 보내면
+// 429로 거절된다. GRAPH는 한 시각에 요청이 셋(전체·코스피·코스닥)이라 초당 15건 안쪽이 되게 잡았다(2026-12-17 운영 재현).
+const PREFETCH_START_GAP_MS = 200
+// 거절·실패한 시각은 이 간격으로 다시 받는다. 다 실패하면 재생은 그 시각에서 멈춰 서지 않고 넘어간다(지도는 그 시각을 따로 다시 받는 동안 앞 시각을 보여 준다).
+const PREFETCH_RETRY_DELAYS_MS = [1000, 2000, 4000, 8000]
+const wait = (ms: number) => new Promise(resolve => window.setTimeout(resolve, ms))
 const NEXT_SPEED: Record<ReplaySpeed, ReplaySpeed> = { 1: 2, 2: 4, 4: 1 }
 
 export function useMapReplay({ times, slotCount, isFrameReady, prefetchFrame }: {
@@ -59,6 +65,7 @@ export function useMapReplay({ times, slotCount, isFrameReady, prefetchFrame }: 
 
   // 열면 처음부터 차례로 미리 받는다. 닫거나 날짜가 바뀌면 남은 요청은 보내지 않는다.
   const fetchers = useRef({ isFrameReady, prefetchFrame })
+  const givenUp = useRef(new Set<string>())
   useEffect(() => { fetchers.current = { isFrameReady, prefetchFrame } })
   useEffect(() => {
     if (!open || !times) return
@@ -67,10 +74,34 @@ export function useMapReplay({ times, slotCount, isFrameReady, prefetchFrame }: 
     let loaded = 0
     // 막대를 열 때마다 받은 수를 처음부터 센다.
     setLoadedCount(0)
+    givenUp.current = new Set()
+    let nextStartAt = 0
+    // 일꾼 여럿이 같은 시작 간격을 나눠 쓴다.
+    const takeStartSlot = async () => {
+      const now = Date.now()
+      const startAt = Math.max(now, nextStartAt)
+      nextStartAt = startAt + PREFETCH_START_GAP_MS
+      if (startAt > now) await wait(startAt - now)
+    }
+    const fetchFrame = async (time: string) => {
+      for (let attempt = 0; !cancelled; attempt++) {
+        if (fetchers.current.isFrameReady(time)) return
+        await takeStartSlot()
+        if (cancelled) return
+        await fetchers.current.prefetchFrame(time).catch(() => undefined)
+        // prefetchQuery는 실패를 삼키므로, 받았는지는 저장소로 확인한다.
+        if (fetchers.current.isFrameReady(time)) return
+        if (attempt >= PREFETCH_RETRY_DELAYS_MS.length) {
+          givenUp.current.add(time)
+          return
+        }
+        await wait(PREFETCH_RETRY_DELAYS_MS[attempt])
+      }
+    }
     const worker = async () => {
       while (!cancelled && next < times.length) {
         const time = times[next++]
-        if (!fetchers.current.isFrameReady(time)) await fetchers.current.prefetchFrame(time).catch(() => undefined)
+        await fetchFrame(time)
         if (cancelled) return
         loaded += 1
         setLoadedCount(loaded)
@@ -80,7 +111,7 @@ export function useMapReplay({ times, slotCount, isFrameReady, prefetchFrame }: 
     return () => { cancelled = true }
   }, [open, times])
 
-  // 재생 중에는 한 칸씩 넘긴다. 다음 칸을 아직 못 받았으면 그 자리에서 기다린다.
+  // 재생 중에는 한 칸씩 넘긴다. 다음 칸을 아직 받는 중이면 그 자리에서 기다린다.
   useEffect(() => {
     if (!open || !isPlaying || !times) return
     const timer = window.setInterval(() => {
@@ -90,7 +121,7 @@ export function useMapReplay({ times, slotCount, isFrameReady, prefetchFrame }: 
           setIsPlaying(false)
           return current
         }
-        return fetchers.current.isFrameReady(times[nextIndex]) ? nextIndex : current
+        return fetchers.current.isFrameReady(times[nextIndex]) || givenUp.current.has(times[nextIndex]) ? nextIndex : current
       })
     }, STEP_MS / speed)
     return () => window.clearInterval(timer)
