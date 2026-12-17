@@ -24,6 +24,7 @@ import { isUsaRegularSnapshot } from '@/utils/usaMarketSession'
 import type { SnapshotMarket } from '@/utils/markets'
 import { NO_SECTOR_TAGS, type SectorTags } from '@/utils/sectorTags'
 import { usePageSetting } from '@/hooks/usePageSetting'
+import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 import { snapshotSettingKey } from '@/utils/snapshotSettingKey'
 import { snapshotPanel } from '@/markets/marketPanel'
 
@@ -34,7 +35,9 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   const { mapDepth, mapDraftKeyMap, tabStorage, routeMarket, fixed } = SNAPSHOT_MARKETS[market]
   const { pathname } = useLocation()
   const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy(market)
-  const source = useSnapshotMarketSummary(market, taxonomy, true)
+  // 하루 재생은 PC에서만 켠다(MOBILE·텔레그램 캡처 제외, 한국과 같다).
+  const isNarrow = useIsNarrowScreen()
+  const source = useSnapshotMarketSummary(market, taxonomy, true, !isNarrow && new URLSearchParams(window.location.search).get('capture') !== 'mobile')
   const { tree, snapshotTime, isLoading, isIndexLoading, isIndexFetching, settingPrefix, currencyUnit, totalCount } = source
   const { preferences, update, isLoadingDefaults } = useSnapshotMapPreferences(market, taxonomy)
   const [sectorTags, setSectorTags] = usePageSetting<SectorTags>(snapshotSettingKey(`${SNAPSHOT_MARKETS[market].settingPrefix}sectorTags`, taxonomy), NO_SECTOR_TAGS)

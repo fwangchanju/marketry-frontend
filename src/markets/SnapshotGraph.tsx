@@ -33,7 +33,8 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   const { index, intradayDelta, graphDepth, routeMarket, tabStorage } = SNAPSHOT_MARKETS[market]
   const { pathname } = useLocation()
   const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy(market)
-  const source = useSnapshotMarketSummary(market, taxonomy)
+  // 하루 재생은 PC GRAPH에서만 켠다(이 화면은 PC 전용, 텔레그램 캡처 제외).
+  const source = useSnapshotMarketSummary(market, taxonomy, false, new URLSearchParams(window.location.search).get('capture') !== 'mobile')
   // 거래소 업종은 한 단계뿐이다.
   const selectableDepth = taxonomy === 'KRX' ? 1 : graphDepth
   const { tree, treeOf, snapshotTimes, snapshotTime, rangeStart, isLoading, isIndexLoading, isError, settingPrefix, currencyUnit, totalCount, refetchAll } = source
@@ -44,7 +45,8 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
   const colorSettings = useSnapshotColorSettings({ taxonomy, participantScope: routeMarket })
   const { colorScale } = colorSettings
-  const showDelta = intradayDelta && rangeStart === null && preferences.graphMode === 'delta'
+  // 재생하는 동안은 한국과 같이 N분 전 대비를 끄고 그 시각의 등락률만 보여 준다.
+  const showDelta = intradayDelta && rangeStart === null && !(source.replay?.isOpen ?? false) && preferences.graphMode === 'delta'
   // N분 전 시세가 저장돼 있을 때만 비교한다. 없으면 비교 막대가 비어 안내 문구를 보여 준다.
   const beforeTime = useMemo(() => {
     if (!showDelta || !snapshotTime) return null

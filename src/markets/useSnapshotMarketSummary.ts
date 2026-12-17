@@ -1,5 +1,7 @@
 import { useCallback, useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMapReplay } from '@/hooks/useMapReplay'
+import { hasSnapshotReplay, snapshotReplaySlotCount, snapshotReplayTimes } from '@/utils/replayTimes'
 import { useLocation } from 'react-router-dom'
 import client from '@/api/client'
 import { useCrossMarketPeriod } from '@/hooks/useCrossMarketPeriod'
@@ -9,7 +11,7 @@ import type { SnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import type { SnapshotSource } from '@/markets/snapshotSource'
 import { SNAPSHOT_MARKETS } from '@/markets/snapshotMarkets'
 import { useMarketStocks } from '@/markets/useMarketStocks'
-import { useMarketPeriodQuotes, useMarketPreviousTradingDay, useMarketQuotes, useMarketSnapshotTimes, type MarketQuoteSnapshot } from '@/markets/useMarketQuotes'
+import { marketQuotesQuery, useMarketPeriodQuotes, useMarketPreviousTradingDay, useMarketQuotes, useMarketSnapshotTimes, type MarketQuoteSnapshot } from '@/markets/useMarketQuotes'
 import { buildSnapshotTree, excludePreviousCloseQuotes, findCloseSnapshotTime, staleQuoteQueryState, shouldFilterStaleQuotes } from '@/utils/snapshotTree'
 import { snapshotMarketInfo, taiwanListingOf, type SnapshotMarket } from '@/utils/markets'
 import { snapshotSettingKey } from '@/utils/snapshotSettingKey'
@@ -25,7 +27,8 @@ import { indexHiddenReason } from '@/utils/indexChange'
 import { usaSessionAt } from '@/utils/usaMarketSession'
 
 // 스냅샷 목록으로 시세를 주는 시장의 SUMMARY 데이터. 시장마다 다른 값은 SNAPSHOT_MARKETS에서만 온다.
-export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: SnapshotTaxonomy, hideStaleQuotes = false): SnapshotSource {
+// allowReplay — PC MAP·GRAPH만 하루 재생을 켠다(MOBILE·텔레그램 캡처·SUMMARY는 끈다, 한국과 같다).
+export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: SnapshotTaxonomy, hideStaleQuotes = false, allowReplay = false): SnapshotSource {
   const { hidesStaleQuotes, currencyUnit, settingPrefix, intradayDelta, session, refreshHelp } = SNAPSHOT_MARKETS[market]
   const { routeSegment, badgeLabel } = snapshotMarketInfo(market)
   const { pathname } = useLocation()
@@ -42,17 +45,33 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
   const times = useMarketSnapshotTimes(market, true, hasAfterHoursBasis ? afterHoursCloseTime(liveSnapshotTime, closeClock) : null)
   // 날짜·기간은 지도·그래프와 같은 저장소를 쓴다(다른 화면에서 고른 기간이 이어진다).
   const { selectedTime, rangeStart, isResolving, select, selectRange } = useCrossMarketPeriod(market, times.data)
+  // 하루 재생 — 고른 날짜(없으면 최신 시세의 날짜)에 저장된 정규장 시각을 차례로 보여 준다. 기간 보기에서는 쓰지 않는다.
+  const queryClient = useQueryClient()
+  const replayDay = (selectedTime ?? liveSnapshotTime)?.slice(0, 10) ?? null
+  const replayMarket = allowReplay && hasSnapshotReplay(market) ? market : null
+  const replayTimes = useMemo(
+    () => (replayMarket !== null && replayDay !== null && rangeStart === null && times.data ? snapshotReplayTimes(replayMarket, times.data, replayDay) : null),
+    [replayMarket, replayDay, rangeStart, times.data],
+  )
+  const replay = useMapReplay({
+    times: replayTimes,
+    slotCount: replayMarket !== null && replayTimes ? snapshotReplaySlotCount(replayMarket, replayTimes) : 0,
+    isFrameReady: time => queryClient.getQueryData(marketQuotesQuery(market, time).queryKey) !== undefined,
+    prefetchFrame: time => queryClient.prefetchQuery({ ...marketQuotesQuery(market, time), staleTime: Infinity }),
+  })
+  const replayTime = replay?.snapshotTime ?? null
   // 애프터마켓 등락률 기준(종가·합산·별도, 한국과 같다). 애프터마켓 시세가 최신일 때만 고를 수 있고(종가·별도는 그날 종가 줄이 들어온 뒤), 그 밖에는 합산(전일 종가 대비 최신)이다.
   // 텔레그램 종가 지도(?capture=mobile&basis=close)는 저장한 선택과 상관없이 종가로 그린다. 종가 줄 목록을 받을 때까지 기다린다.
   const [storedChoice, setStoredChoice] = useTransientSetting<ChangeRateChoice>('heatmap.changeRateMode', 'daily')
   const isCaptureClose = closeClock !== null && isCloseCapture()
   const todayCloseTime = hasAfterHoursBasis && times.data ? afterHoursCloseTime(latestSnapshotTime(times.data, liveSnapshotTime), closeClock) : null
-  const basisVisible = selectedTime === null && rangeStart === null && todayCloseTime !== null
+  // 재생하는 동안은 한국과 같이 그날 등락률(전일 종가 대비)로만 보여 준다.
+  const basisVisible = selectedTime === null && rangeStart === null && replayTime === null && todayCloseTime !== null
   const isCloseReady = todayCloseTime !== null && times.data?.includes(todayCloseTime) === true
-  const choice: ChangeRateChoice = isCaptureClose ? 'close' : basisVisible && isCloseReady ? storedChoice : 'daily'
+  const choice: ChangeRateChoice = isCaptureClose ? 'close' : basisVisible && isCloseReady && replayTime === null ? storedChoice : 'daily'
   const closeTime = closeClock !== null && times.data ? latestCloseTime(times.data, closeClock) : null
   const closeViewTime = choice === 'close' && selectedTime === null ? closeTime : null
-  const quotes = useMarketQuotes(market, selectedTime ?? closeViewTime, !(isCaptureClose && times.data === undefined))
+  const quotes = useMarketQuotes(market, replayTime ?? selectedTime ?? closeViewTime, !(isCaptureClose && times.data === undefined), replay?.isOpen ?? false)
   const needsClosePrices = choice === 'afterHours' && closeTime !== null
   const closeQuotes = useMarketQuotes(market, closeTime, needsClosePrices)
   const periodQuotes = useMarketPeriodQuotes(market, rangeStart, selectedTime)
@@ -105,6 +124,8 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
     snapshotTime,
     liveSnapshotTime,
     rangeStart,
+    isPinned: selectedTime !== null,
+    replay,
     select,
     selectRange,
     rangeExcludedStocks: periodQuotes.excluded.map(stock => ({ stockCode: stock.stockCode, stockName: names.data?.[stock.stockCode] ?? stock.stockCode })),

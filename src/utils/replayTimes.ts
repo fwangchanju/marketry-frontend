@@ -9,3 +9,33 @@ export function regularSessionTimes(date: string, until: string | null, open = '
   }
   return times
 }
+
+// 일본·미국 하루 재생의 정규장 구간(그 나라 시각, 서버가 저장하는 시각과 같다). 대만은 하루에 종가 한 줄만 저장해 재생이 없다.
+// 일본은 점심 휴장(11:30~12:30)을 건너뛴다. 저장은 늦게 도착한 값 때문에 09:10~11:35, 12:35~15:35로 쌓인다(2026-12-16 운영 기준).
+// 미국은 정규장 09:30~16:00만 재생한다(프리·애프터 제외, 2026-12-17 사용자 결정).
+type ReplaySession = { open: string; close: string; windows: readonly (readonly [string, string])[] }
+const SNAPSHOT_REPLAY_SESSIONS: Record<'JAPAN' | 'USA', ReplaySession> = {
+  JAPAN: { open: '09:00', close: '15:35', windows: [['09:10', '11:35'], ['12:35', '15:35']] },
+  USA: { open: '09:30', close: '16:00', windows: [['09:30', '16:00']] },
+}
+
+export function hasSnapshotReplay(market: string): market is 'JAPAN' | 'USA' {
+  return market === 'JAPAN' || market === 'USA'
+}
+
+// 그날 저장된 시각 중 정규장 시각만 차례로 고른다. 빠진 시각은 건너뛴다.
+export function snapshotReplayTimes(market: 'JAPAN' | 'USA', snapshotTimes: readonly string[], date: string): string[] {
+  const { open, close } = SNAPSHOT_REPLAY_SESSIONS[market]
+  return snapshotTimes
+    .filter(time => time.slice(0, 10) === date && time.slice(11, 16) >= open && time.slice(11, 16) <= close)
+    .sort()
+}
+
+// 막대 전체 칸 수. 마감 시각까지 쌓인 날은 쌓인 칸 수 그대로, 아직 쌓이는 중인 날(오늘)은 하루 전체 칸 수다.
+export function snapshotReplaySlotCount(market: 'JAPAN' | 'USA', times: readonly string[]): number {
+  const session = SNAPSHOT_REPLAY_SESSIONS[market]
+  const last = times.at(-1)
+  if (last === undefined || last.slice(11, 16) >= session.close) return times.length
+  const full = session.windows.reduce((sum, [from, to]) => sum + regularSessionTimes(last.slice(0, 10), null, from, to).length, 0)
+  return Math.max(full, times.length)
+}

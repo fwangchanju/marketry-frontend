@@ -11,7 +11,10 @@ import type { SnapshotSource } from '@/markets/snapshotSource'
 export function snapshotMarketData(source: SnapshotSource, taxonomy: SnapshotTaxonomy, holidayColor: string, isLoading: boolean): MarketScreenData {
   const { market, label, currencyUnit, tree, indexBars, isError, isFetching, refetchAll, refreshHelp, sessionChip, snapshotTime, liveSnapshotTime, rangeStart, rangeExcludedStocks, select, selectRange, intradayDelta, basis } = source
   // 종가 기준 화면(애프터마켓 중 종가 줄을 보는 것)은 지난 날짜를 고른 것이 아니라 같은 날 기준만 바꾼 것이다.
-  const isPastSnapshot = rangeStart !== null || (snapshotTime !== null && liveSnapshotTime !== null && snapshotTime !== liveSnapshotTime && basis.isCloseView === false)
+  // 재생 중에는 지금 보이는 시각이 아니라 고른 날짜로 판단한다(오늘을 재생해도 지난 날짜 보기가 아니다).
+  const isPastSnapshot = rangeStart !== null || (source.replay?.isOpen
+    ? source.isPinned
+    : snapshotTime !== null && liveSnapshotTime !== null && snapshotTime !== liveSnapshotTime && basis.isCloseView === false)
   return {
     id: market,
     label,
@@ -28,7 +31,7 @@ export function snapshotMarketData(source: SnapshotSource, taxonomy: SnapshotTax
       rangeStart,
       excludedStocks: rangeExcludedStocks,
       clear: () => select(null),
-      replay: null,
+      replay: source.replay,
       picker: <MarketDatePicker market={market} snapshotTime={snapshotTime} liveTime={liveSnapshotTime} rangeStart={rangeStart} holidayColor={holidayColor} onSelect={select} onSelectRange={selectRange} />,
     },
     isMineEmpty: taxonomy === 'MINE' && tree.every(node => collectItems(node).length === 0),
