@@ -147,3 +147,15 @@ test('일반 페이지는 글꼴을 저장소에 두지 않는다', async () => 
     delete globalThis.location
   }
 })
+
+test('미리 받아 둔 글꼴은 캡처 때 다시 요청하지 않는다', async () => {
+  const { fontCssFor: freshFontCssFor, preloadCaptureFonts } = await import('./captureFonts.ts?preload')
+  document.styleSheets = [{ cssRules: [new FakeFontFace('/preload.woff2')] }]
+  let requests = 0
+  globalThis.fetch = uncached(async () => { requests += 1; return { ok: true, blob: async () => new Blob(['font']) } })
+  preloadCaptureFonts(root)
+  await new Promise(resolve => setTimeout(resolve, 300))
+  assert.equal(requests, 1)
+  assert.match(await freshFontCssFor(root), /data:font\/woff2/)
+  assert.equal(requests, 1)
+})
