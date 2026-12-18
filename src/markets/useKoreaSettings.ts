@@ -196,6 +196,8 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     // 한국 정규장은 09:00~15:40 칸(15:35 종가 칸 포함)이다. 종가 보기는 시각과 상관없이 정규장 종가끼리 비교한다.
     regular: changeRateChoice === 'close' || isKoreaRegularSnapshot(data?.snapshotTime ?? null),
     enabled: isMapPage && stockChangeEnabled,
+    // 하루 재생 중이면 그날 지수를 한 번에 받아 칸마다 기다리지 않는다.
+    replayDate: replay?.isOpen ? data?.snapshotTime?.slice(0, 10) ?? null : null,
   })
   const stockChange = useStockChangeFilter(source, stockChangeIndex, isMapPage)
   const directionFilters = useMemo(() => ({ stockChange: stockChange.rule }), [stockChange.rule])
