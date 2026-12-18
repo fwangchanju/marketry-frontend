@@ -234,3 +234,9 @@ export async function fontCssFor(root: HTMLElement | HTMLElement[]): Promise<str
   if (picked.length === 0) return undefined
   return embedFontUrls(picked.join('\n'))
 }
+
+// 지도를 다 그린 뒤 캡처에 쓸 글꼴 조각을 미리 받아 둔다(2026-12-19). 화면에 안 쓰인 조각을 첫 캡처 때 하나씩 받느라
+// 몇 초 걸리던 것을 캡처 전에 끝내 둔다. 받는 방식(한 번에 하나·0.1초 간격, 브라우저 캐시 먼저)은 캡처와 같다. 실패하면 캡처 때 다시 받는다.
+export function preloadCaptureFonts(root: HTMLElement): void {
+  fontCssFor(root).catch(() => undefined)
+}

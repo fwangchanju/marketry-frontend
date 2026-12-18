@@ -50,6 +50,7 @@ import { useScreenshotShare } from '@/hooks/useScreenshotShare'
 import { CAPTURE_ID } from '@/utils/captureIds'
 import { SUMMARY_CAPTURE_FRAME_WIDTH, MAP_MOBILE_CAPTURE_FRAME_HEIGHT, screenshotElementToDataUrl } from '@/utils/screenshotToPreview'
 import { reportClientMetric } from '@/utils/clientMetrics'
+import { preloadCaptureFonts } from '@/utils/captureFonts'
 import { collectHiddenReasons } from '@/utils/hiddenStockReason'
 import MapStockSearch, { MapStockSearchChip, MapStockSearchMobileButton } from '@/components/MapStockSearch'
 import type { HeatmapFocus } from '@/utils/heatmapFocus'
@@ -317,6 +318,15 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     window.marketryCaptureMap = capture
     return () => { delete window.marketryCaptureMap }
   }, [isMobileCaptureMode, isMobileCaptureReady])
+  // 지도가 그려지고 잠시 뒤 스크린샷용 글꼴을 미리 받아 둔다. 텔레그램 렌더러는 자기 저장소를 쓰므로 하지 않는다.
+  const canPreloadCaptureFonts = !isMobileCaptureMode && !isLoading && !isError && visibleItems.length > 0
+  useEffect(() => {
+    if (!canPreloadCaptureFonts) return
+    const timeoutId = window.setTimeout(() => {
+      if (screenshotRef.current) preloadCaptureFonts(screenshotRef.current)
+    }, 3000)
+    return () => window.clearTimeout(timeoutId)
+  }, [canPreloadCaptureFonts, routeMarket])
   // PC 툴바. 화면에서는 이 자리에, MOBILE 판에서는 캡처와 같은 방식으로 복제할 원본으로 쓴다.
   const mapToolbarNode = <Toolbar><MarketToolbar page="MAP" market={market} menu={menu} right={isMobileMapFrame ? null : (
     <span className="flex min-w-0 items-center gap-1">
