@@ -318,13 +318,13 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     window.marketryCaptureMap = capture
     return () => { delete window.marketryCaptureMap }
   }, [isMobileCaptureMode, isMobileCaptureReady])
-  // 지도가 그려지고 잠시 뒤 스크린샷용 글꼴을 미리 받아 둔다. 텔레그램 렌더러는 자기 저장소를 쓰므로 하지 않는다.
+  // 지도가 그려지고 1초 뒤 스크린샷용 글꼴을 미리 받아 둔다(2026-12-19 3초→1초, 지도 뜨자마자 누르는 경우). 텔레그램 렌더러는 자기 저장소를 쓰므로 하지 않는다.
   const canPreloadCaptureFonts = !isMobileCaptureMode && !isLoading && !isError && visibleItems.length > 0
   useEffect(() => {
     if (!canPreloadCaptureFonts) return
     const timeoutId = window.setTimeout(() => {
       if (screenshotRef.current) preloadCaptureFonts(screenshotRef.current)
-    }, 3000)
+    }, 1000)
     return () => window.clearTimeout(timeoutId)
   }, [canPreloadCaptureFonts, routeMarket])
   // PC 툴바. 화면에서는 이 자리에, MOBILE 판에서는 캡처와 같은 방식으로 복제할 원본으로 쓴다.
