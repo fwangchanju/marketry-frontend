@@ -1544,3 +1544,23 @@ html[data-settings-left='true'] .settings-side-nav { left: auto; right: 0; }
 html[data-logo-text-covered] .logo-pc-text {
   display: none;
 }
+
+/* 설정창 긴 가로선(머리 줄 아래·탭 줄 아래·MODE 위)은 양 끝을 조금씩 줄여 그린다(2026-12-19 사용자 시험).
+   원래 테두리는 투명하게 두어 선 두께 자리는 그대로 남기고, 같은 자리에 양 끝을 뺀 선을 덧그린다. */
+.settings-long-line-b,
+.settings-long-line-t {
+  position: relative;
+  border-color: transparent;
+}
+.settings-long-line-b::after,
+.settings-long-line-t::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 1px;
+  background: var(--ui-border);
+  pointer-events: none;
+}
+.settings-long-line-b::after { bottom: -1px; }
+.settings-long-line-t::after { top: -1px; }

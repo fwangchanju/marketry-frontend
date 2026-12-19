@@ -77,8 +77,11 @@ const SECTOR_HEADER_HEIGHT_ADJUSTMENT = -1
 export function sectorHeaderHeight(depth: number): number {
   return Math.round(sectorHeaderFontSize(depth) * SECTOR_HEADER_HEIGHT_RATIO) + SECTOR_HEADER_HEIGHT_ADJUSTMENT
 }
+// 분류 줄(헤더)과 그 아래 내용(하위 분류 줄·종목) 사이 틈 — 위아래 배지가 맞닿아 겹쳐 보이지 않게 1px 띄운다(2026-12-19 사용자 결정).
+// 헤더 자체 높이(sectorHeaderHeight)는 그대로 두고, 레이아웃이 비워 두는 윗공간(paddingTop)에만 더한다.
+export const SECTOR_HEADER_GAP = 1
 // 형제 섹터끼리의 간격 — d3 heatmap의 paddingInner(섹터 자식을 둔 노드 기준).
-export const SECTOR_SIBLING_GAP = 5
+export const SECTOR_SIBLING_GAP = 4
 // 형제 종목끼리의 간격 — 자식이 전부 종목(하위 섹터가 하나도 없음)인 노드에서만 적용된다.
 // 종목은 border-box라 테두리가 안쪽으로 그려지므로 간격을 테두리 두께만큼만 둬도 안 겹친다.
 export const ITEM_SIBLING_GAP = 1
@@ -177,7 +180,7 @@ export function useHeatmapLayout(
         // 태그 칸은 단계로 세지 않는다.
         const tagDepth = node.ancestors().some(ancestor => ancestor.data.isTagGroup) ? 1 : 0
         const renderDepth = node.depth - 1 - (selfSectorName !== null ? 1 : 0) - tagDepth
-        return sectorHeaderHeight(renderDepth)
+        return sectorHeaderHeight(renderDepth) + SECTOR_HEADER_GAP
       })
       .round(true)
 
