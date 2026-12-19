@@ -61,6 +61,9 @@ const SECTOR_HEADER_STYLES = [
   { background: 'bg-ui-control-hover', baseColor: 'var(--ui-control-hover)', text: 'text-ui-white', border: 'border-0' },
 ]
 
+// 시험: 업종 배지 배경 없이 글자만(2026-12-19 사용자 시험 요청). false로 바꾸면 원래 배지.
+const SECTOR_NAME_TEXT_ONLY = true
+
 function sectorHeaderStyle(depth: number) {
   return SECTOR_HEADER_STYLES[Math.min(depth, SECTOR_HEADER_STYLES.length - 1)]
 }
@@ -254,7 +257,8 @@ function SectorBox({
                 지표는 작은 글꼴의 기준선만 공유하고 별도 줄 높이를 더하지 않는다. */}
             <span
               className={`flex h-full min-w-0 items-center ${isTopPick ? '' : 'rounded-[3px] px-1'}`}
-              style={{ background: isTopPick ? undefined : nameChipBackground }}
+              // 시험(2026-12-19): 업종 배지 배경을 빼고 글자만 둔다. 되돌리려면 background: isTopPick ? undefined : nameChipBackground.
+              style={{ background: isTopPick || SECTOR_NAME_TEXT_ONLY ? undefined : nameChipBackground }}
             >
               <span className="overflow-hidden whitespace-nowrap">
                 {depthMark}{sector.sectorName}

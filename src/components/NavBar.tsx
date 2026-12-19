@@ -93,7 +93,8 @@ export default function NavBar({ hideAccount = false, staticMode = false, banner
       >
         <MarketryLogo layout="horizontalClean" className="h-auto w-[min(13rem,calc(100vw-10rem))]" />
       </Link>
-      <div id="nav-actions-slot" className="absolute right-[12px] top-[61px] flex items-center gap-0">{actions}</div>
+      {/* 오른쪽 16px — 위 계정 버튼과 오른쪽 끝을 맞추고, 설정 버튼 가운데가 설정창 i 아이콘·토글 줄과 한 줄이 된다(2026-12-19 사용자 결정, 예전 12px). */}
+      <div id="nav-actions-slot" className="absolute right-[16px] top-[61px] flex items-center gap-0">{actions}</div>
       <div data-account-area className={centered ? 'absolute right-[16px] top-[13px] flex items-center gap-3' : 'flex items-center gap-3'}>
       {hideAccount ? null : (
       // 비로그인의 사람 모양 칸과 로그인한 프로필 사진 칸은 크기와 자리가 같아서, 로그인 상태가 바뀌어도 오른쪽 위 모양이 달라지지 않는다.
