@@ -11,7 +11,6 @@ import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import ToolbarModeText from '@/components/ToolbarModeText'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
-import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
 import { usePageSetting } from '@/hooks/usePageSetting'
 import { useScreenshotShare } from '@/hooks/useScreenshotShare'
 import { useIsLoggedIn } from '@/hooks/useSession'
@@ -71,17 +70,16 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
   const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
   const { target: screenshotTarget, isOpen: isShareOpen, open: openScreenshot, close: closeScreenshot, copy, copyLabel, isCopying } = useScreenshotShare()
   const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
-  const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
   const tabLabel = isStock ? '종목' : '섹터'
   const tabIcon = isStock ? 'stock-single' : 'industry'
   return (
     <div className="flex h-screen select-none flex-col overflow-hidden bg-ui-background" style={{ '--mine-accent': mineStrongColor } as CSSProperties}>
       <NavBar />
-      <NavSubBar actions={<NavBarPageActions onOpenShare={() => openScreenshot(screenshotRef.current)} isScreenshotOpen={isShareOpen} onToggleSettings={() => setIsSettingsOpen(open => !open)} isSettingsOpen={isSettingsOpen} isNativeFullscreen={isNativeFullscreen} onToggleFullscreen={handleToggleNativeFullscreen} />} />
+      <NavSubBar actions={<NavBarPageActions onOpenShare={() => openScreenshot(screenshotRef.current)} isScreenshotOpen={isShareOpen} onToggleSettings={() => setIsSettingsOpen(open => !open)} isSettingsOpen={isSettingsOpen} isSettingsOnLeft={isOnLeft} onToggleSettingsSide={toggleSide} />} />
       <div className="flex min-h-0 flex-1">
         {/* 캡처는 [툴바+본문] 열만 찍는다 — 설정창은 넣지 않는다. */}
         <div ref={rowRef} className="main-settings-row relative z-10 flex min-h-0 min-w-0 flex-1 overflow-hidden bg-ui-background text-ui-white">
-          <div ref={screenshotRef} data-main-area className="relative mt-[4px] flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
+          <div ref={screenshotRef} data-main-area className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
             <div className="main-toolbar mt-[3px] mb-[8px] flex h-7 w-full shrink-0 items-center justify-between bg-ui-background/70 text-sm font-bold text-ui-white">
               <div className="flex h-full shrink-0 items-center gap-2">
                 <ToolbarModeText page={page} label={label} showChevron menu={menu} />
@@ -108,7 +106,7 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
             </EmptyMessageAreaContext.Provider>
             <DisclaimerFooter />
           </div>
-          <div className={`flex shrink-0 pt-[4px] ${isOnLeft ? 'order-first' : ''}`}>
+          <div className={`flex shrink-0 ${isOnLeft ? 'order-first' : ''}`}>
             <SettingsPanel
               {...panel}
               strongIndustryColor={mineStrongColor}
@@ -124,7 +122,6 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
               isOpen={isSettingsOpen}
               onOpenChange={setIsSettingsOpen}
               isOnLeft={isOnLeft}
-              onToggleSide={toggleSide}
               sectionOrder={publishControls === null ? ['custom'] : ['custom', 'adminOps']}
               taxonomyAtBottom
               taxonomy={taxonomy}

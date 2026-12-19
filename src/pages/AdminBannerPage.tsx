@@ -22,7 +22,6 @@ import ToolbarModeText from '@/components/ToolbarModeText'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import ScreenshotModal from '@/components/ScreenshotModal'
 import { useSession } from '@/hooks/useSession'
-import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
 import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import { screenshotElementToClipboard, copyDataUrlToClipboard } from '@/utils/screenshotToClipboard'
 import { isAdminSession } from '@/utils/adminAccess'
@@ -309,7 +308,6 @@ export default function AdminBannerPage() {
   const navigate = useNavigate()
   const { data: session, isLoading } = useSession()
   const isAdmin = isAdminSession(session)
-  const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
   const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
   const { isOnLeft: isSettingsOnLeft, toggleSide: toggleSettingsSide } = useSettingsPanelSide()
   const [isShareOpen, setIsShareOpen] = useState(false)
@@ -693,8 +691,8 @@ export default function AdminBannerPage() {
       <NavSubBar
         actions={
           <NavBarPageActions
-            isNativeFullscreen={isNativeFullscreen}
-            onToggleFullscreen={handleToggleNativeFullscreen}
+            isSettingsOnLeft={isSettingsOnLeft}
+            onToggleSettingsSide={toggleSettingsSide}
             onToggleSettings={() => setIsSettingsOpen(previous => !previous)}
             isSettingsOpen={isSettingsOpen}
             onOpenShare={() => setIsShareOpen(true)}
@@ -704,7 +702,7 @@ export default function AdminBannerPage() {
       />
       <div className="flex min-h-0 flex-1">
         <div className="main-settings-row relative z-10 flex min-h-0 min-w-0 flex-1 overflow-hidden bg-ui-background text-ui-white">
-          <div ref={screenshotRef} data-main-area className="relative mt-[4px] flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
+          <div ref={screenshotRef} data-main-area className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
             {isLoading ? (
               <p role="status" className="m-auto text-base text-ui-text">관리자 권한을 확인하는 중입니다.</p>
             ) : !isAdmin ? (
@@ -895,14 +893,13 @@ export default function AdminBannerPage() {
             <DisclaimerFooter />
           </div>
           {isAdmin && (
-            <div className={`flex shrink-0 pt-[4px] ${isSettingsOnLeft ? 'order-first' : ''}`}>
+            <div className={`flex shrink-0 ${isSettingsOnLeft ? 'order-first' : ''}`}>
               <SettingsPanel
                 pageLabel="Banner"
                 showPreferenceActions={false}
                 isOpen={isSettingsOpen}
                 onOpenChange={setIsSettingsOpen}
                 isOnLeft={isSettingsOnLeft}
-                onToggleSide={toggleSettingsSide}
                 sectionOrder={['adminBanner']}
                 headerRight={rotationHeaderActions}
               >

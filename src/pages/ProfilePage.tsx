@@ -18,7 +18,6 @@ import DisclaimerFooter from '@/components/DisclaimerFooter'
 import { InfoPageHeading } from '@/components/InfoDocument'
 import { useLeaveToEntryPage } from '@/hooks/useLeaveToEntryPage'
 import { useLoginGate } from '@/hooks/useLoginGate'
-import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
 import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import { useCheckNickname, useDeleteProfileImage, useUpdateNickname, useUploadProfileImage } from '@/hooks/useProfile'
 import { useLogout, useSession, useWithdrawAccount } from '@/hooks/useSession'
@@ -66,7 +65,6 @@ export default function ProfilePage() {
   const [imageMessage, setImageMessage] = useState<{ kind: 'error' | 'done'; text: string } | null>(null)
   const [isImageBusy, setIsImageBusy] = useState(false)
   const [nicknameFocused, setNicknameFocused] = useState(false)
-  const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
   const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
   const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
   const [isShareOpen, setIsShareOpen] = useState(false)
@@ -243,8 +241,8 @@ export default function ProfilePage() {
       <NavSubBar
         actions={
           <NavBarPageActions
-            isNativeFullscreen={isNativeFullscreen}
-            onToggleFullscreen={handleToggleNativeFullscreen}
+            isSettingsOnLeft={isOnLeft}
+            onToggleSettingsSide={toggleSide} settingsPanelName="정보 패널"
             onToggleSettings={() => setIsSettingsOpen(open => !open)}
             isSettingsOpen={isSettingsOpen}
             onOpenShare={() => setIsShareOpen(true)}
@@ -254,7 +252,7 @@ export default function ProfilePage() {
       />
       <div className="flex min-h-0 flex-1">
         <div ref={rowRef} className="main-settings-row relative z-10 flex min-h-0 min-w-0 flex-1 overflow-hidden bg-ui-background">
-        <main ref={screenshotRef} data-main-area className="relative mt-[4px] flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">
+        <main ref={screenshotRef} data-main-area className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">
           <Toolbar>
             <ToolbarModeText page="ACCOUNT" label="PROFILE" />
           </Toolbar>
@@ -421,8 +419,8 @@ export default function ProfilePage() {
           </PageMainFrame>
           <DisclaimerFooter />
         </main>
-        {isSettingsOpen && <div className={`flex shrink-0 pt-[4px] ${isOnLeft ? 'order-first' : ''}`}>
-          <PageInfoPanel title="Account" tabLabel="PROFILE" description="이메일과 프로필을 관리합니다." note="닉네임 변경은 7일마다 가능합니다." icon="member" isOnLeft={isOnLeft} onToggleSide={toggleSide} />
+        {isSettingsOpen && <div className={`flex shrink-0 ${isOnLeft ? 'order-first' : ''}`}>
+          <PageInfoPanel title="Account" tabLabel="PROFILE" description="이메일과 프로필을 관리합니다." note="닉네임 변경은 7일마다 가능합니다." icon="member" />
         </div>}
         </div>
       </div>

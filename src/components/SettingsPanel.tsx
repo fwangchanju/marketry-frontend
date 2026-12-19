@@ -16,7 +16,6 @@ import { hexToHsl, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import HeatmapColorThresholdEditorPanel, { type ColorThresholdEditorProps } from '@/components/HeatmapColorThresholdEditorPanel'
 import { SettingsMemberInfoButton, SettingsMemberInfoPopover } from '@/components/SettingsMemberInfo'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
-import SettingsPanelSideToggle from '@/components/SettingsPanelSideToggle'
 import { SETTINGS_PANEL_TAB_ICON_CLASS, SettingsPanelHeader, SettingsPanelTabList } from '@/components/SettingsPanelChrome'
 import SettingsDropdown from '@/components/SettingsDropdown'
 import { CheckIcon, HistoryIcon, RefreshIcon, ReturnArrowIcon, NotSavedIcon } from '@/components/icons/AppIcons'
@@ -30,6 +29,7 @@ import { useLoginGate } from '@/hooks/useLoginGate'
 import { useCustomPreferences } from '@/hooks/useCustomPreferences'
 import { commitDrafts, discardDrafts, draftScopeOfKeyMap, useHasDraftForKeys, useHasDrafts, type DraftScope } from '@/utils/settingsDraft'
 import { COLOR_SCALE_SETTING_KEY, isResettableSetting } from '@/utils/settingsSchema'
+import { resetBrowserScreenSettings } from '@/utils/resetBrowserScreenSettings'
 import { createDefaultColorScale } from '@/utils/heatmapColorScale'
 import { colorScaleDraftSession } from '@/utils/colorScaleDraftSession'
 import { MINE_COLOR_SETTING_KEYS, profileSettingKey, type SettingsProfile } from '@/utils/settingsSchema'
@@ -1377,7 +1377,7 @@ function SettingsTaxonomySelector({
   const isLocked = (key: TaxonomyKey) => onlyTaxonomy !== undefined && key !== onlyTaxonomy && alsoTaxonomies?.includes(key) !== true
 
   return (
-    <div data-settings-side-toggle-top-anchor={atBottom || undefined} style={atBottom ? { backgroundColor: TAXONOMY_BACKGROUND_COLOR } : undefined} className={`${atBottom ? 'shrink-0 border-t border-ui-border px-[22px] pt-3 pb-[calc(0.75rem_-_4px)]' : 'mb-6 pt-3 pb-6'} text-ui-white`}>
+    <div style={atBottom ? { backgroundColor: TAXONOMY_BACKGROUND_COLOR } : undefined} className={`${atBottom ? 'shrink-0 border-t border-ui-border px-[22px] pt-3 pb-3' : 'mb-6 pt-3 pb-6'} text-ui-white`}>
       <div className="grid h-6 grid-cols-3 items-center gap-[6px]">
         <p data-map-select-title className="col-span-2 font-roboto-latin flex h-6 items-center whitespace-nowrap uppercase text-lg font-bold leading-none text-ui-white">
         {/* 발표 자료의 제목 강조처럼 앞에 세로 막대를 하나 둔다. 색은 홈페이지 메인색(청록)이다. */}
@@ -1386,7 +1386,7 @@ function SettingsTaxonomySelector({
         </p>
         <div className="col-span-1 flex justify-center"><div className="mr-[7px]">{actions}</div></div>
       </div>
-      <div data-settings-side-toggle-bottom-anchor role="radiogroup" aria-label={TAXONOMY_SELECT_TITLE} className="relative mt-2 grid grid-cols-3 gap-[6px]">
+      <div role="radiogroup" aria-label={TAXONOMY_SELECT_TITLE} className="relative mt-2 grid grid-cols-3 gap-[6px]">
         <SlidingHighlight count={options.length} index={options.findIndex(option => isSelected(option.key))} className="rounded-[4px] bg-brand-surface" />
         {options.map(option => option.empty ? <div key={option.label} aria-hidden="true" /> : (
           <button
@@ -2499,9 +2499,8 @@ interface Props {
   // 지도 페이지의 현재/전체 종목 수를 제목 바로 옆에 표시한다.
   stockCountLabel?: string
   onRequestLogin?: () => void
-  // 설정창이 화면 왼쪽에 붙어 있는지와 좌우 이동 함수 — onToggleSide를 넘긴 페이지에서만 헤더에 이동 화살표를 보인다.
+  // 설정창이 화면 왼쪽에 붙어 있는지. 좌우 이동 버튼은 상단 영역(NavBarPageActions)에 있다(2026-12-19).
   isOnLeft?: boolean
-  onToggleSide?: () => void
   // 실제로 보여줄 옵션 섹션들 — 페이지가 자기한테 유효한 Settings*Section만 골라 조립한다.
   // 아무것도 안 넘기면(요약/어드민처럼 이 설정이 전혀 적용 안 되는 페이지) 헤더만 있는 빈 사이드바가 된다.
   children?: ReactNode
@@ -2545,7 +2544,6 @@ export default function SettingsPanel({
   stockCountLabel,
   onRequestLogin,
   isOnLeft = false,
-  onToggleSide,
   plainContent,
   plainTabLabel,
   customTabLabel,
@@ -2600,7 +2598,7 @@ export default function SettingsPanel({
     if (!await appConfirm(`[${taxonomyName}] 모드의 설정을 초기화하시겠습니까?`, {
       title: '설정 초기화',
       mutedMessage: '한국, 일본, 대만, 미국에 모두 적용됩니다.',
-      followupMessage: '태그와 제외 그룹은 그대로 남습니다.',
+      followupMessage: '태그는 그대로 남습니다.\n설정창 위치 등 이 브라우저의 화면 설정도 처음으로 돌아갑니다.',
       followupTone: 'gray',
     })) return
     const entries: Array<[string, unknown]> = Object.keys(preferences).filter(key => isResettableSetting(key, settingsProfile)).map(key => [key, undefined])
@@ -2612,12 +2610,13 @@ export default function SettingsPanel({
         .then(() => {
           discardDrafts(draftScope)
           if (settingsProfile === 'mine') colorScaleDraftSession.replace(createDefaultColorScale())
+          // 상단에 있던 브라우저 초기화 버튼을 여기로 합쳤다(2026-12-19 사용자 결정): 이 브라우저의 화면 설정(설정창 위치·캡처창 선택 등)도 비우고 새로 그린다.
+          resetBrowserScreenSettings()
         })
         .catch(() => appAlert('설정을 초기화하지 못했습니다.\n잠시 후 다시 시도해 주세요.', { title: '초기화 실패' }))
         .finally(() => setIsSavingPreferences(false))
     })
   }
-  // 좌우 이동 탭은 "Mode" 줄(앞에 색 막대가 있는 줄)의 높이에 맞춘다. 그 줄이 없으면 가운데에 둔다.
   const tabStorageKey = `settingsPanel.tab.${tabStorageName ?? pageLabel ?? 'Settings'}`
   const [activeSection, setActiveSection] = useState<SettingsPanelSectionId>(() => {
     try {
@@ -2736,15 +2735,14 @@ export default function SettingsPanel({
 
   return (
     // 바깥 감싸개: 지도 쪽 가장자리 가운데에 튀어나오는 좌우 이동 탭을 패널(overflow-hidden) 밖에 그리려고 둔다. 슬라이드 애니메이션도 여기에 붙는다.
-    <div data-settings-panel-shell className={`relative z-20 mb-[4px] flex shrink-0 ${animationClass}`}>
-    {onToggleSide && <SettingsPanelSideToggle isOnLeft={isOnLeft} onToggleSide={onToggleSide} />}
+    <div data-settings-panel-shell className={`relative z-20 flex shrink-0 ${animationClass}`}>
     <div
       data-settings-panel
       data-settings-profile={hasTaxonomySelector ? settingsProfile : undefined}
-      className="relative tabular-nums select-none flex w-[300px] shrink-0 flex-col overflow-hidden rounded-md border border-ui-border bg-ui-panel"
+      className="relative tabular-nums select-none flex w-[300px] shrink-0 flex-col overflow-hidden border border-ui-border bg-ui-panel"
       style={{ '--accent': 'var(--panel-gray)', '--accent-hover': 'var(--ui-white)', '--accent-light': 'var(--panel-gray)', '--mine-accent': strongIndustryColor ?? '#fff59d' } as CSSProperties}
     >
-      {/* 메인 툴바의 줄 높이(상하 여백 포함 39px)에 맞춘다. 제목과 헤더 조작부는 28px 안에서 세로 가운데 둔다. */}
+      {/* 머리 줄 아래부터 지도 시작까지(구분선 + 툴바 줄 + 구분선)와 같은 높이라 아래 선이 지도 윗선과 맞는다. 제목과 헤더 조작부는 세로 가운데 둔다. */}
       <SettingsPanelHeader>
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <p className="font-roboto-latin flex h-7 w-[88px] min-w-[88px] items-center whitespace-nowrap uppercase text-lg font-bold leading-none text-ui-white">

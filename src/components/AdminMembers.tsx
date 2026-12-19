@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import { adminMenu } from '@/utils/marketMenu'
 import { createPortal } from 'react-dom'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
 import ScrollArea from '@/components/ScrollArea'
@@ -9,8 +8,6 @@ import ColumnFilterButton from '@/components/ColumnFilterButton'
 import AuthProviderIcon from '@/components/AuthProviderIcon'
 import { SearchBar } from '@/components/ReadOnlyTaxonomySheet'
 import StockSortHeader from '@/components/StockSortHeader'
-import Toolbar from '@/components/Toolbar'
-import ToolbarModeText from '@/components/ToolbarModeText'
 import { appAlert, appConfirm, appWarnConfirm } from '@/utils/appDialogBus'
 import SelectionHintBubble from '@/components/SelectionHintBubble'
 import { useRowRangeSelection } from '@/hooks/useRowRangeSelection'
@@ -68,7 +65,7 @@ function daysSinceLastAccess(value: string | null): number | null {
   return Math.max(0, Math.floor((today - lastAccessDay) / 86_400_000))
 }
 
-export default function AdminMembers({ userId, specialContainer, nicknameContainer, paginationContainer }: { userId: number; specialContainer: HTMLElement | null; nicknameContainer: HTMLElement | null; paginationContainer: HTMLElement | null }) {
+export default function AdminMembers({ userId, toolbarSearchContainer, specialContainer, nicknameContainer, paginationContainer }: { userId: number; toolbarSearchContainer: HTMLElement | null; specialContainer: HTMLElement | null; nicknameContainer: HTMLElement | null; paginationContainer: HTMLElement | null }) {
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState('')
   const [query, setQuery] = useState('')
@@ -191,9 +188,8 @@ export default function AdminMembers({ userId, specialContainer, nicknameContain
 
   return (
     <section aria-label="회원 정보" className="flex h-full min-h-0 w-full flex-col text-sm">
-      <Toolbar>
-        <ToolbarModeText page="ADMIN" label="MEMBER" showChevron menu={adminMenu('MEMBER')} />
-        <div className="ml-1 flex min-w-0 flex-1 items-center">
+      {/* 검색창은 회원 관리 화면의 툴바 줄(메인 영역 바로 안)에 넣는다. */}
+      {toolbarSearchContainer && createPortal(
           <SearchBar
             inline
             query={draft}
@@ -210,8 +206,9 @@ export default function AdminMembers({ userId, specialContainer, nicknameContain
               </button>
             ) : null}
           />
-        </div>
-      </Toolbar>
+        ,
+        toolbarSearchContainer,
+      )}
       <div className="flex min-h-0 flex-1 flex-col border border-ui-border" aria-busy={members.isFetching}>
       <ScrollArea overlay viewportRef={scrollContainerRef} scrollLabel="회원 목록" className="min-h-0 flex-1">
         {selectionHint.isOpen && <SelectionHintBubble onClose={selectionHint.close} />}

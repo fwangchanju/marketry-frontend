@@ -7,7 +7,7 @@ import PathBar, { type PathCrumb } from '@/components/PathBar'
 // 판 바깥 여백(MapScreen MOBILE 판의 padding과 같은 값).
 const MAP_FRAME_PADDING = 8
 
-export default function MobileMapHeatmapFrame({ path, marketLabel, strongIndustryColor, heatmapProps, mobilePath = false, onGoToDepth }: {
+export default function MobileMapHeatmapFrame({ path, marketLabel, strongIndustryColor, heatmapProps, mobilePath = false, onGoToDepth, captureGap = false }: {
   path: string[]
   marketLabel: string
   strongIndustryColor: string
@@ -16,6 +16,8 @@ export default function MobileMapHeatmapFrame({ path, marketLabel, strongIndustr
   mobilePath?: boolean
   // 경로 줄 이름을 누르면 그 단계로 올라간다(실제 MOBILE 화면만). 없으면 이름은 누를 수 없다(캡처).
   onGoToDepth?: (depth: number) => void
+  // 캡처 판이면 툴바 아래 빈 줄을 구분선 굵기로 줄인다. 실제 MOBILE 화면·스와이프 미리보기는 8px 그대로.
+  captureGap?: boolean
 }) {
   const crumbs: PathCrumb[] = [
     { key: 'market', label: marketLabel, onClick: onGoToDepth ? () => onGoToDepth(0) : undefined },
@@ -28,7 +30,8 @@ export default function MobileMapHeatmapFrame({ path, marketLabel, strongIndustr
         ? <div className="px-1"><MobileFramePathBar crumbs={crumbs} framePadding={MAP_FRAME_PADDING} accentColor={strongIndustryColor} /></div>
         : (
           <>
-            <div aria-hidden="true" className="h-2 shrink-0" />
+            {/* 캡처(텔레그램·캡처 창 MOBILE)는 툴바와 지도 사이를 PC 캡처처럼 구분선 굵기(4px)로 둔다(2026-12-19 사용자 결정). */}
+            <div aria-hidden="true" className={captureGap ? 'h-(--divider) shrink-0' : 'h-2 shrink-0'} />
             {path.length > 0 && <PathBar crumbs={crumbs} accentColor={strongIndustryColor} />}
           </>
         )}

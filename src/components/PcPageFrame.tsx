@@ -8,7 +8,6 @@ import NavSubBar from '@/components/NavSubBar'
 import ScreenshotModal from '@/components/ScreenshotModal'
 import Toolbar from '@/components/Toolbar'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
-import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
 import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import { useScreenshotShare } from '@/hooks/useScreenshotShare'
 
@@ -27,7 +26,6 @@ export default function PcPageFrame({ toolbar, infoPanel, children, noScreenshot
 }) {
   const mainRef = useRef<HTMLElement>(null)
   const { target, isOpen, open, close, copy, copyLabel, isCopying } = useScreenshotShare()
-  const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
   const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
   // 열림 상태는 다른 화면의 설정창과 같은 저장값을 쓴다.
   const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
@@ -41,21 +39,21 @@ export default function PcPageFrame({ toolbar, infoPanel, children, noScreenshot
             isScreenshotOpen={isOpen}
             onToggleSettings={() => setIsSettingsOpen(open => !open)}
             isSettingsOpen={isSettingsOpen}
-            isNativeFullscreen={isNativeFullscreen}
-            onToggleFullscreen={handleToggleNativeFullscreen}
+            isSettingsOnLeft={isOnLeft}
+            onToggleSettingsSide={toggleSide} settingsPanelName="정보 패널"
           />
         }
       />
       <div className="flex min-h-0 flex-1">
         {/* 다른 화면과 같은 본문 줄(main-settings-row) — 왼쪽 메뉴 자리만큼 비우고 좌우 4px 여백을 둔다. 스크린샷은 이 메인 영역만 찍는다. */}
         <div ref={rowRef} className="main-settings-row relative z-10 flex min-h-0 min-w-0 flex-1 overflow-hidden bg-ui-background">
-          <main ref={mainRef} data-main-area className="relative mt-[4px] flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">
+          <main ref={mainRef} data-main-area className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">
             <Toolbar>{toolbar}</Toolbar>
             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">{children}</div>
             {!noFooter && <DisclaimerFooter />}
           </main>
-          {isSettingsOpen && <div className={`flex shrink-0 pt-[4px] ${isOnLeft ? 'order-first' : ''}`}>
-            <PageInfoPanel title={infoPanel.title} tabLabel={infoPanel.tabLabel} description={infoPanel.description} icon={infoPanel.icon} isOnLeft={isOnLeft} onToggleSide={toggleSide} />
+          {isSettingsOpen && <div className={`flex shrink-0 ${isOnLeft ? 'order-first' : ''}`}>
+            <PageInfoPanel title={infoPanel.title} tabLabel={infoPanel.tabLabel} description={infoPanel.description} icon={infoPanel.icon} />
           </div>}
         </div>
       </div>

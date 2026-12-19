@@ -8,15 +8,23 @@ function scaleForLongSide(longSide: number): number {
   return Math.min(4, Math.max(0.5, SHARE_IMAGE_LONG_SIDE / longSide))
 }
 
-// 메인 영역 맨 아래 줄(면책 문구·범례, DisclaimerFooter)은 공유 이미지에 담지 않는다. MOBILE 캡처와 같게 본문 아래에 4px만 남긴다.
+// 메인 영역 맨 아래 줄(면책 문구·범례, DisclaimerFooter)은 공유 이미지에 담지 않는다.
 const CAPTURE_EXCLUDED_FOOTER_SELECTOR = '[data-capture-exclude-footer]'
-const CAPTURE_BOTTOM_PADDING = 4
+
+// PC 캡처의 사방 여백 — 화면의 구분선 굵기(index.css --divider)를 그대로 쓴다. 화면에서 구분선은 메인 영역 밖이라 찍히지 않으므로
+// 캡처할 때 같은 값을 위·아래·양옆에 붙여 화면과 같은 굵기로 보이게 한다. 값을 읽지 못하면 4px.
+export function captureEdgePadding(): number {
+  if (typeof document === 'undefined') return 4
+  const value = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--divider'))
+  return Number.isFinite(value) ? value : 4
+}
 
 function captureHeight(el: HTMLElement): number {
   const footer = Array.from(el.querySelectorAll<HTMLElement>(CAPTURE_EXCLUDED_FOOTER_SELECTOR)).find(row => row.offsetHeight > 0)
   if (!footer) return el.offsetHeight
-  const bodyHeight = footer.getBoundingClientRect().top - el.getBoundingClientRect().top
-  return Math.min(el.offsetHeight, Math.round(bodyHeight) + CAPTURE_BOTTOM_PADDING)
+  // 안내 문구 줄 위의 구분선(margin)까지 빼고 본문 끝에서 자른 뒤, 아래 여백은 캡처 여백 값만큼 붙인다.
+  const bodyHeight = footer.getBoundingClientRect().top - (Number.parseFloat(getComputedStyle(footer).marginTop) || 0) - el.getBoundingClientRect().top
+  return Math.round(bodyHeight) + captureEdgePadding()
 }
 
 // 서머리 전체 캡처는 화면 밖으로 넘친 세 항목의 너비까지 포함한다.
@@ -68,7 +76,8 @@ export function captureRegionRect(el: HTMLElement, selector: string, mode: 'thro
 }
 
 // data-capture-ignore가 붙은 요소(예: 지도 위 NXT 안내창과 그 어두운 배경)는 일시적인 알림이라 공유 이미지에 담지 않는다.
-const isCapturable = (node: Node) => !(node instanceof Element && node.hasAttribute('data-capture-ignore'))
+// 툴바 아이콘(toolbar-icon-button: 돋보기·하루 재생)도 담지 않는다 — 툴바는 배지만 캡처한다(2026-12-19 사용자 결정).
+const isCapturable = (node: Node) => !(node instanceof Element && (node.hasAttribute('data-capture-ignore') || node.classList.contains('toolbar-icon-button')))
 
 // 지도 모바일 캡처용 트리는 모바일을 선택했을 때만 렌더링한다. 선택 전환 중 이미 생성된 트리가 있어도
 // PC 이미지의 복제 대상에는 포함하지 않는다.
@@ -116,10 +125,11 @@ export function shareScreenshotOptions(el: HTMLElement, regionSelector?: string,
   const baseRegion = selectedRegion ?? (fullSize.width > el.offsetWidth || fullSize.height < el.offsetHeight ? { x: 0, y: 0, ...fullSize } : null)
   const region = baseRegion
     ? horizontalPadding > 0
-      ? { ...baseRegion, x: baseRegion.x - horizontalPadding, width: baseRegion.width + horizontalPadding * 2 }
+      ? { x: baseRegion.x - horizontalPadding, y: baseRegion.y - horizontalPadding, width: baseRegion.width + horizontalPadding * 2, height: baseRegion.height + horizontalPadding }
       : baseRegion
     : horizontalPadding > 0
-      ? { x: -horizontalPadding, y: 0, width: el.offsetWidth + horizontalPadding * 2, height: fullSize.height }
+      // 여백을 주면 양옆과 위에 붙인다. 아래 여백은 captureHeight가 이미 같은 값으로 붙인다.
+      ? { x: -horizontalPadding, y: -horizontalPadding, width: el.offsetWidth + horizontalPadding * 2, height: fullSize.height + horizontalPadding }
       : null
   if (!region) return { scale: shareScreenshotScale(el), ...base }
   return {

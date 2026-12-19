@@ -1,0 +1,6 @@
+// 툴바 줄의 아이콘 버튼(하루 재생·종목 검색) — 배지 바탕 없이 상단 영역 아이콘과 같은 규격으로 쓴다(2026-12-19 사용자 결정).
+// 칸 폭 28px·높이는 툴바 배지 높이, 아이콘 20px·선 1.6, 평소 회색 글자색, 마우스·키보드·열린 상태는 청록.
+// 규칙: 툴바의 아이콘은 캡처에 담지 않고 배지만 담는다(2026-12-19 사용자 결정). toolbar-icon-button 표시를 캡처가 빼므로 버튼마다 따로 표시하지 않는다.
+export const TOOLBAR_ICON_BUTTON_CLASS = 'toolbar-icon-button flex h-(--toolbar-badge-height) w-7 shrink-0 items-center justify-center border-0 bg-transparent p-0 outline-none transition-colors hover:text-[var(--brand)] focus-visible:text-[var(--brand)] disabled:pointer-events-none disabled:opacity-35'
+export const TOOLBAR_ICON_CLASS = 'h-5 w-5 shrink-0'
+export const TOOLBAR_ICON_STROKE = 1.6

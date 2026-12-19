@@ -4,7 +4,7 @@ import { BUTTON_ACCENT_CLASS, BUTTON_BASE_CLASS } from '@/components/buttonStyle
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { metricPageFromPath, reportClientMetric } from '@/utils/clientMetrics'
 import { CaptureWidthError, SUMMARY_CAPTURE_FRAME_WIDTH, MAP_MOBILE_CAPTURE_FRAME_HEIGHT, screenshotElementToDataUrl, screenshotFixedSummaryFrameToDataUrl } from '@/utils/screenshotToPreview'
-import { captureRegionRect, fullScreenshotSize } from '@/utils/screenshotScale'
+import { captureEdgePadding, captureRegionRect, fullScreenshotSize } from '@/utils/screenshotScale'
 import { screenshotFileName, downloadDataUrl } from '@/utils/screenshotToDownload'
 import { CheckIcon, CopyIcon, DownloadIcon, SummaryFrameCaptureIcon, MonitorIcon, SmartphoneIcon } from '@/components/icons/AppIcons'
 import Spinner from '@/components/Spinner'
@@ -83,7 +83,7 @@ export default function ScreenshotModal({
   const [highlightRegion, setHighlightRegion] = useState<{ left: number; top: number; width: number; height: number } | null>(() => {
     const frameOption = frameCaptureOptions?.find(option => selectedCapture === `frame:${option.id}`)
     if (!frameOption || !screenshotTarget) return null
-    return regionOverlay(screenshotTarget, frameOption.selector, frameOption.selectedSlot, mobileRegionOption?.monitorHorizontalPadding ?? 4)
+    return regionOverlay(screenshotTarget, frameOption.selector, frameOption.selectedSlot, mobileRegionOption?.monitorHorizontalPadding ?? captureEdgePadding())
   })
   const selectedFrame = frameCaptureOptions?.find(option => selectedCapture === `frame:${option.id}`)
   const showContextPreview = Boolean(selectedFrame)
@@ -91,8 +91,8 @@ export default function ScreenshotModal({
   const regionMode = selectedCapture === 'mobile' ? mobileRegionOption?.mode : selectedFrame?.mode ?? (selectedFrame ? 'element' : undefined)
   const onCloneNode = selectedCapture === 'mobile' ? mobileRegionOption?.onCloneNode : undefined
   // PC·전체 화면 캡처에는 페이지와 무관하게 좌우 4px 바깥 여백을 포함한다.
-  const horizontalPadding = selectedCapture === null ? mobileRegionOption?.monitorHorizontalPadding ?? 4 : 0
-  const fullPreviewPadding = mobileRegionOption?.monitorHorizontalPadding ?? 4
+  const horizontalPadding = selectedCapture === null ? mobileRegionOption?.monitorHorizontalPadding ?? captureEdgePadding() : 0
+  const fullPreviewPadding = mobileRegionOption?.monitorHorizontalPadding ?? captureEdgePadding()
   // 미리보기 이미지의 가로/세로 비율 — 화면에 꽉 차는 폭을 이 비율로 계산한다. 스크린샷 전(스피너)에도 같은 크기로 자리를 잡도록 처음에는
   // 스크린샷으로 찍을 영역의 비율로 어림잡고, 이미지가 로드되면 실제 비율로 바로잡는다.
   // 항목(프레임) 캡처로 열 때 팝업은 항목 하나가 아니라 전체 화면 위에 그 자리를 표시하는 그림을 보여 주므로, 처음 크기도 selectCapture와 같이 전체 화면 비율로 잡는다.
@@ -225,7 +225,7 @@ export default function ScreenshotModal({
     setSelectedCapture(next)
     const option = next === 'mobile' ? mobileRegionOption : frameCaptureOptions?.find(item => next === `frame:${item.id}`)
     const mode = next === 'mobile' ? mobileRegionOption?.mode : option && 'mode' in option ? option.mode ?? 'element' : undefined
-    const horizontalPadding = next === null ? mobileRegionOption?.monitorHorizontalPadding ?? 4 : 0
+    const horizontalPadding = next === null ? mobileRegionOption?.monitorHorizontalPadding ?? captureEdgePadding() : 0
     const frameOption = frameCaptureOptions?.find(item => next === `frame:${item.id}`)
     if (frameOption && screenshotTarget) {
       setPreviewRatio(elementRatio(screenshotTarget, undefined, undefined, fullPreviewPadding))
@@ -254,10 +254,11 @@ export default function ScreenshotModal({
         ? toolbarRect.left - origin.left + size.width - (toolbarRect.right - rect.right) - rect.width
         : rect.left - origin.left
       const left = Math.max(0, (childLeft + fullPreviewPadding - CAPTURE_HEADER_PADDING) / width)
-      const top = Math.max(0, (rect.top - origin.top - CAPTURE_HEADER_PADDING) / size.height)
+      const fullHeight = size.height + fullPreviewPadding
+      const top = Math.max(0, (rect.top - origin.top + fullPreviewPadding - CAPTURE_HEADER_PADDING) / fullHeight)
       const right = Math.min(1, (childLeft + rect.width + fullPreviewPadding + CAPTURE_HEADER_PADDING) / width)
-      const bottom = headerSelectionBottom(screenshotTarget, child)
-      return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom / size.height - top) }
+      const bottom = headerSelectionBottom(screenshotTarget, child) + fullPreviewPadding
+      return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom / fullHeight - top) }
     })
     : []
 
@@ -428,16 +429,18 @@ function headerSelectionBottom(element: HTMLElement, child: Element): number {
 function regionOverlay(element: HTMLElement, selector: string, selectedSlot: 0 | 1, horizontalPadding = 0): { left: number; top: number; width: number; height: number } | null {
   const region = captureRegionRect(element, selector, 'content')
   const size = fullScreenshotSize(element)
+  // 여백은 양옆과 위에 붙는다(아래 여백은 fullScreenshotSize 높이에 이미 들어 있다).
   const fullWidth = size.width + horizontalPadding * 2
+  const fullHeight = size.height + horizontalPadding
   if (!region || fullWidth <= 0 || size.height <= 0) return null
   const inset = -2
   const badge = Array.from(element.querySelector('.main-toolbar')?.children ?? []).slice(0, 2)[selectedSlot]
   const left = Math.max(0, Math.min(fullWidth, region.x + horizontalPadding + inset))
   // 가로는 원래 점선을 유지하고, 위쪽만 툴바 점선 아래와 같은 y로 맞춘다.
-  const top = Math.max(0, Math.min(size.height, badge ? headerSelectionBottom(element, badge) : region.y + inset))
+  const top = Math.max(0, Math.min(fullHeight, (badge ? headerSelectionBottom(element, badge) : region.y + inset) + horizontalPadding))
   const right = Math.max(left, Math.min(fullWidth, region.x + horizontalPadding + region.width - inset))
-  const bottom = Math.max(top, Math.min(size.height, region.y + region.height - inset))
-  return { left: left / fullWidth, top: top / size.height, width: (right - left) / fullWidth, height: (bottom - top) / size.height }
+  const bottom = Math.max(top, Math.min(fullHeight, region.y + horizontalPadding + region.height - inset))
+  return { left: left / fullWidth, top: top / fullHeight, width: (right - left) / fullWidth, height: (bottom - top) / fullHeight }
 }
 
 // 스크린샷으로 찍을 영역의 가로/세로 비율 — 아직 없거나 크기를 못 재면 null.
@@ -446,6 +449,6 @@ function elementRatio(element: HTMLElement | null, regionSelector: string | unde
   const region = regionSelector ? captureRegionRect(element, regionSelector, regionMode) : null
   const size = region ?? fullScreenshotSize(element)
   const width = size.width + horizontalPadding * 2
-  const { height } = size
+  const height = size.height + horizontalPadding
   return width > 0 && height > 0 ? width / height : null
 }

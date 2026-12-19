@@ -33,7 +33,6 @@ import Toolbar from '@/components/Toolbar'
 import ToolbarModeText from '@/components/ToolbarModeText'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import Spinner from '@/components/Spinner'
-import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
 import { useSession } from '@/hooks/useSession'
 import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import { HistoryIcon, SaveIcon } from '@/components/icons/AppIcons'
@@ -152,7 +151,6 @@ const SAMPLE_TEXT = 'text-[clamp(8px,4.35cqw,18px)]'
 export default function AdminMessagePage() {
   const { data: session, isLoading } = useSession()
   const isAdmin = isAdminSession(session)
-  const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
   const { isOnLeft: isSettingsOnLeft, toggleSide: toggleSettingsSide } = useSettingsPanelSide()
@@ -272,8 +270,8 @@ export default function AdminMessagePage() {
       <NavSubBar
         actions={
           <NavBarPageActions
-            isNativeFullscreen={isNativeFullscreen}
-            onToggleFullscreen={handleToggleNativeFullscreen}
+            isSettingsOnLeft={isSettingsOnLeft}
+            onToggleSettingsSide={toggleSettingsSide}
             onToggleSettings={() => setIsSettingsOpen(previous => !previous)}
             isSettingsOpen={isSettingsOpen}
             onOpenShare={() => setIsShareOpen(true)}
@@ -283,7 +281,7 @@ export default function AdminMessagePage() {
       />
       <div className="flex min-h-0 flex-1">
         <div className="main-settings-row relative z-10 flex min-h-0 min-w-0 flex-1 overflow-hidden bg-ui-background text-ui-white">
-          <div ref={screenshotRef} data-main-area className="relative mt-[4px] flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
+          <div ref={screenshotRef} data-main-area className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
             {isLoading ? (
               <p role="status" className="m-auto text-base text-ui-text">관리자 권한을 확인하는 중입니다.</p>
             ) : !isAdmin ? (
@@ -342,14 +340,13 @@ export default function AdminMessagePage() {
             <DisclaimerFooter />
           </div>
           {isAdmin && (
-            <div className={`flex shrink-0 pt-[4px] ${isSettingsOnLeft ? 'order-first' : ''}`}>
+            <div className={`flex shrink-0 ${isSettingsOnLeft ? 'order-first' : ''}`}>
               <SettingsPanel
                 pageLabel="Message"
                 showPreferenceActions={false}
                 isOpen={isSettingsOpen}
                 onOpenChange={setIsSettingsOpen}
                 isOnLeft={isSettingsOnLeft}
-                onToggleSide={toggleSettingsSide}
                 sectionOrder={['adminManage']}
                 sectionIconOverrides={{ adminManage: 'mail' }}
                 sectionLabelOverrides={{ adminManage: '메시지' }}

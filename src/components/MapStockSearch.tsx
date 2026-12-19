@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import ToolbarChip from '@/components/ToolbarChip'
+import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
 import { SearchIcon } from '@/components/icons/AppIcons'
 import StockSearchList, { STOCK_SEARCH_LIST_WIDTH_CLASS } from '@/components/StockSearchList'
 import { STOCK_SEARCH_QUERY_MAX_LENGTH, useStockSearch, type StockSearchRow } from '@/hooks/useStockSearch'
@@ -8,24 +8,22 @@ import type { HeatmapSectorNode } from '@/types/api'
 import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_Z_CLASS, mobilePopupTopBelowHeader } from '@/utils/mobilePopupScale'
 import { swallowNextClick } from '@/utils/swallowNextClick'
 
-// PC 툴바의 돋보기 — 날짜·시각 칩과 바탕·글자색·아이콘 크기·선 굵기가 같다. 공유 이미지에는 담지 않는다.
+// PC 툴바의 돋보기 — 배지 바탕 없이 상단 영역 아이콘과 같은 규격이다(2026-12-19). 공유 이미지에는 담지 않는다.
 export function MapStockSearchChip({ isOpen, disabled, onToggle, buttonRef }: { isOpen: boolean; disabled: boolean; onToggle: () => void; buttonRef: RefObject<HTMLButtonElement | null> }) {
   return (
     <span data-capture-ignore className="flex shrink-0">
-      <ToolbarChip bare>
-        <button
-          ref={buttonRef}
-          type="button"
-          aria-label="종목 검색"
-          aria-haspopup="dialog"
-          aria-expanded={isOpen}
-          disabled={disabled}
-          onClick={onToggle}
-          className={`toolbar-badge-control flex h-6 items-center border-0 px-1.5 text-inherit outline-none transition-colors hover:bg-ui-control focus-visible:bg-ui-control disabled:pointer-events-none disabled:opacity-35 ${isOpen ? 'bg-ui-control' : 'bg-transparent'}`}
-        >
-          <SearchIcon strokeWidth={2.2} className="h-[15px] w-[15px] shrink-0" aria-hidden="true" />
-        </button>
-      </ToolbarChip>
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label="종목 검색"
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        disabled={disabled}
+        onClick={onToggle}
+        className={`${TOOLBAR_ICON_BUTTON_CLASS} ${isOpen ? 'text-[var(--brand)]' : 'text-ui-text'}`}
+      >
+        <SearchIcon strokeWidth={TOOLBAR_ICON_STROKE} className={TOOLBAR_ICON_CLASS} aria-hidden="true" />
+      </button>
     </span>
   )
 }

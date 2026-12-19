@@ -18,7 +18,6 @@ import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import ScreenshotModal from '@/components/ScreenshotModal'
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
 import { useMarketValueTiers } from '@/hooks/useMarketValueTiers'
-import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
 import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import { useSession } from '@/hooks/useSession'
 import type { TelegramImageValues } from '@/hooks/useTelegramImageSetting'
@@ -194,7 +193,6 @@ function savedView(profileSettings: Record<string, unknown> | undefined, profile
 export default function AdminDefaultPage() {
   const { data: session, isLoading } = useSession()
   const isAdmin = isAdminSession(session)
-  const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
   const { isOnLeft: isSettingsOnLeft, toggleSide: toggleSettingsSide } = useSettingsPanelSide()
@@ -300,10 +298,10 @@ export default function AdminDefaultPage() {
 
   return <div className="flex h-screen select-none flex-col overflow-hidden bg-ui-background">
     <NavBar />
-    <NavSubBar actions={<NavBarPageActions isNativeFullscreen={isNativeFullscreen} onToggleFullscreen={handleToggleNativeFullscreen} onToggleSettings={() => setIsSettingsOpen(previous => !previous)} isSettingsOpen={isSettingsOpen} onOpenShare={() => setIsShareOpen(true)} isScreenshotOpen={isShareOpen} />} />
+    <NavSubBar actions={<NavBarPageActions isSettingsOnLeft={isSettingsOnLeft} onToggleSettingsSide={toggleSettingsSide} onToggleSettings={() => setIsSettingsOpen(previous => !previous)} isSettingsOpen={isSettingsOpen} onOpenShare={() => setIsShareOpen(true)} isScreenshotOpen={isShareOpen} />} />
     <div className="flex min-h-0 flex-1">
       <div className="main-settings-row relative z-10 flex min-h-0 min-w-0 flex-1 overflow-hidden bg-ui-background text-ui-white">
-        <div ref={screenshotRef} data-main-area className="relative mt-[4px] flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
+        <div ref={screenshotRef} data-main-area className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
           {isLoading ? <p role="status" className="m-auto text-base text-ui-text">관리자 권한을 확인하는 중입니다.</p> : !isAdmin ? <p className="m-auto text-center text-base text-ui-text">관리자 전용 페이지입니다.</p> : <>
             <Toolbar><ToolbarModeText page="ADMIN" label="DEFAULT" showChevron menu={adminMenu('DEFAULT')} /></Toolbar>
             <PageMainFrame borderless fixHeading className="p-0" heading={defaults.isError ? undefined : <div className="mx-auto w-full max-w-4xl"><InfoPageHeading flushBottom title="기본값" actions={<>{/* MODE 1~3 바로 가기. 머리(제목·설명·구분선)를 고정해 스크롤해도 버튼이 남는다(2026-12-13 사용자 결정, 배너 머리 버튼 모양). */}{MODE_PROFILES.map((profile, index) => <button key={profile} type="button" onClick={() => document.getElementById(`default-mode-${index + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2`}>MODE {index + 1}</button>)}</>} summary="관리자의 설정을 불러와 저장하면 유저의 기본값이 됩니다." /></div>}>
@@ -317,8 +315,8 @@ export default function AdminDefaultPage() {
           </>}
           <DisclaimerFooter />
         </div>
-        {isAdmin && <div className={`flex shrink-0 pt-[4px] ${isSettingsOnLeft ? 'order-first' : ''}`}>
-          <SettingsPanel pageLabel="Default" showPreferenceActions={false} isOpen={isSettingsOpen} onOpenChange={setIsSettingsOpen} isOnLeft={isSettingsOnLeft} onToggleSide={toggleSettingsSide} sectionOrder={['adminManage']} sectionLabelOverrides={{ adminManage: '기본값' }}>
+        {isAdmin && <div className={`flex shrink-0 ${isSettingsOnLeft ? 'order-first' : ''}`}>
+          <SettingsPanel pageLabel="Default" showPreferenceActions={false} isOpen={isSettingsOpen} onOpenChange={setIsSettingsOpen} isOnLeft={isSettingsOnLeft} sectionOrder={['adminManage']} sectionLabelOverrides={{ adminManage: '기본값' }}>
             <SettingsPanelGroup section="adminManage"><div className="settings-plain-content"><div className="settings-ops-item flex h-[180px] items-center justify-center text-center text-sm text-ui-muted">기본값은 메인 영역에서 설정합니다.</div></div></SettingsPanelGroup>
           </SettingsPanel>
         </div>}

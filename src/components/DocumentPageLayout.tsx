@@ -12,7 +12,6 @@ import Toolbar from '@/components/Toolbar'
 import ToolbarModeText from '@/components/ToolbarModeText'
 import MobileDocumentShell from '@/components/MobileDocumentShell'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
-import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
 import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import { copyDataUrlToClipboard, screenshotElementToClipboard } from '@/utils/screenshotToClipboard'
 import { INFO_MENU_ITEMS, infoMenu } from '@/utils/marketMenu'
@@ -22,7 +21,6 @@ export default function DocumentPageLayout({ title, heading, children, panelIcon
   const isNarrow = useIsNarrowScreen()
   // 가이드·약관 등 글 페이지는 배지에 꺽쇠를 두고 누르면 다른 글 페이지로 가는 목록을 연다.
   const isInfoTitle = INFO_MENU_ITEMS.some(item => item.label === title)
-  const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
   const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
   const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
   const [isShareOpen, setIsShareOpen] = useState(false)
@@ -51,8 +49,8 @@ export default function DocumentPageLayout({ title, heading, children, panelIcon
       <NavSubBar
         actions={
           <NavBarPageActions
-            isNativeFullscreen={isNativeFullscreen}
-            onToggleFullscreen={handleToggleNativeFullscreen}
+            isSettingsOnLeft={isOnLeft}
+            onToggleSettingsSide={toggleSide} settingsPanelName="정보 패널"
             onToggleSettings={() => setIsSettingsOpen(open => !open)}
             isSettingsOpen={isSettingsOpen}
             onOpenShare={() => setIsShareOpen(true)}
@@ -62,7 +60,7 @@ export default function DocumentPageLayout({ title, heading, children, panelIcon
       />
       <div className="flex min-h-0 flex-1">
         <div ref={rowRef} className="main-settings-row relative z-10 flex min-h-0 min-w-0 flex-1 overflow-hidden bg-ui-background">
-        <main ref={screenshotRef} data-main-area className="relative mt-[4px] flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">
+        <main ref={screenshotRef} data-main-area className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">
           <Toolbar>
             <ToolbarModeText page="INFO" label={title} showChevron={isInfoTitle} menu={isInfoTitle ? infoMenu(title) : undefined} />
           </Toolbar>
@@ -75,8 +73,8 @@ export default function DocumentPageLayout({ title, heading, children, panelIcon
           </PageMainFrame>
           <DisclaimerFooter />
         </main>
-        {isSettingsOpen && <div className={`flex shrink-0 pt-[4px] ${isOnLeft ? 'order-first' : ''}`}>
-          <PageInfoPanel title="Info" tabLabel={title} description={panelDescription} icon={panelIcon} isOnLeft={isOnLeft} onToggleSide={toggleSide} />
+        {isSettingsOpen && <div className={`flex shrink-0 ${isOnLeft ? 'order-first' : ''}`}>
+          <PageInfoPanel title="Info" tabLabel={title} description={panelDescription} icon={panelIcon} />
         </div>}
         </div>
       </div>

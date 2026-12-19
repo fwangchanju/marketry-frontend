@@ -148,9 +148,9 @@ test('이 브라우저에 저장했던 값을 계정으로 한 번 옮긴다', (
   assert.equal(migratePreferences(preferences, browser).changed, false)
 })
 
-test('공통 설정의 초기화는 그 모드의 화면 설정만 지운다', () => {
-  for (const key of ['shared.mine.maxDepth', 'taiwan.mine.tierRangeMinValue']) assert.equal(isResettableSetting(key, 'mine'), true, key)
-  for (const key of ['shared.marketry.maxDepth', 'korea.mine.sectorTags', 'korea.mine.sectorFilterEnabled', 'japan.mine.excludedSectorKeys', 'common.stockChartTrigger', 'settings.version']) assert.equal(isResettableSetting(key, 'mine'), false, key)
+test('공통 설정의 초기화는 그 모드의 화면 설정과 제외 그룹을 지우고 태그는 남긴다', () => {
+  for (const key of ['shared.mine.maxDepth', 'taiwan.mine.tierRangeMinValue', 'korea.mine.sectorFilterEnabled', 'japan.mine.excludedSectorKeys', 'korea.mine.excludedSectorIds', 'korea.mine.excludedSectorNames']) assert.equal(isResettableSetting(key, 'mine'), true, key)
+  for (const key of ['shared.marketry.maxDepth', 'korea.mine.sectorTags', 'korea.mine.excludedSectorKeysMigrated', 'common.stockChartTrigger', 'settings.version']) assert.equal(isResettableSetting(key, 'mine'), false, key)
 })
 
 test('등락 방향의 기준과 상승·하락은 모드마다 하나를 네 나라가 같이 저장한다', () => {
