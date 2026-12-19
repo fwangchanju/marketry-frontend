@@ -686,6 +686,13 @@
     "industry": "Telecom Services"
   },
   {
+    "code": "LNG",
+    "name": "",
+    "englishName": "Cheniere Energy",
+    "sector": "Energy",
+    "industry": "Oil & Gas Midstream"
+  },
+  {
     "code": "CVX",
     "name": "",
     "englishName": "Chevron",
@@ -2749,6 +2756,13 @@
     "englishName": "Rockwell Automation",
     "sector": "Industrials",
     "industry": "Specialty Industrial Machinery"
+  },
+  {
+    "code": "ROIV",
+    "name": "",
+    "englishName": "Roivant Sciences",
+    "sector": "Healthcare",
+    "industry": "Biotechnology"
   },
   {
     "code": "ROL",
