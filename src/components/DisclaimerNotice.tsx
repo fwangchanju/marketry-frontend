@@ -17,8 +17,8 @@ const INFO_LINKS = [
 export default function DisclaimerNotice({ wrap = false }: { wrap?: boolean }) {
   const lineClass = wrap ? 'block' : 'block h-[10px] truncate'
   return (
-    // 두 줄을 20px로 맞추고 아래 4px를 띄워 등락률 범례와 위·아래 위치를 맞춘다.
-    <p className={`normal-nums m-0 min-w-0 text-left font-bold text-ui-white/70 ${wrap ? 'pb-1 text-[11px] leading-[16px]' : 'pb-[4px] text-[9px] leading-[10px]'}`}>
+    // 두 줄을 20px로 맞춰 등락률 범례와 위·아래 위치를 맞춘다. 줄 아래 간격은 두지 않는다(PC 바닥 구분선이 맡는다).
+    <p className={`normal-nums m-0 min-w-0 text-left font-bold text-ui-white/70 ${wrap ? 'pb-1 text-[11px] leading-[16px]' : 'text-[9px] leading-[10px]'}`}>
       <span className={`min-w-0 ${wrap ? 'leading-[16px]' : 'leading-[10px]'}`}>
         <span className={wrap ? `${lineClass} mb-1` : lineClass}>{DISCLAIMER}</span>
         <span className={wrap ? 'flex flex-wrap items-center justify-center' : lineClass}>

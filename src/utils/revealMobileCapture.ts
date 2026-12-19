@@ -9,10 +9,11 @@ export function revealMobileCapture(cloned: Node, keepPageLabel = true) {
   const toolbarRight = cloned.querySelector<HTMLElement>('.main-toolbar > div:last-child')
   if (mobileCapture && toolbarLeft) {
     const toolbar = document.createElement('div')
-    toolbar.className = 'main-toolbar summary-capture-toolbar relative mt-[3px] mb-0 flex h-7 w-full shrink-0 items-center overflow-hidden bg-ui-background/70 text-sm font-bold text-ui-white'
-    // 복제본에 새로 넣는 요소는 클래스 스타일이 적용되지 않으므로 서머리 판 툴바와 같은 위치·정렬은 인라인으로 준다.
-    toolbar.style.marginTop = '3px'
-    toolbar.style.height = '28px'
+    toolbar.className = 'main-toolbar summary-capture-toolbar relative mt-0 mb-0 flex h-[26.25px] w-full shrink-0 items-center overflow-hidden bg-ui-background/70 text-sm font-bold text-ui-white'
+    // 복제본에 새로 넣는 요소는 클래스 스타일이 적용되지 않으므로 위치·정렬은 인라인으로 준다.
+    // 툴바 줄은 배지 높이만큼이고 위는 판 둘레 여백(4px) 하나뿐이다(2026-12-19 사용자 결정, PC 캡처와 같게).
+    toolbar.style.marginTop = '0'
+    toolbar.style.height = '26.25px'
     toolbar.style.alignItems = 'center'
     const leftContent = toolbarLeft.cloneNode(true) as HTMLElement
     leftContent.style.minWidth = '0'

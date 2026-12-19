@@ -6,7 +6,7 @@ import type { LegendSwatch } from '@/utils/heatmapColorScale'
 // 너비는 칸마다 36px(간격 2px)로 잡아 한 칸에 두 자리 수(예: +10%)가 들어간다. 오른쪽 끝에 붙어 있어 넓어지면 왼쪽으로만 늘어난다(9칸이면 340px, 글자는 11px·굵기 700). 보기만 하는 표시라서 눌러도 아무 일도 없다(색 편집은 설정 패널에서 한다).
 export default function ChangeRateBar({ swatches }: { swatches: LegendSwatch[] }) {
   return (
-    <div role="img" aria-label="등락률 색상 범례" className="hidden gap-0.5 pb-[4px] @[920px]:grid" style={{ width: swatches.length * 36 + (swatches.length - 1) * 2, gridTemplateColumns: `repeat(${swatches.length}, minmax(0, 1fr))` }}>
+    <div role="img" aria-label="등락률 색상 범례" className="hidden gap-0.5 @[920px]:grid" style={{ width: swatches.length * 36 + (swatches.length - 1) * 2, gridTemplateColumns: `repeat(${swatches.length}, minmax(0, 1fr))` }}>
       {swatches.map(({ label, color }) => (
         <span
           key={label}

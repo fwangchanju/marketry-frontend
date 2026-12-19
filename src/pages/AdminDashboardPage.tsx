@@ -22,7 +22,6 @@ import Toolbar from '@/components/Toolbar'
 import StackedDailyChart, { StackedDailyLegend, type StackedDailyPart, type StackedDailyRow } from '@/components/StackedDailyChart'
 import ToolbarModeText from '@/components/ToolbarModeText'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
-import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
 import { useSession } from '@/hooks/useSession'
 import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import { copyDataUrlToClipboard, screenshotElementToClipboard } from '@/utils/screenshotToClipboard'
@@ -35,7 +34,8 @@ import { isVisitIgnored, setVisitIgnored } from '@/utils/visitIgnore'
 const PERIOD_OPTIONS = [1, 7, 14, 30] as const
 type Period = (typeof PERIOD_OPTIONS)[number]
 const DASHBOARD_CARD_MIN_HEIGHT = 280
-const DASHBOARD_GRID_GAP = 12
+// 칸 사이는 PC 구분선 굵기(index.css --divider, 4px)와 같다(2026-12-19 사용자 결정). 칸 높이 계산에도 쓰므로 값을 같이 바꾼다.
+const DASHBOARD_GRID_GAP = 4
 // 접속 빈도 구간의 막대 색 — 자주 올수록 진한 청록이고, 한 번도 안 온 회원은 흐린 회색이다.
 const VISITOR_SOURCE_LABELS = { DIRECT: '직접 방문', GOOGLE: '구글', NAVER: '네이버', OTHER: '기타' } as const
 // 봇 접속(botGroups)의 구글·네이버·기타와 같은 색이다.
@@ -53,7 +53,6 @@ const FREQUENCY_BAR_CLASSES = ['bg-ui-muted', 'bg-[var(--brand)]/35', 'bg-[var(-
 export default function AdminDashboardPage() {
   const { data: session, isLoading } = useSession()
   const isAdmin = isAdminSession(session)
-  const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
   const { isOnLeft: isSettingsOnLeft, toggleSide: toggleSettingsSide } = useSettingsPanelSide()
@@ -178,8 +177,8 @@ export default function AdminDashboardPage() {
       <NavSubBar
         actions={
           <NavBarPageActions
-            isNativeFullscreen={isNativeFullscreen}
-            onToggleFullscreen={handleToggleNativeFullscreen}
+            isSettingsOnLeft={isSettingsOnLeft}
+            onToggleSettingsSide={toggleSettingsSide}
             onToggleSettings={() => setIsSettingsOpen(previous => !previous)}
             isSettingsOpen={isSettingsOpen}
             onOpenShare={() => setIsShareOpen(true)}
@@ -189,22 +188,25 @@ export default function AdminDashboardPage() {
       />
       <div className="flex min-h-0 flex-1">
         <div className="main-settings-row relative z-10 flex min-h-0 min-w-0 flex-1 overflow-hidden bg-ui-background text-ui-white">
-          <div ref={screenshotRef} data-main-area className="relative mt-[4px] flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
+          <div ref={screenshotRef} data-main-area className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
+            {/* 툴바는 다른 화면처럼 메인 영역 바로 안에 둔다(PC 툴바 줄 규칙이 같이 걸리게, 2026-12-19). */}
+            {!isLoading && isAdmin && (
+              <Toolbar>
+                <ToolbarModeText page="ADMIN" label="STATS" showChevron menu={adminMenu('STATS')} />
+              </Toolbar>
+            )}
             {isLoading ? (
               <p role="status" className="m-auto text-base text-ui-text">관리자 권한을 확인하는 중입니다.</p>
             ) : !isAdmin ? (
               <p className="m-auto text-center text-base text-ui-text">관리자 전용 페이지입니다.</p>
             ) : (
               <section aria-label="회원 대시보드" className="flex min-h-0 flex-1 w-full flex-col text-sm">
-                <Toolbar>
-                  <ToolbarModeText page="ADMIN" label="STATS" showChevron menu={adminMenu('STATS')} />
-                </Toolbar>
                 <ScrollArea
                   overlay
                   viewportRef={dashboardGridRef}
                   scrollLabel="회원 대시보드"
                   className="min-h-0 flex-1"
-                  contentClassName="grid auto-rows-[280px] grid-cols-[repeat(auto-fill,minmax(380px,1fr))] gap-3"
+                  contentClassName="grid auto-rows-[280px] grid-cols-[repeat(auto-fill,minmax(380px,1fr))] gap-(--divider)"
                   contentStyle={{ gridTemplateRows: `repeat(${dashboardRowSize.count}, ${dashboardRowSize.height}px)` }}
                 >
                   {/* 칸 순서는 묶음별이다 — 방문자(총 방문자·유입 경로·PC·MOBILE·많이 본 화면·시간대) → 회원(로그인·가입·접속 빈도·첫 분류·7일 재방문) → 점검(봇 접속·화면 속도·오류). 2026-12-06 사용자 결정. */}
@@ -382,14 +384,13 @@ export default function AdminDashboardPage() {
             <DisclaimerFooter />
           </div>
           {isAdmin && (
-            <div className={`flex shrink-0 pt-[4px] ${isSettingsOnLeft ? 'order-first' : ''}`}>
+            <div className={`flex shrink-0 ${isSettingsOnLeft ? 'order-first' : ''}`}>
               <SettingsPanel
                 pageLabel="Dashboard"
                 showPreferenceActions={false}
                 isOpen={isSettingsOpen}
                 onOpenChange={setIsSettingsOpen}
                 isOnLeft={isSettingsOnLeft}
-                onToggleSide={toggleSettingsSide}
                 sectionOrder={['adminManage']}
                 sectionIconOverrides={{ adminManage: 'dashboard' }}
                 sectionLabelOverrides={{ adminManage: '대시보드' }}

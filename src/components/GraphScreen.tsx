@@ -15,7 +15,6 @@ import SettingsPanel, { SettingsAverageModeSection, SettingsBeforeMinutesSection
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import Toolbar from '@/components/Toolbar'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
-import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
 import { useScreenshotShare } from '@/hooks/useScreenshotShare'
 import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import type { MarketColors, MarketFilters, MarketGraph, MarketIndexBar, MarketPanel, MarketScreenData } from '@/markets/marketContract'
@@ -58,7 +57,6 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const { target: screenshotTarget, isOpen: isShareOpen, open: openScreenshot, close: closeScreenshot, copy, copyLabel, isCopying } = useScreenshotShare()
   const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
   const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
-  const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
   const excludedSectorIds = sectorExclusion.excludedIds as Set<number>
   const excludedTiers = valueRange.excluded
 
@@ -93,11 +91,11 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   return (
     <div className="flex h-screen select-none flex-col overflow-hidden bg-ui-background">
       <NavBar />
-      <NavSubBar actions={<NavBarPageActions onToggleSettings={() => setIsSettingsOpen(open => !open)} isSettingsOpen={isSettingsOpen} onOpenShare={() => openScreenshot(screenshotRef.current)} isScreenshotOpen={isShareOpen} isNativeFullscreen={isNativeFullscreen} onToggleFullscreen={handleToggleNativeFullscreen} />} />
+      <NavSubBar actions={<NavBarPageActions onToggleSettings={() => setIsSettingsOpen(open => !open)} isSettingsOpen={isSettingsOpen} onOpenShare={() => openScreenshot(screenshotRef.current)} isScreenshotOpen={isShareOpen} isSettingsOnLeft={isOnLeft} onToggleSettingsSide={toggleSide} />} />
       <div className="flex min-h-0 flex-1">
         {/* 스크린샷은 메인 영역만 찍어 설정창을 제외한다. */}
         <div ref={rowRef} className="main-settings-row relative z-10 flex min-h-0 flex-1 overflow-hidden bg-ui-background text-ui-white">
-          <div ref={screenshotRef} data-main-area data-captureid={CAPTURE_ID.SECTOR} data-capture-ready={isCaptureReady} className="mt-[4px] flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
+          <div ref={screenshotRef} data-main-area data-captureid={CAPTURE_ID.SECTOR} data-capture-ready={isCaptureReady} className="flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
             <Toolbar><MarketToolbar page="GRAPH" market={market} menu={menu} right={<TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />} /></Toolbar>
             <div className="relative flex min-h-0 flex-1">
               {features.timeWindowNotice}
@@ -136,8 +134,8 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
             </div>
             <DisclaimerFooter rightContent={<ChangeRateBar swatches={legendSwatches} />} />
           </div>
-          <div className={`flex shrink-0 pt-[4px] ${isOnLeft ? 'order-first' : ''}`}>
-            <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Graph" sectionOrder={SECTION_ORDER} taxonomyAtBottom isOpen={isSettingsOpen} onOpenChange={setIsSettingsOpen} isOnLeft={isOnLeft} onToggleSide={toggleSide}>
+          <div className={`flex shrink-0 ${isOnLeft ? 'order-first' : ''}`}>
+            <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Graph" sectionOrder={SECTION_ORDER} taxonomyAtBottom isOpen={isSettingsOpen} onOpenChange={setIsSettingsOpen} isOnLeft={isOnLeft}>
               <SettingsPanelGroup section="composition">
                 <SettingsMarketValueSection isCustom={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} showDivider={false} currencyUnit={market.currencyUnit} />
                 <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />

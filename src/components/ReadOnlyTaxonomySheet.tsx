@@ -2,7 +2,9 @@ import { getProtectedSectorHint } from '@/utils/protectedSector'
 import SectorTable from '@/components/SectorTable'
 import type { SectorItem } from '@/types/api'
 import type { SectorStats } from '@/utils/sectorOrder'
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { SearchIcon } from '@/components/icons/AppIcons'
+import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
 import { SEARCH_MAX_LENGTH } from '@/utils/sectorSearch'
 import type { HeatmapResponse } from '@/types/api'
 
@@ -53,9 +55,32 @@ export function SearchBar({ query, onChange, placeholder, ariaLabel, countLabel,
   // 입력 길이 한도. 기본은 업종 검색 한도이고, 종목 검색은 쉼표로 여러 개를 이어 쓰도록 더 길게 준다.
   maxLength?: number
 }) {
+  // 툴바 줄 검색창(inline)은 평소 돋보기 아이콘만 두고, 누르면 돋보기를 덮으며 예전 검색창 자리에 그대로 떠서 바로 입력된다(2026-12-19 사용자 결정, MAP·CHART 돋보기와 같은 모양).
+  // 검색어가 비어 있을 때만 닫힌다(Esc, 또는 빈 채로 다른 곳을 누름). 검색어가 남아 있으면 표가 걸러진 상태라 계속 보인다. 필터 초기화(afterInput)는 닫혀 있어도 보인다.
+  const [isOpen, setIsOpen] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const isExpanded = !inline || isOpen || query !== ''
+  // 돋보기로 연 순간 바로 입력되게 한다.
+  useEffect(() => {
+    if (isOpen) inputRef.current?.focus()
+  }, [isOpen])
+  // isOpen은 "돋보기로 열어 입력 중"만 뜻한다. 포커스가 빠지면 끄고, 그때 검색어가 남아 있으면 검색어 때문에 계속 보인다 —
+  // 그래야 검색어가 다른 곳(시장 바꾸기 등)에서 비워져도 빈 검색창이 남지 않는다.
   return (
     <div className={settingsLayout ? 'mb-6 flex min-w-0 flex-col gap-2' : inline ? 'flex shrink-0 items-center' : 'flex shrink-0 items-center pr-[18px] pb-2'}>
-      <input
+      {inline && !isExpanded && (
+        <button
+          type="button"
+          aria-label={ariaLabel}
+          aria-expanded={false}
+          onClick={() => setIsOpen(true)}
+          className={`${TOOLBAR_ICON_BUTTON_CLASS} text-ui-text`}
+        >
+          <SearchIcon strokeWidth={TOOLBAR_ICON_STROKE} className={TOOLBAR_ICON_CLASS} aria-hidden="true" />
+        </button>
+      )}
+      {isExpanded && <input
+        ref={inputRef}
         type="text"
         value={query}
         maxLength={maxLength}
@@ -72,7 +97,11 @@ export function SearchBar({ query, onChange, placeholder, ariaLabel, countLabel,
         // 안내 문구와 입력 글자가 위 드롭박스의 글자와 같은 선에서 시작하게 한다: 드롭박스 안쪽 여백(0.5rem)에서
         // 이 입력창의 테두리(1px)만큼 뺀다. 유틸리티 클래스는 nes.css보다 약해서 인라인으로 준다.
         style={{ paddingLeft: 'calc(0.5rem - 1px)' }}
-      />
+        // 검색어 때문에 펼쳐져 있던 창을 눌러 지우는 중에 창이 사라지지 않게, 포커스가 있는 동안은 열린 상태로 본다.
+        onFocus={inline ? () => setIsOpen(true) : undefined}
+        onBlur={inline ? () => setIsOpen(false) : undefined}
+        onKeyDown={inline ? event => { if (event.key === 'Escape' && query === '') { event.preventDefault(); event.currentTarget.blur() } } : undefined}
+      />}
       {afterInput && <div className="ml-2 flex shrink-0 items-center gap-3">{afterInput}</div>}
       {/* 개수는 위 헤더의 "읽기 전용"과 같은 위치에서 시작한다: 드롭박스 둘(15.5rem) + 간격(0.5rem) + "읽기 전용"의 왼쪽 여백(0.75rem)
           = 16.75rem이고, 검색창이 15.5rem이므로 사이에 1.25rem을 둔다. */}

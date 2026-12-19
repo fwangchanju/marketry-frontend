@@ -39,7 +39,8 @@ function MarketMenuLabel({ item }: { item: ToolbarModeMenuItem }) {
 // 툴바 맨 왼쪽에 지금 보는 화면을 페이지 제목처럼 보여 준다 — 서브 청록색 박스 안에 큰 제목(NIKKEI·K-STOCK·STATS 등)을 둔다.
 // 박스 너비는 110px로 고정해서 어느 페이지든 같다(2026-11-15 105px에서 5px 키움).
 // 제목 글자는 박스 전체가 아니라 꺽쇠 자리를 뺀 왼쪽 칸의 가운데에 둔다. showChevron을 주면(시장·글 페이지를 고르는 배지) 오른쪽 끝에 아래 꺽쇠를 고정하고, 주지 않아도(PROFILE) 같은 자리를 비워 글자 위치가 모든 배지에서 같다. menu를 주면 배지를 누르면 그 아래에 시장 목록이 열리고, 다시 누르거나 목록 밖을 누르면 닫힌다. 툴바의 다른 배지 팝업과 같게 2026-12-09에 클릭으로 되돌렸다(11/18부터는 마우스를 올리면 열렸다). 키보드는 Enter·Space로 열고 Esc로 닫는다.
-export default function ToolbarModeText({ page, label, showChevron = false, menu: allMenu }: { page: string; label: string; showChevron?: boolean; menu?: ToolbarModeMenuItem[] }) {
+// 배지 위로 튀어나오던 페이지 이름(MAP 등) 글자는 2026-12-19 사용자 결정으로 뺐다. page는 부르는 쪽 호환을 위해 받기만 한다.
+export default function ToolbarModeText({ label, showChevron = false, menu: allMenu }: { page: string; label: string; showChevron?: boolean; menu?: ToolbarModeMenuItem[] }) {
   const { isMobile } = useMobileToolbar()
   const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
@@ -78,7 +79,6 @@ export default function ToolbarModeText({ page, label, showChevron = false, menu
         if (!event.currentTarget.contains(next) && !popupRef.current?.contains(next)) setIsOpen(false)
       } : undefined}
     >
-      <span className="absolute -top-[5px] left-1.5 z-10 bg-ui-background px-1 text-[9px] leading-none font-bold tracking-[0.12em] text-[var(--brand)]">{page}</span>
       <div
         role={isMenu ? 'button' : undefined}
         tabIndex={isMenu ? 0 : undefined}
@@ -86,7 +86,7 @@ export default function ToolbarModeText({ page, label, showChevron = false, menu
         aria-expanded={isMenu ? isOpen : undefined}
         onClick={isMenu ? () => setIsOpen(open => !open) : undefined}
         onKeyDown={isMenu ? event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setIsOpen(open => !open) } } : undefined}
-        className={`toolbar-badge toolbar-mode-badge flex h-6 w-[110px] items-center justify-start border border-[var(--brand)]/50 pl-0 pr-1 text-[15px] leading-none font-bold whitespace-nowrap tabular-nums text-ui-white ${isMenu ? `cursor-pointer transition-colors hover:bg-brand-surface-hover focus-visible:bg-brand-surface-hover ${isOpen ? 'bg-brand-surface-hover' : 'bg-[var(--brand-surface)]'}` : 'bg-[var(--brand-surface)]'}`}
+        className={`toolbar-badge toolbar-mode-badge flex h-6 w-[110px] items-center justify-start border border-transparent pl-0 pr-1 text-[15px] leading-none font-bold whitespace-nowrap tabular-nums text-ui-white ${isMenu ? `cursor-pointer transition-colors hover:bg-brand-surface-hover focus-visible:bg-brand-surface-hover ${isOpen ? 'bg-brand-surface-hover' : 'bg-[var(--brand-surface)]'}` : 'bg-[var(--brand-surface)]'}`}
       >
         <span className="min-w-0 flex-1 justify-center text-center tracking-[0.04em]">{label}</span>
         {showChevron ? <ChevronDownIcon className="ml-auto h-3 w-3 shrink-0" aria-hidden /> : <span aria-hidden className="ml-auto h-3 w-3 shrink-0" />}

@@ -43,12 +43,12 @@ import { useMapStockChart } from '@/hooks/useStockChart'
 import NavBarPageActions from '@/components/NavBarPageActions'
 import { useHeatmapDrilldown } from '@/hooks/useHeatmapDrilldown'
 import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
-import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
 import type { DisplayGroup } from '@/hooks/useHeatmapLayout'
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
 import { useScreenshotShare } from '@/hooks/useScreenshotShare'
 import { CAPTURE_ID } from '@/utils/captureIds'
 import { SUMMARY_CAPTURE_FRAME_WIDTH, MAP_MOBILE_CAPTURE_FRAME_HEIGHT, screenshotElementToDataUrl } from '@/utils/screenshotToPreview'
+import { captureEdgePadding } from '@/utils/screenshotScale'
 import { reportClientMetric } from '@/utils/clientMetrics'
 import { preloadCaptureFonts } from '@/utils/captureFonts'
 import { collectHiddenReasons } from '@/utils/hiddenStockReason'
@@ -148,7 +148,6 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const retry = state.status === 'error' ? state.retry : undefined
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
   // 종목 박스의 차트 아이콘·클릭·더블 클릭으로 지도 자리에 그 종목의 차트를 보여 준다(툴바·면책 줄은 그대로). 뒤로가기도 차트에서 지도로 돌아온다.
   const { stockChartTrigger, setStockChartTrigger, openStockChart } = useMapStockChart({ stockPopupOnHover, sectorNodes: filteredRootNodes, market: routeMarket, marketLabel: label })
   const [isMobileScreenshotSelected, setIsMobileScreenshotSelected] = useState(false)
@@ -342,8 +341,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
               data-map-mobile-capture-frame
               data-captureid={isMobileCaptureMode ? 'map-mobile-capture' : undefined}
               data-capture-ready={isMobileCaptureMode ? isMobileCaptureReady : undefined}
-              // 모바일 캡처와 텔레그램 지도는 동일한 5:8 프레임과 여백을 쓴다.
-              style={{ opacity: isMobileMapFrame ? 1 : 0, width: `${SUMMARY_CAPTURE_FRAME_WIDTH}px`, height: `${MAP_MOBILE_CAPTURE_FRAME_HEIGHT}px`, padding: '8px', boxSizing: 'border-box', transform: isMobileMapFrame ? `scale(${mobileFrameScale})` : undefined, transformOrigin: 'top left' }}
+              // 모바일 캡처와 텔레그램 지도는 동일한 5:8 프레임과 여백을 쓴다. 캡처 둘레는 PC 캡처처럼 구분선 굵기(4px), 실제 MOBILE 화면은 8px 그대로(2026-12-19 사용자 결정).
+              style={{ opacity: isMobileMapFrame ? 1 : 0, width: `${SUMMARY_CAPTURE_FRAME_WIDTH}px`, height: `${MAP_MOBILE_CAPTURE_FRAME_HEIGHT}px`, padding: isMobileMapFrame ? '8px' : `${captureEdgePadding()}px`, boxSizing: 'border-box', transform: isMobileMapFrame ? `scale(${mobileFrameScale})` : undefined, transformOrigin: 'top left' }}
               className={isMobileMapFrame ? "relative z-[60] bg-ui-background" : "pointer-events-none absolute z-[60] left-0 top-0 bg-ui-background"}
             >
             <div
@@ -352,9 +351,10 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
               style={{ opacity: isMobileMapFrame ? 1 : 0, width: '100%', height: '100%' }}
               className="flex flex-col bg-ui-background"
             >
-              {isMobileMapFrame ? null : <div data-map-mobile-toolbar-placeholder className="main-toolbar relative mt-[3px] mb-0 h-7 w-full shrink-0 bg-ui-background/70" />}
+              {isMobileMapFrame ? null : <div data-map-mobile-toolbar-placeholder className="main-toolbar relative mt-0 mb-0 h-[26.25px] w-full shrink-0 bg-ui-background/70" />}
               <MobileMapHeatmapFrame
                 mobilePath={isMobileMapFrame}
+                captureGap={!isMobileMapFrame}
                 onGoToDepth={isMobileMapFrame ? handleGoToDepth : undefined}
                 path={path}
                 marketLabel={label}
@@ -460,7 +460,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   }
   return (
     <div className="flex h-screen select-none flex-col overflow-hidden bg-ui-background">
-      <NavBar actions={<NavBarPageActions onToggleSettings={() => setIsSettingsOpen(open => !open)} isSettingsOpen={isSettingsOpen} onOpenShare={() => openScreenshot(screenshotRef.current)} isScreenshotOpen={isShareOpen} isNativeFullscreen={isNativeFullscreen} onToggleFullscreen={handleToggleNativeFullscreen} />} />
+      <NavBar actions={<NavBarPageActions onToggleSettings={() => setIsSettingsOpen(open => !open)} isSettingsOpen={isSettingsOpen} onOpenShare={() => openScreenshot(screenshotRef.current)} isScreenshotOpen={isShareOpen} isSettingsOnLeft={isSettingsOnLeft} onToggleSettingsSide={toggleSettingsSide} />} />
       <div className="flex min-h-0 flex-1">
         {/* 메뉴 줄을 화면 왼쪽 세로 줄로 뺀다. 오른쪽 버튼 묶음은 위쪽 상단 영역에 둔다. */}
         <NavSubBar
@@ -478,7 +478,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           {/* min-w-0: 이 컬럼의 자동 최소 폭을 0으로 눌러서(overflow: visible이면 내부 콘텐츠의
               min-content 폭을 그대로 강제해서 사이드바 쪽을 밀어냄) 창을 좁혀도 사이드바(w-80)가
               항상 같은 폭을 유지하게 한다 — 내부 콘텐츠(히트맵)가 넘치면 이 컬럼 안에서만 처리된다. */}
-          <div ref={screenshotRef} data-main-area data-captureid={CAPTURE_ID.MAP} data-capture-ready={!isLoading} className="relative mt-[4px] flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">
+          <div ref={screenshotRef} data-main-area data-captureid={CAPTURE_ID.MAP} data-capture-ready={!isLoading} className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">
             {/* 왼쪽은 마켓·기간·시계·시간대 묶음, 오른쪽 끝은 프로필(사진 + 거래소·MARKETRY). 두 묶음이 같은 줄에서 서로 밀어내므로
                 창이 좁아져도 겹치지 않고, 부족하면 오른쪽 글자가 먼저 줄어든다. */}
             {mapToolbarNode}
@@ -564,8 +564,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           {/* PC 캡처에서는 모바일용 히트맵을 만들지 않아 화면 렌더링과 DOM 복제 비용을 줄인다. */}
           {mobileFrameNode}
           </div>
-          {/* 설정창 위쪽 여백 4px — 헤더를 위로 3px 늘리고 아래 구분선 위치는 유지한다. */}
-          <div className={`flex shrink-0 pt-[4px] ${isSettingsOnLeft ? 'order-first' : ''}`}>
+          {/* 설정창 둘레 구분선은 본문 줄(main-settings-row)이 만든다. */}
+          <div className={`flex shrink-0 ${isSettingsOnLeft ? 'order-first' : ''}`}>
             <SettingsPanel
               {...settingsPanelPropsOf(panel)}
               taxonomy={taxonomy}
@@ -573,7 +573,6 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
               isOpen={isSettingsOpen}
               onOpenChange={setIsSettingsOpen}
               isOnLeft={isSettingsOnLeft}
-              onToggleSide={toggleSettingsSide}
               pageLabel="Map"
               sectionOrder={SECTION_ORDER}
               taxonomyAtBottom
@@ -629,7 +628,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
               <CustomPageBadgeLink to={market.mineSetupPath} />
             </EmptyLogoMessage>
           ) : undefined}
-          mobileRegionOption={{ label: 'MOBILE', selector: '[data-map-mobile-capture-frame]', mode: 'element', onCloneNode: revealMobileCapture, monitorHorizontalPadding: 4 }}
+          mobileRegionOption={{ label: 'MOBILE', selector: '[data-map-mobile-capture-frame]', mode: 'element', onCloneNode: revealMobileCapture }}
           onMobileSelectionChange={setIsMobileScreenshotSelected}
         />
       )}

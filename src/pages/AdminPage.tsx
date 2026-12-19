@@ -5,10 +5,12 @@ import NavSubBar from '@/components/NavSubBar'
 import NavBarPageActions from '@/components/NavBarPageActions'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import AdminMembers from '@/components/AdminMembers'
+import Toolbar from '@/components/Toolbar'
+import ToolbarModeText from '@/components/ToolbarModeText'
+import { adminMenu } from '@/utils/marketMenu'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import ScreenshotModal from '@/components/ScreenshotModal'
 import { useSession } from '@/hooks/useSession'
-import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
 import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import { screenshotElementToClipboard, copyDataUrlToClipboard } from '@/utils/screenshotToClipboard'
 import { isAdminSession } from '@/utils/adminAccess'
@@ -20,7 +22,6 @@ import { isAdminSession } from '@/utils/adminAccess'
 export default function AdminPage() {
   const { data: session, isLoading } = useSession()
   const isAdmin = isAdminSession(session)
-  const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
   const { isOnLeft: isSettingsOnLeft, toggleSide: toggleSettingsSide } = useSettingsPanelSide()
@@ -28,6 +29,7 @@ export default function AdminPage() {
   const [specialTarget, setSpecialTarget] = useState<HTMLElement | null>(null)
   const [nicknameTarget, setNicknameTarget] = useState<HTMLElement | null>(null)
   const [paginationTarget, setPaginationTarget] = useState<HTMLElement | null>(null)
+  const [toolbarSearchTarget, setToolbarSearchTarget] = useState<HTMLElement | null>(null)
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle')
   const screenshotRef = useRef<HTMLDivElement>(null)
 
@@ -52,8 +54,8 @@ export default function AdminPage() {
       <NavSubBar
         actions={
           <NavBarPageActions
-            isNativeFullscreen={isNativeFullscreen}
-            onToggleFullscreen={handleToggleNativeFullscreen}
+            isSettingsOnLeft={isSettingsOnLeft}
+            onToggleSettingsSide={toggleSettingsSide}
             onToggleSettings={() => setIsSettingsOpen(previous => !previous)}
             isSettingsOpen={isSettingsOpen}
             onOpenShare={() => setIsShareOpen(true)}
@@ -63,27 +65,33 @@ export default function AdminPage() {
       />
       <div className="flex min-h-0 flex-1">
         <div className="main-settings-row relative z-10 flex min-h-0 min-w-0 flex-1 overflow-hidden bg-ui-background text-ui-white">
-          <div ref={screenshotRef} data-main-area className="relative mt-[4px] flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
+          <div ref={screenshotRef} data-main-area className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
+            {/* 툴바는 다른 화면처럼 메인 영역 바로 안에 둔다(PC 툴바 줄 규칙이 같이 걸리게, 2026-12-19). 검색창은 회원 표가 이 자리로 넣는다. */}
+            {isAdmin && (
+              <Toolbar>
+                <ToolbarModeText page="ADMIN" label="MEMBER" showChevron menu={adminMenu('MEMBER')} />
+                <div ref={setToolbarSearchTarget} className="ml-1 flex min-w-0 flex-1 items-center" />
+              </Toolbar>
+            )}
             <div className="flex min-h-0 flex-1 items-center justify-center">
             {isLoading ? (
               <p role="status" className="text-base text-ui-text">관리자 권한을 확인하는 중입니다.</p>
             ) : !isAdmin ? (
               <p className="text-center text-base text-ui-text">관리자 전용 페이지입니다.</p>
             ) : (
-              <AdminMembers key={session!.userId} userId={session!.userId!} specialContainer={specialTarget} nicknameContainer={nicknameTarget} paginationContainer={paginationTarget} />
+              <AdminMembers key={session!.userId} userId={session!.userId!} toolbarSearchContainer={toolbarSearchTarget} specialContainer={specialTarget} nicknameContainer={nicknameTarget} paginationContainer={paginationTarget} />
             )}
             </div>
             <DisclaimerFooter rightContent={<div ref={setPaginationTarget} className="flex h-7 shrink-0 items-end justify-end" />} />
           </div>
           {isAdmin && (
-            <div className={`flex shrink-0 pt-[4px] ${isSettingsOnLeft ? 'order-first' : ''}`}>
+            <div className={`flex shrink-0 ${isSettingsOnLeft ? 'order-first' : ''}`}>
               <SettingsPanel
                 pageLabel="Member"
                 showPreferenceActions={false}
                 isOpen={isSettingsOpen}
                 onOpenChange={setIsSettingsOpen}
                 isOnLeft={isSettingsOnLeft}
-                onToggleSide={toggleSettingsSide}
                 sectionOrder={['adminManage']}
                 sectionIconOverrides={{ adminManage: 'members' }}
                 sectionLabelOverrides={{ adminManage: '회원 관리' }}

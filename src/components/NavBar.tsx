@@ -108,7 +108,6 @@ export default function NavBar({ hideAccount = false, staticMode = false, banner
         <button
           type="button"
           aria-label="로그인"
-          data-hint="로그인"
           onClick={() => requireLogin(`${pathname}${search}${hash}`, { hideMessage: true })}
           className="relative -top-[2px] flex size-[38px] items-center justify-center rounded-[12%] border-0 bg-ui-control p-0 text-ui-text transition-colors hover:bg-ui-control-hover"
         >

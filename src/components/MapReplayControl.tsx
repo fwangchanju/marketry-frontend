@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import ToolbarChip from '@/components/ToolbarChip'
+import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
 import { PauseIcon, PlayIcon, ReplayIcon } from '@/components/icons/AppIcons'
 import type { MapReplay } from '@/hooks/useMapReplay'
 
@@ -11,18 +11,16 @@ export const MAP_REPLAY_HELP = '정규장을 5분 단위로 재생합니다.\n�
 // 툴바의 하루 재생 버튼 — 돋보기 옆에 두고, 누르면 시계 옆부터 이 버튼 앞까지 재생 막대가 펼쳐진다. 열려 있는 동안은 핀처럼 청록이다.
 export function MapReplayButton({ replay }: { replay: MapReplay }) {
   return (
-    <ToolbarChip bare tone={replay.isOpen ? 'text-[var(--brand)]' : 'text-ui-white'}>
-      <button
-        type="button"
-        aria-label={replay.isOpen ? '하루 재생 닫기' : '하루 재생'}
-        aria-pressed={replay.isOpen}
-        data-hint={MAP_REPLAY_HELP}
-        onClick={replay.toggleOpen}
-        className="toolbar-badge-control flex h-6 items-center border-0 bg-transparent px-1.5 text-inherit transition-colors hover:bg-ui-control"
-      >
-        <ReplayIcon strokeWidth={2.2} className="h-[15px] w-[15px] shrink-0" aria-hidden />
-      </button>
-    </ToolbarChip>
+    <button
+      type="button"
+      aria-label={replay.isOpen ? '하루 재생 닫기' : '하루 재생'}
+      aria-pressed={replay.isOpen}
+      data-hint={MAP_REPLAY_HELP}
+      onClick={replay.toggleOpen}
+      className={`${TOOLBAR_ICON_BUTTON_CLASS} ${replay.isOpen ? 'text-[var(--brand)]' : 'text-ui-text'}`}
+    >
+      <ReplayIcon strokeWidth={TOOLBAR_ICON_STROKE} className={TOOLBAR_ICON_CLASS} aria-hidden />
+    </button>
   )
 }
 

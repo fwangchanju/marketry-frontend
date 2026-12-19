@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ScreenshotIcon, MaximizeIcon, MinimizeIcon, RefreshIcon, SettingsIcon, SpiralResetIcon } from '@/components/icons/AppIcons'
-import { appAlert, appWarnConfirm } from '@/utils/appDialogBus'
+import { ScreenshotIcon, RefreshIcon, SettingsIcon } from '@/components/icons/AppIcons'
 
 interface Props {
   // 설정 창이 없는 화면(커스텀 종목·카테고리)은 둘 다 넘기지 않는다 — 그러면 설정 버튼도 그리지 않는다.
@@ -9,8 +8,10 @@ interface Props {
   // 스크린샷으로 찍을 화면이 없는 페이지(정보 글 페이지 등)는 둘 다 넘기지 않는다 — 그러면 스크린샷 버튼도 그리지 않는다.
   onOpenShare?: () => void
   isScreenshotOpen?: boolean
-  isNativeFullscreen: boolean
-  onToggleFullscreen: () => void
+  // 설정창(정보 패널) 좌우 이동 — 예전 전체화면 버튼 자리에 둔다(2026-12-19 사용자 결정, 전체화면은 F11 키로).
+  isSettingsOnLeft?: boolean
+  onToggleSettingsSide?: () => void
+  settingsPanelName?: string
 }
 
 const BUTTON_BASE_CLASS =
@@ -99,42 +100,15 @@ export default function NavBarPageActions({
   isSettingsOpen = false,
   onOpenShare,
   isScreenshotOpen = false,
-  isNativeFullscreen,
-  onToggleFullscreen,
+  isSettingsOnLeft = false,
+  onToggleSettingsSide,
+  settingsPanelName = '설정창',
 }: Props) {
-  const resetBrowserStorage = async () => {
-    if (!await appWarnConfirm('브라우저에 저장된 값을 모두 초기화 하시겠습니까?', {
-      title: '브라우저 저장값 초기화',
-      mutedMessage: '설정창 위치, 캡처창 선택 등',
-      mutedTone: 'black',
-      followupMessage: '화면 설정·종목 분류·태그·제외 그룹은 계정에 남습니다.',
-      followupTone: 'gray',
-    })) return
-    try {
-      // 키를 나열하지 않아 앞으로 localStorage/sessionStorage에 추가되는 기능도 함께 초기화한다.
-      localStorage.clear()
-      sessionStorage.clear()
-      window.location.reload()
-    } catch {
-      void appAlert('브라우저 저장값을 초기화하지 못했습니다.', { title: '초기화 실패' })
-    }
-  }
-
   return (
     <>
       {onOpenShare && <button
         type="button"
-        aria-label="브라우저 저장값 초기화"
-        data-hint="브라우저 저장값 초기화"
-        className={`flex h-7 w-7 items-center justify-center border-0 bg-transparent text-ui-text outline-none hover:text-[var(--brand)] focus-visible:text-[var(--brand)] ${ICON_FRAME_CLASS}`}
-        onClick={() => void resetBrowserStorage()}
-      >
-        <SpiralResetIcon className="h-[22px] w-[22px]" aria-hidden="true" />
-      </button>}
-      {onOpenShare && <button
-        type="button"
         aria-label="스크린샷"
-        data-hint="스크린샷 찍기"
         aria-haspopup="dialog"
         aria-expanded={isScreenshotOpen}
         className={`flex h-7 w-7 items-center justify-center border-0 outline-none hover:text-[var(--brand)] focus-visible:text-[var(--brand)] ${ICON_FRAME_CLASS} ${isScreenshotOpen ? 'text-[var(--brand)]' : 'text-ui-text'}`}
@@ -142,22 +116,23 @@ export default function NavBarPageActions({
       >
         <ScreenshotIcon filled={isScreenshotOpen} className="h-5 w-5" />
       </button>}
-      <button
-        type="button"
-        aria-label="F11"
-        data-hint={isNativeFullscreen ? '전체 화면 끄기 (F11)' : '전체 화면 켜기 (F11)'}
-        className={`flex h-7 w-7 items-center justify-center border-0 outline-none hover:text-[var(--accent)] ${ICON_FRAME_CLASS} ${
-          isNativeFullscreen ? 'text-[var(--accent)]' : 'text-ui-text'
-        }`}
-        onClick={onToggleFullscreen}
-      >
-        {isNativeFullscreen ? <MinimizeIcon strokeWidth={1.6} className="h-5 w-5" /> : <MaximizeIcon strokeWidth={1.6} className="h-5 w-5" />}
-      </button>
+      {onToggleSettingsSide && (
+        <button
+          type="button"
+          aria-label={isSettingsOnLeft ? `${settingsPanelName}을 오른쪽으로 이동` : `${settingsPanelName}을 왼쪽으로 이동`}
+          className={`flex h-7 w-7 items-center justify-center border-0 bg-transparent text-ui-text outline-none hover:text-[var(--brand)] focus-visible:text-[var(--brand)] ${ICON_FRAME_CLASS}`}
+          onClick={onToggleSettingsSide}
+        >
+          {/* 16 격자 아이콘 — 18px에서 선 약 1.35px(1.2 × 18 ÷ 16). */}
+          <svg viewBox="0 0 16 16" className="h-[18px] w-[18px]" aria-hidden="true">
+            <path d="M3 4.5H13M6 1.5 3 4.5 6 7.5M3 11.5H13M10 8.5 13 11.5 10 14.5" fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      )}
       {onToggleSettings && (
         <button
           type="button"
           aria-label="설정"
-          data-hint={isSettingsOpen ? '설정창 닫기' : '설정창 열기'}
           data-settings-toggle
           className={`${BUTTON_CLASS} ${ICON_FRAME_CLASS} ${isSettingsOpen ? 'text-[var(--accent)]' : 'text-ui-text'}`}
           onClick={onToggleSettings}

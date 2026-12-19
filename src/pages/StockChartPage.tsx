@@ -93,7 +93,7 @@ function StockChartView({ market, code, name, sectorPath, treeNodes }: { market:
   return (
     <PcPageFrame
       toolbar={
-        // 돋보기는 CHART 배지 바로 오른쪽에 둔다(예전 검색창 자리).
+        // 돋보기는 CHART 배지 바로 오른쪽에 둔다 — SECTOR·STOCK·회원 관리의 돋보기와 같은 자리(2026-12-19 사용자 결정).
         <div className="flex h-full shrink-0 items-center gap-1">
           <ToolbarModeText page="CHART" label={marketLabel} showChevron menu={chartMarketMenu(market)} />
           <MapStockSearchChip {...searchButtonProps} />
