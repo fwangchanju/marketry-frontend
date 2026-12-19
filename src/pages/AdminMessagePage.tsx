@@ -359,7 +359,7 @@ export default function AdminMessagePage() {
                         <div className="settings-ops-item h-[180px] text-sm">
                           <div className="settings-custom-control">
                             <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">발송 테스트</h2>
-                            <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">한국·일본·대만·미국 지도를 따로 전송</p>
+                            <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">현재 지도를 테스트로 발송</p>
                             <div className="mt-auto mb-auto grid max-w-full grid-cols-2 gap-[6px] settings-control-inset">
                               {SEND_MARKETS.map(market => (
                                 <button
