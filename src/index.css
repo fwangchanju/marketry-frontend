@@ -808,29 +808,21 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 }
 
 .settings-panel-enter-right {
-  animation: settings-panel-in-right 0.25s ease-out;
+  animation: settings-panel-in-right 1s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .settings-panel-enter-left {
-  animation: settings-panel-in-left 0.25s ease-out;
+  animation: settings-panel-in-left 1s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .settings-panel-leave-right {
-  animation: settings-panel-out-right 0.25s ease-in forwards;
+  animation: settings-panel-out-right 1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .settings-panel-leave-left {
-  animation: settings-panel-out-left 0.25s ease-in forwards;
+  animation: settings-panel-out-left 1s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .settings-panel-enter-right,
-  .settings-panel-enter-left,
-  .settings-panel-leave-right,
-  .settings-panel-leave-left {
-    animation: none;
-  }
-}
+/* PC 설정창 여닫기는 '동작 줄이기'와 상관없이 미끄러진다(좌우 이동과 같게, 2026-12-20 사용자 결정). */
 
 @keyframes active-banner-slide-out {
   from { transform: translateY(0); }
