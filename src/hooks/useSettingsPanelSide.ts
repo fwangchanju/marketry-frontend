@@ -33,11 +33,11 @@ export function useSettingsPanelSide() {
       if (!(child instanceof HTMLElement) || !from) continue
       const distance = from.left - child.getBoundingClientRect().left
       if (!distance) continue
-      // 설정창은 지나가는 동안 지도 위에 보이게 한다.
+      // 설정창은 지나가는 동안 지도와 지도 툴바(z-50) 위에 보이게 한다. 좌측 메뉴는 본문 줄 바깥 층이라 그대로 맨 앞이다.
       const isSettings = child.querySelector('[data-settings-panel-shell]') !== null
       // 지도는 미끄러지지 않고 바로 새 자리에 둔다. 움직이는 동안 지도 글자가 흔들려 보여서 설정창만 미끄러뜨린다(2026-12-20 사용자 결정).
       if (!isSettings) continue
-      child.style.zIndex = '30'
+      child.style.zIndex = '60'
       const animation = child.animate(
         [{ transform: `translateX(${distance}px)` }, { transform: 'translateX(0)' }],
         { duration: SIDE_SLIDE_MS, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
