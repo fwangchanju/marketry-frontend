@@ -414,8 +414,8 @@ function ChevronGlyph({ direction, outward = false }: { direction: 'left' | 'rig
   )
 }
 
-// 설정창이 열리고 닫힐 때의 애니메이션 길이(ms) — index.css의 settings-panel-* 애니메이션 시간(0.25s)과 같아야 한다.
-const SIDEBAR_ANIMATION_MS = 250
+// 설정창이 열리고 닫힐 때의 애니메이션 길이(ms) — index.css의 settings-panel-* 애니메이션 시간(1s)과 같아야 한다.
+const SIDEBAR_ANIMATION_MS = 1000
 
 // 업종 분류 세로 손잡이와 같은 단색 청록 모양이다.
 const RANGE_HANDLE_CLASS =
@@ -2634,6 +2634,12 @@ export default function SettingsPanel({
     setPrevIsOpen(isOpen)
     setAnimated(true)
     if (isOpen) setMounted(true)
+  }
+  // 좌우를 바꿀 때는 여닫기 애니메이션을 다시 틀지 않는다. 틀면 여백이 -300px부터 다시 늘어나 지도가 그동안 계속 다시 계산된다.
+  const [prevIsOnLeft, setPrevIsOnLeft] = useState(isOnLeft)
+  if (isOnLeft !== prevIsOnLeft) {
+    setPrevIsOnLeft(isOnLeft)
+    if (isOpen) setAnimated(false)
   }
   useEffect(() => {
     if (isOpen || !mounted) return
