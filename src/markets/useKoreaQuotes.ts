@@ -13,7 +13,7 @@ import { useHeatmap, usePriceAdjustments, useSnapshotDays, usePreviousTradingDay
 import { useDateSelection } from '@/hooks/useDateSelection'
 import { useRangeStartSnapshotTime, useSnapshotTimeOnOrBefore } from '@/hooks/useDayLookup'
 import type { Market, MarketQuery, HeatmapResponse, HeatmapSectorNode } from '@/types/api'
-import { buildRangeChangeRateTree } from '@/utils/rangeChangeRate'
+import { buildRangeChangeRateTree, type RangeBaseKind } from '@/utils/rangeChangeRate'
 
 const NO_RANGE_ADJUSTMENTS: Readonly<Record<string, number>> = {}
 
@@ -173,7 +173,7 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   // 기준은 시작일 1거래일 전의 종가다 — 그 거래일의 종가 지도에서 종가를 가져온다. 앞선 거래일을 못 찾으면(맨 처음 날짜) 시작일 지도의 전일종가로 대신한다.
   const rangePreviousDay = usePreviousTradingDay(market, rangeStartTime?.slice(0, 10) ?? null, { enabled: isRangeActive })
   const rangeBaseSnapshotTime = rangePreviousDay === undefined ? undefined : (rangePreviousDay?.snapshotTime ?? rangeStartTime)
-  const rangeBaseKind = rangePreviousDay ? 'close' : 'previousClose'
+  const rangeBaseKind: RangeBaseKind = rangePreviousDay ? 'close' : 'previousClose'
   const {
     data: rangeStartData,
     isLoading: isRangeStartLoading,
@@ -239,7 +239,7 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   const rootNodes = useMemo(() => rawRootNodes ?? [], [rawRootNodes])
   return {
     nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays,
-    pinnedSnapshotTime, rangeStartTime, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks,
+    pinnedSnapshotTime, rangeStartTime, rangeBaseSnapshotTime, rangeBaseKind, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks,
     data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay, replayIndexOverviews,
   }
 }
