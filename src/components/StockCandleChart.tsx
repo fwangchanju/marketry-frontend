@@ -404,8 +404,10 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       }
     }
     // 현재가 배지 자리는 화면을 끌거나 크기가 바뀌면 달라지므로 그때마다 다시 잰다.
+    let hasPlaced = false
     const placeBadges = () => {
       const volumeTop = chart.paneSize(0).height + 1
+      hasPlaced = true
       setVolumeArea({ top: volumeTop, base: volumeTop + (volume.priceToCoordinate(0) ?? chart.paneSize(1).height) })
       const index = badgeBarIndex()
       const badgeBar = bars[index]
@@ -485,6 +487,8 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
     schedulePlace()
     chart.subscribeCrosshairMove(param => {
       // 커서 가격 배지 — 위 칸이면 가격, 아래 칸이면 거래량. 아래 칸 좌표는 위 칸 높이와 칸 사이 선(1px)만큼 내려서 그린다.
+      // 마우스가 차트 자리에 있는 채로 열리면 차트가 처음 그려지기 전에 불린다. 그때는 칸 크기를 읽을 수 없어 넘기고, 예약된 첫 자리 잡기에 맡긴다.
+      if (!hasPlaced) return
       cursorBadge = null
       if (param.point && param.paneIndex !== undefined) {
         const isVolume = param.paneIndex === 1
