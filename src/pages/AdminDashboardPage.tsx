@@ -32,11 +32,11 @@ const VISITOR_SOURCE_LABELS = { DIRECT: '직접 방문', GOOGLE: '구글', NAVER
 // 봇 접속(botGroups)의 구글·네이버·기타와 같은 색이다.
 const VISITOR_SOURCE_COLORS = { DIRECT: 'var(--brand-surface)', GOOGLE: 'var(--brand)', NAVER: 'color-mix(in srgb, var(--brand) 50%, var(--ui-white))', OTHER: 'var(--ui-muted)' } as const
 const VISITOR_SOURCE_ORDER = ['DIRECT', 'GOOGLE', 'NAVER', 'OTHER']
-const DASHBOARD_PAGE_ORDER = ['MAP', 'GRAPH', 'HOME', 'SECTOR', 'STOCK', 'CHART']
-const DASHBOARD_PAGE_LABELS: Record<string, string> = { HOME: 'SUMMARY', MAP: 'MAP', GRAPH: 'GRAPH', SECTOR: 'SECTOR', STOCK: 'STOCK', CHART: 'CHART' }
-// CUSTOM은 SECTOR·STOCK을 따로 세기 전(2026-12-04 이전) 기록이다. 둘로 나눌 수 없어 많이 본 화면·화면 속도 칸에서 뺀다
-// (2026-12-06 사용자 결정, 저장된 기록은 그대로 두고 화면에서만 뺀다. 14일 기간이 지나면 서버 응답에서도 저절로 빠진다).
-const shownPages = <T extends { page: string }>(pages: T[]) => pages.filter(row => row.page !== 'CUSTOM')
+const DASHBOARD_PAGE_ORDER = ['MAP', 'GRAPH', 'SUMMARY', 'SECTOR', 'STOCK', 'CHART']
+const DASHBOARD_PAGE_LABELS: Record<string, string> = { SUMMARY: 'SUMMARY', MAP: 'MAP', GRAPH: 'GRAPH', SECTOR: 'SECTOR', STOCK: 'STOCK', CHART: 'CHART' }
+// 지금 있는 화면만 보인다. SECTOR·STOCK을 따로 세기 전(2026-12-04 이전) 기록은 둘로 나눌 수 없어 뺀다(2026-12-06 사용자 결정).
+// 그 기록은 30일 보관이 끝나는 2027-01-02에 서버에서도 없어진다.
+const shownPages = <T extends { page: string }>(pages: T[]) => pages.filter(row => Object.hasOwn(DASHBOARD_PAGE_LABELS, row.page))
 const FREQUENCY_BAR_CLASSES = ['bg-ui-muted', 'bg-[var(--brand)]/35', 'bg-[var(--brand)]/50', 'bg-[var(--brand)]/85', 'bg-[var(--brand)]']
 
 // 관리자 전용 대시보드 — 회원 명단(/admin/member)과 떨어뜨려 회원 이용 현황을 작은 차트 여러 개로 모아 본다(SUMMARY 화면의 틀처럼 한 칸에 차트 하나).

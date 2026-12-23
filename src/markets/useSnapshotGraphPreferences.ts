@@ -21,5 +21,5 @@ export function useSnapshotGraphPreferences(market: SnapshotMarket, taxonomy: Sn
 // 설정창 항목이 적어 둔 변경 점 이름을 이 시장 내 기준의 저장 이름으로 바꾼다(내 기준 모드에서만 쓴다).
 export function snapshotGraphDraftKeyMap(market: SnapshotMarket): Readonly<Record<string, string>> {
   const prefix = SNAPSHOT_MARKETS[market].settingPrefix
-  return { 'groupPage.depth': `${prefix}graphDepth`, 'groupPage.graphMode': `${prefix}graphMode`, 'heatmap.avgChangeRateUseSimple': `${prefix}avgChangeRateUseSimple` }
+  return { 'heatmap.graphDepth': `${prefix}graphDepth`, 'heatmap.graphMode': `${prefix}graphMode`, 'heatmap.avgChangeRateUseSimple': `${prefix}avgChangeRateUseSimple` }
 }

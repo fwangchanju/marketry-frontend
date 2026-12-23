@@ -141,7 +141,7 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
     refreshHelp: refreshHelp(snapshotTime),
     basis: { choice, visible: basisVisible, lockedChoices: isCloseReady ? [] : ['close', 'afterHours'], onChange: setStoredChoice, isCloseView: closeViewTime !== null },
     intradayDelta,
-    tabStorageName: 'Home',
+    tabStorageName: 'Summary',
     settingPrefix: snapshotSettingKey(settingPrefix, taxonomy),
     currencyUnit,
     totalCount: stocks?.length ?? 0,

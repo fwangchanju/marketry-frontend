@@ -43,7 +43,7 @@ test('처음 한 번 옮기고, 새 이름 값이 있으면 그 값을 남긴다
     'settingsPanel.onLeft': 'true',
     'settings.browser.v1.korea.exchange.boxSizeMarketCapRatio': '45',
     'visit.ignore': '1',
-    [STORAGE_VERSION_KEY]: '2',
+    [STORAGE_VERSION_KEY]: '3',
   })
   // 두 번째에는 아무것도 하지 않는다.
   storage.setItem('settings-panel-open', 'false')
@@ -51,8 +51,26 @@ test('처음 한 번 옮기고, 새 이름 값이 있으면 그 값을 남긴다
   assert.equal(storage.getItem('settings-panel-open'), 'false')
 })
 
-test('1번까지 옮긴 브라우저도 2번에서 남은 옛 이름을 마저 옮긴다', () => {
+test('1번까지 옮긴 브라우저도 남은 옛 이름을 마저 옮긴다', () => {
   const storage = memoryStorage({ [STORAGE_VERSION_KEY]: '1', 'marketry-screenshot-capture:frames': '{"a":1}', 'settings-sidebar-on-left': 'true', 'mode.selection': '"MINE"' })
   migrateBrowserStorage(storage)
-  assert.deepEqual(storage.dump(), { 'screenshot.capture.frames': '{"a":1}', 'mode.selection': '"MINE"', [STORAGE_VERSION_KEY]: '2' })
+  assert.deepEqual(storage.dump(), { 'screenshot.capture.frames': '{"a":1}', 'mode.selection': '"MINE"', [STORAGE_VERSION_KEY]: '3' })
+})
+
+test('2번까지 옮긴 브라우저의 설정창 탭 이름을 지금 이름으로 바꾼다', () => {
+  const storage = memoryStorage({
+    [STORAGE_VERSION_KEY]: '2',
+    'settingsPanel.tab.Home': 'special', 'settingsPanel.tab.Sector': 'custom', 'settingsPanel.tab.Stock': 'adminOps', 'mode.selection': '"MINE"',
+  })
+  migrateBrowserStorage(storage)
+  assert.deepEqual(storage.dump(), {
+    [STORAGE_VERSION_KEY]: '3',
+    'settingsPanel.tab.Summary': 'special', 'settingsPanel.tab.Sector': 'sheet', 'settingsPanel.tab.Stock': 'adminOps', 'mode.selection': '"MINE"',
+  })
+})
+
+test('가장 옛 이름의 설정창 탭도 한 번에 지금 이름과 값이 된다', () => {
+  const storage = memoryStorage({ 'marketry:settings-panel-tab:Home': 'special', 'marketry:settings-panel-tab:Stock': 'custom' })
+  migrateBrowserStorage(storage)
+  assert.deepEqual(storage.dump(), { 'settingsPanel.tab.Summary': 'special', 'settingsPanel.tab.Stock': 'sheet', [STORAGE_VERSION_KEY]: '3' })
 })

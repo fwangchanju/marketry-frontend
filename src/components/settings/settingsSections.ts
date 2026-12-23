@@ -1,6 +1,6 @@
 import type { SettingsSectionIconName } from '@/components/SettingsSectionIcon'
 
-export type SettingsPanelSectionId = 'custom' | 'composition' | 'industry' | 'stockDisplay' | 'adminOps' | 'adminManage' | 'adminBanner' | 'special' | 'graph'
+export type SettingsPanelSectionId = 'sheet' | 'composition' | 'industry' | 'stockDisplay' | 'adminOps' | 'adminManage' | 'adminBanner' | 'special' | 'graph'
 export const ADMIN_ONLY_SECTIONS: ReadonlySet<string> = new Set(['adminOps', 'adminManage', 'adminBanner'])
 export const SPECIAL_SECTIONS: ReadonlySet<string> = new Set(['special'])
 
@@ -10,7 +10,7 @@ export const SECTION_DRAFT_KEYS: Partial<Record<SettingsPanelSectionId, readonly
   industry: ['heatmap.selectedMaxDepth', 'heatmap.sectorLevelEnabled', 'heatmap.activeDepthMetric', 'heatmap.depthMetricEnabled', 'heatmap.depthMetricMinIndex', 'heatmap.depthMetricMaxIndex', 'heatmap.topPickEnabled', 'heatmap.topPickDepth', 'heatmap.topPickCount'],
   stockDisplay: ['heatmap.boxSizeMarketCapRatio', 'heatmap.stockLabelEnabled', 'heatmap.stockLabelModeIndex', 'heatmap.decimalPlacesIndex'],
   special: ['heatmap.colorCustomOn', 'heatmap.colorScale', 'heatmap.strongIndustryColor'],
-  graph: ['groupPage.depth', 'groupPage.graphMode', 'heatmap.avgChangeRateUseSimple'],
+  graph: ['heatmap.graphDepth', 'heatmap.graphMode', 'heatmap.avgChangeRateUseSimple'],
 }
 
 export const SETTINGS_SECTIONS: { id: SettingsPanelSectionId; label: string; icon: SettingsSectionIconName }[] = [
@@ -26,8 +26,8 @@ export const SETTINGS_SECTIONS: { id: SettingsPanelSectionId; label: string; ico
   // SECTOR·STOCK 페이지의 MARKETRY 분류 업데이트·롤백 탭. 화면 이름은 어드민 페이지의 탭과 같은 "관리자"지만 서로 다른 페이지에 있어 한 설정창에 같이 뜨지 않는다.
   { id: 'adminOps', label: '관리자', icon: 'member' },
   { id: 'adminManage', label: '관리자', icon: 'member' },
-  // SECTOR·STOCK 화면의 탭. 화면에 보이는 이름은 SheetScreen이 sheetTabLabel로 준다(SECTOR는 '섹터', STOCK은 '종목'). id는 브라우저에 저장된 값이라 바꾸지 않는다.
-  { id: 'custom', label: '섹터·종목', icon: 'group-edit' },
+  // SECTOR·STOCK 화면의 탭. 화면에 보이는 이름은 SheetScreen이 sheetTabLabel로 준다(SECTOR는 '섹터', STOCK은 '종목'). id를 바꾸면 브라우저에 저장된 탭도 storageKeys.ts에서 옮긴다.
+  { id: 'sheet', label: '섹터·종목', icon: 'group-edit' },
   // 배너 관리 전용 탭 — 기존 탭 번호를 바꾸지 않도록 뒤에 둔다.
   { id: 'adminBanner', label: '배너', icon: 'ad' },
 ]

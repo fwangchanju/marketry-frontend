@@ -58,7 +58,7 @@ export default function KoreaSummary() {
       colors={settings.colors}
       mapPath={marketRoute('/map', market)}
       onSelectIndex={handleSelectIndex}
-      panel={koreaPanel({ selectTaxonomy: settingsModalProps.onSelectTaxonomy, snapshotTime: data?.taxonomyUpdatedAt, tabStorageName: 'Home' })}
+      panel={koreaPanel({ selectTaxonomy: settingsModalProps.onSelectTaxonomy, snapshotTime: data?.taxonomyUpdatedAt, tabStorageName: 'Summary' })}
       stockCountLabel={stockCountLabel}
     />
   )

@@ -31,9 +31,9 @@ export default function KoreaGraph() {
   const settings = useKoreaSettings({ allowChangeRateMode: true, allowReplay: !isMobile && searchParams.get('capture') !== 'mobile', replayIndexes: true })
   const { excludedIds: excludedSectorIds } = settings.sectorExclusion
   const { settingsModalProps, avgChangeRateUseSimple, onChangeAvgChangeRateUseSimple, market, source, nxtOnly, changeRateMode, data, rangeStartTime, isLoading: isBaseLoading, isError, isHeatmapSuccess, isMarketValueTierRangeReady, isRefetchingHeatmap, onChangeSectorFilterEnabled, excludedMarketValueTiers, settingsProfile } = settings
-  const [graphMode, setGraphMode] = usePageSetting<GraphViewMode>(profileSettingKey(settingsProfile, 'groupPage.graphMode'), 'current')
+  const [graphMode, setGraphMode] = usePageSetting<GraphViewMode>(profileSettingKey(settingsProfile, 'heatmap.graphMode'), 'current')
   // 막대 하나가 가리키는 업종 분류 깊이(1=대분류, 2=중분류, 3=소분류). 하위 단계가 없는 분류(거래소)는 대분류만 고를 수 있다.
-  const [groupDepth, setGroupDepth] = usePageSetting<number>(profileSettingKey(settingsProfile, 'groupPage.depth'), 1)
+  const [groupDepth, setGroupDepth] = usePageSetting<number>(profileSettingKey(settingsProfile, 'heatmap.graphDepth'), 1)
   const selectableDepth = settingsModalProps.taxonomy === 'KRX' || settingsModalProps.taxonomy === 'NXT' ? 1 : 3
   // 기간 등락률을 보는 중이면 "N분 전 대비"는 쓰지 않는다 — before를 받지 않고, 지금 값(data)이 곧 기간 등락률이다.
   const isRangeView = rangeStartTime !== undefined

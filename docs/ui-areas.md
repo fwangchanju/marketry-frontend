@@ -109,13 +109,9 @@
 
 | 코드에 남은 이름 | 화면에서는 | 바꾸지 않는 이유 |
 |---|---|---|
-| DB `custom_…` 표 | 내 기준(분류·종목 배정)과 회원 설정 | DB 이름. 서버 코드와 주소는 `Mine…`·`/api/mine`, 설정은 `/api/settings`로 바꿨다(2026-12-23). 옛 주소 `/api/custom`도 서버가 함께 받는다 |
-| `korea.isCustom` | 한국 화면의 처음 Mode(MARKETRY/거래소) | 저장된 값 |
-| 설정창 탭 id `custom` | SECTOR의 `섹터` 탭, STOCK의 `종목` 탭 | 브라우저에 저장된 값 |
-| `tabStorageName: 'Home'`, 방문 집계 `HOME`, 서버 로그 `[홈리포트]` | SUMMARY(로그는 텔레그램 지도 발송) | 저장된 값·지난 통계 |
-| 방문 집계 `CUSTOM` | SECTOR·STOCK을 나누기 전 기록 | 지난 통계 |
-| 설정 항목 `groupPage.…` | GRAPH 설정 | 저장 이름으로 바꾸는 규칙(`settingsSchema.ts`)이 읽는다 |
-| 설정 항목 `heatmap.…` | MAP·GRAPH·SUMMARY 공통 설정 | 위와 같음 |
+| 서버 주소 `/api/custom`, DB `custom_…` 뷰 | 내 기준과 회원 설정 | 옛 화면·옛 서버 호환용. 지금 이름은 `/api/mine`·`/api/settings`, DB `mine_…`이다(2026-12-23) |
+| 서버 로그 `[홈리포트]` | 텔레그램 지도 발송 | 로그 이름 |
+| 설정 항목 `heatmap.…` | MAP·GRAPH·SUMMARY 공통 설정 | 저장 이름으로 바꾸는 규칙(`settingsSchema.ts`)이 읽는다 |
 | 서버 `Overseas…`, DB `overseas_…` | 일본·대만·미국 | DB 이름. 서버의 `Snapshot`은 시세 기록이라는 다른 뜻이다 |
 
 - 위 표의 `NXT`는 별도 거래소/설정 프로필을 뜻하지 않는다. 특정 시간대에 적용되는 종목 필터 동작을 나타내는 내부 구현값이다. 화면의 분류 선택과 설정 저장 프로필은 `MARKETRY` · 거래소 · 내 기준으로 구분하고, NXT를 독립 프로필로 안내하거나 저장 범위로 다루지 않는다.

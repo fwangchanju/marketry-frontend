@@ -24,6 +24,7 @@ import { REFRESH_FEEDBACK_MIN_DURATION_MS } from '@/utils/uiFeedback'
 import { appAlert, appConfirm } from '@/utils/appDialogBus'
 import { isAdminSession } from '@/utils/adminAccess'
 import { exchangeNameOf } from '@/utils/markets'
+import { SETTINGS_TAB_PREFIX } from '@/utils/storageKeys'
 import { type SettingsPanelSectionId, SETTINGS_SECTIONS, ADMIN_ONLY_SECTIONS, SPECIAL_SECTIONS } from '@/components/settings/settingsSections'
 import { BlockedClickHint } from '@/components/settings/CursorHintBubble'
 import { SettingHelpBubble, SettingDescription, SettingTabDot } from '@/components/settings/SettingItemParts'
@@ -338,7 +339,7 @@ export default function SettingsPanel({
         .finally(() => setIsSavingPreferences(false))
     })
   }
-  const tabStorageKey = `settingsPanel.tab.${tabStorageName ?? pageLabel ?? 'Settings'}`
+  const tabStorageKey = `${SETTINGS_TAB_PREFIX}${tabStorageName ?? pageLabel ?? 'Settings'}`
   const [activeSection, setActiveSection] = useState<SettingsPanelSectionId>(() => {
     try {
       return (readSettingStorage(tabStorageKey) as SettingsPanelSectionId | null) ?? sectionOrder?.[0] ?? 'composition'
@@ -374,7 +375,7 @@ export default function SettingsPanel({
   const closeMemberInfo = useCallback(() => setIsMemberInfoOpen(false), [])
   const handleSelectTaxonomy = onSelectTaxonomy ?? (() => onToggleMine?.())
 
-  const availableSections = SETTINGS_SECTIONS.filter(section => sectionContent.has(section.id) && (isAdminSessionNow || !ADMIN_ONLY_SECTIONS.has(section.id)) && (canSeeSpecialSections || !SPECIAL_SECTIONS.has(section.id))).map(section => (section.id === 'custom' ? { ...section, label: sheetTabLabel ?? section.label, icon: sheetTabIcon ?? section.icon } : section))
+  const availableSections = SETTINGS_SECTIONS.filter(section => sectionContent.has(section.id) && (isAdminSessionNow || !ADMIN_ONLY_SECTIONS.has(section.id)) && (canSeeSpecialSections || !SPECIAL_SECTIONS.has(section.id))).map(section => (section.id === 'sheet' ? { ...section, label: sheetTabLabel ?? section.label, icon: sheetTabIcon ?? section.icon } : section))
   if (sectionOrder) {
     availableSections.sort((a, b) => sectionOrder.indexOf(a.id) - sectionOrder.indexOf(b.id))
   }
@@ -533,7 +534,7 @@ export default function SettingsPanel({
             data-align-second-heading={taxonomyAtBottom || undefined}
             aria-busy={waitingForPreferences || undefined}
             inert={waitingForPreferences || undefined}
-            className={`${waitingForPreferences ? 'opacity-35 transition-opacity' : ''} settings-section-list settings-panel-tab-content px-[22px] text-sm ${selectedSection.id === 'graph' || selectedSection.id === 'custom' || selectedSection.id === 'adminOps' || selectedSection.id === 'adminManage' || selectedSection.id === 'adminBanner' ? 'settings-plain-content pt-3' : ''} ${ADMIN_ONLY_SECTIONS.has(selectedSection.id) ? 'settings-admin-section' : ''} ${
+            className={`${waitingForPreferences ? 'opacity-35 transition-opacity' : ''} settings-section-list settings-panel-tab-content px-[22px] text-sm ${selectedSection.id === 'graph' || selectedSection.id === 'sheet' || selectedSection.id === 'adminOps' || selectedSection.id === 'adminManage' || selectedSection.id === 'adminBanner' ? 'settings-plain-content pt-3' : ''} ${ADMIN_ONLY_SECTIONS.has(selectedSection.id) ? 'settings-admin-section' : ''} ${
               isNonScrollingSection ? 'pb-2' : taxonomyAtBottom ? 'pb-8 -mb-[41px]' : 'pb-8'
             }`}
           >
