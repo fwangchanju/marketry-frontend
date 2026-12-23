@@ -93,9 +93,10 @@ export default function NavBar({ hideAccount = false, staticMode = false, banner
       >
         <MarketryLogo layout="horizontalClean" className="h-auto w-[min(13rem,calc(100vw-10rem))]" />
       </Link>
-      {/* 오른쪽 16px — 위 계정 버튼과 오른쪽 끝을 맞추고, 설정 버튼 가운데가 설정창 i 아이콘·토글 줄과 한 줄이 된다(2026-12-19 사용자 결정, 예전 12px). */}
-      <div id="nav-actions-slot" className="absolute right-[16px] top-[61px] flex items-center gap-0">{actions}</div>
-      <div data-account-area className={centered ? 'absolute right-[16px] top-[13px] flex items-center gap-3' : 'flex items-center gap-3'}>
+      {/* 오른쪽 4px — 툴바 아이콘(링크·재생·검색)의 오른쪽 끝에 상단 아이콘을 맞추고, 아이콘 그림 아래~상단 영역 아래 끝 간격을 툴바 줄 위~돋보기 그림 간격(10px)과 같게 3px 올린다(예전 top 61px). 위 계정 칸은 따로 맞춘다(2026-12-23 사용자 결정, 예전 16px). */}
+      <div id="nav-actions-slot" className="absolute right-[4px] top-[58px] flex items-center gap-0">{actions}</div>
+      {/* 프로필 칸 위아래 — 화면 위 끝과 상단 아이콘 그림 윗부분 사이 중간에 둔다(눈에 보이는 위아래 간격 같게, 오른쪽도 같은 13px. 2026-12-23 사용자 결정, 예전 top 13px·right 16px). */}
+      <div data-account-area className={centered ? 'absolute right-[13px] top-[15px] flex items-center gap-3' : 'flex items-center gap-3'}>
       {hideAccount ? null : (
       // 비로그인의 사람 모양 칸과 로그인한 프로필 사진 칸은 크기와 자리가 같아서, 로그인 상태가 바뀌어도 오른쪽 위 모양이 달라지지 않는다.
       <div className="flex items-center justify-end gap-3">
