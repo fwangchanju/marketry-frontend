@@ -70,7 +70,7 @@ export default function AdminPage() {
             {isAdmin && (
               <Toolbar>
                 <ToolbarModeText page="ADMIN" label="MEMBER" showChevron menu={adminMenu('MEMBER')} />
-                <div ref={setToolbarSearchTarget} className="ml-1 flex min-w-0 flex-1 items-center" />
+                <div ref={setToolbarSearchTarget} className="ml-1 flex min-w-0 flex-1 items-center justify-end" />
               </Toolbar>
             )}
             <div className="flex min-h-0 flex-1 items-center justify-center">

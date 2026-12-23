@@ -813,6 +813,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
         {toolbarContainer && createPortal(
           <SearchBar
             inline
+            collapsible={false}
             query={query}
             onChange={setQuery}
             placeholder="검색"

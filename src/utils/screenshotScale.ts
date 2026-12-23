@@ -77,6 +77,8 @@ export function captureRegionRect(el: HTMLElement, selector: string, mode: 'thro
 
 // data-capture-ignore가 붙은 요소(예: 지도 위 NXT 안내창과 그 어두운 배경)는 일시적인 알림이라 공유 이미지에 담지 않는다.
 // 툴바 아이콘(toolbar-icon-button: 돋보기·하루 재생)도 담지 않는다 — 툴바는 배지만 캡처한다(2026-12-19 사용자 결정).
+const CAPTURE_ONLY_ATTRIBUTE = 'data-capture-only'
+const CAPTURE_FIT_ATTRIBUTE = 'data-capture-fit'
 const isCapturable = (node: Node) => !(node instanceof Element && (node.hasAttribute('data-capture-ignore') || node.classList.contains('toolbar-icon-button')))
 
 // 지도 모바일 캡처용 트리는 모바일을 선택했을 때만 렌더링한다. 선택 전환 중 이미 생성된 트리가 있어도
@@ -111,6 +113,18 @@ function prepareClonedNode(cloned: Node) {
   cloned.style.scrollbarWidth = 'none'
   // 아래 줄을 복제본에서 빼면 본문이 그 자리까지 늘어나므로, 자리는 두고 보이지만 않게 한다(높이는 captureHeight가 자른다).
   if (cloned.matches(CAPTURE_EXCLUDED_FOOTER_SELECTOR)) cloned.style.opacity = '0'
+  // 화면에서만 숨긴 요소를 담는 칸은 화면에서 잰 폭(숨긴 만큼 좁다)을 버리고 내용 폭으로 다시 잰다.
+  if (cloned.hasAttribute(CAPTURE_FIT_ATTRIBUTE)) {
+    // 복제 라이브러리가 화면 스타일을 이 뒤에 옮겨 적으므로 important로 덮는다.
+    cloned.style.setProperty('width', 'max-content', 'important')
+    cloned.style.setProperty('max-width', 'none', 'important')
+    cloned.style.setProperty('flex', '0 0 auto', 'important')
+  }
+  // 화면에서만 숨긴 요소(툴바 분류 배지)는 이미지에는 담는다.
+  if (cloned.hasAttribute(CAPTURE_ONLY_ATTRIBUTE)) {
+    cloned.removeAttribute(CAPTURE_ONLY_ATTRIBUTE)
+    cloned.style.setProperty('display', 'flex', 'important')
+  }
 }
 
 // regionSelector를 주면 그 요소들이 차지한 영역만 찍는다(없거나 못 찾으면 전체).

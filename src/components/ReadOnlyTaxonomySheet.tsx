@@ -37,7 +37,7 @@ export default function ReadOnlyTaxonomySheet({ data, source, toolbarContainer }
 
 // 검색어 최대 글자 수 — 분류 이름(대·중·소분류)·약칭 최대 길이(12자)와 같다.
 // 표 위의 검색창과 개수 — 카테고리·종목 화면이 같은 틀(위치·크기)을 쓰도록 한 곳에 둔다. 커스텀 종목 표도 이걸 쓴다.
-export function SearchBar({ query, onChange, placeholder, ariaLabel, countLabel, extra, settingsLayout = false, inline = false, inlineWidthClassName = 'w-[250px]', afterInput, maxLength = SEARCH_MAX_LENGTH }: {
+export function SearchBar({ query, onChange, placeholder, ariaLabel, countLabel, extra, settingsLayout = false, inline = false, inlineWidthClassName = 'w-[250px]', afterInput, maxLength = SEARCH_MAX_LENGTH, collapsible = true }: {
   query: string
   onChange: (query: string) => void
   placeholder: string
@@ -54,12 +54,14 @@ export function SearchBar({ query, onChange, placeholder, ariaLabel, countLabel,
   afterInput?: ReactNode
   // 입력 길이 한도. 기본은 업종 검색 한도이고, 종목 검색은 쉼표로 여러 개를 이어 쓰도록 더 길게 준다.
   maxLength?: number
+  // false면 툴바 줄에서도 돋보기로 접지 않고 검색창을 늘 펼쳐 둔다(SECTOR·STOCK, 2026-12-23 사용자 결정).
+  collapsible?: boolean
 }) {
   // 툴바 줄 검색창(inline)은 평소 돋보기 아이콘만 두고, 누르면 돋보기를 덮으며 예전 검색창 자리에 그대로 떠서 바로 입력된다(2026-12-19 사용자 결정, MAP·CHART 돋보기와 같은 모양).
   // 검색어가 비어 있을 때만 닫힌다(Esc, 또는 빈 채로 다른 곳을 누름). 검색어가 남아 있으면 표가 걸러진 상태라 계속 보인다. 필터 초기화(afterInput)는 닫혀 있어도 보인다.
   const [isOpen, setIsOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  const isExpanded = !inline || isOpen || query !== ''
+  const isExpanded = !inline || !collapsible || isOpen || query !== ''
   // 돋보기로 연 순간 바로 입력되게 한다.
   useEffect(() => {
     if (isOpen) inputRef.current?.focus()

@@ -84,10 +84,10 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
               <div className="flex h-full shrink-0 items-center gap-2">
                 <ToolbarModeText page={page} label={label} showChevron menu={menu} />
               </div>
-              {/* 검색창(과 필터 초기화) — 표가 이 자리에 그린다. */}
+              {/* 검색창(과 필터 초기화) — 표가 이 자리에 그린다. 돋보기 없이 왼쪽에 검색창을 늘 펼쳐 둔다(2026-12-23 사용자 결정). */}
               <div ref={setToolbar} className="ml-1 flex h-full min-h-0 min-w-0 flex-1 items-center" />
-              <div className={`${FONT_BAR_MODE_STATUS} ml-2 flex min-w-0 items-center justify-end text-ui-muted`}>
-                <TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={mineStrongColor} />
+              <div data-capture-fit className={`${FONT_BAR_MODE_STATUS} flex min-w-0 items-center justify-end text-ui-muted`}>
+                <TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={mineStrongColor} className="ml-2" />
               </div>
             </div>
             <EmptyMessageAreaContext.Provider value={emptyMessageArea}>
