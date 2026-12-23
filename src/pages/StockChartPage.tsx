@@ -93,11 +93,15 @@ function StockChartView({ market, code, name, sectorPath, treeNodes }: { market:
   return (
     <PcPageFrame
       toolbar={
-        // 돋보기는 CHART 배지 바로 오른쪽에 둔다 — SECTOR·STOCK·회원 관리의 돋보기와 같은 자리(2026-12-19 사용자 결정).
-        <div className="flex h-full shrink-0 items-center gap-1">
-          <ToolbarModeText page="CHART" label={marketLabel} showChevron menu={chartMarketMenu(market)} />
-          <MapStockSearchChip {...searchButtonProps} />
-        </div>
+        // 돋보기는 툴바 오른쪽 끝에 둔다 — SECTOR·STOCK·회원 관리·MAP과 같은 쪽(2026-12-23 사용자 결정, 12/19의 배지 옆 자리를 바꿈).
+        <>
+          <div className="flex h-full shrink-0 items-center gap-1">
+            <ToolbarModeText page="CHART" label={marketLabel} showChevron menu={chartMarketMenu(market)} />
+          </div>
+          <div className="flex h-full shrink-0 items-center">
+            <MapStockSearchChip {...searchButtonProps} />
+          </div>
+        </>
       }
       infoPanel={CHART_INFO_PANEL}
     >

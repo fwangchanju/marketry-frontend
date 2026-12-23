@@ -67,7 +67,8 @@ export default function MarketToolbar({ page, market, menu, right }: {
       {/* 하루 재생 버튼은 돋보기 옆(오른쪽 묶음 바로 앞)에 둔다. 펼친 막대는 시계 옆에서 시작해 이 버튼 바로 앞까지 늘어난다(2026-12-17 사용자 시험 요청). */}
       {/* 재생 버튼은 공유 이미지에 담지 않는다(2026-12-19 사용자 요청). */}
       {replay && <div data-capture-ignore className="ml-auto flex shrink-0 items-center"><MapReplayButton replay={replay} /></div>}
-      {right !== null && <div className={`${FONT_BAR_MODE_STATUS} flex min-w-0 items-center justify-end text-ui-muted`}>{right}</div>}
+      {/* 분류 배지는 화면에서 숨겨 폭이 0이다. 캡처 복제본은 화면 폭을 그대로 옮기므로 이 칸은 내용 폭으로 다시 잰다(data-capture-fit). */}
+      {right !== null && <div data-capture-fit className={`${FONT_BAR_MODE_STATUS} flex min-w-0 items-center justify-end text-ui-muted`}>{right}</div>}
     </>
   )
 }

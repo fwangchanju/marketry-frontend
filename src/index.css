@@ -1556,3 +1556,9 @@ html[data-logo-text-covered] .logo-pc-text {
 }
 .settings-long-line-b::after { bottom: -1px; }
 .settings-long-line-t::after { top: -1px; }
+
+/* 화면에서는 숨기고 공유 이미지·텔레그램 이미지에만 담는 요소(툴바 분류 배지). 캡처 복제본은 screenshotScale이 다시 보이게 한다.
+   레이어 밖 규칙이라 같은 요소의 flex 유틸리티보다 우선한다. */
+[data-capture-only] {
+  display: none;
+}
