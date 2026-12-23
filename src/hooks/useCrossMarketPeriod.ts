@@ -1,4 +1,4 @@
-import { keepCloseRows, resolveSnapshotOnOrBefore, snapshotTimesAsDays } from '@/utils/snapshotPick'
+import { keepCloseRows, resolveRangeStartSnapshot, resolveSnapshotOnOrBefore, snapshotTimesAsDays } from '@/utils/snapshotPick'
 import { SNAPSHOT_CLOSE_CLOCK } from '@/utils/snapshotCloseClock'
 import { useDateSelection, type SnapshotPick } from './useDateSelection'
 import type { SnapshotMarket } from '@/utils/markets'
@@ -9,15 +9,22 @@ import type { SnapshotMarket } from '@/utils/markets'
 export function useCrossMarketPeriod(market: SnapshotMarket, times: readonly string[] | undefined) {
   const { pinned, range, setSelection } = useDateSelection()
 
+  const closeDays = () => snapshotTimesAsDays(keepCloseRows(times ?? [], SNAPSHOT_CLOSE_CLOCK[market]))
   const resolve = (pick: SnapshotPick | null): string | null | undefined => {
     if (pick === null) return null
     if (pick.market === market) return pick.snapshotTime
     if (times === undefined) return undefined
-    return resolveSnapshotOnOrBefore(snapshotTimesAsDays(keepCloseRows(times, SNAPSHOT_CLOSE_CLOCK[market])), pick.snapshotTime.slice(0, 10)) ?? null
+    return resolveSnapshotOnOrBefore(closeDays(), pick.snapshotTime.slice(0, 10)) ?? null
   }
 
   const pinnedTime = resolve(pinned)
-  const rangeTime = resolve(range)
+  // 기간 시작일은 휴장일이면 이후 거래일로 옮긴다(종료일은 이전 거래일). 이후 거래일이 종료일보다 뒤면 이전 거래일을 쓴다.
+  const resolveRangeStart = (pick: SnapshotPick | null): string | null | undefined => {
+    if (pick === null || pick.market === market) return resolve(pick)
+    if (times === undefined) return undefined
+    return resolveRangeStartSnapshot(closeDays(), pick.snapshotTime.slice(0, 10), pinnedTime?.slice(0, 10) ?? null) ?? null
+  }
+  const rangeTime = resolveRangeStart(range)
   const selectedTime = pinnedTime ?? null
   // 끝 날짜가 실시간으로 떨어지면 기간도 함께 푼다(시작만 남은 기간은 보여 주지 않는다).
   const rangeStart = selectedTime === null ? null : (rangeTime ?? null)
