@@ -50,8 +50,12 @@ test('이후 거래일이 종료일보다 뒤면 이전 거래일을 쓴다', ()
   assert.equal(resolveRangeStartSnapshot(JAPAN_NEW_YEAR, '2026-01-02', '2026-01-03'), '2025-12-30T15:30:00')
 })
 
-test('시작일 이전에 데이터가 없으면 이후로 당기지 않는다', () => {
-  assert.equal(resolveRangeStartSnapshot(JAPAN_NEW_YEAR, '2025-12-01', '2026-01-06'), undefined)
+test('시작일 이전에 데이터가 없으면 첫 거래일로 간다', () => {
+  assert.equal(resolveRangeStartSnapshot(JAPAN_NEW_YEAR, '2025-12-01', '2026-01-06'), JAPAN_NEW_YEAR[0].snapshotTime)
+})
+
+test('첫 거래일도 종료일보다 뒤면 기간을 정하지 않는다', () => {
+  assert.equal(resolveRangeStartSnapshot(JAPAN_NEW_YEAR, '2025-12-01', '2025-12-10'), undefined)
 })
 
 test('다음 달 이름은 해를 넘긴다', () => {
