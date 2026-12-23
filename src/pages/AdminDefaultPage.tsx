@@ -25,8 +25,7 @@ import { useDefaultPreferences, type DefaultProfiles } from '@/hooks/useDefaultP
 import { useCustomPreferences } from '@/hooks/useCustomPreferences'
 import { useDefaultTagRows } from '@/hooks/useDefaultTagRows'
 import { TAG_MARKETS } from '@/utils/defaultTagRows'
-import { STOCK_CHART_TRIGGER_KEY, STOCK_POPUP_ON_HOVER_KEY, profileDefaultForSettingKey, profileSettingKey, readSavedSetting } from '@/utils/settingsSchema'
-import { usePageSetting } from '@/hooks/usePageSetting'
+import { STOCK_CHART_TRIGGER_KEY, STOCK_POPUP_ON_HOVER_KEY, profileDefaultForSettingKey, readSavedSetting } from '@/utils/settingsSchema'
 import { SNAPSHOT_MARKET_VALUE_DEFAULT_MIN } from '@/utils/snapshotMarketValue'
 import { isAdminSession } from '@/utils/adminAccess'
 import { appAlert, appConfirm } from '@/utils/appDialogBus'
@@ -88,8 +87,6 @@ function ProfileReader({
       ? { defaultTaxonomy: 'KRX', taxonomyStorageKey: 'admin.defaultExchangeMode' }
       : { defaultTaxonomy: 'MINE', taxonomyStorageKey: 'admin.defaultMineMode' })
   const otherTiers = useOtherMarketTiers(profile)
-  // 그룹명 앞 링크 아이콘(지도 링크 팝업의 스위치). 네 나라가 같이 쓰는 값이다.
-  const [sectorLinkIconEnabled] = usePageSetting(profileSettingKey(profile, 'heatmap.sectorLinkIconEnabled'), true)
 
   useEffect(() => {
     if (settings.isError) {
@@ -98,13 +95,13 @@ function ProfileReader({
     }
     if (settings.isLoading || !settings.isHeatmapSuccess || !settings.isMarketValueTierRangeReady || !otherTiers) return
     onSnapshot(profile, {
-      values: { preferences: { ...settings.telegramImageValues.preferences, ...otherTiers, colorCustomOn: settings.settingsModalProps.colorCustomOn, sectorLinkIconEnabled }, excludedSectors: [] },
+      values: { preferences: { ...settings.telegramImageValues.preferences, ...otherTiers, colorCustomOn: settings.settingsModalProps.colorCustomOn }, excludedSectors: [] },
       tierRangeMinIndex: settings.settingsModalProps.tierRangeMinIndex,
       tierRangeMaxIndex: settings.settingsModalProps.tierRangeMaxIndex,
       avgChangeRateUseSimple: settings.avgChangeRateUseSimple,
       colorCustomOn: settings.settingsModalProps.colorCustomOn,
     })
-  }, [profile, settings, otherTiers, sectorLinkIconEnabled, onSnapshot])
+  }, [profile, settings, otherTiers, onSnapshot])
 
   return null
 }
@@ -174,7 +171,6 @@ function savedView(profileSettings: Record<string, unknown> | undefined, profile
     topPickCount: codeDefaults.topPickCount,
     topPickEnabled: codeDefaults.topPickEnabled && codeDefaults.topPickCount !== 0,
     colorCustomOn: false,
-    sectorLinkIconEnabled: true,
   }
   for (const { market, unit } of OTHER_TIER_MARKETS) {
     preferences[`${market}.tierRangeMinValue`] = SNAPSHOT_MARKET_VALUE_DEFAULT_MIN[unit]

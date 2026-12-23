@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 
 export { regularSessionTimes } from '@/utils/replayTimes'
 
@@ -48,7 +49,9 @@ export function useMapReplay({ times, slotCount, isFrameReady, prefetchFrame }: 
   const [isOpen, setIsOpen] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
   const [index, setIndex] = useState(0)
-  const [speed, setSpeed] = useState<ReplaySpeed>(1)
+  // 속도 배율은 이 브라우저에만 남긴다(하루·기간처럼, 2026-12-23 사용자 결정). 알 수 없는 값이면 1배로 본다.
+  const [storedSpeed, setSpeed] = useLocalPersistedState<ReplaySpeed>('mapReplay.speed', 1)
+  const speed: ReplaySpeed = Object.hasOwn(NEXT_SPEED, storedSpeed) ? storedSpeed : 1
   const [loadedCount, setLoadedCount] = useState(0)
   const available = times !== null && times.length > 0
   // 다른 날짜를 고르면(목록의 첫 시각이 바뀌면) 재생을 닫는다. 오늘은 장중에 목록 끝만 늘어나므로 그대로 둔다.
