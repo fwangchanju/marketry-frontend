@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
+import EmptyMessage from '@/components/EmptyMessage'
 import MainFrame from '@/components/MainFrame'
 import ScrollArea from '@/components/ScrollArea'
+import { FilterResetButton, SheetHead, SheetHeadCell, SheetSelectAllCell, SheetSelectCell, SheetTable } from '@/components/SheetTable'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getAdminMembers, resetMembersNickname, setMembersSpecial } from '@/api/adminMembers'
 import ColumnFilterButton from '@/components/ColumnFilterButton'
@@ -12,6 +14,7 @@ import StockSortHeader from '@/components/StockSortHeader'
 import { appAlert, appConfirm, appWarnConfirm } from '@/utils/appDialogBus'
 import SelectionHintBubble from '@/components/SelectionHintBubble'
 import { useRowRangeSelection } from '@/hooks/useRowRangeSelection'
+import { EmptyMessageAreaContext } from '@/utils/emptyMessageArea'
 import { STOCK_CHECKBOX_COLUMN_PX, STOCK_HEADER_ROW_PX, STOCK_ROW_PX } from '@/utils/stockTableColumns'
 import { displayEmail } from '@/utils/displayEmail'
 import { AUTH_PROVIDER_ISSUERS, isAuthProviderIssuer } from '@/utils/authProvider'
@@ -47,8 +50,6 @@ const issuerLabelOf = (value: string) => value === NO_PROVIDER
   : value === AUTH_PROVIDER_ISSUERS.naver ? '네이버' : value === AUTH_PROVIDER_ISSUERS.kakao ? '카카오' : '구글'
 // 로그인 연동 — OAuth 제공자별 표시. 그 밖(시스템·로컬 테스트 회원)은 줄표로 둔다.
 const CHECKBOX_COLUMN_WIDTH = `${STOCK_CHECKBOX_COLUMN_PX}px`
-// 종목 표 체크박스 칸과 같은 폭·여백이다.
-const CHECKBOX_CELL_STYLE = { width: CHECKBOX_COLUMN_WIDTH, minWidth: CHECKBOX_COLUMN_WIDTH, maxWidth: CHECKBOX_COLUMN_WIDTH, paddingLeft: 0, paddingRight: 0 } as const
 // 입력을 멈추고 이 시간이 지나면 검색한다(검색 버튼 없이 바로 찾는다).
 const SEARCH_DELAY_MS = 300
 function formatTime(value: string | null) {
@@ -92,6 +93,8 @@ export default function AdminMembers({ userId, toolbarSearchContainer, specialCo
     retry: false,
   })
   // 표에 줄이 없을 때 표 영역 한가운데에 보여 주는 안내(오류는 따로 그린다).
+  const [emptyMessageArea, setEmptyMessageArea] = useState<HTMLElement | null>(null)
+  const frameRef = useCallback((node: HTMLDivElement | null) => { if (node) setEmptyMessageArea(node.closest<HTMLElement>('[data-main-area]')) }, [])
   const centerMessage = noRoleSelected || noIssuerSelected ? '조건에 맞는 회원이 없습니다.'
     : members.isPending ? null
     : members.data?.items.length === 0 ? (query || excludedRoles.size > 0 || excludedIssuers.size > 0 ? '조건에 맞는 회원이 없습니다.' : '등록된 회원이 없습니다.')
@@ -198,42 +201,26 @@ export default function AdminMembers({ userId, toolbarSearchContainer, specialCo
             placeholder="검색"
             ariaLabel="회원 검색"
             afterInput={excludedRoles.size > 0 || excludedIssuers.size > 0 ? (
-              <button
-                type="button"
-                onClick={() => { changeExcludedRoles(new Set()); changeExcludedIssuers(new Set()) }}
-                className="toolbar-badge flex h-6 items-center whitespace-nowrap rounded border border-ui-border bg-transparent px-2 text-sm font-normal text-ui-text transition-colors hover:border-[var(--brand)] hover:text-[var(--brand)]"
-              >
-                필터 초기화
-              </button>
+              <FilterResetButton onClick={() => { changeExcludedRoles(new Set()); changeExcludedIssuers(new Set()) }} />
             ) : null}
           />
         ,
         toolbarSearchContainer,
       )}
-      <MainFrame className="flex flex-col" aria-busy={members.isFetching}>
-      <ScrollArea overlay viewportRef={scrollContainerRef} scrollLabel="회원 목록" className="min-h-0 flex-1" rowPx={STOCK_ROW_PX}>
+      {/* 빈 안내는 STOCK·SECTOR처럼 메인 영역 전체의 한가운데에 둔다. */}
+      <EmptyMessageAreaContext.Provider value={emptyMessageArea}>
+      <MainFrame ref={frameRef} className="flex flex-col" aria-busy={members.isFetching}>
+      <ScrollArea overlay viewportRef={scrollContainerRef} scrollLabel="회원 목록" className="min-h-0 flex-1" rowPx={STOCK_ROW_PX} headerPx={STOCK_HEADER_ROW_PX}>
         {selectionHint.isOpen && <SelectionHintBubble onClose={selectionHint.close} />}
-        <table className="nes-table is-dark sheet-table w-full min-w-[1150px] table-fixed text-sm [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td]:py-1 [&_th]:border-ui-white/20 [&_th]:border-b-0 [&_th]:py-1">
+        <SheetTable className="min-w-[1150px]">
           <colgroup><col style={{ width: CHECKBOX_COLUMN_WIDTH }} /><col style={{ width: 75 }} /><col style={{ width: 96 }} /><col /><col style={{ width: 140 }} /><col style={{ width: 90 }} /><col style={{ width: 180 }} /><col style={{ width: 180 }} /><col style={{ width: 90 }} /></colgroup>
-          <thead className="sticky top-0 z-10 [&_th]:shadow-[inset_0_-1px_0_var(--ui-border)]">
-            <tr style={{ height: STOCK_HEADER_ROW_PX }}>
-              <th
-                className="cursor-pointer bg-[var(--ui-panel)] px-0 text-center font-bold text-ui-white"
-                style={CHECKBOX_CELL_STYLE}
-                onClick={event => {
-                  // 체크박스 자신을 클릭한 경우는 onChange가 이미 처리하므로 여기서 중복 토글하지 않는다.
-                  if ((event.target as HTMLElement).tagName === 'INPUT') return
-                  toggleSelectAll()
-                }}
-              >
-                <input type="checkbox" aria-label="이 페이지 회원 전체 선택" className="mx-auto my-0 block thin-check" checked={isAllSelected} onChange={toggleSelectAll} />
-              </th>
+          <SheetHead>
+              <SheetSelectAllCell label="이 페이지 회원 전체 선택" checked={isAllSelected} onToggle={toggleSelectAll} />
               {columns.map(({ label, key }) => (
-              <th
+              <SheetHeadCell
                 key={label}
-                scope="col"
                 aria-sort={appliedSort.key === key ? (appliedSort.order === 'asc' ? 'ascending' : 'descending') : undefined}
-                className="cursor-pointer bg-[var(--ui-panel)] px-2 text-center font-bold text-ui-white"
+                className="cursor-pointer"
                 onClick={() => handleSort(key)}
                 tabIndex={0}
                 onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handleSort(key) } }}
@@ -265,19 +252,16 @@ export default function AdminMembers({ userId, toolbarSearchContainer, specialCo
                     />
                   ) : undefined}
                 />
-              </th>
+              </SheetHeadCell>
             ))}
               {/* 마지막 접속 날짜에서 계산하는 값이라 별도 정렬 기준은 두지 않는다. */}
-              <th scope="col" className="whitespace-nowrap bg-[var(--ui-panel)] px-2 text-center font-bold text-ui-white">미접속 기간</th>
-            </tr>
-          </thead>
+              <SheetHeadCell>미접속 기간</SheetHeadCell>
+          </SheetHead>
           <tbody className="select-text">
             {members.isError || noRoleSelected || noIssuerSelected || members.isPending || members.data.items.length === 0 ? null : members.data.items.map((member, index) => {
               const inactiveDays = daysSinceLastAccess(member.lastAccessAt)
               return <tr key={member.id} {...rowProps(index)} className={`cursor-pointer ${selectedIds.has(member.id) ? 'bg-[var(--brand)]/20' : 'hover:bg-[var(--brand)]/10'}`}>
-                <td className="text-center" style={CHECKBOX_CELL_STYLE}>
-                  <input type="checkbox" aria-label={`${displayEmail(member.email) ?? member.id} 선택`} className="mx-auto my-0 block thin-check" checked={selectedIds.has(member.id)} onChange={() => {}} />
-                </td>
+                <SheetSelectCell label={`${displayEmail(member.email) ?? member.id} 선택`} checked={selectedIds.has(member.id)} />
                 <td className="px-2 text-right tabular-nums text-ui-muted">{member.id}</td>
                 <td className="px-2 text-center text-ui-muted">
                   {isAuthProviderIssuer(member.issuer) ? <AuthProviderIcon issuer={member.issuer} className="mx-auto" /> : '-'}
@@ -291,10 +275,8 @@ export default function AdminMembers({ userId, toolbarSearchContainer, specialCo
               </tr>
             })}
           </tbody>
-        </table>
-        {!members.isError && centerMessage && (
-          <div role="status" className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center px-6 text-center text-base text-ui-text" style={{ top: STOCK_HEADER_ROW_PX }}>{centerMessage}</div>
-        )}
+        </SheetTable>
+        {!members.isError && centerMessage && <EmptyMessage message={centerMessage} />}
         {members.isError && (
           <MainLoadError onRetry={() => { void members.refetch() }} />
         )}
@@ -309,6 +291,7 @@ export default function AdminMembers({ userId, toolbarSearchContainer, specialCo
         paginationContainer,
       )}
       </MainFrame>
+      </EmptyMessageAreaContext.Provider>
       {specialContainer && createPortal(
         <div className="settings-form-control">
           <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">특별 회원 지정</h2>

@@ -18,6 +18,7 @@ import { STOCK_HEADER_ROW_PX, STOCK_ROW_PX } from '@/utils/stockTableColumns'
 import ColumnFilterButton from '@/components/ColumnFilterButton'
 import MainFrame from '@/components/MainFrame'
 import ScrollArea from '@/components/ScrollArea'
+import { SHEET_HEADER_CLASS, SHEET_HEADER_LINE_CLASS, SheetTable } from '@/components/SheetTable'
 import { compareKoreanText } from '@/utils/koreanSort'
 import { currencySuffix, type CurrencyUnit } from '@/utils/currencyUnit'
 
@@ -825,7 +826,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
           {SECTOR_LEVELS.map((label, index) => (
             <div key={label} className="flex min-h-0 min-w-0 flex-col">
               {(() => {
-                const headerClass = `flex shrink-0 flex-col bg-[var(--ui-panel)] text-sm font-bold shadow-[inset_0_-1px_0_var(--ui-border)] ${index < SECTOR_LEVELS.length - 1 ? 'border-r border-ui-white/20' : ''}`
+                const headerClass = `flex shrink-0 flex-col ${SHEET_HEADER_CLASS} ${SHEET_HEADER_LINE_CLASS} ${index < SECTOR_LEVELS.length - 1 ? 'border-r border-ui-white/20' : ''}`
                 const depth = index
                 const excluded = excludedByDepth[depth] ?? new Set<string>()
                 const { key: sortKey, direction: sortDirection } = sortByDepth[depth] ?? DEFAULT_SECTOR_SORT
@@ -890,7 +891,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                 )
               })()}
               <ScrollArea overlay scrollLabel={`${label} 그룹 목록`} rowPx={STOCK_ROW_PX} className={`min-h-0 flex-1 ${index < 2 ? 'border-r border-ui-border' : ''}`}>
-                <table className="nes-table is-dark sheet-table sector-table w-full table-fixed text-sm [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td:last-child]:border-r-0"><colgroup>{columnWidths.map((width, cell) => <col key={cell} style={{ width }} />)}</colgroup><tbody>{columnRows[index].map(renderRow)}</tbody></table>
+                <SheetTable tightCells className="sector-table"><colgroup>{columnWidths.map((width, cell) => <col key={cell} style={{ width }} />)}</colgroup><tbody>{columnRows[index].map(renderRow)}</tbody></SheetTable>
               </ScrollArea>
             </div>
           ))}
