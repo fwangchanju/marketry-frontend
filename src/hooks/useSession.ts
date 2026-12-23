@@ -13,6 +13,8 @@ import type { AuthSessionResponse } from '@/types/api'
 
 const KEEP_ALIVE_REFRESH_MS = 10 * 60_000
 const KEEP_ALIVE_CHECK_MS = 60_000
+// 서버의 로그인 주소 제한이 분당 10회(6초에 1회)라 그보다 넉넉히 띄운다.
+const SESSION_RECHECK_MS = 15_000
 
 const LAST_USER_ID_STORAGE_KEY = 'auth.lastUserId'
 // 계정마다 뜻이 달라지는 내 기준 관련 저장값 — 로그아웃/계정 전환 시 이전 계정의 값이 새 계정
@@ -60,6 +62,10 @@ export function useSession(enabled = true) {
     ...STATIC_REFERENCE_CACHE,
     enabled,
     retry: false,
+    // 실패한 뒤 새로 그려진 부품이 곧바로 다시 묻지 않게 한다. 한국 STOCK은 확인 중에 표를 내렸다가 다시 그려서 요청이 끝없이 반복됐다.
+    retryOnMount: false,
+    // 로그인 확인이 요청 제한(429)이나 일시 오류로 실패하면 새로고침 전까지 비회원으로 보인다. 화면은 그대로 두고 확인만 다시 한다.
+    refetchInterval: ({ state }) => (state.status === 'error' ? SESSION_RECHECK_MS : false),
   })
   // 로그인 여부가 바뀌면(자동 로그인·로그아웃·세션 만료 포함) 설정 저장소 관문에도 알린다.
   const authenticated = query.data?.authenticated

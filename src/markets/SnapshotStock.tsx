@@ -138,7 +138,6 @@ function SnapshotStockTable({ market, stockCodes, otcCodes, listedNameByCode, ca
   const editor: StockTableEditor | null = canEdit ? {
     sectors,
     sectorStats,
-    unassignedId: sectors.find(sector => sector.name === '미분류')?.id ?? null,
     assign: async (code, sectorId) => { await assignStock.mutateAsync({ stockCode: code, sectorId }) },
     assignMany: async (codes, sectorId) => ({ failed: (await assignStocks.mutateAsync({ stockCodes: codes, sectorId })).failedStockCodes }),
     restore: async entries => {

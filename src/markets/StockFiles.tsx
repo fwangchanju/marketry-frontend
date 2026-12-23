@@ -120,7 +120,7 @@ export default function StockFiles({ market, sectorIdByCode, exportLine, sectors
 
   const handleResetCustomClassification = async () => {
     const confirmed = await appWarnConfirm(
-      '그룹 목록과 종목 분류 초기화합니다.\n진행하시겠습니까?',
+      '그룹 목록과 종목 분류를 초기화합니다.\n진행하시겠습니까?',
       { title: '그룹·종목 초기화' },
     )
     if (!confirmed) return
