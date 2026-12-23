@@ -8,7 +8,7 @@ import { useMarketSummary } from '@/hooks/useMarketSummary'
 import { usePreviousTradingDay } from '@/hooks/useHeatmap'
 import { trendMonths } from '@/utils/trendDates'
 
-// 서머리 배치
+// SUMMARY 배치
 type HistoricalIndexPoint = {
   date: string
   market: 'KOSPI' | 'KOSDAQ'
@@ -77,7 +77,7 @@ export function useKoreaIndexBars({ market, pinnedSnapshotTime, rangeStartTime, 
     isPremarket: rangeStartTime === undefined && viewedTime !== null && viewedTime.slice(11, 16) < '09:00',
     isAfterHoursOnly: changeRateMode === 'afterHours',
   })
-  // 코스피·코스닥 서머리에는 그 시장의 지수 막대만 넣는다(그래프 화면과 같다). 전체 서머리에는 둘 다 넣는다.
+  // 코스피·코스닥 SUMMARY에는 그 시장의 지수 막대만 넣는다(그래프 화면과 같다). 전체 SUMMARY에는 둘 다 넣는다.
   const indexBars = useMemo(() => {
     const barOf = (indexMarket: 'KOSPI' | 'KOSDAQ', name: string): MarketIndexBar => {
       const key = `market-index:${indexMarket}`

@@ -96,7 +96,7 @@ export default function ProfilePage() {
   const isNicknameLocked = nicknameChangeableAt !== null && nicknameChangeableAt > Date.now()
   // 등록된 닉네임에서 바꿔 쓰는 중일 때만 제한 사유를 보여 준다.
   const liveNicknameProblem = nicknameInput !== savedNickname ? nicknameProblem(nicknameInput) : null
-  // 글자 수 상한에 닿으면(칸을 누르고 있는 동안) 그 이유를 알려 준다 — 상한을 넘는 글자는 입력되지 않고 잘리기 때문이다(커스텀 페이지 이름 입력칸과 같다).
+  // 글자 수 상한에 닿으면(칸을 누르고 있는 동안) 그 이유를 알려 준다 — 상한을 넘는 글자는 입력되지 않고 잘리기 때문이다(SECTOR 페이지 이름 입력칸과 같다).
   const nicknameAtLimit = nicknameFocused && nicknameInput.length >= NICKNAME_MAX_LENGTH
   const nicknameLiveText = liveNicknameProblem ?? (nicknameAtLimit ? `최대 ${NICKNAME_MAX_LENGTH}자까지 입력할 수 있습니다.` : null)
 
@@ -214,7 +214,7 @@ export default function ProfilePage() {
     }
   }
 
-  // 회원 탈퇴 — 확인을 한 번 더 받고, 서버가 데이터를 지우면 서머리로 보낸다. 관리자는 버튼 자체를 보이지 않는다.
+  // 회원 탈퇴 — 확인을 한 번 더 받고, 서버가 데이터를 지우면 SUMMARY로 보낸다. 관리자는 버튼 자체를 보이지 않는다.
   const handleWithdraw = async () => {
     const confirmed = await appWarnConfirm('탈퇴하면 이메일, 닉네임, 프로필 사진, 내 기준과 설정이 모두 즉시 지워지며 복구할 수 없습니다.\n정말 탈퇴하시겠습니까?', { title: '회원 탈퇴' })
     if (!confirmed) return

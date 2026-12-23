@@ -6,7 +6,7 @@ import { SUMMARY_CAPTURE_FRAME_WIDTH } from '@/utils/screenshotToPreview'
 export const TOOLBAR_BASE_HEIGHT = 41
 // 화면 맨 아래 툴바 줄과 화면 끝 사이 여백 — 바닥에 붙인다(툴바 줄 안의 여백만 남김, 2026-11-27 사용자 결정). 아이폰 홈 막대 자리는 따로 더한다.
 export const TOOLBAR_BOTTOM_GAP = 0
-// 툴바 슬롯을 한국 기준으로 고정했으므로 세 시장의 자연 폭은 모두 이 값이다. 화면을 읽지 않고 이 상수로 배율을 계산한다.
+// 툴바 슬롯을 한국 기준으로 고정했으므로 네 시장의 자연 폭은 모두 이 값이다. 화면을 읽지 않고 이 상수로 배율을 계산한다.
 const TOOLBAR_REFERENCE_WIDTH = 438
 // 툴바 배지 크기는 시장의 배지 개수와 무관하게 한국 기준으로 고정한다. 좁은 화면에서만 넘치지 않게 줄인다.
 export const TOOLBAR_FIXED_SCALE = 0.863
@@ -20,7 +20,7 @@ export function toolbarScale() {
 // 남는 높이는 판 아래(툴바 줄 위)로 간다.
 const MOBILE_PATH_GAP = 16
 
-// 업종 지도·그래프 판(바깥 여백 4px + 안쪽 p-1) 위 끝에서 경로 줄 흰 막대 위 끝까지의 거리.
+// 그룹 지도·그래프 판(바깥 여백 4px + 안쪽 p-1) 위 끝에서 경로 줄 흰 막대 위 끝까지의 거리.
 // 판 좌표의 여백은 판 배율(화면 폭 / 810)로, 경로 줄(32px 줄 가운데의 1rem 막대)은 390px 기준 배율로 줄어든다.
 function framePathBarTop() {
   const frameScale = window.innerWidth / SUMMARY_CAPTURE_FRAME_WIDTH

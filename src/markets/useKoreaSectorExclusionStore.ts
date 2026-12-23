@@ -120,7 +120,7 @@ export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMark
   useEffect(() => {
     if (!data) return
     if (readOnly) return
-    // 내 분류의 서버 isExcluded 값은 분류 데이터가 기준이다. MARKETRY 제외 목록은 stable key로
+    // 내 기준의 서버 isExcluded 값은 분류 데이터가 기준이다. MARKETRY 제외 목록은 stable key로
     // 프로필 설정에 저장하므로 업로드된 트리의 numeric ID를 다시 저장하지 않는다.
     if (!isCustom) return
     const seedKey = `mine:${session?.userId ?? 'anonymous'}`
@@ -151,7 +151,7 @@ export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMark
   const exclude = (sectorId: number, sectorName: string) => {
     const path = findSectorPath(rootNodes, sectorId)
     setExcludedSectorNames(prev => new Map(prev).set(sectorId, path ? path.join(' > ') : sectorName))
-    // 서버에는 내 분류(본인 데이터)일 때만 저장한다. MARKETRY·거래소는 계정 설정, 비로그인은 이 탭에만 남는다.
+    // 서버에는 내 기준(본인 데이터)일 때만 저장한다. MARKETRY·거래소는 계정 설정, 비로그인은 이 탭에만 남는다.
     if (isCustom) registerExcludedSector(sectorId, 'KOREA').catch(e => console.error('섹터 제외 실패', e))
   }
   const remove = (sectorId: number) => {

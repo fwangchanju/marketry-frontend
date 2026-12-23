@@ -63,7 +63,7 @@ export default function GuidePage() {
               text: '메모리 대분류 아래 삼성 그룹과 SK 그룹으로 모아 흐름을 한눈에 봅니다.',
             }]}
           />
-          {/* 섹터 화면의 주소 규칙(?mode=MINE): 로그인했으면 내 기준으로 열고, 비로그인이면 로그인 안내를 띄운다. 모바일은 커스텀 화면이 없어 안내만 한다. */}
+          {/* SECTOR 화면의 주소 규칙(?mode=MINE): 로그인했으면 내 기준으로 열고, 비로그인이면 로그인 안내를 띄운다. 모바일은 SECTOR 화면이 없어 안내만 한다. */}
           <div className="!mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-ui-panel px-4 py-3">
             <p>다른 방식이 떠오르면 직접 그룹을 분류해 보세요.</p>
             {isNarrow ? (

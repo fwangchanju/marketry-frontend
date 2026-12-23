@@ -12,7 +12,7 @@ export default function MobileMapHeatmapFrame({ path, marketLabel, strongIndustr
   marketLabel: string
   strongIndustryColor: string
   heatmapProps: ComponentProps<typeof Heatmap>
-  // 실제 MOBILE 화면이면 업종 지도·그래프와 같은 MOBILE 경로 줄(390px에서 16px)을 쓴다. 캡처(텔레그램 이미지)는 PC 경로 줄 그대로다(2026-12-09 사용자 결정).
+  // 실제 MOBILE 화면이면 그룹 지도·그래프와 같은 MOBILE 경로 줄(390px에서 16px)을 쓴다. 캡처(텔레그램 이미지)는 PC 경로 줄 그대로다(2026-12-09 사용자 결정).
   mobilePath?: boolean
   // 경로 줄 이름을 누르면 그 단계로 올라간다(실제 MOBILE 화면만). 없으면 이름은 누를 수 없다(캡처).
   onGoToDepth?: (depth: number) => void
@@ -26,7 +26,7 @@ export default function MobileMapHeatmapFrame({ path, marketLabel, strongIndustr
   return (
     <>
       {mobilePath && path.length > 0
-        // 업종 지도 판의 안쪽 p-1 자리를 px-1로 채워 맨 앞 막대가 툴바 첫 배지 왼쪽에 맞게 한다. 위 빈 줄(h-2)은 경로 줄 위 여백을 다른 화면과 같게 하려고 뺀다.
+        // 그룹 지도 판의 안쪽 p-1 자리를 px-1로 채워 맨 앞 막대가 툴바 첫 배지 왼쪽에 맞게 한다. 위 빈 줄(h-2)은 경로 줄 위 여백을 다른 화면과 같게 하려고 뺀다.
         ? <div className="px-1"><MobileFramePathBar crumbs={crumbs} framePadding={MAP_FRAME_PADDING} accentColor={strongIndustryColor} /></div>
         : (
           <>

@@ -35,7 +35,7 @@ interface Props {
   stretch?: number
   // 박스를 놓는 방식(시험용) — utils/mapStretch.ts.
   tile?: 'squarify' | 'binary'
-  // 커스텀 모드가 아닐 때는(기본 분류 트리) 섹터 제외 액션 자체를 제공하지 않는다.
+  // 내 기준 모드가 아닐 때는 섹터 제외 액션 자체를 제공하지 않는다.
   canExclude: boolean
   // 하위 StockBox까지 그대로 관통해서 전달 — 박스 색칠 설정의 단일 출처(어드민 라이브 프리뷰에서는
   // 저장 전 draft config가 그대로 여기 들어와서 드래그 중에도 실시간으로 반영된다).

@@ -46,7 +46,7 @@ const STOCK_LABEL_MODES: StockLabelMode[] = ['off', 'nameOnly', 'rateOnly', 'bot
 
 // "설정" 사이드바(SettingsPanel) + 색상 구간 편집 패널이 필요로 하는 상태/로직 전부를
 // 여기 한 곳에 모아둔다 — 세션스토리지 키를 그대로 공유해서 어느 페이지에서 열어도 같은 값을 보고
-// 편집한다(지도/섹터 페이지뿐 아니라 아직 이 옵션이 실제로 영향 안 주는 페이지에서 열어도 동일).
+// 편집한다(MAP·GRAPH 페이지뿐 아니라 아직 이 옵션이 실제로 영향 안 주는 페이지에서 열어도 동일).
 // 페이지별로 서로 다른 옵션을 보여줘야 할 필요가 생기면 그때 이 훅을 쪼개면 된다.
 //
 // needsTree: 이 페이지가 실제로 트리 데이터(useHeatmap)를 화면에 그리는 데 쓰는지. 지도/섹터처럼
@@ -73,12 +73,12 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const defaultPreferences = useDefaultPreferences()
   // 트리 조회 마켓은 경로를 따른다 — /map, /sector 둘 다 경로 세그먼트가 곧 마켓이라 여기서 바로
   // 우선순위(쿼리 > 경로 > 저장값 > 기본값)를 적용하면, 이 훅을 그대로 쓰는 지도 페이지는 물론
-  // 트리 조회만 공유하는 섹터 페이지도 같은 마켓으로 트리를 받는다(docs/instructions-route-market-first-render.md 결정 2).
+  // 트리 조회만 공유하는 GRAPH 페이지도 같은 마켓으로 트리를 받는다(docs/instructions-route-market-first-render.md 결정 2).
   const [routeMarket] = useRouteAwareMarket('heatmap.market', 'ALL_STOCK')
   const market = options?.readOnlyTelegramSnapshot ? 'ALL_STOCK' : routeMarket
   // 기존 계정 설정은 브라우저 선택이 없을 때만 기본값으로 사용한다. 새 선택은 세 페이지가 localStorage로 공유한다.
   const [savedIsCustom] = usePageSetting('korea.isCustom', defaults.isCustom)
-  // Mode 선택은 세 시장 공통(useModeSelection). 자기 저장 키를 쓰는 화면(MOBILE·관리 기본값)과 텔레그램 판은 주소의 Mode 값을 받지 않는다.
+  // Mode 선택은 네 시장 공통(useModeSelection). 자기 저장 키를 쓰는 화면(MOBILE·관리 기본값)과 텔레그램 판은 주소의 Mode 값을 받지 않는다.
   const { selection: selectedTaxonomy, isWaitingForSession, isSessionLoading, select: selectMode } = useModeSelection({
     allowed: KOREA_MODES,
     defaultSelection: options?.defaultTaxonomy ?? (savedIsCustom ? 'MARKETRY' : 'KRX'),
@@ -86,7 +86,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     readsUrl: !options?.readOnlyTelegramSnapshot,
   })
   const source: TaxonomySource = isTelegramCapture || options?.readOnlyTelegramSnapshot ? 'MARKETRY' : selectedTaxonomy === 'MINE' && !isLoggedIn ? 'MARKETRY' : selectedTaxonomy
-  // isCustom: 본인 데이터로 만든 내 분류(편집·서버 저장이 되는 분류). isMarketry: 올린 MARKETRY. 둘 다 대·중·소분류 트리를 쓴다.
+  // isCustom: 본인 데이터로 만든 내 기준(편집·서버 저장이 되는 분류). isMarketry: 올린 MARKETRY. 둘 다 대·중·소분류 트리를 쓴다.
   const isCustom = source === 'MINE'
   const isMarketry = source === 'MARKETRY'
   const usesCustomTree = isCustom || isMarketry
@@ -244,7 +244,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const effectiveTopPickDepth = taxonomyMaxDepth === null ? topPickDepth : Math.min(topPickDepth, taxonomyMaxDepth - 1)
   const topPickSectorKeys = useTopPickSectorKeys({ nodes: filteredRootNodes, enabled: topPickEnabled, depth: effectiveTopPickDepth, maxDepth: topPickMaxSelectableDepth, count: selectedTopPickCount, metric: selectedDepthMetric })
 
-  // Mode 선택(MARKETRY / 거래소 / 내 분류). 거래소는 KRX·NXT를 합친 한 칸이고, 시간대에 따라
+  // Mode 선택(MARKETRY / 거래소 / 내 기준). 거래소는 KRX·NXT를 합친 한 칸이고, 시간대에 따라
   // NXT 거래 종목만 남길지 자동으로 정한다(taxonomy 값은 그 결과로 'KRX' 또는 'NXT'가 된다).
   const handleSelectTaxonomy = (next: TaxonomyKey) => selectMode(next === 'MARKETRY' || next === 'MINE' ? next : 'KRX')
   const handleToggleCustom = () => handleSelectTaxonomy(isCustom ? 'KRX' : 'MINE')

@@ -17,7 +17,7 @@ import { isAdminSession } from './utils/adminAccess'
 import { metricPageFromPath, reportClientMetric } from './utils/clientMetrics'
 import { isVisitIgnored } from './utils/visitIgnore'
 
-// 화면별로 코드를 나눠 받는다. 모바일 서머리·지도는 첫 화면이라 바로 번들에 두고,
+// 화면별로 코드를 나눠 받는다. 모바일 SUMMARY·지도는 첫 화면이라 바로 번들에 두고,
 // PC 전용·관리자·글 페이지는 해당 주소를 열 때만 내려받는다.
 const KoreaSummary = lazy(() => import('./markets/KoreaSummary'))
 const KoreaMap = lazy(() => import('./markets/KoreaMap'))
@@ -118,7 +118,7 @@ function AdminOnlyMarketGate({ children }: { children: ReactNode }) {
 
 function ResponsiveKoreaSummary() {
   const isNarrow = useIsNarrowScreen()
-  // 일본·미국 서머리와 같게, MOBILE의 서머리 주소는 자기 화면(업종 지도)을 연다. 모바일 홈은 / 따로 있다.
+  // 일본·미국 SUMMARY와 같게, MOBILE의 SUMMARY 주소는 자기 화면(그룹 지도)을 연다. MOBILE 첫 화면은 / 따로 있다.
   if (isNarrow) return <KoreaMobile mode="sector" />
   return <KoreaSummary />
 }
@@ -132,7 +132,7 @@ function ResponsiveSnapshotGraph({ market }: { market: SnapshotMarket }) {
   return useIsNarrowScreen() ? <SnapshotMobile key={market} market={market} mode="graph" /> : <SnapshotGraph key={market} market={market} />
 }
 
-// 모바일(폭 768px 이하, 769px 미만)에서는 서머리·지도(모바일 요약 화면)와 글 페이지만 열고, 그 밖의 PC 전용 화면은 안내만 보여 준다.
+// 모바일(폭 768px 이하, 769px 미만)에서는 SUMMARY·지도(모바일 요약 화면)와 글 페이지만 열고, 그 밖의 PC 전용 화면은 안내만 보여 준다.
 // 글 페이지(/info 아래의 가이드·개인정보처리방침·데이터·약관·문의)는 모바일 틀(MobileDocumentShell)이 있어 모바일에서도 열린다.
 function isMobileOpenPath(pathname: string) {
   // 종목 차트 화면(/chart/…)은 MOBILE 지도에서도 여는 화면이라 MOBILE에서 연다.
@@ -144,7 +144,7 @@ function RedirectKeepingQuery({ to }: { to: string }) {
   return <Navigate to={{ pathname: to, search, hash }} replace />
 }
 
-// PC 첫 화면은 지도, MOBILE 첫 화면은 모바일 홈(메뉴)이다.
+// PC 첫 화면은 지도, MOBILE 첫 화면은 메뉴 화면(MobileSummaryPage)이다.
 function ResponsiveHomePage() {
   const isNarrow = useIsNarrowScreen()
   if (isNarrow) return <MobileSummaryPage />
@@ -158,7 +158,7 @@ function isMobileKoreaPath(pathname: string, base: '/map' | '/graph') {
 }
 
 function isMobileMarketPath(pathname: string) {
-  // 첫 화면(/)은 모바일 홈이라 MOBILE 화면 판정보다 먼저 열어 둔다.
+  // 첫 화면(/)은 MOBILE 첫 화면이라 MOBILE 화면 판정보다 먼저 열어 둔다.
   return (
     pathname === '/' ||
     pathname === '/home' ||
@@ -216,7 +216,7 @@ export default function App() {
           <Route path="/graph/kospi" element={<RedirectKeepingQuery to="/graph/korea/kospi" />} />
           <Route path="/graph/kosdaq" element={<RedirectKeepingQuery to="/graph/korea/kosdaq" />} />
           <Route path="/graph/korea" element={<ResponsiveKoreaGraph />} />
-          {/* 섹터·스톡 화면의 주소. 구글에 등록돼 있던 옛 주소 /custom/sector만 새 주소로 이동시킨다(뒤의 ?mode=MINE 같은 값도 유지). 일본은 비공개 화면이라 옛 주소가 없다. */}
+          {/* SECTOR·STOCK 화면의 주소. 구글에 등록돼 있던 옛 주소 /custom/sector만 새 주소로 이동시킨다(뒤의 ?mode=MINE 같은 값도 유지). 일본은 비공개 화면이라 옛 주소가 없다. */}
           <Route path={SECTOR_KOREA} element={<KoreaSheet />} />
           <Route path={STOCK_KOREA} element={<KoreaSheet />} />
           <Route path="/custom/sector" element={<LegacyCustomRedirect />} />

@@ -27,11 +27,11 @@ interface Props {
   // 지도에서 전체 화면(PC)과 지도 영역(모바일)을 고르는 버튼을 표시한다.
   mobileRegionOption?: { label: string; selector: string; mode?: 'through-right-edge' | 'element' | 'content'; onCloneNode?: (cloned: Node) => void; monitorHorizontalPadding?: number }
   onMobileSelectionChange?: (selected: boolean) => void
-  // 서머리의 각 요약 항목을 따로 캡처하는 버튼들.
+  // SUMMARY의 각 요약 항목을 따로 캡처하는 버튼들.
   frameCaptureOptions?: Array<{ id: string; label: string; selector: string; selectedSlot: 0 | 1; mode?: 'element' | 'content' }>
 }
 
-// 마지막으로 고른 캡처 범위를 이 브라우저에만 남긴다(서버에는 보내지 않는다). 페이지 종류마다 고를 수 있는 버튼이 달라서(지도: 모바일, 서머리: 항목별) 종류별로 따로 둔다.
+// 마지막으로 고른 캡처 범위를 이 브라우저에만 남긴다(서버에는 보내지 않는다). 페이지 종류마다 고를 수 있는 버튼이 달라서(지도: 모바일, SUMMARY: 항목별) 종류별로 따로 둔다.
 // 저장된 값이 지금 페이지에 없는 버튼이면 기본(전체 화면)으로 연다. 접근이 막힌 환경에서는 저장 없이 기본값으로 동작한다.
 function captureChoiceKey(hasMobile: boolean, hasFrames: boolean) {
   return `${SCREENSHOT_PREFIX}${hasMobile ? 'mobile' : hasFrames ? 'frames' : 'full'}`

@@ -15,7 +15,7 @@ function stockLayoutValue(stock: HeatmapItem, ratio: number) {
   return ratio <= 0 ? 1 : Math.pow(Math.max(stock.totalMarketValue, 0), ratio / 100)
 }
 
-// MOBILE 업종 지도의 맨 아래 단계 — 종목을 칸으로 그린다. 두 손가락으로 지도만 확대한다.
+// MOBILE 그룹 지도의 맨 아래 단계 — 종목을 칸으로 그린다. 두 손가락으로 지도만 확대한다.
 export default function MobileStockHeatmap({ stocks, boxSizeRatio, colorScale, decimalPlaces, onSelect, onLongPress }: {
   stocks: HeatmapItem[]
   boxSizeRatio: number
@@ -118,7 +118,7 @@ export default function MobileStockHeatmap({ stocks, boxSizeRatio, colorScale, d
         // 화면 밖으로 나간 박스는 그리지 않는다.
         if (x + width < 0 || y + height < 0 || x > size.width || y > size.height) return null
         const color = resolveHeatmapColor(stock.changeRate, colorScale)
-        // 확대된 박스 전체 크기에 업종 지도와 같은 글자 계산을 적용한다. 화면에 잘린 조각은 별도로 기준 삼지 않는다.
+        // 확대된 박스 전체 크기에 그룹 지도와 같은 글자 계산을 적용한다. 화면에 잘린 조각은 별도로 기준 삼지 않는다.
         const name = stock.alias ?? stock.stockName
         const rateText = toPctSigned(stock.changeRate, decimalPlaces)
         const label = layoutOverviewLabel(name, rateText, width, height, fontsVersion, { splitInsideWord: true })

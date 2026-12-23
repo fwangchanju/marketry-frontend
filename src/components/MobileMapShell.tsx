@@ -43,7 +43,7 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
   // 지금은 모든 MOBILE 지도가 화면 확대를 막고 지도 자체 확대만 쓴다(종목 지도도 2026-12-06부터). 문서와 안쪽 판 설정을 여기서 함께 정한다.
   // 기본값을 두지 않아 새 화면이 정책을 빠뜨리면 컴파일에서 막힌다.
   zoomMode: 'pinch' | 'blocked'
-  // 업종 지도 MOBILE 팝업 — 공통 훅이 만든 상태를 받아 여기서 한 번만 렌더한다.
+  // 그룹 지도 MOBILE 팝업 — 공통 훅이 만든 상태를 받아 여기서 한 번만 렌더한다.
   infoPopup?: PopupState | null
   onCloseInfoPopup?: () => void
 }) {

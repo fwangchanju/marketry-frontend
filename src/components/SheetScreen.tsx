@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
-import { CustomPageBadgeLink, EmptyLogoMessage, EMPTY_MINE_MESSAGE } from '@/components/EmptyMessage'
+import { MineSetupBadgeLink, EmptyLogoMessage, EMPTY_MINE_MESSAGE } from '@/components/EmptyMessage'
 import { FONT_BAR_MODE_STATUS } from '@/components/FontStyle'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
 import NavBar from '@/components/NavBar'
@@ -112,10 +112,10 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
               strongIndustryColor={mineStrongColor}
               pageLabel={isStock ? 'Stock' : 'Sector'}
               plainTabLabel={tabLabel}
-              customTabLabel={tabLabel}
+              sheetTabLabel={tabLabel}
               plainTabIcon={tabIcon}
-              customTabIcon={tabIcon}
-              // 섹터 화면에는 "n/n업종" 개수를 보이지 않는다(2026-11-15 사용자 결정). 종목 화면만 "n/n종목"을 보인다.
+              sheetTabIcon={tabIcon}
+              // SECTOR 화면에는 "n/n업종" 개수를 보이지 않는다(2026-11-15 사용자 결정). 종목 화면만 "n/n종목"을 보인다.
               stockCountLabel={isStock ? countLabel : undefined}
               // 저장·초기화는 기능 검토 전 임시 숨김. 재요청 시 새 버튼을 만들지 말고 이 옵션을 true로 바꿔 기존 버튼을 복원한다.
               showPreferenceActions={false}
@@ -163,7 +163,7 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
           captureReady={isCaptureReady}
           emptyPreview={isMineEmpty ? (
             <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}>
-              <CustomPageBadgeLink to={mineSetupPath} onClick={closeScreenshot} />
+              <MineSetupBadgeLink to={mineSetupPath} onClick={closeScreenshot} />
             </EmptyLogoMessage>
           ) : undefined}
         />

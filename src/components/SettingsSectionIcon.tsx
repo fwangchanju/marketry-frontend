@@ -29,9 +29,9 @@ const ICON_SHAPES: Record<Exclude<SettingsSectionIconName, 'dashboard' | 'megaph
   ),
   // 상단 Stock 메뉴 아이콘 — Sector 메뉴(industry)의 계층도에서 작은 네모 하나만 남긴 모양이다. 네모는 industry의 작은 네모(6×6)보다 크게(10×10) 그린다(사용자 요청: "좀 더 커도 된다").
   'stock-single': <rect x="7" y="7" width="10" height="10" rx="1.4" />,
-  // 상단 Stock 메뉴 아이콘 — 서머리 아이콘(클립보드)과 크기를 맞추려고 stock-single보다 크게 그린다. 설정창 탭은 계속 stock-single을 쓴다.
+  // 상단 Stock 메뉴 아이콘 — SUMMARY 아이콘(클립보드)과 크기를 맞추려고 stock-single보다 크게 그린다. 설정창 탭은 계속 stock-single을 쓴다.
   'stock-menu': <rect x="5" y="5" width="14" height="14" rx="2" />,
-  // 서머리 메뉴 아이콘 — 클립보드 모양(이중 테두리, 위쪽 클립, 줄 여섯 개). 글자 SUMMARY는 24px 아이콘에서 읽히지 않아 그리지 않는다.
+  // SUMMARY 메뉴 아이콘 — 클립보드 모양(이중 테두리, 위쪽 클립, 줄 여섯 개). 글자 SUMMARY는 24px 아이콘에서 읽히지 않아 그리지 않는다.
   // 좌측 메뉴 SUMMARY — 화면처럼 좌우로 나눈 박스에 양쪽 같은 줄(2026-12-09 사용자 결정, 예전 클립보드 모양을 바꿨다). 왼쪽을 칸으로 나누면 MAP 아이콘과 닮아 줄만 둔다.
   home: (
     <>

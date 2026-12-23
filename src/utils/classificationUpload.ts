@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx'
 import type { SectorItem } from '@/types/api'
 
-// 엑셀 업로드로 내 분류를 한 번에 바꾸는 계산 — 화면과 무관한 순수 함수만 둔다.
+// 엑셀 업로드로 내 기준을 한 번에 바꾸는 계산 — 화면과 무관한 순수 함수만 둔다.
 // 파일에서 읽는 열: 종목코드, 대분류, 중분류, 소분류(그 밖의 열은 무시). 종목은 가장 깊게 적힌 분류에 배정한다.
 
 export interface UploadRow {
@@ -53,7 +53,7 @@ export interface UploadPlan {
   blankCount: number // 대·중·소분류를 모두 비운 줄 — 건드리지 않는다
   invalidCount: number // 대분류 없이 중·소분류만 있는 줄
   autoAssignedCount: number // 거래 정지 줄 — 정지 종목은 서버가 자동으로 배정하니 파일로 넣지 않고 건너뛴다
-  unknownCodes: string[] // 내 분류 목록에 없는 종목코드
+  unknownCodes: string[] // 내 기준 목록에 없는 종목코드
   existingIdByPath: Map<string, number> // 이미 있는 분류의 경로 → id(새로 만든 분류의 id를 더해 가며 쓴다)
 }
 
@@ -61,7 +61,7 @@ const pathKey = (path: string[]) => path.join('\u0000')
 
 export class ClassificationUploadError extends Error {}
 
-// 같은 업종명이 서로 다른 경로에 있는 충돌 하나 — 내 분류(또는 파일의 앞쪽 줄)의 경로와 파일의 경로다.
+// 같은 업종명이 서로 다른 경로에 있는 충돌 하나 — 내 기준(또는 파일의 앞쪽 줄)의 경로와 파일의 경로다.
 interface NameConflict {
   name: string
   otherPath: string[]
@@ -72,7 +72,7 @@ interface NameConflict {
 // 팝업에 한 번에 보여 줄 충돌 수 — 많으면 나머지는 건수로만 알린다.
 const MAX_SHOWN_CONFLICTS = 5
 
-// 어느 쪽이 내 분류이고 어느 쪽이 파일인지, 어떻게 고치면 되는지까지 알려 주는 문구다.
+// 어느 쪽이 내 기준이고 어느 쪽이 파일인지, 어떻게 고치면 되는지까지 알려 주는 문구다.
 export function buildConflictMessage(conflicts: readonly NameConflict[]): string {
   const blocks = conflicts.slice(0, MAX_SHOWN_CONFLICTS).map(conflict =>
     `[${conflict.name}]\n${conflict.otherFromFile ? '파일(앞줄)' : '내 기준'}: ${conflict.otherPath.join(' > ')}\n파일: ${conflict.filePath.join(' > ')}`)

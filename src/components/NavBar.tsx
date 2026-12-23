@@ -87,7 +87,7 @@ export default function NavBar({ hideAccount = false, staticMode = false, banner
     <header className={`sticky top-0 flex ${tall ? 'h-[90px]' : 'h-[60px]'} ${centered ? 'relative items-start' : 'items-center'} justify-between bg-ui-surface px-4 ${centered ? 'pt-0' : 'pt-[4px]'} ${isProfileMenuOpen ? 'z-40' : 'z-20'}`}>
       <Link
         to="/"
-        aria-label="홈으로 이동: 지도 전체 종목"
+        aria-label="첫 화면으로 이동: 지도 전체 종목"
         // 링크 칸 자체는 누름을 받지 않고 로고 안의 나무·글자 자리만 받는다(MarketryLogo). 글자가 숨으면 빈자리는 눌리지 않는다.
         className={`pointer-events-none flex h-[60px] shrink-0 items-center pl-[2px] ${centered ? 'mt-[15px]' : ''}`}
       >

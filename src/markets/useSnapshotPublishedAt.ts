@@ -8,7 +8,7 @@ import { INFREQUENT_DATA_CACHE } from '@/hooks/cacheConfig'
 
 // 설정창 맨 아래 시각. MARKETRY 모드는 지금 보이는 MARKETRY 버전을 올린 시각(모두에게 보인다),
 // 거래소 칸은 일본·미국이면 야후파이낸스 종목 파일(src/data/*Stocks.json), 대만은 백엔드 종목 파일(taiwan-stocks.csv)을 마지막으로 갱신한 시각이다.
-// 종목 파일을 새로 받으면 BUNDLED_EXCHANGE_UPDATED_AT도 같이 바꾼다(2026-12-13 사용자 결정). 내 기준 모드는 내 기준을 마지막으로 고친 시각이다. 한국의 내 분류 시각과 같은 뜻이다.
+// 종목 파일을 새로 받으면 BUNDLED_EXCHANGE_UPDATED_AT도 같이 바꾼다(2026-12-13 사용자 결정). 내 기준 모드는 내 기준을 마지막으로 고친 시각이다. 한국의 내 기준 시각과 같은 뜻이다.
 const BUNDLED_EXCHANGE_UPDATED_AT: Partial<Record<SnapshotMarket, string>> = {
   JAPAN: '2026-11-14T04:18:00',
   USA: '2026-12-11T15:23:00',

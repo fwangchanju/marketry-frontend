@@ -1,5 +1,5 @@
 // 이름 규칙(2026-12-07 사용자 결정): markets 폴더의 Snapshot… 묶음은 일본·미국(앞으로 대만 등) 연결, Korea… 묶음은 한국 연결이다.
-// 한국도 5분 시세를 저장하지만 Snapshot은 "출처 시세를 칸마다 저장해 두고 읽는 시장" 묶음의 이름으로 그대로 쓴다. 세 시장이 함께 쓰는 부품에는 시장 이름을 붙이지 않는다.
+// 한국도 5분 시세를 저장하지만 Snapshot은 "출처 시세를 칸마다 저장해 두고 읽는 시장" 묶음의 이름으로 그대로 쓴다. 네 시장이 함께 쓰는 부품에는 시장 이름을 붙이지 않는다.
 import type { ReactNode } from 'react'
 import MarketSessionChip from '@/components/MarketSessionChip'
 import japanStocks from '@/data/japanStocks.json'

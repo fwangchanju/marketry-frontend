@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ChangeRateBar from '@/components/ChangeRateBar'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
-import EmptyMessage, { CustomPageBadgeLink, EmptyLogoMessage, EMPTY_DATA_MESSAGE, EMPTY_FILTER_MESSAGE, EMPTY_MINE_MESSAGE } from '@/components/EmptyMessage'
+import EmptyMessage, { MineSetupBadgeLink, EmptyLogoMessage, EMPTY_DATA_MESSAGE, EMPTY_FILTER_MESSAGE, EMPTY_MINE_MESSAGE } from '@/components/EmptyMessage'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
 import NavBar from '@/components/NavBar'
 import NavBarPageActions from '@/components/NavBarPageActions'
@@ -62,7 +62,7 @@ export default function SummaryScreen({ market, menu, taxonomy, filters, colors,
   const badgeStyleProps = frameBadgeStyle(taxonomy, strongIndustryColor)
   const isExchange = features.exchangeTaxonomy && (taxonomy === 'KRX' || taxonomy === 'NXT')
 
-  // 서머리는 업종 분류 단계를 대분류로 잠가 둔다 — 단계를 내리면 상위 업종에 직접 붙은 종목이 막대에서 빠져 종목 수·평균이 달라지기 때문이다(docs/history.md).
+  // SUMMARY는 업종 분류 단계를 대분류로 잠가 둔다 — 단계를 내리면 상위 업종에 직접 붙은 종목이 막대에서 빠져 종목 수·평균이 달라지기 때문이다(docs/history.md).
   const overview = useMemo(() => {
     const items: OverviewMapItem[] = []
     for (const { node, pathKey } of collectAtDepth(tree, 1, excludedSectorIds as Set<number>, excludedMarketValueTiers)) {
@@ -81,7 +81,7 @@ export default function SummaryScreen({ market, menu, taxonomy, filters, colors,
     { ...MARKET_MAP_FRAME, children: <OverviewMap items={overview.items} colorScale={colorScale} onSelect={handleSelectSector} large decimalPlaces={1} /> },
     { ...GROUP_CHANGE_FRAME, children: <RankBars chart={overview.chart} highlightColor={isExchange ? 'var(--exchange-accent)' : strongIndustryColor} referenceValueColor={isExchange ? 'var(--exchange-accent)' : taxonomy === 'MINE' ? strongIndustryColor : undefined} colorScale={colorScale} onSelectSector={handleSelectSector} onSelectIndex={onSelectIndex ?? undefined} applyAxisBreak={period.rangeStart === null} decimalPlaces={1} /> },
   ])
-  const mineGuide = <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}><CustomPageBadgeLink to={market.mineSetupPath} /></EmptyLogoMessage>
+  const mineGuide = <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}><MineSetupBadgeLink to={market.mineSetupPath} /></EmptyLogoMessage>
   const captureFrames = frames.map(frame => ({ ...frame, children: isMineEmpty ? mineGuide : frame.children }))
   const toolbar = <MarketToolbar page="SUMMARY" market={market} menu={menu} right={<TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />} />
 

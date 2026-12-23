@@ -22,7 +22,7 @@ const MEMO_MAX_LENGTH = 20
 // 롤백 목록에는 최근에 올린 버전만 이 개수까지 보인다(서버에는 더 오래된 버전도 남아 있다).
 const ROLLBACK_VERSION_COUNT = 5
 
-// 커스텀 설정창의 다운로드·업로드 버튼과 같은 회색 칩(마우스를 올리면 강조색이 은은하게 비친다). 위험 작업이라는 표시는 설정창 헤더의 ADMIN 경고가 맡는다.
+// SECTOR·STOCK 설정창의 다운로드·업로드 버튼과 같은 회색 칩(마우스를 올리면 강조색이 은은하게 비친다). 위험 작업이라는 표시는 설정창 헤더의 ADMIN 경고가 맡는다.
 const BUTTON_CLASS =
   'settings-chip-hover flex h-[25px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-[5px] border-0 bg-[var(--ui-control)] px-2 text-[13px] leading-[1.3] font-medium text-ui-white disabled:cursor-not-allowed disabled:opacity-35'
 
@@ -57,7 +57,7 @@ function createPublicationLabel(now: Date) {
   return `MARKETRY ${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`
 }
 
-// 관리자 전용 — 내 분류를 MARKETRY로 올리고, 이전 버전으로 되돌린다. 다른 사용자의 데이터는 건드리지 않는다.
+// 관리자 전용 — 내 기준을 MARKETRY로 올리고, 이전 버전으로 되돌린다. 다른 사용자의 데이터는 건드리지 않는다.
 export default function MarketryPublishControls({ market, onChanged }: {
   // 어느 시장의 MARKETRY를 올리고 되돌리는지. 빠뜨리면 빌드가 막는다(한국으로 조용히 처리하지 않게).
   market: ClassificationMarket

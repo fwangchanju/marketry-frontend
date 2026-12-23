@@ -16,7 +16,7 @@ export interface MobileSectorMapItem {
   changeRate: number
 }
 
-// 모바일 업종 지도 전용 레이아웃. PC OverviewMap의 변경이 모바일 박스 배치에 전파되지 않도록 별도로 둔다.
+// 모바일 그룹 지도 전용 레이아웃. PC OverviewMap의 변경이 모바일 박스 배치에 전파되지 않도록 별도로 둔다.
 export default function MobileSectorMap({
   items,
   colorScale,
@@ -122,7 +122,7 @@ export default function MobileSectorMap({
 
   const labels = useMemo(() => new Map(rects.map(({ item, width, height }) => {
     const rateText = toPctSignedGrouped(item.changeRate, decimalPlaces)
-    // 업종 지도의 기존 방식처럼 확대된 박스 전체 크기로 글자를 맞춘다.
+    // 그룹 지도의 기존 방식처럼 확대된 박스 전체 크기로 글자를 맞춘다.
     return [item.key, layoutOverviewLabel(item.name, rateText, width * zoom.scale, height * zoom.scale, fontsVersion, { splitInsideWord: true, paddingX: 20 })] as const
   })), [decimalPlaces, fontsVersion, rects, zoom.scale])
 

@@ -9,7 +9,7 @@ import { reportLoginStarted } from '@/utils/loginFunnel'
 
 interface Props {
   // 로그인 성공 후 백엔드가 돌려보낼 프론트 경로("/"로 시작). 로그인 팝업을 연 지점(메뉴 클릭,
-  // 커스텀 모드 토글, 커스텀 페이지 직접 진입)의 목적지를 그대로 넘긴다.
+  // 내 기준 선택, SECTOR·STOCK 페이지 직접 진입)의 목적지를 그대로 넘긴다.
   returnTo: string
   // true면 안내 문구를 보여주지 않는다(오른쪽 위 로그인 버튼으로 연 경우).
   hideMessage?: boolean

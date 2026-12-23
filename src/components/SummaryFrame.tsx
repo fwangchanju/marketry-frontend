@@ -7,7 +7,7 @@ import { SUMMARY_CAPTURE_FRAME_HEIGHT } from '@/utils/screenshotToPreview'
 
 type BadgeStyle = { badgeClassName?: string; badgeStyle?: CSSProperties }
 
-// 서머리의 틀 — 제목 배지를 끌어서 순서를 바꾼다. 배지 색만 값으로 받고 시장 이름은 모른다.
+// SUMMARY의 틀 — 제목 배지를 끌어서 순서를 바꾼다. 배지 색만 값으로 받고 시장 이름은 모른다.
 // 호버 상태는 두 틀을 감싼 조립이 갖는다 — 한쪽 배지에 올려도 양쪽 선이 함께 보인다.
 export function SortableSummaryFrame({ title, captureId, index, children, captureUntil, showBorder, onBadgeHover, badgeClassName, badgeStyle }: { title: string; captureId: string; index: number; children: ReactNode; captureUntil?: string; showBorder: boolean; onBadgeHover: (hovered: boolean) => void } & BadgeStyle) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: title })
@@ -47,7 +47,7 @@ export function CaptureFrame({ title, className = '', children, badgeClassName, 
 
 export type SummaryFrameItem = { title: string; captureId: string; children: ReactNode }
 
-// 화면의 두 틀에 내용을 넣는 조립 — 한국·일본·미국 서머리가 같은 코드를 쓴다.
+// 화면의 두 틀에 내용을 넣는 조립 — 한국·일본·미국 SUMMARY가 같은 코드를 쓴다.
 export function SummaryScreenFrames({ frames, badgeClassName, badgeStyle }: { frames: SummaryFrameItem[] } & BadgeStyle) {
   const [badgeHovered, setBadgeHovered] = useState(false)
   return (
@@ -61,7 +61,7 @@ export function SummaryScreenFrames({ frames, badgeClassName, badgeStyle }: { fr
   )
 }
 
-// 순서 끌기까지 감싼 화면 틀 조립. 한국·일본·미국 서머리가 같은 감지기·충돌 판정·순서 목록을 쓰게 한다.
+// 순서 끌기까지 감싼 화면 틀 조립. 한국·일본·미국 SUMMARY가 같은 감지기·충돌 판정·순서 목록을 쓰게 한다.
 // 스크롤을 푸는 조건은 시장별로 다르므로 이 조립 밖에 둔다.
 export function SortableSummaryScreenFrames({ frames, order, sensors, onDragEnd, badgeClassName, badgeStyle }: {
   frames: SummaryFrameItem[]
@@ -78,7 +78,7 @@ export function SortableSummaryScreenFrames({ frames, order, sensors, onDragEnd,
   )
 }
 
-// 화면 밖에 숨겨 둔 캡처판 — 두 서머리가 같은 크기·스타일·툴바를 쓰고, 프레임 목록만 시장별로 받는다.
+// 화면 밖에 숨겨 둔 캡처판 — 두 SUMMARY가 같은 크기·스타일·툴바를 쓰고, 프레임 목록만 시장별로 받는다.
 export function HiddenSummaryCaptureFrames({ captureRef, frameCount, frames, toolbar, frameWidth, badgeClassName, badgeStyle }: {
   captureRef: RefObject<HTMLDivElement | null>
   frameCount: number

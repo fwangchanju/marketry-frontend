@@ -3,7 +3,7 @@ import { copyDataUrlToClipboard, screenshotElementToClipboard } from '@/utils/sc
 
 type CopyStatus = 'idle' | 'copying' | 'copied' | 'error'
 
-// 서머리 화면과 캡처창이 같은 열기·복사 상태를 쓰게 한다.
+// SUMMARY 화면과 캡처창이 같은 열기·복사 상태를 쓰게 한다.
 // 미리보기 이미지가 있으면 그걸 복사하고, 없으면 창을 열 때 기억한 메인 영역을 복사한다.
 export function useScreenshotShare() {
   const [target, setTarget] = useState<HTMLElement | null>(null)

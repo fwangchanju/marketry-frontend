@@ -62,7 +62,7 @@ export function useIsMobileModeScreen(storageKey: string = DEFAULT_TAXONOMY_STOR
 // MOBILE에는 거래소 Mode가 없다 — 그 밖의 값은 MARKETRY로 본다.
 const toMobileSelection = (value: TaxonomySelection): TaxonomySelection => (value === 'MINE' ? 'MINE' : 'MARKETRY')
 
-// 기본 키는 지도·그룹·커스텀이 공유하며, 로그인한 사용자는 탭을 닫은 뒤에도 이 브라우저에 선택을 저장한다(비로그인은 저장하지 않는다).
+// 기본 키는 MAP·GRAPH·SECTOR·STOCK이 공유하며, 로그인한 사용자는 탭을 닫은 뒤에도 이 브라우저에 선택을 저장한다(비로그인은 저장하지 않는다).
 // 모바일 지도·그래프는 PC와 선택이 섞이지 않도록 자기 키(storageKey)를 넘긴다.
 export function useTaxonomySelection(
   defaultSelection: TaxonomySelection = 'MARKETRY',

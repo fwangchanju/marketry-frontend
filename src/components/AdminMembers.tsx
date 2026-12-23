@@ -153,7 +153,7 @@ export default function AdminMembers({ userId, toolbarSearchContainer, specialCo
   const visibleIds = members.data?.items.map(member => member.id) ?? []
   const isAllSelected = visibleIds.length > 0 && visibleIds.every(id => selectedIds.has(id))
   const toggleSelectAll = () => setSelectedIds(isAllSelected ? new Set() : new Set(visibleIds))
-  // 줄 선택 — 커스텀 종목 표와 같다(체크박스가 아닌 곳을 눌러도 선택, Shift+클릭 범위, 끌어서 연속 선택).
+  // 줄 선택 — STOCK 표와 같다(체크박스가 아닌 곳을 눌러도 선택, Shift+클릭 범위, 끌어서 연속 선택).
   // 줄 선택 훅은 글자 키를 쓰므로 회원 번호를 글자로 바꿔 넘긴다.
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const rowKeys = visibleIds.map(String)

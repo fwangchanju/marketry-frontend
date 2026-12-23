@@ -76,7 +76,7 @@ test('저장 이름은 시장.모드.항목이다', () => {
   assert.equal(profileSettingKey('exchange', 'groupPage.depth'), 'korea.exchange.graphDepth')
   assert.equal(profileSettingKey('marketry', 'groupPage.graphMode'), 'korea.marketry.graphMode')
   assert.equal(marketSettingKey('japan', 'marketry', 'groupDepth'), 'japan.marketry.graphDepth')
-  // 내 기준 색상은 세 시장이 같이 쓴다.
+  // 내 기준 색상은 네 시장이 같이 쓴다.
   assert.equal(profileSettingKey('mine', 'heatmap.colorCustomOn'), 'shared.mine.colorCustomOn')
   assert.equal(profileSettingKey('marketry', 'heatmap.colorCustomOn'), 'korea.marketry.colorCustomOn')
 })

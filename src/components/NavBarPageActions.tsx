@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ScreenshotIcon, RefreshIcon, SettingsIcon } from '@/components/icons/AppIcons'
 
 interface Props {
-  // 설정 창이 없는 화면(커스텀 종목·카테고리)은 둘 다 넘기지 않는다 — 그러면 설정 버튼도 그리지 않는다.
+  // 설정 창이 없는 화면(CHART 등)은 둘 다 넘기지 않는다 — 그러면 설정 버튼도 그리지 않는다.
   onToggleSettings?: () => void
   isSettingsOpen?: boolean
   // 스크린샷으로 찍을 화면이 없는 페이지(정보 글 페이지 등)는 둘 다 넘기지 않는다 — 그러면 스크린샷 버튼도 그리지 않는다.
@@ -93,7 +93,7 @@ export function PageRefreshButton({
   )
 }
 
-// NavSubBar 우측에 들어가는 공용 액션 버튼 — 지도/커스텀/요약/섹터 페이지가 전부 동일하게 쓴다.
+// NavSubBar 우측에 들어가는 공용 액션 버튼 — 모든 PC 화면이 전부 동일하게 쓴다.
 // 설정 토글/공유 열기/풀스크린 토글은 페이지마다 다른 상태에 붙어있어 콜백으로 받는다.
 export default function NavBarPageActions({
   onToggleSettings,

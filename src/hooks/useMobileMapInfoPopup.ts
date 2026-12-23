@@ -3,7 +3,7 @@ import { type PopupContent, type PopupState } from '@/components/Popup'
 import { currencySuffix, priceSuffix, type CurrencyUnit } from '@/utils/currencyUnit'
 import { toJoEok, toPctSigned, toVolume } from '@/utils/format'
 
-// 업종 지도·종목 지도 MOBILE 팝업의 공통 상태. 한국과 일본·미국가 같은 PC용 Popup을 같은 규칙으로 띄운다.
+// 그룹 지도·종목 지도 MOBILE 팝업의 공통 상태. 한국과 일본·미국가 같은 PC용 Popup을 같은 규칙으로 띄운다.
 // 칸 데이터가 조금 달라도 이 훅이 받는 값만 맞추면 행·토글·위치 계산은 한 곳에서 관리된다.
 export interface MobileMapPopupStock {
   key: string

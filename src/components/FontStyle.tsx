@@ -14,7 +14,7 @@
 // 네비게이션 바(NavSubBar) 탭 글자. 영문은 Roboto, 한글은 Pretendard로 표시한다.
 export const FONT_NAV_TAB = 'font-roboto-latin text-lg font-bold'
 
-// 세 번째 바 — 모드 상태 텍스트(예: 커스텀 모드). 16px, medium(500).
+// 세 번째 바 — 모드 상태 텍스트(예: 내 기준). 16px, medium(500).
 export const FONT_BAR_MODE_STATUS = 'text-base leading-none font-medium'
 
 // 세 번째 바 — 날짜·시간(스냅샷 시각). 숫자 폭을 같게 맞춰 시각이 바뀌어도 뒤의 시장 아이콘이 움직이지 않게 한다.
