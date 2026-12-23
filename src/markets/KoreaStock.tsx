@@ -103,10 +103,6 @@ export function KoreaMineStock({ items, sectors, sectorStats, snapshotTime, slot
     sectorStats,
     assign: async (stockCode, sectorId) => { await assignStock.mutateAsync({ stockCode, sectorId }) },
     assignMany: async (stockCodes, sectorId) => ({ failed: (await assignStocks.mutateAsync({ stockCodes, sectorId })).failedStockCodes }),
-    restore: async entries => {
-      for (const entry of entries) assignStock.mutate({ stockCode: entry.code, sectorId: entry.sectorId })
-      return true
-    },
     nameEdit: isAdmin ? {
       label: () => '운영자 전용 약칭',
       maxLength: ALIAS_MAX_LENGTH,

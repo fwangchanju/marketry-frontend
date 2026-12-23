@@ -95,8 +95,8 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
   const staleState = staleQuoteQueryState(filtersStale, times.isLoading || previousDay.isLoading, times.isError, previousTime, previousQuotes.isLoading, previousQuotes.isError)
   const treeOf = useCallback((snapshot: MarketQuoteSnapshot | undefined) => {
     if (!categories.data || !classifications.data || !snapshot?.snapshotTime || !stocks || !names.data) return []
-    return buildSnapshotTree(stocks, categories.data, classifications.data, names.data, snapshot.quotes, snapshot.snapshotTime)
-  }, [categories.data, classifications.data, names.data, stocks])
+    return buildSnapshotTree(stocks, categories.data, classifications.data, names.data, snapshot.quotes, snapshot.snapshotTime, taxonomy === 'MINE')
+  }, [categories.data, classifications.data, names.data, stocks, taxonomy])
   const tree = useMemo(() => treeOf(shownQuotes), [treeOf, shownQuotes])
   const rawIndex = useSnapshotMarketIndex(market, snapshotTime, liveSnapshotTime, rangeStart, times.data)
   // 프리마켓(미국만 있다)과 애프터 별도 보기에서는 지수 막대를 뺀다(indexHiddenReason). 기간 보기는 날짜 단위라 그대로다.

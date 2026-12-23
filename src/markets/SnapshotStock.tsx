@@ -140,10 +140,6 @@ function SnapshotStockTable({ market, stockCodes, otcCodes, listedNameByCode, ca
     sectorStats,
     assign: async (code, sectorId) => { await assignStock.mutateAsync({ stockCode: code, sectorId }) },
     assignMany: async (codes, sectorId) => ({ failed: (await assignStocks.mutateAsync({ stockCodes: codes, sectorId })).failedStockCodes }),
-    restore: async entries => {
-      for (const entry of entries) assignStock.mutate({ stockCode: entry.code, sectorId: entry.sectorId })
-      return true
-    },
     // 종목명 (한글)은 운영자가 정하는 값이라 관리자만 고친다(서버도 /api/admin 주소로 막는다). 회원은 분류만 고친다.
     // 대만의 한글 이름은 서버의 종목 목록 파일에 있어 화면에서 고치지 않는다.
     nameEdit: isAdminSession(session) && market !== 'TAIWAN' ? {

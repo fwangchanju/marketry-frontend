@@ -53,7 +53,7 @@ import { reportClientMetric } from '@/utils/clientMetrics'
 import { preloadCaptureFonts } from '@/utils/captureFonts'
 import { collectHiddenReasons } from '@/utils/hiddenStockReason'
 import MapStockSearch, { MapStockSearchChip, MapStockSearchMobileButton } from '@/components/MapStockSearch'
-import SectorLinkEditor, { SectorLinkMobileButton, SectorLinkToolbarButton } from '@/components/SectorLinkEditor'
+import SectorLinkEditor, { SectorLinkToolbarButton } from '@/components/SectorLinkEditor'
 import type { HeatmapFocus } from '@/utils/heatmapFocus'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import { useMapDrilldownHistory, useMapSectorEntry } from '@/hooks/useMapDrilldownHistory'
@@ -290,7 +290,6 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
       onSetTag={handleChangeSectorTag}
       showIcon={map.sectorLinkIconEnabled}
       onToggleIcon={() => map.setSectorLinkIconEnabled(!map.sectorLinkIconEnabled)}
-      isMobile={isMobileMapFrame}
       onClose={closeLink}
       triggerRef={linkButtonRef}
     />
@@ -413,7 +412,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                   topPickSectorKeys,
                   strongIndustryColor,
                   sectorTags: tagById,
-                  showSectorLinkIcon: map.sectorLinkIconEnabled,
+                  // MOBILE에서는 링크 버튼도 그룹명 앞 아이콘도 쓰지 않는다(2026-12-23 사용자 결정). 색끼리 모인 자리는 그대로다.
+                  showSectorLinkIcon: false,
                   zoomOutRequestDepth: isMobileMapFrame ? zoomOutRequestDepth : null,
                   onZoomOutComplete: isMobileMapFrame ? handleZoomOutComplete : () => {},
                   captureRowMetric,
@@ -464,7 +464,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           onSwipe={direction => navigate(direction === 'next' ? routes.summary : routes.graph)}
           toolbar={mapToolbarNode}
           pageTitle="MAP"
-          topAction={<><SectorLinkMobileButton {...linkButtonProps} /><MapStockSearchMobileButton {...searchButtonProps} /></>}
+          topAction={<MapStockSearchMobileButton {...searchButtonProps} />}
           frameHeight={MAP_MOBILE_CAPTURE_FRAME_HEIGHT * mobileFrameScale}
           frame={mobileFrameNode || mobileStatusFrame}
           nextPreview={sectorPreview}
@@ -474,7 +474,6 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           onChangeBoxSize={onChangeMobileBoxSizeRatio}
         />
         {stockSearchNode}
-        {linkEditorNode}
       </>
     )
   }

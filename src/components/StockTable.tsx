@@ -70,8 +70,6 @@ export interface StockTableEditor {
   // sectorId가 null이면 분류에서 뺀다(대분류 "(없음)").
   assign: (code: string, sectorId: number | null) => Promise<void>
   assignMany: (codes: string[], sectorId: number | null) => Promise<{ failed: readonly string[] }>
-  // 종목마다 다른 업종으로 되돌린다(null은 분류에서 빼기). 되돌렸으면 true.
-  restore: (entries: readonly { code: string; sectorId: number | null }[]) => Promise<boolean>
   // 둘째 이름 고치기. 빈 값은 null이다.
   nameEdit: { label: (row: StockRow) => string; maxLength: number; submit: (row: StockRow, value: string | null) => void } | null
 }
@@ -242,19 +240,35 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
     setRedoStack([])
   }
   const clearHistory = () => { setUndoStack([]); setRedoStack([]) }
+  // 엑셀로 바꾼 많은 종목도 한 번에 되돌리게, 같은 그룹으로 갈 종목끼리 모아 보낸다.
+  const restoreEntries = async (entries: readonly { code: string; sectorId: number | null }[]) => {
+    if (!editor) return false
+    const codesBySector = new Map<number | null, string[]>()
+    for (const entry of entries) codesBySector.set(entry.sectorId, [...(codesBySector.get(entry.sectorId) ?? []), entry.code])
+    try {
+      for (const [sectorId, codes] of codesBySector) await editor.assignMany(codes, sectorId)
+      return true
+    } catch {
+      return false
+    }
+  }
+  // 되돌리는 동안 다시 누르면 같은 내역이 두 번 처리되므로 끝날 때까지 받지 않는다.
+  const isRestoringRef = useRef(false)
   // 항목을 고르면 맨 위(다음 차례)부터 그 항목까지 한 단계씩 차례로 처리해 값이 꼬이지 않게 한다.
   const runHistory = async (kind: 'undo' | 'redo', id?: string) => {
     const from = kind === 'undo' ? undoStack : redoStack
     const index = id === undefined ? from.length - 1 : from.findIndex(action => action.id === id)
-    if (index < 0 || !editor) return
+    if (index < 0 || !editor || isRestoringRef.current) return
+    isRestoringRef.current = true
     const applied = from.slice(index).reverse()
     for (const action of applied) {
-      const done = await editor.restore(action.entries.map(entry => ({ code: entry.code, sectorId: kind === 'undo' ? entry.before : action.after })))
-      if (!done) return
+      const done = await restoreEntries(action.entries.map(entry => ({ code: entry.code, sectorId: kind === 'undo' ? entry.before : action.after })))
+      if (!done) break
       const move = (previous: StockHistoryAction[]) => previous.filter(item => item.id !== action.id)
       if (kind === 'undo') { setUndoStack(move); setRedoStack(previous => [...previous, action]) }
       else { setRedoStack(move); setUndoStack(previous => [...previous, action]) }
     }
+    isRestoringRef.current = false
   }
   const runHistoryRef = useRef(runHistory)
   useEffect(() => { runHistoryRef.current = runHistory })
