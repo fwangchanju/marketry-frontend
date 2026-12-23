@@ -21,13 +21,14 @@ export const SETTINGS_PROFILES: SettingsProfile[] = ['exchange', 'marketry', 'mi
 // 옛 이름(heatmap.profile.…, japan.map.…, groupPage.…, treemap.…)은 MIGRATIONS[5]와 브라우저 저장값 옮기기(storageKeys.ts)가 옮긴다.
 export type SettingMarket = 'korea' | 'japan' | 'usa' | 'taiwan'
 
-// 항목 이름만 남긴다: 'heatmap.' 앞머리를 떼고, 그래프 항목은 네 시장 같은 이름으로 맞춘다.
+// 항목 이름만 남긴다: 'heatmap.' 앞머리를 뗀다.
 export function settingItemName(item: string): string {
-  const name = item.startsWith('heatmap.') ? item.slice('heatmap.'.length) : item
-  if (name === 'groupPage.graphMode') return 'graphMode'
-  if (name === 'groupPage.depth' || name === 'groupDepth') return 'graphDepth'
-  return name
+  return item.startsWith('heatmap.') ? item.slice('heatmap.'.length) : item
 }
+
+// 옛 저장값에만 남은 그래프 항목 이름. 옛 값을 옮길 때만 쓴다.
+const LEGACY_GRAPH_ITEMS: Readonly<Record<string, string>> = { 'groupPage.graphMode': 'graphMode', 'groupPage.depth': 'graphDepth', groupDepth: 'graphDepth' }
+const legacyItemName = (item: string): string => LEGACY_GRAPH_ITEMS[item] ?? item
 
 // 내 기준의 등락률 색상 켜기·강조 색상은 한국·일본·미국이 같은 값을 쓴다(2026-11-19).
 const SHARED_MINE_ITEMS = new Set(['colorCustomOn', 'strongIndustryColor'])
@@ -147,12 +148,13 @@ export function profileFromSettingKey(key: string): { profile: DefaultProfileNam
 // 옛 저장 이름 → 지금 이름. null이면 더는 쓰지 않는 값이라 지운다. 지금 이름이거나 모르는 이름은 그대로 돌려준다.
 export function renameSettingKey(key: string): string | null {
   let match = /^heatmap\.profile\.(exchange|marketry|mine)\.(japan|usa)\.map\.(.+)$/.exec(key)
-  if (match) return marketSettingKey(match[2] as SettingMarket, match[1] as SettingsProfile, match[3])
+  if (match) return marketSettingKey(match[2] as SettingMarket, match[1] as SettingsProfile, legacyItemName(match[3]))
   match = /^heatmap\.profile\.(exchange|marketry|mine)\.(.+)$/.exec(key)
-  if (match) return marketSettingKey('korea', match[1] as SettingsProfile, match[2])
+  if (match) return marketSettingKey('korea', match[1] as SettingsProfile, legacyItemName(match[2]))
   match = /^(japan|usa)\.map\.(.+)$/.exec(key)
-  if (match) return marketSettingKey(match[1] as SettingMarket, 'mine', match[2])
-  if (key === 'heatmap.isCustom') return 'korea.isCustom'
+  if (match) return marketSettingKey(match[1] as SettingMarket, 'mine', legacyItemName(match[2]))
+  // 한국의 처음 Mode. 저장하는 곳이 없어졌고 남은 값도 없다(2026-12-23 운영 DB 복사본에서 확인). 지금 Mode 선택은 mode.selection이다.
+  if (key === 'korea.isCustom') return null
   // 프로필로 나누기 전의 옛 값(MIGRATIONS 1~4가 이미 옮겼다)과 옛 이름 treemap·marketMap
   if (/^(heatmap|groupPage|treemap|marketMap)\./.test(key)) return null
   return key
@@ -263,7 +265,7 @@ const MIGRATIONS: Record<number, (preferences: Preferences, browser: Preferences
     for (const key of GRAPH_PROFILED_SETTING_KEYS) {
       if (!Object.hasOwn(preferences, key)) continue
       for (const profile of SETTINGS_PROFILES) {
-        const target = profileSettingKey(profile, key)
+        const target = profileSettingKey(profile, legacyItemName(key))
         if (!Object.hasOwn(next, target)) next[target] = preferences[key]
       }
     }

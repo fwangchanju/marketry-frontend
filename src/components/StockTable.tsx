@@ -380,7 +380,6 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
         <div className="flex h-full min-h-0 w-full items-center gap-2">
           <SearchBar
             inline
-            collapsible={false}
             query={query}
             onChange={setQuery}
             placeholder="검색"

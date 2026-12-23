@@ -4,7 +4,7 @@ import { renameSettingKey } from './settingsSchema.ts'
 // 설정 값은 settingsSchema.ts의 시장.모드.항목 규칙을 따르고, 거래소·MARKETRY 값은 settings.browser.v1. 아래에 둔다.
 // 옛 이름은 처음 한 번 migrateBrowserStorage가 옮긴다(옮긴 뒤에는 storage.version으로 다시 돌지 않는다).
 export const STORAGE_VERSION_KEY = 'storage.version'
-export const STORAGE_VERSION = 2
+export const STORAGE_VERSION = 3
 
 const RENAMED: Readonly<Record<string, string>> = {
   'heatmap.taxonomySelection': 'mode.selection',
@@ -26,10 +26,20 @@ const RETIRED = new Set(['settings-sidebar-on-left', 'marketry:custom-sector-ord
 export const SETTINGS_TAB_PREFIX = 'settingsPanel.tab.'
 const BROWSER_SETTING_PREFIX = 'settings.browser.v1.'
 
+// SUMMARY 설정창 탭을 Home으로 저장하던 이름(2026-12-23에 바꿨다)
+const SUMMARY_TAB_OLD = `${SETTINGS_TAB_PREFIX}Home`
+const SUMMARY_TAB = `${SETTINGS_TAB_PREFIX}Summary`
+
+// 저장된 값이 옛 이름인 것. SECTOR·STOCK 설정창의 편집 탭 id가 custom이었다(2026-12-23에 sheet로 바꿨다).
+export function renameStorageValue(key: string, value: string): string {
+  return key.startsWith(SETTINGS_TAB_PREFIX) && value === 'custom' ? 'sheet' : value
+}
+
 // 옛 이름 → 지금 이름. null이면 지운다. 바꿀 것이 없으면 이름 그대로다.
 export function renameStorageKey(key: string): string | null {
   if (Object.hasOwn(RENAMED, key)) return RENAMED[key]
-  if (key.startsWith(TAB_PREFIX_OLD)) return SETTINGS_TAB_PREFIX + key.slice(TAB_PREFIX_OLD.length)
+  if (key.startsWith(TAB_PREFIX_OLD)) return renameStorageKey(SETTINGS_TAB_PREFIX + key.slice(TAB_PREFIX_OLD.length))
+  if (key === SUMMARY_TAB_OLD) return SUMMARY_TAB
   if (key.startsWith(SCREENSHOT_PREFIX_OLD)) return SCREENSHOT_PREFIX + key.slice(SCREENSHOT_PREFIX_OLD.length)
   if (RETIRED.has(key)) return null
   if (key.startsWith(BROWSER_SETTING_PREFIX)) {
@@ -55,9 +65,13 @@ export function migrateBrowserStorage(storage: StorageLike | null = defaultStora
     }
     for (const key of keys) {
       const next = renameStorageKey(key)
-      if (next === key) continue
       const value = storage.getItem(key)
-      if (next !== null && value !== null && storage.getItem(next) === null) storage.setItem(next, value)
+      const nextValue = next === null || value === null ? null : renameStorageValue(next, value)
+      if (next === key) {
+        if (nextValue !== null && nextValue !== value) storage.setItem(key, nextValue)
+        continue
+      }
+      if (next !== null && nextValue !== null && storage.getItem(next) === null) storage.setItem(next, nextValue)
       storage.removeItem(key)
     }
     storage.setItem(STORAGE_VERSION_KEY, String(STORAGE_VERSION))

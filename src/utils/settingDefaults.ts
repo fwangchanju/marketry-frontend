@@ -11,8 +11,6 @@ export const EXCHANGE_ACCENT_HEX = '#55c8f2'
 export type DepthMetricDefault = 'weightedAvgChangeRate' | 'simpleAvgChangeRate'
 
 export interface SettingDefaults {
-  // 분류 체계 — true는 MARKETRY 분류다. 비로그인은 이 값과 상관없이 내 기준을 쓸 수 없다(useKoreaSettings).
-  isCustom: boolean
   // 2-1 업종 분류 깊이: 켜짐 여부와 단계(1=대분류, 2=중분류, 3=소분류)
   sectorLevelEnabled: boolean
   maxDepth: number
@@ -51,7 +49,6 @@ export interface SettingDefaults {
 }
 
 export const MEMBER_DEFAULTS: SettingDefaults = {
-  isCustom: true,
   sectorLevelEnabled: true,
   maxDepth: 2, // 2-1 중분류까지
   depthMetric: 'weightedAvgChangeRate', // 2-2 시총 가중

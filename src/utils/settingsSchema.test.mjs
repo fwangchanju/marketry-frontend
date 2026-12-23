@@ -73,9 +73,9 @@ test('새 스키마는 다시 이관하지 않는다', () => {
 
 test('저장 이름은 시장.모드.항목이다', () => {
   assert.equal(profileSettingKey('mine', 'heatmap.boxSizeMarketCapRatio'), 'korea.mine.boxSizeMarketCapRatio')
-  assert.equal(profileSettingKey('exchange', 'groupPage.depth'), 'korea.exchange.graphDepth')
-  assert.equal(profileSettingKey('marketry', 'groupPage.graphMode'), 'korea.marketry.graphMode')
-  assert.equal(marketSettingKey('japan', 'marketry', 'groupDepth'), 'japan.marketry.graphDepth')
+  assert.equal(profileSettingKey('exchange', 'heatmap.graphDepth'), 'korea.exchange.graphDepth')
+  assert.equal(profileSettingKey('marketry', 'heatmap.graphMode'), 'korea.marketry.graphMode')
+  assert.equal(marketSettingKey('japan', 'marketry', 'graphDepth'), 'japan.marketry.graphDepth')
   // 내 기준 색상은 네 시장이 같이 쓴다.
   assert.equal(profileSettingKey('mine', 'heatmap.colorCustomOn'), 'shared.mine.colorCustomOn')
   assert.equal(profileSettingKey('marketry', 'heatmap.colorCustomOn'), 'korea.marketry.colorCustomOn')
@@ -92,7 +92,8 @@ test('옛 저장 이름을 지금 이름으로 바꾸고, 더는 쓰지 않는 �
     'heatmap.profile.marketry.usa.map.excludedSectorKeysMigrated': 'usa.marketry.excludedSectorKeysMigrated',
     'japan.map.topPickDepth': 'japan.mine.topPickDepth',
     'usa.map.groupDepth': 'usa.mine.graphDepth',
-    'heatmap.isCustom': 'korea.isCustom',
+    'heatmap.isCustom': null,
+    'korea.isCustom': null,
     'heatmap.boxSizeMarketCapRatio': null,
     'groupPage.graphMode': null,
     'treemap.settingsBookmarks': null,
@@ -117,7 +118,7 @@ test('5에서 6으로 옮길 때 이미 새 이름 값이 있으면 그 값을 �
 
 test('저장하는 때는 값마다 정해져 있다', () => {
   for (const key of ['korea.exchange.stockLabelEnabled', 'japan.marketry.topPickCount', 'korea.mine.sectorTags', 'korea.exchange.excludedSectorNames', 'common.stockChartTrigger']) assert.equal(settingSaveTiming(key), 'now', key)
-  for (const key of ['japan.mine.topPickCount', 'shared.mine.strongIndustryColor', 'korea.isCustom']) assert.equal(settingSaveTiming(key), 'onSave', key)
+  for (const key of ['japan.mine.topPickCount', 'shared.mine.strongIndustryColor']) assert.equal(settingSaveTiming(key), 'onSave', key)
 })
 
 test('뜻이 같은 화면 설정은 나라와 상관없이 모드마다 한 자리에 저장한다', () => {

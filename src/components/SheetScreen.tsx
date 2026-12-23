@@ -122,11 +122,11 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
               isOpen={isSettingsOpen}
               onOpenChange={setIsSettingsOpen}
               isOnLeft={isOnLeft}
-              sectionOrder={publishControls === null ? ['custom'] : ['custom', 'adminOps']}
+              sectionOrder={publishControls === null ? ['sheet'] : ['sheet', 'adminOps']}
               taxonomyAtBottom
               taxonomy={taxonomy}
             >
-              <SettingsPanelGroup section="custom">
+              <SettingsPanelGroup section="sheet">
                 {canEdit ? (
                   <>
                     <div ref={setHistory} className={isStock ? 'settings-item' : undefined} />

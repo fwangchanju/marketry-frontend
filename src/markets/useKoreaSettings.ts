@@ -68,7 +68,6 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const { pathname } = useLocation()
   const isLoggedIn = useIsLoggedIn()
   // 설정 기본값은 utils/settingDefaults.ts에 모아 두었다(비로그인과 회원이 다르다). 사용자가 값을 바꾸면 저장값이 우선한다.
-  const defaults = settingDefaultsFor(isLoggedIn)
   const { isLoaded: preferencesLoaded, isError: isPreferencesError } = useUserPreferences()
   const defaultPreferences = useDefaultPreferences()
   // 트리 조회 마켓은 경로를 따른다 — /map, /sector 둘 다 경로 세그먼트가 곧 마켓이라 여기서 바로
@@ -76,12 +75,10 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // 트리 조회만 공유하는 GRAPH 페이지도 같은 마켓으로 트리를 받는다(docs/instructions-route-market-first-render.md 결정 2).
   const [routeMarket] = useRouteAwareMarket('heatmap.market', 'ALL_STOCK')
   const market = options?.readOnlyTelegramSnapshot ? 'ALL_STOCK' : routeMarket
-  // 기존 계정 설정은 브라우저 선택이 없을 때만 기본값으로 사용한다. 새 선택은 세 페이지가 localStorage로 공유한다.
-  const [savedIsCustom] = usePageSetting('korea.isCustom', defaults.isCustom)
   // Mode 선택은 네 시장 공통(useModeSelection). 자기 저장 키를 쓰는 화면(MOBILE·관리 기본값)과 텔레그램 판은 주소의 Mode 값을 받지 않는다.
   const { selection: selectedTaxonomy, isWaitingForSession, isSessionLoading, select: selectMode } = useModeSelection({
     allowed: KOREA_MODES,
-    defaultSelection: options?.defaultTaxonomy ?? (savedIsCustom ? 'MARKETRY' : 'KRX'),
+    defaultSelection: options?.defaultTaxonomy ?? 'MARKETRY',
     storageKey: options?.taxonomyStorageKey,
     readsUrl: !options?.readOnlyTelegramSnapshot,
   })
