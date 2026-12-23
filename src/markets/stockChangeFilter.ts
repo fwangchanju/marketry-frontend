@@ -63,3 +63,7 @@ export function useStockChangeFilter(taxonomy: TaxonomySource, index: StockChang
 // 정규장 밖(프리·애프터) 시각에는 지수 대비를 막는다. 프리마켓의 지수 값은 전날 등락률이고 애프터의 지수 값은 정규장 종가에 멈춰 있어
 // 종목 값과 같은 시간대가 아니다(2026-12-09 사용자 결정). 막는 동안은 0% 대비로 거르고 고른 값은 그대로 둔다.
 export const INDEX_OUTSIDE_REGULAR_REASON = '정규장 시간에만\n지수와 비교할 수 있습니다.'
+
+// 애프터 별도 기준을 고른 동안 지수 대비를 막을 때 쓰는 공통 안내(2026-12-20 사용자 지정).
+// 나라별 화면에서 같은 문구를 보여 주도록 여기에 두고, '애프터마켓'은 툴바 배지와 같게 붙여 쓴다.
+export const INDEX_AFTER_HOURS_UNSUPPORTED_REASON = '애프터마켓 세션에서는\n지수와 비교할 수 없습니다.'

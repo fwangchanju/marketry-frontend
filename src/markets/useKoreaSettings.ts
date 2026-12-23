@@ -96,7 +96,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const profileDefaults = settingDefaultsFor(isLoggedIn, settingsProfile)
   const profileKey = (key: string) => profileSettingKey(settingsProfile, key)
   const quotes = useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly: options?.readOnlyTelegramSnapshot ?? false, allowReplay: (options?.allowReplay ?? false) && !isTelegramCapture, replayIndexes: options?.replayIndexes ?? false })
-  const { nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays, pinnedSnapshotTime, rangeStartTime, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks, data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay, replayIndexOverviews } = quotes
+  const { nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays, pinnedSnapshotTime, rangeStartTime, rangeBaseSnapshotTime, rangeBaseKind, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks, data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay, replayIndexOverviews } = quotes
   // 섹터 랭킹/강세 업종 계산에 쓰는 평균 방식은 박스 크기 비율과 별도로 저장한다.
   const [avgChangeRateUseSimple, setAvgChangeRateUseSimple] = usePageSetting(profileKey('heatmap.avgChangeRateUseSimple'), profileDefaults.avgChangeRateUseSimple)
   // 0은 동일 크기, 100은 시가총액 비례이며 중간값은 시가총액 차이를 거듭제곱으로 압축한다.
@@ -187,17 +187,19 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   })
   const excludedSectorIds = exclusionStore.excludedIds
 
-  // 종목 등락 방향은 지도에서만 적용한다. 지수 기준은 하루 등락률(종가 보기 포함)일 때만 고를 수 있다.
+  // 종목 등락 방향은 지도에서만 적용한다. 지수 기준은 애프터 별도(지수가 정규장 종가에 멈춤)일 때만 막는다. 기간·하루(종가 포함)는 비교할 수 있다.
   const isMapPage = pathname.startsWith('/map/')
   const [stockChangeEnabled] = useTransientSetting(stockChangeKey(source, 'enabled'), false)
   const stockChangeIndex = useKoreaStockIndexRates({
     snapshotTime: data?.snapshotTime ?? null,
-    available: rangeStartTime === undefined && changeRateMode === 'daily',
+    available: changeRateMode === 'daily',
     // 한국 정규장은 09:00~15:40 칸(15:35 종가 칸 포함)이다. 종가 보기는 시각과 상관없이 정규장 종가끼리 비교한다.
     regular: changeRateChoice === 'close' || isKoreaRegularSnapshot(data?.snapshotTime ?? null),
     enabled: isMapPage && stockChangeEnabled,
-    // 하루 재생 중이면 그날 지수를 한 번에 받아 칸마다 기다리지 않는다.
+    // 하루 재생 중이면 그날 지수를 한 번에 받아 칸마다 기다리지 않는다(기간 재생은 없다).
     replayDate: replay?.isOpen ? data?.snapshotTime?.slice(0, 10) ?? null : null,
+    // 기간 등락률: 시작일 전 영업일 종가(기준 스냅샷) 대비 종료 스냅샷의 지수 기간 등락률로 비교한다. 기준이 아직 없으면(null) 로딩으로 본다.
+    range: rangeStartTime === undefined ? undefined : rangeBaseSnapshotTime ? { baseSnapshotTime: rangeBaseSnapshotTime, baseKind: rangeBaseKind } : null,
   })
   const stockChange = useStockChangeFilter(source, stockChangeIndex, isMapPage)
   const directionFilters = useMemo(() => ({ stockChange: stockChange.rule }), [stockChange.rule])
