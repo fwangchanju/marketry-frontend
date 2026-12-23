@@ -7,6 +7,7 @@ import type { TelegramImageValues } from '@/hooks/useTelegramImageSetting'
 import { ACCENT_PALETTE } from '@/utils/accentPalette'
 import { LoadNote } from '@/components/LoadState'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
+import NewBadge from '@/components/NewBadge'
 // 텔레그램 설정의 MARKETRY 그림도 확정 심볼(투명 배경)을 쓴다(2026-11-16 사용자 결정, 정사각형이라 찌그러지지 않는다).
 import MarketFlagIcon from '@/components/MarketFlagIcon'
 import type { MarketFlag } from '@/utils/marketFlag'
@@ -196,7 +197,8 @@ function TagSection({ rows }: { rows: DefaultTagRow[] }) {
     <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-ui-white">
       <SettingsSectionIcon icon="colors" className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
       링크
-      <span className="shrink-0 rounded-[3px] bg-brand-surface px-1.5 py-[2px] text-[10px] font-bold leading-none text-ui-white">NEW</span>
+      {/* 링크 칸 NEW는 2주 동안만(2026-12-23 사용자 결정). */}
+      <NewBadge lastDay="2027-01-06" />
       <span className="h-px flex-1 bg-ui-border" />
     </h3>
     {COLUMN_HEAD}
