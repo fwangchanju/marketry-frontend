@@ -24,6 +24,7 @@ import { isUsaRegularSnapshot } from '@/utils/usaMarketSession'
 import type { SnapshotMarket } from '@/utils/markets'
 import { NO_SECTOR_TAGS, type SectorTags } from '@/utils/sectorTags'
 import { usePageSetting } from '@/hooks/usePageSetting'
+import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 import { snapshotSettingKey } from '@/utils/snapshotSettingKey'
 import { snapshotPanel } from '@/markets/marketPanel'
@@ -41,7 +42,8 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   const { tree, snapshotTime, isLoading, isIndexLoading, isIndexFetching, settingPrefix, currencyUnit, totalCount } = source
   const { preferences, update, isLoadingDefaults } = useSnapshotMapPreferences(market, taxonomy)
   const [sectorTags, setSectorTags] = usePageSetting<SectorTags>(snapshotSettingKey(`${SNAPSHOT_MARKETS[market].settingPrefix}sectorTags`, taxonomy), NO_SECTOR_TAGS)
-  const [sectorLinkIconEnabled, setSectorLinkIconEnabled] = usePageSetting(snapshotSettingKey(`${SNAPSHOT_MARKETS[market].settingPrefix}sectorLinkIconEnabled`, taxonomy), true)
+  // 그룹명 앞 링크 아이콘 — 링크를 고를 때 느낌만 보는 스위치라 계정에 저장하지 않고 이 브라우저에만 둔다(하루·기간처럼, 처음은 끔). 네 나라·모드가 같이 쓴다(2026-12-23 사용자 결정).
+  const [sectorLinkIconEnabled, setSectorLinkIconEnabled] = useLocalPersistedState('map.sectorLinkIconEnabled', false)
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   const tierRange = useSnapshotTierRange(settingPrefix, currencyUnit)
   const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)

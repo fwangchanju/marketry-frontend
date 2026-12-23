@@ -31,7 +31,7 @@ const DEFAULT_TIER_COUNTRIES = [
   { prefix: 'taiwan.', label: '대만 (TWD)' },
   { prefix: 'usa.', label: '미국 (USD)' },
 ] as const
-const NAMES = ['시가총액 범위', '그룹 제외', '그룹 분류 깊이', '그룹 지표', '지표 표시 단계', '박스 크기', '박스 내 표기', '등락률 소수점', '강조 색상', '상위 그룹 강조', '등락률 색상 켜기', '링크 아이콘']
+const NAMES = ['시가총액 범위', '그룹 제외', '그룹 분류 깊이', '그룹 지표', '지표 표시 단계', '박스 크기', '박스 내 표기', '등락률 소수점', '강조 색상', '상위 그룹 강조', '등락률 색상 켜기']
 const METRICS: Record<string, string> = {
   weightedAvgChangeRate: '시총 가중 등락률', simpleAvgChangeRate: '동일 가중 등락률',
   upDownCount: '상승/하락 종목 수', marketValue: '그룹 시가총액 합계',
@@ -84,7 +84,6 @@ function labels(values: TelegramImageValues, profileLabel: string) {
     ['정수', '소수 첫째자리', '소수 둘째자리'][Number(p['decimalPlacesIndex'])] ?? '-',
     String(p['strongIndustryColor'] ?? '-'), enabled('topPickEnabled', top),
     p['colorCustomOn'] === true ? '켜기' : '끄기',
-    p['sectorLinkIconEnabled'] === false ? '끄기' : '켜기',
   ]
 }
 

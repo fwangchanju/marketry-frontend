@@ -13,6 +13,7 @@ import { NO_SECTOR_TAGS, type SectorTags } from '@/utils/sectorTags'
 import { useHeatmap } from '@/hooks/useHeatmap'
 import { collectSuspendedNodes } from '@/utils/hiddenStockReason'
 import { usePageSetting } from '@/hooks/usePageSetting'
+import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { profileSettingKey } from '@/utils/settingsSchema'
 import { koreaPanel } from '@/markets/marketPanel'
 
@@ -23,7 +24,8 @@ export default function KoreaMap() {
   const isMobile = useIsNarrowScreen() && searchParams.get('capture') !== 'mobile'
   const settings = useKoreaSettings({ allowChangeRateMode: true, allowReplay: !isMobile && searchParams.get('capture') !== 'mobile' })
   const [sectorTags, setSectorTags] = usePageSetting<SectorTags>(profileSettingKey(settings.settingsProfile, 'heatmap.sectorTags'), NO_SECTOR_TAGS)
-  const [sectorLinkIconEnabled, setSectorLinkIconEnabled] = usePageSetting(profileSettingKey(settings.settingsProfile, 'heatmap.sectorLinkIconEnabled'), true)
+  // 그룹명 앞 링크 아이콘 — 링크를 고를 때 느낌만 보는 스위치라 계정에 저장하지 않고 이 브라우저에만 둔다(하루·기간처럼, 처음은 끔). 네 나라·모드가 같이 쓴다(2026-12-23 사용자 결정).
+  const [sectorLinkIconEnabled, setSectorLinkIconEnabled] = useLocalPersistedState('map.sectorLinkIconEnabled', false)
   const { settingsModalProps, market, taxonomy, changeRateChoice, data, isLoading, rootNodes, filteredRootNodes, maxDepth, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, boxSizeMarketCapRatio, onChangeBoxSizeMarketCapRatio, topPickSectorKeys, onChangeAvgChangeRateUseSimple, onChangeSectorFilterEnabled, boxLabelMinAreaPercent, stockLabelMode, stockPopupOnHover, setStockPopupOnHover, decimalPlaces, excludedMarketValueTiers, stockChangeSection } = settings
   const index = useKoreaIndexBars(settings, isMobile)
   // 캡처는 MOBILE 화면과 같은 박스 크기(저장값이 없으면 시총 비례)로 찍는다.
