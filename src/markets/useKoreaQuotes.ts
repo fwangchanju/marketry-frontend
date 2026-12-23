@@ -11,7 +11,7 @@ import { regularSessionTimes, useMapReplay } from '@/hooks/useMapReplay'
 import { useTransientSetting } from '@/hooks/useTransientSetting'
 import { useHeatmap, usePriceAdjustments, useSnapshotDays, usePreviousTradingDay } from '@/hooks/useHeatmap'
 import { useDateSelection } from '@/hooks/useDateSelection'
-import { useSnapshotTimeOnOrBefore } from '@/hooks/useDayLookup'
+import { useRangeStartSnapshotTime, useSnapshotTimeOnOrBefore } from '@/hooks/useDayLookup'
 import type { Market, MarketQuery, HeatmapResponse, HeatmapSectorNode } from '@/types/api'
 import { buildRangeChangeRateTree } from '@/utils/rangeChangeRate'
 
@@ -77,7 +77,8 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
     ? undefined
     : (pinnedNeedsLookup ? pinnedLookedUp : pinnedSelection.snapshotTime)
   const rangeNeedsLookup = rangeSelection !== null && rangeSelection.market !== market
-  const rangeLookedUp = useSnapshotTimeOnOrBefore(market, rangeNeedsLookup ? rangeSelection.snapshotTime.slice(0, 10) : null, rangeNeedsLookup)
+  // 시작일은 휴장일이면 이후 거래일로 옮긴다(종료일은 위처럼 이전 거래일).
+  const rangeLookedUp = useRangeStartSnapshotTime(market, rangeNeedsLookup ? rangeSelection.snapshotTime.slice(0, 10) : null, pinnedSnapshotTime?.slice(0, 10) ?? null, rangeNeedsLookup && pinnedSnapshotTime !== undefined)
   const rangeStartTime = rangeSelection === null || pinnedSnapshotTime === undefined
     ? undefined
     : (rangeNeedsLookup ? rangeLookedUp : rangeSelection.snapshotTime)

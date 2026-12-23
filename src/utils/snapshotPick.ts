@@ -22,6 +22,29 @@ export function resolveSnapshotOnOrBefore(days: readonly SnapshotDayLike[], date
   return best?.snapshotTime
 }
 
+// 기간 시작일을 다른 시장으로 옮길 때 — 같은 날짜가 없으면 그 날짜 이후의 가장 가까운 거래일로 간다(2026-12-20 사용자 결정).
+// 한국 YTD(1월 2일)를 일본으로 옮기면 1월 5일이 되고 등락률은 전년 마지막 종가에서 출발한다. 이전 거래일로 옮기면 전년 12월 30일이 되어 기간이 전년으로 넘어갔다.
+// 다음 두 경우는 이전처럼 이전 거래일 규칙을 쓴다:
+// - 그 날짜 이전에 이 시장 데이터가 없을 때(데이터가 늦게 시작한 시장) — 기간이 사용자 모르게 짧아지지 않게 한다.
+// - 이후 거래일이 종료일(endDate)보다 뒤일 때(그 기간이 이 시장에서 모두 휴장) — 시작일이 종료일을 넘지 않게 한다.
+export function resolveRangeStartSnapshot(days: readonly SnapshotDayLike[], date: string, endDate: string | null): string | undefined {
+  const before = resolveSnapshotOnOrBefore(days, date)
+  if (before === undefined || before.slice(0, 10) === date) return before
+  let after: SnapshotDayLike | undefined
+  for (const day of days) {
+    if (day.date < date) continue
+    if (after === undefined || day.date < after.date) after = day
+  }
+  if (after === undefined || (endDate !== null && after.date > endDate)) return before
+  return after.snapshotTime
+}
+
+export function nextMonthKey(month: string): string {
+  const year = Number(month.slice(0, 4))
+  const next = new Date(year, Number(month.slice(5, 7)), 1)
+  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`
+}
+
 // 일본·미국은 스냅샷 시각 목록(시각 문자열)만 받으므로 날짜 기준 항목으로 바꿔 같은 규칙을 쓴다.
 export function snapshotTimesAsDays(times: readonly string[]): SnapshotDayLike[] {
   return times.map(time => ({ date: time.slice(0, 10), snapshotTime: time }))
