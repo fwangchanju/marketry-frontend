@@ -1,5 +1,6 @@
 import type { StockChartTrigger } from '@/hooks/useStockChart'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useDismissMapPopup } from '@/hooks/useDismissMapPopup'
 import { useHeatmapLayout, type DisplayGroup, type LaidOutSector } from '@/hooks/useHeatmapLayout'
 import SectorBox from './SectorBox'
 import HeatmapZoom from './HeatmapZoom'
@@ -264,25 +265,7 @@ export default function Heatmap({
   // popup 상태 자체가 곧 하이라이트 대상의 단일 출처라 별도 state 없이 파생시킨다.
   const highlightedKey = popup?.targetKey ?? null
 
-  useEffect(() => {
-    if (!popup) return
-    const handlePointerDown = (e: PointerEvent) => {
-      if (e.target instanceof Element && e.target.closest('[data-heatmap-popup]')) return
-      setPopup(null)
-    }
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        setPopup(null)
-      }
-    }
-    document.addEventListener('pointerdown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [popup])
+  useDismissMapPopup(popup, setPopup)
 
   // 섹터 클릭 시점의 박스 위치를 잡아두고 실제 이동을 요청한다. 새 뎁스로 리렌더된 뒤
   // 아래 useLayoutEffect가 그 자리에서 새 화면을 확대한다.

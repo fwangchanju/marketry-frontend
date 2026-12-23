@@ -1,6 +1,4 @@
-import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
-import { useEffect, useRef, useState } from 'react'
-import { adminMenu } from '@/utils/marketMenu'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import sampleMapImage from '@/assets/telegram-map-sample.png'
@@ -22,23 +20,15 @@ import {
 import DigitalClockPicker from '@/components/DigitalClockPicker'
 import IntervalDial from '@/components/IntervalDial'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
-import NavBar from '@/components/NavBar'
-import NavBarPageActions from '@/components/NavBarPageActions'
-import NavSubBar from '@/components/NavSubBar'
-import ScreenshotModal from '@/components/ScreenshotModal'
+import AdminPageFrame from '@/components/AdminPageFrame'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import { ToggleSwitch } from '@/components/settings/ToggleSwitch'
 import { InfoPageHeading, InfoSection } from '@/components/InfoDocument'
 import PageMainFrame from '@/components/PageMainFrame'
-import Toolbar from '@/components/Toolbar'
-import ToolbarModeText from '@/components/ToolbarModeText'
-import DisclaimerFooter from '@/components/DisclaimerFooter'
 import Spinner from '@/components/Spinner'
 import { useSession } from '@/hooks/useSession'
-import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import { HistoryIcon, SaveIcon } from '@/components/icons/AppIcons'
 import { appAlert, appConfirm, appWarnConfirm } from '@/utils/appDialogBus'
-import { copyDataUrlToClipboard, screenshotElementToClipboard } from '@/utils/screenshotToClipboard'
 import { isAdminSession } from '@/utils/adminAccess'
 
 const SAMPLE_TIME = '15:40'
@@ -150,14 +140,9 @@ const SAMPLE_TEXT = 'text-[clamp(8px,4.35cqw,18px)]'
 // 저장된 값이 없으면 꺼짐이고 시각은 서버 기본값이다. 수집 실패 알림(개발자 채널)은 이 스위치와 별개로 간다.
 // 화면에서 숨기는 것과 별개로 서버도 /api/admin/** 을 ADMIN만 허용한다. 관리자가 아니면 안내 문구만 보여 준다.
 export default function AdminMessagePage() {
-  const { data: session, isLoading } = useSession()
+  const { data: session } = useSession()
   const isAdmin = isAdminSession(session)
-  const [isShareOpen, setIsShareOpen] = useState(false)
-  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
-  const { isOnLeft: isSettingsOnLeft, toggleSide: toggleSettingsSide } = useSettingsPanelSide()
-  const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle')
   const [draft, setDraft] = useState<TelegramSendSettingInput | null>(null)
-  const screenshotRef = useRef<HTMLDivElement>(null)
   const queryClient = useQueryClient()
 
   const setting = useQuery({
@@ -168,6 +153,7 @@ export default function AdminMessagePage() {
     retry: false,
   })
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 저장값을 받은 뒤 고칠 수 있는 임시값으로 옮긴다.
     if (setting.data) setDraft(toDraft(setting.data))
   }, [setting.data])
 
@@ -205,20 +191,6 @@ export default function AdminMessagePage() {
   })
   const sendingKey = sendOnce.isPending ? sendOnce.variables.key : null
 
-  const handleCopy = async (previewSrc?: string | null) => {
-    if (!previewSrc && !screenshotRef.current) return
-    setCopyStatus('copying')
-    try {
-      if (previewSrc) await copyDataUrlToClipboard(previewSrc)
-      else if (screenshotRef.current) await screenshotElementToClipboard(screenshotRef.current)
-      setCopyStatus('copied')
-    } catch {
-      setCopyStatus('error')
-    } finally {
-      setTimeout(() => setCopyStatus('idle'), 2000)
-    }
-  }
-  const copyLabel = copyStatus === 'copying' ? 'Copying' : copyStatus === 'copied' ? 'Copied' : copyStatus === 'error' ? 'Failed' : 'Copy'
 
   const saved = setting.data
   const isDirty = saved !== undefined && draft !== null && (isSameDraft(draft, toDraft(saved)) === false || saved.saved === false)
@@ -266,185 +238,143 @@ export default function AdminMessagePage() {
     : previous))
 
   return (
-    <div className="flex h-screen select-none flex-col overflow-hidden bg-ui-background">
-      <NavBar />
-      <NavSubBar
-        actions={
-          <NavBarPageActions
-            isSettingsOnLeft={isSettingsOnLeft}
-            onToggleSettingsSide={toggleSettingsSide}
-            onToggleSettings={() => setIsSettingsOpen(previous => !previous)}
-            isSettingsOpen={isSettingsOpen}
-            onOpenShare={() => setIsShareOpen(true)}
-            isScreenshotOpen={isShareOpen}
-          />
-        }
-      />
-      <div className="flex min-h-0 flex-1">
-        <div className="main-settings-row relative z-10 flex min-h-0 min-w-0 flex-1 overflow-hidden bg-ui-background text-ui-white">
-          <div ref={screenshotRef} data-main-area className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
-            {isLoading ? (
-              <p role="status" className="m-auto text-base text-ui-text">관리자 권한을 확인하는 중입니다.</p>
-            ) : !isAdmin ? (
-              <p className="m-auto text-center text-base text-ui-text">관리자 전용 페이지입니다.</p>
-            ) : (
-              <>
-                <Toolbar>
-                  <ToolbarModeText page="ADMIN" label="MESSAGE" showChevron menu={adminMenu('MESSAGE')} />
-                </Toolbar>
-                <PageMainFrame borderless
-                  className="p-0"
-                  heading={!setting.isError ? (
-                    <div className="mx-auto w-full max-w-4xl">
-                      <InfoPageHeading
-                        flushBottom
-                        title="메시지"
-                        summary="증시 지도를 텔레그램으로 받아봅니다."
-                      />
+    <AdminPageFrame
+      label="MESSAGE"
+      settingsPanel={panel => (
+        <SettingsPanel
+          pageLabel="Message"
+          showPreferenceActions={false}
+          {...panel}
+          sectionOrder={['adminManage']}
+          sectionIconOverrides={{ adminManage: 'mail' }}
+          sectionLabelOverrides={{ adminManage: '메시지' }}
+          headerRight={headerActions}
+        >
+          <SettingsPanelGroup section="adminManage">
+            <div className="settings-plain-content">
+              {saved && draft && (
+                <>
+                  <div className="settings-ops-item h-[180px] text-sm">
+                    <div className="settings-custom-control">
+                      <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">발송 테스트</h2>
+                      <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">현재 지도를 테스트로 발송</p>
+                      <div className="mt-auto mb-auto grid max-w-full grid-cols-2 gap-[6px] settings-control-inset">
+                        {SEND_MARKETS.map(market => (
+                          <button
+                            key={market.key}
+                            type="button"
+                            disabled={sendOnce.isPending}
+                            aria-busy={sendingKey === market.key}
+                            onClick={() => void handleSendOnce(market)}
+                            className="flex h-[25px] items-center justify-center settings-chip-hover rounded-[4px] border-0 bg-brand-surface text-[13px] leading-[1.3] font-medium text-ui-white focus-visible:bg-brand-surface-hover disabled:cursor-not-allowed disabled:opacity-35"
+                          >
+                            {sendingKey === market.key ? <Spinner className="h-4 w-4" /> : market.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  ) : undefined}
-                >
-                  <article aria-label="메시지" className="mx-auto min-h-full w-full max-w-4xl space-y-5">
-                    {setting.isError ? (
-                      <MainLoadError onRetry={() => void setting.refetch()} />
-                    ) : saved ? SEND_MARKETS.map((sample, index) => (
-                      <InfoSection key={sample.key} id={`message-sample-${sample.key}`} number={String(index + 1)} title={sample.label}>
-                        <div className="flex items-center justify-center" style={{ minHeight: SAMPLE_SLOT_HEIGHT }}>
-                          <div className="w-full rounded-2xl rounded-bl-md bg-ui-control p-1 [container-type:inline-size]" style={{ maxWidth: SAMPLE_CARD_MAX_WIDTH }}>
-                            <p className={`m-0 px-3 pb-1 pt-1.5 ${SAMPLE_TEXT} font-medium text-[var(--sub-yellow)]`}>MARKETRY</p>
-                            <div className="relative overflow-hidden">
-                              <img src={sample.image} alt={`텔레그램 ${sample.name}증시 지도 발송 예시`} className="block h-auto w-full" draggable={false} />
-                              {sendingKey === sample.key && (
-                                <div className="absolute inset-0 flex items-center justify-center bg-ui-background/60">
-                                  <Spinner className="h-16 w-16" />
-                                </div>
-                              )}
-                            </div>
-                            <div className="flex flex-wrap items-end justify-between gap-2 px-3 pb-1.5 pt-2">
-                              <p className={`m-0 whitespace-pre-line ${SAMPLE_TEXT} leading-snug text-ui-white`}>{renderSampleCaption(sample.caption)}</p>
-                              <span className={`flex shrink-0 items-center gap-1.5 ${SAMPLE_TEXT} text-ui-text`}>
-                                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[1em] fill-none stroke-current" strokeWidth="2"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12Z" /><circle cx="12" cy="12" r="3" /></svg>
-                                2
-                                <span className="ml-1.5">{SAMPLE_TIME}</span>
-                              </span>
-                            </div>
-                          </div>
+                  </div>
+                  <div className="settings-ops-item h-[180px] text-sm">
+                    <div className="settings-custom-control">
+                      {/* 제목 오른쪽 스위치가 전체를 켜고 끄고, 아래 배지로 나라를 고른다. 전체를 꺼도 고른 나라는 남는다(2026-12-16 사용자 결정). */}
+                      <div className="flex max-w-full items-center justify-between">
+                        <h2 className={`settings-plain-title m-0 text-[15px] font-medium leading-[22px] ${draft.enabled ? 'text-ui-white' : 'text-ui-muted'}`}>정기발송</h2>
+                        <ToggleSwitch checked={draft.enabled} onChange={() => updateDraft({ enabled: !draft.enabled })} label="정기발송" hideLabel />
+                      </div>
+                      <p className={`settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted ${draft.enabled ? '' : 'opacity-35'}`}>정기 리포트를 보낼 국가</p>
+                      <div role="group" aria-label="정기발송 국가" className="mt-auto mb-auto grid max-w-full grid-cols-2 gap-[6px] settings-control-inset">
+                        {SEND_MARKETS.map(market => {
+                          const isOn = draft.countries.includes(market.country)
+                          return (
+                            <button
+                              key={market.key}
+                              type="button"
+                              aria-pressed={isOn}
+                              disabled={!draft.enabled}
+                              onClick={() => toggleCountry(market.country)}
+                              className={`flex h-[25px] items-center justify-center settings-chip-hover rounded-[4px] border-0 text-[13px] leading-[1.3] font-medium text-ui-white disabled:cursor-not-allowed disabled:opacity-35 ${isOn ? 'bg-brand-surface focus-visible:bg-brand-surface-hover' : 'bg-ui-control focus-visible:bg-ui-control-hover'}`}
+                            >
+                              {market.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="settings-ops-item h-[180px] text-sm">
+                    <div className="settings-custom-control">
+                      <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">정기발송 시작</h2>
+                      <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">정기 리포트 첫 발송 시각</p>
+                      <div className="mt-auto mb-auto flex max-w-full settings-control-inset justify-center">
+                        <DigitalClockPicker label="정기발송 시작" hour={saved.startHour} minute={draft.sectorSendMinute} step={saved.collectIntervalMinutes} onChange={value => updateDraft({ sectorSendMinute: value })} />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="settings-ops-item h-[180px] text-sm">
+                    <div className="settings-custom-control">
+                      <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">정기발송 간격</h2>
+                      <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">정기 리포트 발송 간격</p>
+                      <div className="mt-auto mb-auto grid max-w-full grid-cols-[minmax(0,1fr)_100px_minmax(0,1fr)] items-center settings-control-inset">
+                        <div className="col-start-2">
+                          <IntervalDial label="정기발송 간격" unit="분" size={100} value={draft.sectorSendIntervalMinutes} step={saved.collectIntervalMinutes} onChange={value => updateDraft({ sectorSendIntervalMinutes: value })} />
                         </div>
-                      </InfoSection>
-                    )) : (
-                      <MainLoading />
-                    )}
-                  </article>
-                </PageMainFrame>
-              </>
-            )}
-            <DisclaimerFooter />
+                        <span className="col-start-3 ml-3 inline-flex h-5 w-[42px] shrink-0 items-center justify-center rounded-[4px] bg-ui-control px-1.5 text-xs font-semibold leading-none tabular-nums text-ui-white" aria-live="polite">
+                          {draft.sectorSendIntervalMinutes}분
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </SettingsPanelGroup>
+        </SettingsPanel>
+      )}
+    >
+      <PageMainFrame borderless
+        className="p-0"
+        heading={!setting.isError ? (
+          <div className="mx-auto w-full max-w-4xl">
+            <InfoPageHeading
+              flushBottom
+              title="메시지"
+              summary="증시 지도를 텔레그램으로 받아봅니다."
+            />
           </div>
-          {isAdmin && (
-            <div className={`flex shrink-0 ${isSettingsOnLeft ? 'order-first' : ''}`}>
-              <SettingsPanel
-                pageLabel="Message"
-                showPreferenceActions={false}
-                isOpen={isSettingsOpen}
-                onOpenChange={setIsSettingsOpen}
-                isOnLeft={isSettingsOnLeft}
-                sectionOrder={['adminManage']}
-                sectionIconOverrides={{ adminManage: 'mail' }}
-                sectionLabelOverrides={{ adminManage: '메시지' }}
-                headerRight={headerActions}
-              >
-                <SettingsPanelGroup section="adminManage">
-                  <div className="settings-plain-content">
-                    {saved && draft && (
-                      <>
-                        <div className="settings-ops-item h-[180px] text-sm">
-                          <div className="settings-custom-control">
-                            <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">발송 테스트</h2>
-                            <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">현재 지도를 테스트로 발송</p>
-                            <div className="mt-auto mb-auto grid max-w-full grid-cols-2 gap-[6px] settings-control-inset">
-                              {SEND_MARKETS.map(market => (
-                                <button
-                                  key={market.key}
-                                  type="button"
-                                  disabled={sendOnce.isPending}
-                                  aria-busy={sendingKey === market.key}
-                                  onClick={() => void handleSendOnce(market)}
-                                  className="flex h-[25px] items-center justify-center settings-chip-hover rounded-[4px] border-0 bg-brand-surface text-[13px] leading-[1.3] font-medium text-ui-white focus-visible:bg-brand-surface-hover disabled:cursor-not-allowed disabled:opacity-35"
-                                >
-                                  {sendingKey === market.key ? <Spinner className="h-4 w-4" /> : market.label}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="settings-ops-item h-[180px] text-sm">
-                          <div className="settings-custom-control">
-                            {/* 제목 오른쪽 스위치가 전체를 켜고 끄고, 아래 배지로 나라를 고른다. 전체를 꺼도 고른 나라는 남는다(2026-12-16 사용자 결정). */}
-                            <div className="flex max-w-full items-center justify-between">
-                              <h2 className={`settings-plain-title m-0 text-[15px] font-medium leading-[22px] ${draft.enabled ? 'text-ui-white' : 'text-ui-muted'}`}>정기발송</h2>
-                              <ToggleSwitch checked={draft.enabled} onChange={() => updateDraft({ enabled: !draft.enabled })} label="정기발송" hideLabel />
-                            </div>
-                            <p className={`settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted ${draft.enabled ? '' : 'opacity-35'}`}>정기 리포트를 보낼 국가</p>
-                            <div role="group" aria-label="정기발송 국가" className="mt-auto mb-auto grid max-w-full grid-cols-2 gap-[6px] settings-control-inset">
-                              {SEND_MARKETS.map(market => {
-                                const isOn = draft.countries.includes(market.country)
-                                return (
-                                  <button
-                                    key={market.key}
-                                    type="button"
-                                    aria-pressed={isOn}
-                                    disabled={!draft.enabled}
-                                    onClick={() => toggleCountry(market.country)}
-                                    className={`flex h-[25px] items-center justify-center settings-chip-hover rounded-[4px] border-0 text-[13px] leading-[1.3] font-medium text-ui-white disabled:cursor-not-allowed disabled:opacity-35 ${isOn ? 'bg-brand-surface focus-visible:bg-brand-surface-hover' : 'bg-ui-control focus-visible:bg-ui-control-hover'}`}
-                                  >
-                                    {market.label}
-                                  </button>
-                                )
-                              })}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="settings-ops-item h-[180px] text-sm">
-                          <div className="settings-custom-control">
-                            <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">정기발송 시작</h2>
-                            <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">정기 리포트 첫 발송 시각</p>
-                            <div className="mt-auto mb-auto flex max-w-full settings-control-inset justify-center">
-                              <DigitalClockPicker label="정기발송 시작" hour={saved.startHour} minute={draft.sectorSendMinute} step={saved.collectIntervalMinutes} onChange={value => updateDraft({ sectorSendMinute: value })} />
-                            </div>
-                          </div>
-                        </div>
-                        <div className="settings-ops-item h-[180px] text-sm">
-                          <div className="settings-custom-control">
-                            <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">정기발송 간격</h2>
-                            <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">정기 리포트 발송 간격</p>
-                            <div className="mt-auto mb-auto grid max-w-full grid-cols-[minmax(0,1fr)_100px_minmax(0,1fr)] items-center settings-control-inset">
-                              <div className="col-start-2">
-                                <IntervalDial label="정기발송 간격" unit="분" size={100} value={draft.sectorSendIntervalMinutes} step={saved.collectIntervalMinutes} onChange={value => updateDraft({ sectorSendIntervalMinutes: value })} />
-                              </div>
-                              <span className="col-start-3 ml-3 inline-flex h-5 w-[42px] shrink-0 items-center justify-center rounded-[4px] bg-ui-control px-1.5 text-xs font-semibold leading-none tabular-nums text-ui-white" aria-live="polite">
-                                {draft.sectorSendIntervalMinutes}분
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      </>
+        ) : undefined}
+      >
+        <article aria-label="메시지" className="mx-auto min-h-full w-full max-w-4xl space-y-5">
+          {setting.isError ? (
+            <MainLoadError onRetry={() => void setting.refetch()} />
+          ) : saved ? SEND_MARKETS.map((sample, index) => (
+            <InfoSection key={sample.key} id={`message-sample-${sample.key}`} number={String(index + 1)} title={sample.label}>
+              <div className="flex items-center justify-center" style={{ minHeight: SAMPLE_SLOT_HEIGHT }}>
+                <div className="w-full rounded-2xl rounded-bl-md bg-ui-control p-1 [container-type:inline-size]" style={{ maxWidth: SAMPLE_CARD_MAX_WIDTH }}>
+                  <p className={`m-0 px-3 pb-1 pt-1.5 ${SAMPLE_TEXT} font-medium text-[var(--sub-yellow)]`}>MARKETRY</p>
+                  <div className="relative overflow-hidden">
+                    <img src={sample.image} alt={`텔레그램 ${sample.name}증시 지도 발송 예시`} className="block h-auto w-full" draggable={false} />
+                    {sendingKey === sample.key && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-ui-background/60">
+                        <Spinner className="h-16 w-16" />
+                      </div>
                     )}
                   </div>
-                </SettingsPanelGroup>
-              </SettingsPanel>
-            </div>
+                  <div className="flex flex-wrap items-end justify-between gap-2 px-3 pb-1.5 pt-2">
+                    <p className={`m-0 whitespace-pre-line ${SAMPLE_TEXT} leading-snug text-ui-white`}>{renderSampleCaption(sample.caption)}</p>
+                    <span className={`flex shrink-0 items-center gap-1.5 ${SAMPLE_TEXT} text-ui-text`}>
+                      <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[1em] fill-none stroke-current" strokeWidth="2"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+                      2
+                      <span className="ml-1.5">{SAMPLE_TIME}</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </InfoSection>
+          )) : (
+            <MainLoading />
           )}
-        </div>
-      </div>
-      {isShareOpen && (
-        <ScreenshotModal
-          onClose={() => setIsShareOpen(false)}
-          onCopy={handleCopy}
-          copyLabel={copyLabel}
-          isCopying={copyStatus === 'copying'}
-          screenshotTarget={screenshotRef.current}
-        />
-      )}
-    </div>
+        </article>
+      </PageMainFrame>
+    </AdminPageFrame>
   )
 }

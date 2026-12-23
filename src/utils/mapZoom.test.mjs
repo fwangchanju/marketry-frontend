@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { clampTransform, focusTransform, interpolateTransform, nextWheelScale, panTransform, pinchTransform, MAX_SCALE } from './mapZoom.ts'
+import { moveGesture, startGesture, clampTransform, focusTransform, interpolateTransform, nextWheelScale, panTransform, pinchTransform, MAX_SCALE } from './mapZoom.ts'
 
 const W = 400
 const H = 600
@@ -67,4 +67,23 @@ test('검색한 종목은 가운데로 오고, 가장자리 종목은 빈 곳이
   // 큰 박스도 1.5배, 아주 작은 박스도 최대 배율까지만 키운다.
   assert.deepEqual(focusTransform({ x: 0, y: 0, width: 300, height: 200 }, 1200, 700), { scale: 1.5, x: 0, y: 0 })
   assert.equal(focusTransform({ x: 600, y: 400, width: 5, height: 5 }, 1200, 700).scale, MAX_SCALE)
+})
+
+test('한 손가락은 확대한 뒤에만, 조금 넘게 움직였을 때부터 지도를 끈다', () => {
+  assert.equal(startGesture([], { scale: 2, x: 0, y: 0 }), null)
+  const origin = { x: 100, y: 100 }
+  const still = startGesture([origin], { scale: 1, x: 0, y: 0 })
+  assert.equal(moveGesture(still, [{ x: 160, y: 100 }], false, W, H), null)
+  const zoomed = startGesture([origin], { scale: 2, x: -50, y: -50 })
+  assert.equal(moveGesture(zoomed, [{ x: 108, y: 100 }], false, W, H), null)
+  assert.deepEqual(moveGesture(zoomed, [{ x: 109, y: 100 }], false, W, H), { scale: 2, x: -41, y: -50 })
+  // 이미 끌고 있으면 조금만 움직여도 따라간다.
+  assert.deepEqual(moveGesture(zoomed, [{ x: 101, y: 100 }], true, W, H), { scale: 2, x: -49, y: -50 })
+})
+
+test('두 손가락은 간격이 벌어진 만큼 가운데를 기준으로 확대한다', () => {
+  const start = { scale: 1, x: 0, y: 0 }
+  const gesture = startGesture([{ x: 100, y: 100 }, { x: 200, y: 100 }], start)
+  assert.deepEqual(gesture, { start, origin: { x: 150, y: 100 }, distance: 100 })
+  assert.deepEqual(moveGesture(gesture, [{ x: 50, y: 100 }, { x: 250, y: 100 }], true, W, H), pinchTransform(start, 100, { x: 150, y: 100 }, 200, { x: 150, y: 100 }, W, H))
 })

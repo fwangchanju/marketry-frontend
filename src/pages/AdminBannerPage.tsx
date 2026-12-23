@@ -1,29 +1,19 @@
-import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
 import { SETTINGS_ACTION_CLASS } from '@/utils/settingsActionClass'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { adminMenu } from '@/utils/marketMenu'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BannerPreview from '@/components/BannerPreview'
 import { noticeBannerMetrics } from '@/utils/noticeBannerMetrics'
 import { LoadNote, MainLoadError, MainLoading } from '@/components/LoadState'
-import NavBar from '@/components/NavBar'
-import NavSubBar from '@/components/NavSubBar'
-import NavBarPageActions from '@/components/NavBarPageActions'
+import AdminPageFrame from '@/components/AdminPageFrame'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import ScrollArea from '@/components/ScrollArea'
 import IntervalDial from '@/components/IntervalDial'
 import BannerTypeBadge from '@/components/BannerTypeBadge'
 import PageMainFrame from '@/components/PageMainFrame'
 import { InfoPageHeading, InfoSection } from '@/components/InfoDocument'
-import Toolbar from '@/components/Toolbar'
-import ToolbarModeText from '@/components/ToolbarModeText'
-import DisclaimerFooter from '@/components/DisclaimerFooter'
-import ScreenshotModal from '@/components/ScreenshotModal'
 import { useSession } from '@/hooks/useSession'
-import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
-import { screenshotElementToClipboard, copyDataUrlToClipboard } from '@/utils/screenshotToClipboard'
 import { isAdminSession } from '@/utils/adminAccess'
 import { appAlert, appConfirm, appWarnConfirm } from '@/utils/appDialogBus'
 import { approveBanner, adminBannerImageUrl, cancelBannerSchedule, deleteBannerCampaign, endBannerCampaign, getAdminBanners, getBannerRotationSetting, saveBannerDraft, saveBannerRotationSetting, type BannerCampaign, type BannerDraftInput } from '@/api/adminBanners'
@@ -306,12 +296,8 @@ function BannerEditorPreviews({ draft, campaign }: { draft: BannerDraftInput; ca
 export default function AdminBannerPage() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { data: session, isLoading } = useSession()
+  const { data: session } = useSession()
   const isAdmin = isAdminSession(session)
-  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
-  const { isOnLeft: isSettingsOnLeft, toggleSide: toggleSettingsSide } = useSettingsPanelSide()
-  const [isShareOpen, setIsShareOpen] = useState(false)
-  const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle')
   const [activeType, setActiveType] = useState<BannerDraftInput['type']>('NOTICE')
   const [showCampaignList, setShowCampaignList] = useState(() => (location.state as { bannerCampaignView?: string } | null)?.bannerCampaignView !== 'editor')
   const [bannerTextMetrics, setBannerTextMetrics] = useState<BannerTextMetrics>({ width: 640, titleWidth: 600, titleFont: '700 14px sans-serif', fontSize: 12, lineHeight: 15, maxLines: 4, inputHeight: 74 })
@@ -327,7 +313,6 @@ export default function AdminBannerPage() {
   const [draftGeneration, setDraftGeneration] = useState(0)
   const [savedFlags, setSavedFlags] = useState<Record<BannerDraftInput['type'], boolean>>({ AD: false, NOTICE: false })
   const [savedCampaigns, setSavedCampaigns] = useState<Partial<Record<BannerDraftInput['type'], BannerCampaign>>>({})
-  const screenshotRef = useRef<HTMLDivElement>(null)
   const client = useQueryClient()
   const updateBannerTextMetrics = useCallback((metrics: BannerTextMetrics) => {
     const next = { ...metrics, width: Math.round(metrics.width) }
@@ -340,6 +325,7 @@ export default function AdminBannerPage() {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 뒤로 가기로 바뀐 주소 상태에 목록·편집 화면을 맞춘다. 누르기로도 바뀌는 값이라 주소에서 바로 계산할 수 없다.
     setShowCampaignList((location.state as { bannerCampaignView?: string } | null)?.bannerCampaignView !== 'editor')
   }, [location.state])
 
@@ -507,25 +493,12 @@ export default function AdminBannerPage() {
       if (!item) continue
       const refreshed = campaigns.data?.find(campaign => campaign.id === item.id)
       if (refreshed && (refreshed.status !== item.status || refreshed.updatedAt !== item.updatedAt)) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- 서버에서 상태가 바뀐 배너만 편집 중인 값에 반영한다. 저장 응답으로도 바뀌는 값이라 목록에서 바로 계산할 수 없다.
         setSavedCampaigns(value => ({ ...value, [refreshed.type]: refreshed }))
       }
     }
   }, [campaigns.data, savedCampaigns])
 
-  const handleCopy = async (previewSrc?: string | null) => {
-    if (!previewSrc && !screenshotRef.current) return
-    setCopyStatus('copying')
-    try {
-      if (previewSrc) await copyDataUrlToClipboard(previewSrc)
-      else if (screenshotRef.current) await screenshotElementToClipboard(screenshotRef.current)
-      setCopyStatus('copied')
-    } catch {
-      setCopyStatus('error')
-    } finally {
-      setTimeout(() => setCopyStatus('idle'), 2000)
-    }
-  }
-  const copyLabel = copyStatus === 'copying' ? 'Copying' : copyStatus === 'copied' ? 'Copied' : copyStatus === 'error' ? 'Failed' : 'Copy'
   const changeDraft = (patch: Partial<BannerDraftInput>) => {
     setDrafts(value => ({ ...value, [activeType]: { ...value[activeType], ...patch } }))
     setSavedFlags(value => ({ ...value, [activeType]: false }))
@@ -685,289 +658,247 @@ export default function AdminBannerPage() {
     )
   }
   return (
-    <div className="flex h-screen select-none flex-col overflow-hidden bg-ui-background">
-      {isAdmin && <BannerDraftSlot draft={draft} savedCampaign={selectedCampaign} onMetricsChange={updateBannerTextMetrics} />}
-      <NavBar />
-      <NavSubBar
-        actions={
-          <NavBarPageActions
-            isSettingsOnLeft={isSettingsOnLeft}
-            onToggleSettingsSide={toggleSettingsSide}
-            onToggleSettings={() => setIsSettingsOpen(previous => !previous)}
-            isSettingsOpen={isSettingsOpen}
-            onOpenShare={() => setIsShareOpen(true)}
-            isScreenshotOpen={isShareOpen}
-          />
-        }
-      />
-      <div className="flex min-h-0 flex-1">
-        <div className="main-settings-row relative z-10 flex min-h-0 min-w-0 flex-1 overflow-hidden bg-ui-background text-ui-white">
-          <div ref={screenshotRef} data-main-area className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
-            {isLoading ? (
-              <p role="status" className="m-auto text-base text-ui-text">관리자 권한을 확인하는 중입니다.</p>
-            ) : !isAdmin ? (
-              <p className="m-auto text-center text-base text-ui-text">관리자 전용 페이지입니다.</p>
-            ) : (
-              <>
-                <Toolbar>
-                  <ToolbarModeText page="ADMIN" label="BANNER" showChevron menu={adminMenu('BANNER')} />
-                </Toolbar>
-                <PageMainFrame borderless className="p-0" heading={showCampaignList && isCampaignListFailed ? undefined : (
-                    <article aria-label="배너 운영" className="mx-auto w-full max-w-4xl">
-                    {showCampaignList ? (
-                      <InfoPageHeading
-                        flushBottom
-                        title="배너"
-                        summary="게시·대기·종료 상태별로 텍스트·이미지 배너를 확인하고 수정합니다."
-                        actions={(
-                          <>
-                            <button type="button" aria-pressed onClick={() => void openCampaignList()} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 bg-brand-surface`}>목록</button>
-                            <button type="button" aria-pressed={isNewNotice} onClick={() => openType('NOTICE')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewNotice ? 'bg-brand-surface' : ''}`}>텍스트</button>
-                            <button type="button" aria-pressed={isNewAd} onClick={() => openType('AD')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewAd ? 'bg-brand-surface' : ''}`}>이미지</button>
-                          </>
-                        )}
+    <AdminPageFrame
+      label="BANNER"
+      before={<BannerDraftSlot draft={draft} savedCampaign={selectedCampaign} onMetricsChange={updateBannerTextMetrics} />}
+      settingsPanel={panel => (
+        <SettingsPanel
+          pageLabel="Banner"
+          showPreferenceActions={false}
+          {...panel}
+          sectionOrder={['adminBanner']}
+          headerRight={rotationHeaderActions}
+        >
+          <SettingsPanelGroup section="adminBanner">
+              <div className="settings-plain-content">
+              {([
+                { title: '게시', description: '지금 게시 중인 배너', items: postedCampaigns },
+                { title: '대기', description: '예약되었거나 게시할 수 있는 배너', items: pendingCampaigns },
+                { title: '종료', description: '게시가 끝난 배너', items: endedCampaigns },
+              ] as const).map(section => (
+                <div key={section.title} className="settings-ops-item h-[180px] text-sm">
+                  <div className="settings-custom-control">
+                    <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">{section.title}</h2>
+                    <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">{section.description}</p>
+                    <ScrollArea className="settings-control-inset h-[92px] max-h-[92px] flex-shrink-0">
+                      {campaigns.isPending ? <LoadNote state="loading" className="text-ui-muted" />
+                        : isCampaignListFailed ? <LoadNote state="error" className="text-ui-muted" />
+                          : section.items.length ? section.items.map(item => (
+                            <button key={item.id} type="button" onClick={() => { void selectCampaign(item) }} className="flex h-5 w-full min-w-0 shrink-0 items-center justify-start gap-1.5 border-0 bg-transparent pl-2 pr-1.5 text-left text-[13px] font-medium text-ui-white transition-colors hover:bg-[var(--accent)]/35 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
+                              <BannerTypeBadge type={item.type} />
+                              <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                              {item.status === 'SCHEDULED' && <span className="shrink-0 text-[11px] text-ui-muted">{formatStartCountdown(item.startsAt)}</span>}
+                              {item.status === 'DRAFT' && <span className="shrink-0 text-[11px] text-ui-muted">미예약</span>}
+                            </button>
+                          )) : null}
+                    </ScrollArea>
+                  </div>
+                </div>
+              ))}
+              <div className="settings-ops-item h-[180px] text-sm">
+                <div className="settings-custom-control">
+                  <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">배너 전환 간격</h2>
+                  <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">공개 배너가 순서대로 바뀌는 간격</p>
+                  <div className="mt-auto mb-auto grid max-w-full grid-cols-[minmax(0,1fr)_100px_minmax(0,1fr)] items-center settings-control-inset">
+                    <div className="col-start-2">
+                      <IntervalDial
+                        label="배너 전환 간격"
+                        unit="초"
+                        size={100}
+                        value={rotationInterval}
+                        step={5}
+                        disabled={rotationSetting.isPending || saveRotationSettingMutation.isPending}
+                        onChange={setRotationDraft}
                       />
-                    ) : (
-                      <header className="border-b border-ui-border pb-5">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <h1 className="flex min-w-0 items-center gap-2 text-2xl font-bold text-ui-white">
-                            {isEditingCampaign ? (
-                              <>
-                                <EditIcon aria-hidden="true" className="h-6 w-6 shrink-0 text-brand" />
-                                <span>수정</span>
-                                <BannerTypeBadge type={activeType} size="normal" />
-                              </>
-                            ) : (
-                              <>
-                                <PlusIcon aria-hidden="true" className="h-6 w-6 shrink-0 text-brand" />
-                                <span>신규</span>
-                              </>
-                            )}
-                          </h1>
-                          <div className="flex shrink-0 items-center gap-2">
-                            <button type="button" onClick={() => void openCampaignList()} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2`}>목록</button>
-                            <button type="button" aria-pressed={isNewNotice} onClick={() => openType('NOTICE')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewNotice ? 'bg-brand-surface' : ''}`}>텍스트</button>
-                            <button type="button" aria-pressed={isNewAd} onClick={() => openType('AD')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewAd ? 'bg-brand-surface' : ''}`}>이미지</button>
-                          </div>
-                        </div>
-                        {!canEdit && isEditingCampaign && <p className="mt-2 mb-0 text-sm text-ui-muted">확인 전용</p>}
-                      </header>
-                    )}
-                    </article>
-                  )}>
-                  <article aria-label="배너 운영 콘텐츠" className="mx-auto w-full max-w-4xl space-y-5">
-                    {showCampaignList && isCampaignListFailed ? (
-                      <MainLoadError onRetry={() => void campaigns.refetch()} />
-                    ) : showCampaignList && campaigns.isPending ? (
-                      <MainLoading />
-                    ) : showCampaignList ? (
-                      <div className="flex flex-col gap-3">
-                        <InfoSection number="1" title={`게시 (${postedCampaigns.length}개)`}>
-                          {renderCampaignCards(postedCampaigns, '게시 중인 배너가 없습니다.')}
-                        </InfoSection>
-                        <InfoSection number="2" title={`대기 (${pendingCampaigns.length}개)`}>
-                          {renderCampaignCards(pendingCampaigns, '대기 중인 배너가 없습니다.')}
-                        </InfoSection>
-                        <InfoSection number="3" title={`종료 (${endedCampaigns.length}개)`}>
-                          {renderCampaignCards(endedCampaigns, '종료 항목이 없습니다.')}
-                        </InfoSection>
-                      </div>
-                    ) : (
-                      <>
-                      <div className="mx-auto w-full overflow-hidden border border-ui-border bg-ui-panel px-4" style={{ maxWidth: `${bannerTextMetrics.width + 150}px` }}>
-                        <div className="border-b border-ui-border py-4">
-                          <BannerEditorPreviews draft={draft} campaign={draft.id ? selectedCampaign : undefined} />
-                        </div>
-                        <div className="grid grid-cols-1 items-center gap-2 py-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
-                          <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">제목</span>
-                          <input aria-label="배너 제목" placeholder="제목을 입력해 주세요." maxLength={100} disabled={!canEdit} value={draft.title} onChange={event => {
-                            const nextTitle = event.currentTarget.value
-                            if ((event.nativeEvent as InputEvent).isComposing) {
-                              changeDraft({ title: nextTitle })
-                              return
-                            }
-                            if (activeType === 'NOTICE' && !fitsNoticeTitle(nextTitle, bannerTextMetrics.titleWidth, bannerTextMetrics.titleFont)) return
-                            changeDraft({ title: nextTitle })
-                          }} onCompositionEnd={event => {
-                            if (activeType !== 'NOTICE') return
-                            const title = event.currentTarget.value
-                            const fittedTitle = truncateNoticeTitle(title, bannerTextMetrics.titleWidth, bannerTextMetrics.titleFont)
-                            if (fittedTitle !== title) changeDraft({ title: fittedTitle })
-                          }} className={`${INPUT_CLASS} w-full`} />
-                        </div>
-                        <div className="grid grid-cols-1 gap-2 border-t border-ui-border py-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
-                          <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">{activeType === 'NOTICE' ? '내용' : '이미지'}</span>
-                          {activeType === 'NOTICE' ? (
-                            <div className="flex w-full flex-col gap-3">
-                                <textarea aria-label="내용" placeholder="내용을 입력해 주세요." maxLength={200} disabled={!canEdit} value={draft.text} onKeyDown={event => {
-                                  if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
-                                  const { value, selectionStart, selectionEnd } = event.currentTarget
-                                  const nextText = `${value.slice(0, selectionStart)}\n${value.slice(selectionEnd)}`
-                                  if (!fitsNoticeBanner(nextText, draft.textScalePercent, draft.textBold)) {
-                                    event.preventDefault()
-                                    setNoticeLimitMessage('현재 배너에 표시할 수 있는 분량을 모두 입력했습니다.')
-                                  }
-                                }} onChange={event => {
-                                  const nextText = event.currentTarget.value
-                                  if (fitsNoticeBanner(nextText, draft.textScalePercent, draft.textBold)) {
-                                    changeDraft({ text: nextText })
-                                    setNoticeLimitMessage('')
-                                  } else {
-                                    setNoticeLimitMessage('현재 배너에 표시할 수 있는 분량을 모두 입력했습니다.')
-                                  }
-                                }} style={{ width: '100%', height: `${bannerTextMetrics.inputHeight}px`, fontSize: `${bannerTextMetrics.fontSize}px`, lineHeight: `${bannerTextMetrics.lineHeight}px`, paddingTop: '6px', paddingBottom: '6px' }} className={`${INPUT_CLASS.replace('h-[25px]', 'h-auto')} resize-none overflow-y-auto`} />
-                              {noticeLimitMessage && <p role="status" className="m-0 text-sm leading-5 text-status-error-text">{noticeLimitMessage}</p>}
-                            </div>
-                          ) : (
-                            <div className="h-[25px] w-fit max-w-full overflow-x-auto overflow-y-hidden">
-                              <div className="flex h-[25px] w-max items-center">
-                                <label className={`flex h-[25px] w-fit cursor-pointer items-center justify-center gap-1.5 border-0 bg-[var(--ui-control)] px-2 text-[13px]/4 font-medium text-ui-white settings-chip-hover has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-35 ${draft.file ? 'rounded-l-[4px] rounded-r-none' : 'rounded-[4px]'}`}>
-                                  <UploadIcon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.8} />
-                                  <span className="whitespace-nowrap">{draft.file?.name ?? (savedCampaign?.hasImage ? '이미지 교체' : '배너 이미지 선택')}</span>
-                                  <input ref={bannerFileInputRef} type="file" accept="image/png,image/jpeg" disabled={!canEdit} onChange={event => handlePickFile(event.target.files?.[0])} className="sr-only" />
-                                </label>
-                                {draft.file && <button type="button" aria-label="선택한 배너 이미지 제거" disabled={!canEdit} onClick={() => {
-                                  changeDraft({ file: null })
-                                  if (bannerFileInputRef.current) bannerFileInputRef.current.value = ''
-                                }} className="flex h-[25px] w-6 shrink-0 items-center justify-center rounded-r-[4px] border-0 bg-[var(--ui-control)] pr-1 text-ui-white settings-chip-hover disabled:cursor-not-allowed disabled:opacity-35"><CloseIcon aria-hidden="true" className="h-3.5 w-3.5" /></button>}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                        <div className="grid grid-cols-1 gap-2 border-t border-ui-border py-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
-                          <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">연결 <span className="font-normal text-ui-muted">(선택)</span></span>
-                          <div className="flex min-w-0 flex-col gap-1">
-                            <input aria-label="연결 (선택)" disabled={!canEdit} value={draft.linkUrl} onChange={event => changeDraft({ linkUrl: event.target.value })} className={`${INPUT_CLASS} w-full`} onBlur={event => {
-                              const normalized = normalizeBannerLink(event.target.value) || 'https://'
-                              if (normalized !== draft.linkUrl) changeDraft({ linkUrl: normalized })
-                            }} />
-                            <span className="text-sm font-normal leading-relaxed text-ui-muted">입력하면 배너를 눌러 해당 주소로 이동합니다.</span>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-1 items-center gap-2 border-t border-ui-border py-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
-                          <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">시작</span>
-                          <DateTimeField label="교체 시작" disabled={!canEdit} value={draft.startsAt} onChange={startsAt => changeDraft({ startsAt })} key={`${draftGeneration}-${activeType}-${draft.id ?? 'new'}-starts`} />
-                        </div>
-                        <div className="grid grid-cols-1 items-center gap-2 border-t border-ui-border py-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
-                          <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">종료</span>
-                          <DateTimeField label="교체 종료" disabled={!canEdit} value={displayedEndAt} onChange={endsAt => changeDraft({ endsAt })} dateAnimationKey={endDatePresetGeneration} key={`${draftGeneration}-${activeType}-${draft.id ?? 'new'}-ends`} />
-                        </div>
-                        <div className="grid grid-cols-1 items-center gap-2 border-t border-ui-border pb-3 pt-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
-                          <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">기간</span>
-                          <div className="flex h-[25px] items-center gap-0.5">
-                              {endPresets.map(preset => (
-                                <button
-                                  key={preset.key}
-                                  type="button"
-                                  disabled={!canEdit || !preset.value || saveMutation.isPending}
-                                  aria-pressed={selectedEndPreset === preset.key}
-                                  onClick={() => {
-                                    if (preset.value) {
-                                      changeDraft({ endsAt: preset.value })
-                                      setEndDatePresetGeneration(value => value + 1)
-                                    }
-                                  }}
-                                  className={`settings-choice-hover flex h-[25px] w-[42px] shrink-0 items-center justify-center rounded-[4px] border-0 px-0 text-[13px]/[16px] font-medium text-ui-white disabled:cursor-not-allowed disabled:opacity-35 ${selectedEndPreset === preset.key ? 'bg-brand-surface' : 'bg-[var(--ui-control)]'}`}
-                                >
-                                  {preset.label}
-                                </button>
-                              ))}
-                          </div>
-                        </div>
-                        {scheduleError && <p role="alert" className="m-0 border-t border-ui-border py-2 text-sm leading-5 text-status-error-text sm:ml-[104px]">{scheduleError}</p>}
-                        <div className="mt-0 flex flex-wrap items-center justify-between gap-2 border-t border-ui-border pb-3 pt-3">
-                          <button type="button" disabled={!canEdit || !isDraftValid || saveMutation.isPending || !isDirty} onClick={() => { void handleSave() }} className={`${EDITOR_ACTION_CLASS} bg-brand-surface hover:bg-brand-surface-hover focus-visible:outline-brand`}>{saveButtonLabel}</button>
-                          {draft.id && selectedCampaign?.status === 'SCHEDULED' && <button type="button" disabled={isMutating || isDirty} onClick={() => void handleCancelScheduled()} className={`${EDITOR_ACTION_CLASS} bg-[var(--ui-control)] font-medium hover:bg-ui-control-hover focus-visible:outline-brand`}>예약 취소</button>}
-                          {draft.id && selectedCampaign?.status === 'LIVE' && <button type="button" disabled={isMutating || isDirty} onClick={() => void handleEnd()} className={`${EDITOR_ACTION_CLASS} bg-[#BC2F2F] font-medium hover:brightness-125 focus-visible:outline-[#BC2F2F]`}>종료</button>}
-                          {draft.id && selectedCampaign?.status === 'ENDED' && <button type="button" disabled={isMutating} onClick={() => void handleDelete()} className={`${EDITOR_ACTION_CLASS} bg-[#BC2F2F] font-medium hover:brightness-125 focus-visible:outline-[#BC2F2F]`}>삭제</button>}
-                        </div>
-                      </div>
-
-                      </>
-                    )}
-
-                  </article>
-                </PageMainFrame>
-              </>
-            )}
-            <DisclaimerFooter />
-          </div>
-          {isAdmin && (
-            <div className={`flex shrink-0 ${isSettingsOnLeft ? 'order-first' : ''}`}>
-              <SettingsPanel
-                pageLabel="Banner"
-                showPreferenceActions={false}
-                isOpen={isSettingsOpen}
-                onOpenChange={setIsSettingsOpen}
-                isOnLeft={isSettingsOnLeft}
-                sectionOrder={['adminBanner']}
-                headerRight={rotationHeaderActions}
-              >
-                <SettingsPanelGroup section="adminBanner">
-                    <div className="settings-plain-content">
-                    {([
-                      { title: '게시', description: '지금 게시 중인 배너', items: postedCampaigns },
-                      { title: '대기', description: '예약되었거나 게시할 수 있는 배너', items: pendingCampaigns },
-                      { title: '종료', description: '게시가 끝난 배너', items: endedCampaigns },
-                    ] as const).map(section => (
-                      <div key={section.title} className="settings-ops-item h-[180px] text-sm">
-                        <div className="settings-custom-control">
-                          <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">{section.title}</h2>
-                          <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">{section.description}</p>
-                          <ScrollArea className="settings-control-inset h-[92px] max-h-[92px] flex-shrink-0">
-                            {campaigns.isPending ? <LoadNote state="loading" className="text-ui-muted" />
-                              : isCampaignListFailed ? <LoadNote state="error" className="text-ui-muted" />
-                                : section.items.length ? section.items.map(item => (
-                                  <button key={item.id} type="button" onClick={() => { void selectCampaign(item) }} className="flex h-5 w-full min-w-0 shrink-0 items-center justify-start gap-1.5 border-0 bg-transparent pl-2 pr-1.5 text-left text-[13px] font-medium text-ui-white transition-colors hover:bg-[var(--accent)]/35 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
-                                    <BannerTypeBadge type={item.type} />
-                                    <span className="min-w-0 flex-1 truncate">{item.title}</span>
-                                    {item.status === 'SCHEDULED' && <span className="shrink-0 text-[11px] text-ui-muted">{formatStartCountdown(item.startsAt)}</span>}
-                                    {item.status === 'DRAFT' && <span className="shrink-0 text-[11px] text-ui-muted">미예약</span>}
-                                  </button>
-                                )) : null}
-                          </ScrollArea>
-                        </div>
-                      </div>
-                    ))}
-                    <div className="settings-ops-item h-[180px] text-sm">
-                      <div className="settings-custom-control">
-                        <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">배너 전환 간격</h2>
-                        <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">공개 배너가 순서대로 바뀌는 간격</p>
-                        <div className="mt-auto mb-auto grid max-w-full grid-cols-[minmax(0,1fr)_100px_minmax(0,1fr)] items-center settings-control-inset">
-                          <div className="col-start-2">
-                            <IntervalDial
-                              label="배너 전환 간격"
-                              unit="초"
-                              size={100}
-                              value={rotationInterval}
-                              step={5}
-                              disabled={rotationSetting.isPending || saveRotationSettingMutation.isPending}
-                              onChange={setRotationDraft}
-                            />
-                          </div>
-                          <span className="col-start-3 ml-3 inline-flex h-5 w-[42px] shrink-0 items-center justify-center rounded-[4px] bg-ui-control px-1.5 text-xs font-semibold leading-none tabular-nums text-ui-white" aria-live="polite">
-                            {rotationInterval}초
-                          </span>
-                        </div>
-                        {rotationSetting.isError && <LoadNote state="error" hint="간격을 선택해 다시 저장해 주세요." className="settings-description mt-1 block max-w-full text-xs font-medium text-ui-muted" />}
-                      </div>
+                    </div>
+                    <span className="col-start-3 ml-3 inline-flex h-5 w-[42px] shrink-0 items-center justify-center rounded-[4px] bg-ui-control px-1.5 text-xs font-semibold leading-none tabular-nums text-ui-white" aria-live="polite">
+                      {rotationInterval}초
+                    </span>
+                  </div>
+                  {rotationSetting.isError && <LoadNote state="error" hint="간격을 선택해 다시 저장해 주세요." className="settings-description mt-1 block max-w-full text-xs font-medium text-ui-muted" />}
+                </div>
+              </div>
+            </div>
+          </SettingsPanelGroup>
+        </SettingsPanel>
+      )}
+    >
+      <PageMainFrame borderless className="p-0" heading={showCampaignList && isCampaignListFailed ? undefined : (
+          <article aria-label="배너 운영" className="mx-auto w-full max-w-4xl">
+          {showCampaignList ? (
+            <InfoPageHeading
+              flushBottom
+              title="배너"
+              summary="게시·대기·종료 상태별로 텍스트·이미지 배너를 확인하고 수정합니다."
+              actions={(
+                <>
+                  <button type="button" aria-pressed onClick={() => void openCampaignList()} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 bg-brand-surface`}>목록</button>
+                  <button type="button" aria-pressed={isNewNotice} onClick={() => openType('NOTICE')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewNotice ? 'bg-brand-surface' : ''}`}>텍스트</button>
+                  <button type="button" aria-pressed={isNewAd} onClick={() => openType('AD')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewAd ? 'bg-brand-surface' : ''}`}>이미지</button>
+                </>
+              )}
+            />
+          ) : (
+            <header className="border-b border-ui-border pb-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="flex min-w-0 items-center gap-2 text-2xl font-bold text-ui-white">
+                  {isEditingCampaign ? (
+                    <>
+                      <EditIcon aria-hidden="true" className="h-6 w-6 shrink-0 text-brand" />
+                      <span>수정</span>
+                      <BannerTypeBadge type={activeType} size="normal" />
+                    </>
+                  ) : (
+                    <>
+                      <PlusIcon aria-hidden="true" className="h-6 w-6 shrink-0 text-brand" />
+                      <span>신규</span>
+                    </>
+                  )}
+                </h1>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button type="button" onClick={() => void openCampaignList()} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2`}>목록</button>
+                  <button type="button" aria-pressed={isNewNotice} onClick={() => openType('NOTICE')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewNotice ? 'bg-brand-surface' : ''}`}>텍스트</button>
+                  <button type="button" aria-pressed={isNewAd} onClick={() => openType('AD')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewAd ? 'bg-brand-surface' : ''}`}>이미지</button>
+                </div>
+              </div>
+              {!canEdit && isEditingCampaign && <p className="mt-2 mb-0 text-sm text-ui-muted">확인 전용</p>}
+            </header>
+          )}
+          </article>
+        )}>
+        <article aria-label="배너 운영 콘텐츠" className="mx-auto w-full max-w-4xl space-y-5">
+          {showCampaignList && isCampaignListFailed ? (
+            <MainLoadError onRetry={() => void campaigns.refetch()} />
+          ) : showCampaignList && campaigns.isPending ? (
+            <MainLoading />
+          ) : showCampaignList ? (
+            <div className="flex flex-col gap-3">
+              <InfoSection number="1" title={`게시 (${postedCampaigns.length}개)`}>
+                {renderCampaignCards(postedCampaigns, '게시 중인 배너가 없습니다.')}
+              </InfoSection>
+              <InfoSection number="2" title={`대기 (${pendingCampaigns.length}개)`}>
+                {renderCampaignCards(pendingCampaigns, '대기 중인 배너가 없습니다.')}
+              </InfoSection>
+              <InfoSection number="3" title={`종료 (${endedCampaigns.length}개)`}>
+                {renderCampaignCards(endedCampaigns, '종료 항목이 없습니다.')}
+              </InfoSection>
+            </div>
+          ) : (
+            <>
+            <div className="mx-auto w-full overflow-hidden border border-ui-border bg-ui-panel px-4" style={{ maxWidth: `${bannerTextMetrics.width + 150}px` }}>
+              <div className="border-b border-ui-border py-4">
+                <BannerEditorPreviews draft={draft} campaign={draft.id ? selectedCampaign : undefined} />
+              </div>
+              <div className="grid grid-cols-1 items-center gap-2 py-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
+                <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">제목</span>
+                <input aria-label="배너 제목" placeholder="제목을 입력해 주세요." maxLength={100} disabled={!canEdit} value={draft.title} onChange={event => {
+                  const nextTitle = event.currentTarget.value
+                  if ((event.nativeEvent as InputEvent).isComposing) {
+                    changeDraft({ title: nextTitle })
+                    return
+                  }
+                  if (activeType === 'NOTICE' && !fitsNoticeTitle(nextTitle, bannerTextMetrics.titleWidth, bannerTextMetrics.titleFont)) return
+                  changeDraft({ title: nextTitle })
+                }} onCompositionEnd={event => {
+                  if (activeType !== 'NOTICE') return
+                  const title = event.currentTarget.value
+                  const fittedTitle = truncateNoticeTitle(title, bannerTextMetrics.titleWidth, bannerTextMetrics.titleFont)
+                  if (fittedTitle !== title) changeDraft({ title: fittedTitle })
+                }} className={`${INPUT_CLASS} w-full`} />
+              </div>
+              <div className="grid grid-cols-1 gap-2 border-t border-ui-border py-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
+                <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">{activeType === 'NOTICE' ? '내용' : '이미지'}</span>
+                {activeType === 'NOTICE' ? (
+                  <div className="flex w-full flex-col gap-3">
+                      <textarea aria-label="내용" placeholder="내용을 입력해 주세요." maxLength={200} disabled={!canEdit} value={draft.text} onKeyDown={event => {
+                        if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+                        const { value, selectionStart, selectionEnd } = event.currentTarget
+                        const nextText = `${value.slice(0, selectionStart)}\n${value.slice(selectionEnd)}`
+                        if (!fitsNoticeBanner(nextText, draft.textScalePercent, draft.textBold)) {
+                          event.preventDefault()
+                          setNoticeLimitMessage('현재 배너에 표시할 수 있는 분량을 모두 입력했습니다.')
+                        }
+                      }} onChange={event => {
+                        const nextText = event.currentTarget.value
+                        if (fitsNoticeBanner(nextText, draft.textScalePercent, draft.textBold)) {
+                          changeDraft({ text: nextText })
+                          setNoticeLimitMessage('')
+                        } else {
+                          setNoticeLimitMessage('현재 배너에 표시할 수 있는 분량을 모두 입력했습니다.')
+                        }
+                      }} style={{ width: '100%', height: `${bannerTextMetrics.inputHeight}px`, fontSize: `${bannerTextMetrics.fontSize}px`, lineHeight: `${bannerTextMetrics.lineHeight}px`, paddingTop: '6px', paddingBottom: '6px' }} className={`${INPUT_CLASS.replace('h-[25px]', 'h-auto')} resize-none overflow-y-auto`} />
+                    {noticeLimitMessage && <p role="status" className="m-0 text-sm leading-5 text-status-error-text">{noticeLimitMessage}</p>}
+                  </div>
+                ) : (
+                  <div className="h-[25px] w-fit max-w-full overflow-x-auto overflow-y-hidden">
+                    <div className="flex h-[25px] w-max items-center">
+                      <label className={`flex h-[25px] w-fit cursor-pointer items-center justify-center gap-1.5 border-0 bg-[var(--ui-control)] px-2 text-[13px]/4 font-medium text-ui-white settings-chip-hover has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-35 ${draft.file ? 'rounded-l-[4px] rounded-r-none' : 'rounded-[4px]'}`}>
+                        <UploadIcon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.8} />
+                        <span className="whitespace-nowrap">{draft.file?.name ?? (savedCampaign?.hasImage ? '이미지 교체' : '배너 이미지 선택')}</span>
+                        <input ref={bannerFileInputRef} type="file" accept="image/png,image/jpeg" disabled={!canEdit} onChange={event => handlePickFile(event.target.files?.[0])} className="sr-only" />
+                      </label>
+                      {draft.file && <button type="button" aria-label="선택한 배너 이미지 제거" disabled={!canEdit} onClick={() => {
+                        changeDraft({ file: null })
+                        if (bannerFileInputRef.current) bannerFileInputRef.current.value = ''
+                      }} className="flex h-[25px] w-6 shrink-0 items-center justify-center rounded-r-[4px] border-0 bg-[var(--ui-control)] pr-1 text-ui-white settings-chip-hover disabled:cursor-not-allowed disabled:opacity-35"><CloseIcon aria-hidden="true" className="h-3.5 w-3.5" /></button>}
                     </div>
                   </div>
-                </SettingsPanelGroup>
-              </SettingsPanel>
+                )}
+              </div>
+              <div className="grid grid-cols-1 gap-2 border-t border-ui-border py-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
+                <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">연결 <span className="font-normal text-ui-muted">(선택)</span></span>
+                <div className="flex min-w-0 flex-col gap-1">
+                  <input aria-label="연결 (선택)" disabled={!canEdit} value={draft.linkUrl} onChange={event => changeDraft({ linkUrl: event.target.value })} className={`${INPUT_CLASS} w-full`} onBlur={event => {
+                    const normalized = normalizeBannerLink(event.target.value) || 'https://'
+                    if (normalized !== draft.linkUrl) changeDraft({ linkUrl: normalized })
+                  }} />
+                  <span className="text-sm font-normal leading-relaxed text-ui-muted">입력하면 배너를 눌러 해당 주소로 이동합니다.</span>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 items-center gap-2 border-t border-ui-border py-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
+                <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">시작</span>
+                <DateTimeField label="교체 시작" disabled={!canEdit} value={draft.startsAt} onChange={startsAt => changeDraft({ startsAt })} key={`${draftGeneration}-${activeType}-${draft.id ?? 'new'}-starts`} />
+              </div>
+              <div className="grid grid-cols-1 items-center gap-2 border-t border-ui-border py-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
+                <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">종료</span>
+                <DateTimeField label="교체 종료" disabled={!canEdit} value={displayedEndAt} onChange={endsAt => changeDraft({ endsAt })} dateAnimationKey={endDatePresetGeneration} key={`${draftGeneration}-${activeType}-${draft.id ?? 'new'}-ends`} />
+              </div>
+              <div className="grid grid-cols-1 items-center gap-2 border-t border-ui-border pb-3 pt-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
+                <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">기간</span>
+                <div className="flex h-[25px] items-center gap-0.5">
+                    {endPresets.map(preset => (
+                      <button
+                        key={preset.key}
+                        type="button"
+                        disabled={!canEdit || !preset.value || saveMutation.isPending}
+                        aria-pressed={selectedEndPreset === preset.key}
+                        onClick={() => {
+                          if (preset.value) {
+                            changeDraft({ endsAt: preset.value })
+                            setEndDatePresetGeneration(value => value + 1)
+                          }
+                        }}
+                        className={`settings-choice-hover flex h-[25px] w-[42px] shrink-0 items-center justify-center rounded-[4px] border-0 px-0 text-[13px]/[16px] font-medium text-ui-white disabled:cursor-not-allowed disabled:opacity-35 ${selectedEndPreset === preset.key ? 'bg-brand-surface' : 'bg-[var(--ui-control)]'}`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                </div>
+              </div>
+              {scheduleError && <p role="alert" className="m-0 border-t border-ui-border py-2 text-sm leading-5 text-status-error-text sm:ml-[104px]">{scheduleError}</p>}
+              <div className="mt-0 flex flex-wrap items-center justify-between gap-2 border-t border-ui-border pb-3 pt-3">
+                <button type="button" disabled={!canEdit || !isDraftValid || saveMutation.isPending || !isDirty} onClick={() => { void handleSave() }} className={`${EDITOR_ACTION_CLASS} bg-brand-surface hover:bg-brand-surface-hover focus-visible:outline-brand`}>{saveButtonLabel}</button>
+                {draft.id && selectedCampaign?.status === 'SCHEDULED' && <button type="button" disabled={isMutating || isDirty} onClick={() => void handleCancelScheduled()} className={`${EDITOR_ACTION_CLASS} bg-[var(--ui-control)] font-medium hover:bg-ui-control-hover focus-visible:outline-brand`}>예약 취소</button>}
+                {draft.id && selectedCampaign?.status === 'LIVE' && <button type="button" disabled={isMutating || isDirty} onClick={() => void handleEnd()} className={`${EDITOR_ACTION_CLASS} bg-[#BC2F2F] font-medium hover:brightness-125 focus-visible:outline-[#BC2F2F]`}>종료</button>}
+                {draft.id && selectedCampaign?.status === 'ENDED' && <button type="button" disabled={isMutating} onClick={() => void handleDelete()} className={`${EDITOR_ACTION_CLASS} bg-[#BC2F2F] font-medium hover:brightness-125 focus-visible:outline-[#BC2F2F]`}>삭제</button>}
+              </div>
             </div>
+
+            </>
           )}
-        </div>
-      </div>
-      {isShareOpen && (
-        <ScreenshotModal
-          onClose={() => setIsShareOpen(false)}
-          onCopy={handleCopy}
-          copyLabel={copyLabel}
-          isCopying={copyStatus === 'copying'}
-          screenshotTarget={screenshotRef.current}
-        />
-      )}
-    </div>
+
+        </article>
+      </PageMainFrame>
+    </AdminPageFrame>
   )
 }

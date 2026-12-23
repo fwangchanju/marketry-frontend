@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
+import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import type { ChangeRateChoice } from '@/api/heatmap'
 import { accentColor } from '@/utils/accentPalette'
 import { type TradingSession } from '@/utils/tradingWindow'
@@ -50,21 +51,7 @@ export function TradingSessionChip({ session: sessionOverride }: { session?: Tra
   const rootRef = useRef<HTMLSpanElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    if (!isOpen) return
-    const handlePointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node) && !popupRef.current?.contains(event.target as Node)) setIsOpen(false)
-    }
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsOpen(false)
-    }
-    document.addEventListener('pointerdown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [isOpen])
+  useCloseOnOutside(isOpen, setIsOpen, rootRef, popupRef)
 
   return (
     <span ref={rootRef} className="relative z-40 flex shrink-0">
@@ -116,21 +103,7 @@ export function ChangeRateModeSelector({ basis, lockedChoices, onChange }: {
   const popupRef = useRef<HTMLDivElement>(null)
   const options = CHANGE_RATE_OPTIONS.map(option => ({ ...option, locked: lockedChoices.includes(option.value) }))
 
-  useEffect(() => {
-    if (!isOpen) return
-    const handlePointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node) && !popupRef.current?.contains(event.target as Node)) setIsOpen(false)
-    }
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsOpen(false)
-    }
-    document.addEventListener('pointerdown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [isOpen])
+  useCloseOnOutside(isOpen, setIsOpen, rootRef, popupRef)
 
   return (
     <span ref={rootRef} data-change-rate-selector className="relative z-40 flex shrink-0">

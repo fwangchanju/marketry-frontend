@@ -1,4 +1,3 @@
-import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { isAxiosError } from 'axios'
@@ -6,11 +5,9 @@ import { useNavigate } from 'react-router-dom'
 import AuthProviderIcon from '@/components/AuthProviderIcon'
 import { MainLoadError } from '@/components/LoadState'
 import NavBar from '@/components/NavBar'
-import NavBarPageActions from '@/components/NavBarPageActions'
-import NavSubBar from '@/components/NavSubBar'
 import PageInfoPanel from '@/components/PageInfoPanel'
+import PcPageShell from '@/components/PcPageShell'
 import PageMainFrame from '@/components/PageMainFrame'
-import ScreenshotModal from '@/components/ScreenshotModal'
 import ProfileAvatar from '@/components/ProfileAvatar'
 import Toolbar from '@/components/Toolbar'
 import ToolbarModeText from '@/components/ToolbarModeText'
@@ -18,13 +15,11 @@ import DisclaimerFooter from '@/components/DisclaimerFooter'
 import { InfoPageHeading } from '@/components/InfoDocument'
 import { useLeaveToEntryPage } from '@/hooks/useLeaveToEntryPage'
 import { useLoginGate } from '@/hooks/useLoginGate'
-import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import { useCheckNickname, useDeleteProfileImage, useUpdateNickname, useUploadProfileImage } from '@/hooks/useProfile'
 import { useLogout, useSession, useWithdrawAccount } from '@/hooks/useSession'
 import { appConfirm, appWarnConfirm } from '@/utils/appDialogBus'
 import { displayEmail } from '@/utils/displayEmail'
 import { checkProfileImageFile, resizeProfileImage, PROFILE_IMAGE_MAX_UPLOAD_BYTES } from '@/utils/resizeProfileImage'
-import { copyDataUrlToClipboard, screenshotElementToClipboard } from '@/utils/screenshotToClipboard'
 
 const NICKNAME_MAX_LENGTH = 12
 const NICKNAME_PATTERN = /^[가-힣A-Za-z0-9]{2,12}$/
@@ -59,31 +54,12 @@ export default function ProfilePage() {
   const uploadImage = useUploadProfileImage()
   const deleteImage = useDeleteProfileImage()
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const screenshotRef = useRef<HTMLElement>(null)
   const [nicknameInput, setNicknameInput] = useState('')
   const [nicknameMessage, setNicknameMessage] = useState<{ kind: 'error' | 'done'; text: string } | null>(null)
   const [imageMessage, setImageMessage] = useState<{ kind: 'error' | 'done'; text: string } | null>(null)
   const [isImageBusy, setIsImageBusy] = useState(false)
   const [nicknameFocused, setNicknameFocused] = useState(false)
-  const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
-  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
-  const [isShareOpen, setIsShareOpen] = useState(false)
-  const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle')
 
-  const handleCopy = async (previewSrc: string | null) => {
-    if (!previewSrc && !screenshotRef.current) return
-    setCopyStatus('copying')
-    try {
-      if (previewSrc) await copyDataUrlToClipboard(previewSrc)
-      else if (screenshotRef.current) await screenshotElementToClipboard(screenshotRef.current)
-      setCopyStatus('copied')
-    } catch {
-      setCopyStatus('error')
-    } finally {
-      setTimeout(() => setCopyStatus('idle'), 2000)
-    }
-  }
-  const copyLabel = copyStatus === 'copying' ? 'Copying' : copyStatus === 'copied' ? 'Copied' : copyStatus === 'error' ? 'Failed' : 'Copy'
 
   // 세션에서 닉네임을 받아오면(또는 등록 후 바뀌면) 입력칸을 그 값으로 맞춘다.
   const savedNickname = session?.authenticated ? (session.nickname ?? '') : ''
@@ -236,203 +212,175 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="flex h-screen select-none flex-col overflow-hidden bg-ui-background text-ui-white">
-      <NavBar />
-      <NavSubBar
-        actions={
-          <NavBarPageActions
-            isSettingsOnLeft={isOnLeft}
-            onToggleSettingsSide={toggleSide} settingsPanelName="정보 패널"
-            onToggleSettings={() => setIsSettingsOpen(open => !open)}
-            isSettingsOpen={isSettingsOpen}
-            onOpenShare={() => setIsShareOpen(true)}
-            isScreenshotOpen={isShareOpen}
-          />
-        }
-      />
-      <div className="flex min-h-0 flex-1">
-        <div ref={rowRef} className="main-settings-row relative z-10 flex min-h-0 min-w-0 flex-1 overflow-hidden bg-ui-background">
-        <main ref={screenshotRef} data-main-area className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">
-          <Toolbar>
-            <ToolbarModeText page="ACCOUNT" label="PROFILE" />
-          </Toolbar>
-          <PageMainFrame borderless
-            className="p-0"
-            heading={session?.authenticated && !isError ? (
-              <div className="mx-auto w-full max-w-4xl">
-                <InfoPageHeading flushBottom title="프로필" summary="로그인 계정과 프로필 정보를 확인하고 관리합니다." />
+    <PcPageShell
+      panelName="정보 패널"
+      panel={({ isOpen, isOnLeft }) => <PageInfoPanel isOpen={isOpen} isOnLeft={isOnLeft} title="Account" tabLabel="PROFILE" description="이메일과 프로필을 관리합니다." note="닉네임 변경은 7일마다 가능합니다." icon="member" />}
+    >
+      <Toolbar>
+        <ToolbarModeText page="ACCOUNT" label="PROFILE" />
+      </Toolbar>
+      <PageMainFrame borderless
+        className="p-0"
+        heading={session?.authenticated && !isError ? (
+          <div className="mx-auto w-full max-w-4xl">
+            <InfoPageHeading flushBottom title="프로필" summary="로그인 계정과 프로필 정보를 확인하고 관리합니다." />
+          </div>
+        ) : undefined}
+      >
+        <section className="mx-auto w-full max-w-4xl">
+      {isError ? (
+        <MainLoadError onRetry={() => void refetch()} />
+      ) : session?.authenticated ? (
+        <>
+          <section aria-labelledby="profile-account-heading" className="overflow-hidden border border-ui-border bg-ui-panel">
+            <header className="border-b border-ui-border px-4 py-3">
+              <h2 id="profile-account-heading" className="m-0 text-base font-bold text-ui-white">계정 정보</h2>
+              <p className="m-0 mt-1 text-sm leading-relaxed text-ui-text">로그인에 사용한 계정입니다.</p>
+            </header>
+            <div className="flex min-w-0 items-center gap-4 px-4 py-4">
+              <div className="min-w-0">
+                <p className="m-0 text-sm font-medium text-ui-text">이메일</p>
+                <p className="m-0 mt-1 flex min-w-0 items-center gap-2 text-base text-ui-white">
+                  <AuthProviderIcon issuer={session.issuer} />
+                  <span className="break-all">{displayEmail(session.email) || '등록된 이메일 없음'}</span>
+                </p>
               </div>
-            ) : undefined}
-          >
-            <section className="mx-auto w-full max-w-4xl">
-          {isError ? (
-            <MainLoadError onRetry={() => void refetch()} />
-          ) : session?.authenticated ? (
-            <>
-              <section aria-labelledby="profile-account-heading" className="overflow-hidden border border-ui-border bg-ui-panel">
-                <header className="border-b border-ui-border px-4 py-3">
-                  <h2 id="profile-account-heading" className="m-0 text-base font-bold text-ui-white">계정 정보</h2>
-                  <p className="m-0 mt-1 text-sm leading-relaxed text-ui-text">로그인에 사용한 계정입니다.</p>
-                </header>
-                <div className="flex min-w-0 items-center gap-4 px-4 py-4">
-                  <div className="min-w-0">
-                    <p className="m-0 text-sm font-medium text-ui-text">이메일</p>
-                    <p className="m-0 mt-1 flex min-w-0 items-center gap-2 text-base text-ui-white">
-                      <AuthProviderIcon issuer={session.issuer} />
-                      <span className="break-all">{displayEmail(session.email) || '등록된 이메일 없음'}</span>
-                    </p>
-                  </div>
-                </div>
-              </section>
+            </div>
+          </section>
 
-              <div className="mt-4 grid min-w-0 gap-4 md:grid-cols-2">
-              <section aria-labelledby="profile-nickname-heading" className="min-w-0 border border-ui-border bg-ui-panel p-4">
-                <header className="mb-4">
-                  <h2 id="profile-nickname-heading" className="m-0 text-base font-bold text-ui-white">닉네임</h2>
-                  <p className="m-0 mt-1 text-sm leading-relaxed text-ui-text">다른 회원에게 표시되는 이름입니다.</p>
-                </header>
-                <form onSubmit={handleSaveNickname}>
-                  <label htmlFor="profile-nickname" className="sr-only">닉네임</label>
-                  <div className="flex flex-wrap gap-2">
-                    <input
-                      id="profile-nickname"
-                      value={nicknameInput}
-                      maxLength={NICKNAME_MAX_LENGTH}
-                      onFocus={() => setNicknameFocused(true)}
-                      onBlur={() => setNicknameFocused(false)}
-                      // 한글처럼 글자를 조합하며 치는 입력은 maxLength를 넘는 한 글자가 조합 중에 잠깐 보인다 — 넘는 순간 바로 잘라 낸다.
-                      onChange={event => {
-                        setNicknameInput(event.target.value.slice(0, NICKNAME_MAX_LENGTH))
-                        setNicknameMessage(null)
-                      }}
-                      disabled={isNicknameLocked}
-                      autoComplete="off"
-                      placeholder="2~12자"
-                      // 12자 너비 — 가장 넓은 영문 대문자 12자(약 154px, 글자 13px)도 들어가는 184px(좌우 안쪽 여백 12px·테두리 1px 포함).
-                      className="h-7 w-[11.5rem] max-w-full rounded border border-ui-border bg-ui-surface px-3 text-[13px] text-ui-white outline-none focus:border-ui-border focus:placeholder:text-transparent disabled:cursor-not-allowed disabled:opacity-50"
-                    />
-                    <button
-                      type="submit"
-                      disabled={checkNickname.isPending || updateNickname.isPending || isNicknameLocked}
-                      className="h-7 rounded-[5px] border-0 bg-[var(--brand-surface)] px-4 text-[13px] font-medium text-ui-white transition-colors hover:bg-[var(--brand-surface-hover)] disabled:cursor-wait disabled:opacity-50"
-                    >
-                      {checkNickname.isPending ? '확인 중...' : updateNickname.isPending ? '등록 중...' : '확인'}
-                    </button>
-                  </div>
-                  <p className="mt-2 text-sm leading-relaxed text-ui-text">누르면 사용 가능 여부를 확인하고 등록합니다.</p>
-                  {/* 결과·제한 사유 문구가 뜰 자리를 늘 비워 둔다 — 문구가 나타나도 입력칸이 움직이지 않게 한다. */}
-                  <div className="mt-2 min-h-6">
-                    {nicknameLiveText ? (
-                      <p role="alert" className="text-sm text-status-error-text">{nicknameLiveText}</p>
-                    ) : nicknameMessage ? (
-                      <p role={nicknameMessage.kind === 'error' ? 'alert' : 'status'} className={`text-sm ${nicknameMessage.kind === 'error' ? 'text-status-error-text' : 'text-status-success'}`}>
-                        {nicknameMessage.text}
-                      </p>
-                    ) : isNicknameLocked && nicknameChangeableAt !== null ? (
-                      <p role="status" className="text-sm text-status-error-text">
-                        7일에 한 번만 바꿀 수 있습니다. ({formatChangeableAt(nicknameChangeableAt)}부터)
-                      </p>
-                    ) : null}
-                  </div>
-                </form>
-              </section>
-
-              <section aria-labelledby="profile-photo-heading" className="min-w-0 border border-ui-border bg-ui-panel p-4">
-                <header className="mb-4">
-                  <h2 id="profile-photo-heading" className="m-0 text-base font-bold text-ui-white">프로필 사진</h2>
-                  <p className="m-0 mt-1 text-sm leading-relaxed text-ui-text">계정 메뉴와 서비스 화면에 표시됩니다.</p>
-                </header>
-                <div className="flex min-w-0 items-center gap-4">
-                  <ProfileAvatar className="size-16 shrink-0 object-cover" />
-                  <div className="flex min-w-0 flex-col items-start gap-2">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png"
-                      onChange={handlePickImage}
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={isImageBusy}
-                      className="h-7 rounded-[5px] border-0 bg-[var(--brand-surface)] px-4 text-[13px] font-medium text-ui-white transition-colors hover:bg-[var(--brand-surface-hover)] disabled:cursor-wait disabled:opacity-50"
-                    >
-                      {isImageBusy ? '처리 중...' : '사진 등록'}
-                    </button>
-                    {session.profileImageVersion != null && (
-                      <button
-                        type="button"
-                        onClick={handleDeleteImage}
-                        disabled={isImageBusy}
-                        className="h-7 rounded-[5px] border-0 bg-ui-control px-4 text-[13px] font-medium text-ui-white transition-colors hover:bg-ui-control-hover disabled:cursor-wait disabled:opacity-50"
-                      >
-                        사진 삭제
-                      </button>
-                    )}
-                  </div>
-                </div>
-                {/* 상태 문구가 바뀌어도 카드가 갑자기 크게 움직이지 않도록 최소 높이를 유지한다. */}
-                {imageMessage ? (
-                  <p role={imageMessage.kind === 'error' ? 'alert' : 'status'} className={`m-0 mt-4 min-h-5 text-sm font-medium ${imageMessage.kind === 'error' ? 'text-status-error-text' : 'text-status-success'}`}>
-                    {imageMessage.text}
+          <div className="mt-4 grid min-w-0 gap-4 md:grid-cols-2">
+          <section aria-labelledby="profile-nickname-heading" className="min-w-0 border border-ui-border bg-ui-panel p-4">
+            <header className="mb-4">
+              <h2 id="profile-nickname-heading" className="m-0 text-base font-bold text-ui-white">닉네임</h2>
+              <p className="m-0 mt-1 text-sm leading-relaxed text-ui-text">다른 회원에게 표시되는 이름입니다.</p>
+            </header>
+            <form onSubmit={handleSaveNickname}>
+              <label htmlFor="profile-nickname" className="sr-only">닉네임</label>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  id="profile-nickname"
+                  value={nicknameInput}
+                  maxLength={NICKNAME_MAX_LENGTH}
+                  onFocus={() => setNicknameFocused(true)}
+                  onBlur={() => setNicknameFocused(false)}
+                  // 한글처럼 글자를 조합하며 치는 입력은 maxLength를 넘는 한 글자가 조합 중에 잠깐 보인다 — 넘는 순간 바로 잘라 낸다.
+                  onChange={event => {
+                    setNicknameInput(event.target.value.slice(0, NICKNAME_MAX_LENGTH))
+                    setNicknameMessage(null)
+                  }}
+                  disabled={isNicknameLocked}
+                  autoComplete="off"
+                  placeholder="2~12자"
+                  // 12자 너비 — 가장 넓은 영문 대문자 12자(약 154px, 글자 13px)도 들어가는 184px(좌우 안쪽 여백 12px·테두리 1px 포함).
+                  className="h-7 w-[11.5rem] max-w-full rounded border border-ui-border bg-ui-surface px-3 text-[13px] text-ui-white outline-none focus:border-ui-border focus:placeholder:text-transparent disabled:cursor-not-allowed disabled:opacity-50"
+                />
+                <button
+                  type="submit"
+                  disabled={checkNickname.isPending || updateNickname.isPending || isNicknameLocked}
+                  className="h-7 rounded-[5px] border-0 bg-[var(--brand-surface)] px-4 text-[13px] font-medium text-ui-white transition-colors hover:bg-[var(--brand-surface-hover)] disabled:cursor-wait disabled:opacity-50"
+                >
+                  {checkNickname.isPending ? '확인 중...' : updateNickname.isPending ? '등록 중...' : '확인'}
+                </button>
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-ui-text">누르면 사용 가능 여부를 확인하고 등록합니다.</p>
+              {/* 결과·제한 사유 문구가 뜰 자리를 늘 비워 둔다 — 문구가 나타나도 입력칸이 움직이지 않게 한다. */}
+              <div className="mt-2 min-h-6">
+                {nicknameLiveText ? (
+                  <p role="alert" className="text-sm text-status-error-text">{nicknameLiveText}</p>
+                ) : nicknameMessage ? (
+                  <p role={nicknameMessage.kind === 'error' ? 'alert' : 'status'} className={`text-sm ${nicknameMessage.kind === 'error' ? 'text-status-error-text' : 'text-status-success'}`}>
+                    {nicknameMessage.text}
                   </p>
-                ) : (
-                  <p className="m-0 mt-4 min-h-5 text-sm leading-relaxed text-ui-text">JPG, PNG · 10MB 이하 · 가운데 정사각형으로 잘라 저장합니다.</p>
-                )}
-              </section>
+                ) : isNicknameLocked && nicknameChangeableAt !== null ? (
+                  <p role="status" className="text-sm text-status-error-text">
+                    7일에 한 번만 바꿀 수 있습니다. ({formatChangeableAt(nicknameChangeableAt)}부터)
+                  </p>
+                ) : null}
               </div>
+            </form>
+          </section>
 
-              <section aria-labelledby="profile-account-actions-heading" className="mt-4 border border-ui-border bg-ui-panel p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 id="profile-account-actions-heading" className="m-0 text-base font-bold text-ui-white">계정 관리</h2>
-                    <p className="m-0 mt-1 text-sm leading-relaxed text-ui-text">로그아웃하거나 서비스 이용을 종료할 수 있습니다.</p>
-                  </div>
-                  <div className="flex items-center gap-2">
+          <section aria-labelledby="profile-photo-heading" className="min-w-0 border border-ui-border bg-ui-panel p-4">
+            <header className="mb-4">
+              <h2 id="profile-photo-heading" className="m-0 text-base font-bold text-ui-white">프로필 사진</h2>
+              <p className="m-0 mt-1 text-sm leading-relaxed text-ui-text">계정 메뉴와 서비스 화면에 표시됩니다.</p>
+            </header>
+            <div className="flex min-w-0 items-center gap-4">
+              <ProfileAvatar className="size-16 shrink-0 object-cover" />
+              <div className="flex min-w-0 flex-col items-start gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  onChange={handlePickImage}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isImageBusy}
+                  className="h-7 rounded-[5px] border-0 bg-[var(--brand-surface)] px-4 text-[13px] font-medium text-ui-white transition-colors hover:bg-[var(--brand-surface-hover)] disabled:cursor-wait disabled:opacity-50"
+                >
+                  {isImageBusy ? '처리 중...' : '사진 등록'}
+                </button>
+                {session.profileImageVersion != null && (
                   <button
                     type="button"
-                    onClick={handleLogout}
-                    disabled={logout.isPending}
+                    onClick={handleDeleteImage}
+                    disabled={isImageBusy}
                     className="h-7 rounded-[5px] border-0 bg-ui-control px-4 text-[13px] font-medium text-ui-white transition-colors hover:bg-ui-control-hover disabled:cursor-wait disabled:opacity-50"
                   >
-                    {logout.isPending ? '로그아웃 중...' : '로그아웃'}
+                    사진 삭제
                   </button>
-                  {session.role !== 'ADMIN' && (
-                    <button
-                      type="button"
-                      onClick={handleWithdraw}
-                      disabled={withdraw.isPending}
-                      className="h-7 rounded-[5px] border-0 bg-[#BC2F2F] px-4 text-[13px] font-medium text-ui-white transition-[filter,opacity] hover:brightness-125 disabled:cursor-wait disabled:opacity-50"
-                    >
-                      {withdraw.isPending ? '탈퇴 처리 중...' : '회원 탈퇴'}
-                    </button>
-                  )}
-                  </div>
-                </div>
-                {logout.isError && <p role="alert" className="m-0 mt-3 text-sm text-status-error-text">로그아웃하지 못했습니다. 잠시 후 다시 시도해 주세요.</p>}
-                {withdraw.isError && <p role="alert" className="m-0 mt-3 text-sm text-status-error-text">탈퇴하지 못했습니다. 잠시 후 다시 시도해 주세요.</p>}
-              </section>
-            </>
-          ) : null}
-            </section>
-          </PageMainFrame>
-          <DisclaimerFooter />
-        </main>
-        <div className={`flex shrink-0 ${isOnLeft ? 'order-first' : ''}`}>
-          <PageInfoPanel isOpen={isSettingsOpen} isOnLeft={isOnLeft} title="Account" tabLabel="PROFILE" description="이메일과 프로필을 관리합니다." note="닉네임 변경은 7일마다 가능합니다." icon="member" />
-        </div>
-        </div>
-      </div>
-      {isShareOpen && (
-        <ScreenshotModal
-          onClose={() => setIsShareOpen(false)}
-          onCopy={handleCopy}
-          copyLabel={copyLabel}
-          isCopying={copyStatus === 'copying'}
-          screenshotTarget={screenshotRef.current}
-        />
-      )}
-    </div>
+                )}
+              </div>
+            </div>
+            {/* 상태 문구가 바뀌어도 카드가 갑자기 크게 움직이지 않도록 최소 높이를 유지한다. */}
+            {imageMessage ? (
+              <p role={imageMessage.kind === 'error' ? 'alert' : 'status'} className={`m-0 mt-4 min-h-5 text-sm font-medium ${imageMessage.kind === 'error' ? 'text-status-error-text' : 'text-status-success'}`}>
+                {imageMessage.text}
+              </p>
+            ) : (
+              <p className="m-0 mt-4 min-h-5 text-sm leading-relaxed text-ui-text">JPG, PNG · 10MB 이하 · 가운데 정사각형으로 잘라 저장합니다.</p>
+            )}
+          </section>
+          </div>
+
+          <section aria-labelledby="profile-account-actions-heading" className="mt-4 border border-ui-border bg-ui-panel p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 id="profile-account-actions-heading" className="m-0 text-base font-bold text-ui-white">계정 관리</h2>
+                <p className="m-0 mt-1 text-sm leading-relaxed text-ui-text">로그아웃하거나 서비스 이용을 종료할 수 있습니다.</p>
+              </div>
+              <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={logout.isPending}
+                className="h-7 rounded-[5px] border-0 bg-ui-control px-4 text-[13px] font-medium text-ui-white transition-colors hover:bg-ui-control-hover disabled:cursor-wait disabled:opacity-50"
+              >
+                {logout.isPending ? '로그아웃 중...' : '로그아웃'}
+              </button>
+              {session.role !== 'ADMIN' && (
+                <button
+                  type="button"
+                  onClick={handleWithdraw}
+                  disabled={withdraw.isPending}
+                  className="h-7 rounded-[5px] border-0 bg-[#BC2F2F] px-4 text-[13px] font-medium text-ui-white transition-[filter,opacity] hover:brightness-125 disabled:cursor-wait disabled:opacity-50"
+                >
+                  {withdraw.isPending ? '탈퇴 처리 중...' : '회원 탈퇴'}
+                </button>
+              )}
+              </div>
+            </div>
+            {logout.isError && <p role="alert" className="m-0 mt-3 text-sm text-status-error-text">로그아웃하지 못했습니다. 잠시 후 다시 시도해 주세요.</p>}
+            {withdraw.isError && <p role="alert" className="m-0 mt-3 text-sm text-status-error-text">탈퇴하지 못했습니다. 잠시 후 다시 시도해 주세요.</p>}
+          </section>
+        </>
+      ) : null}
+        </section>
+      </PageMainFrame>
+      <DisclaimerFooter />
+    </PcPageShell>
   )
 }

@@ -1,6 +1,7 @@
 import { useMarketSnapshotTimes } from '@/markets/useMarketQuotes'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
+import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { useQueries } from '@tanstack/react-query'
 import { getSnapshotDays } from '@/api/heatmap'
 import { heatmapKeys } from '@/hooks/queryKeys'
@@ -467,21 +468,7 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
   // 하루·기간 달력의 왼쪽 달(오른쪽은 그 다음 달). 두 모드가 같은 달 데이터 캐시를 공유한다.
   const [rangeLeftMonth, setRangeLeftMonth] = useState<ShownMonth>(() => toShownMonth(new Date().toISOString()))
 
-  useEffect(() => {
-    if (!isOpen) return
-    const handlePointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node) && !popupRef.current?.contains(event.target as Node)) setIsOpen(false)
-    }
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsOpen(false)
-    }
-    document.addEventListener('pointerdown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [isOpen])
+  useCloseOnOutside(isOpen, setIsOpen, rootRef, popupRef)
 
   // 하루 모드에서 넘어오면 선택 날짜를 시작일로 유지한다. 이미 적용한 기간을 다시 열면 두 날짜를 복원한다.
   const prepareRange = (selectedStart: PickedDay | null = null) => {
@@ -720,6 +707,29 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
     </span>
   )
 
+  // 하루 달력과 기간 달력은 칸을 고르는 규칙만 다르다. 하루 달력은 날짜 하나만 선택하므로 기간 띠를 쓰지 않는다.
+  const monthGridProps = {
+    market,
+    holidayColor,
+    showSpinner: false,
+    liveDate,
+    onMoveMonth: (delta: number) => setRangeLeftMonth(month => addMonths(month, delta)),
+    ...(isRangeCalendar ? {
+      isSelectable: isRangeDaySelectable,
+      isSelected: (date: string) => date === draftStart?.date || date === draftEnd?.date,
+      bandStart: rangeBand.start,
+      bandEnd: rangeBand.end,
+      onHoverDate: setHoverDate,
+      onPick: pickRangeDay,
+    } : {
+      isSelectable: (date: string, hasClosingMap: boolean) => date === liveDate || hasClosingMap,
+      isSelected: (date: string) => (draftDay ? date === draftDay.date : rangeStartDate === null && date === anchorDate),
+      bandStart: null,
+      bandEnd: null,
+      onPick: pickSingleDay,
+    }),
+  }
+
   return (
     <span ref={rootRef} className="relative z-40 flex items-center">
       <button
@@ -795,165 +805,45 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
               <span className={`${popupBadgeClass('tag')} bg-ui-control text-ui-text`}>{tradingDayBadge}</span>
             )}
           </div>
+          <div className="relative flex gap-4">
+            {(isCalendarLoading || isCalendarError) && (
+              // 월 이름·요일 줄까지 덮고 가운데에 원 하나만 둔다. 어느 한 달이라도 못 받으면 오류 원 하나를 둔다.
+              <div className="absolute inset-0 z-10 flex items-center justify-center bg-ui-panel">
+                {isCalendarLoading ? (
+                  <Spinner showElapsed className={CALENDAR_SPINNER_CLASS} />
+                ) : (
+                  <LoadErrorLogo onRetry={retryRange} className={CALENDAR_SPINNER_CLASS} />
+                )}
+              </div>
+            )}
+            {isMobile ? (
+              <MonthGrid {...monthGridProps} month={rangeLeftMonth} onSetMonth={setRangeLeftMonth} isMonthAllowed={isMonthWithinLive} recentButton={todayButton} />
+            ) : (
+              <>
+                <MonthGrid {...monthGridProps} month={rangeLeftMonth} onSetMonth={setRangeLeftMonth} isMonthAllowed={month => isMonthWithinLive(addMonths(month, 1))} showNextButton={false} />
+                <MonthGrid {...monthGridProps} month={addMonths(rangeLeftMonth, 1)} onSetMonth={month => setRangeLeftMonth(addMonths(month, -1))} isMonthAllowed={isMonthWithinLive} showPrevButton={false} recentButton={todayButton} />
+              </>
+            )}
+          </div>
           {isRangeCalendar ? (
-            <>
-              <div className="relative flex gap-4">
-                {(isCalendarLoading || isCalendarError) && (
-                  // 월 이름·요일 줄까지 덮고 가운데에 원 하나만 둔다. 어느 한 달이라도 못 받으면 오류 원 하나를 둔다.
-                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-ui-panel">
-                    {isCalendarLoading ? (
-                      <Spinner showElapsed className={CALENDAR_SPINNER_CLASS} />
-                    ) : (
-                      <LoadErrorLogo onRetry={retryRange} className={CALENDAR_SPINNER_CLASS} />
-                    )}
-                  </div>
-                )}
-                {isMobile ? (
-                  <MonthGrid
-                    market={market}
-                    holidayColor={holidayColor}
-                    showSpinner={false}
-                    month={rangeLeftMonth}
-                    onMoveMonth={delta => setRangeLeftMonth(month => addMonths(month, delta))}
-                    onSetMonth={setRangeLeftMonth}
-                    isMonthAllowed={isMonthWithinLive}
-                    liveDate={liveDate}
-                    isSelectable={isRangeDaySelectable}
-                    isSelected={date => date === draftStart?.date || date === draftEnd?.date}
-                    bandStart={rangeBand.start}
-                    bandEnd={rangeBand.end}
-                    onHoverDate={setHoverDate}
-                    onPick={pickRangeDay}
-                    recentButton={todayButton}
-                  />
-                ) : (
-                  <>
-                    <MonthGrid
-                      market={market}
-                      holidayColor={holidayColor}
-                      showSpinner={false}
-                      month={rangeLeftMonth}
-                      onMoveMonth={delta => setRangeLeftMonth(month => addMonths(month, delta))}
-                      onSetMonth={month => setRangeLeftMonth(month)}
-                      isMonthAllowed={month => isMonthWithinLive(addMonths(month, 1))}
-                      showNextButton={false}
-                      liveDate={liveDate}
-                      isSelectable={isRangeDaySelectable}
-                      isSelected={date => date === draftStart?.date || date === draftEnd?.date}
-                      bandStart={rangeBand.start}
-                      bandEnd={rangeBand.end}
-                      onHoverDate={setHoverDate}
-                      onPick={pickRangeDay}
-                    />
-                    <MonthGrid
-                      market={market}
-                      holidayColor={holidayColor}
-                      showSpinner={false}
-                      month={addMonths(rangeLeftMonth, 1)}
-                      onMoveMonth={delta => setRangeLeftMonth(month => addMonths(month, delta))}
-                      onSetMonth={month => setRangeLeftMonth(addMonths(month, -1))}
-                      isMonthAllowed={isMonthWithinLive}
-                      showPrevButton={false}
-                      liveDate={liveDate}
-                      isSelectable={isRangeDaySelectable}
-                      isSelected={date => date === draftStart?.date || date === draftEnd?.date}
-                      bandStart={rangeBand.start}
-                      bandEnd={rangeBand.end}
-                      onHoverDate={setHoverDate}
-                      onPick={pickRangeDay}
-                      recentButton={todayButton}
-                    />
-                  </>
-                )}
-              </div>
-              <div className="mt-1 flex min-w-0 items-center justify-between gap-1 border-t border-ui-border pt-2 text-[13px]">
-                {periodButtons}
-                <span className="flex shrink-0 items-center gap-1.5">
-                  <button type="button" disabled={draftStart === null && draftEnd === null} onClick={resetRange} className={`${popupBadgeClass('action')} ${RESET_BUTTON_COLOR}`}>
-                    선택 해제
-                  </button>
-                  <button type="button" disabled={draftStart === null || draftEnd === null} onClick={applyRange} className={`${popupBadgeClass('action')} ${APPLY_BUTTON_COLOR}`}>
-                    적용
-                  </button>
-                </span>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="relative flex gap-4">
-                {(isCalendarLoading || isCalendarError) && (
-                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-ui-panel">
-                    {isCalendarLoading ? (
-                      <Spinner showElapsed className={CALENDAR_SPINNER_CLASS} />
-                    ) : (
-                      <LoadErrorLogo onRetry={retryRange} className={CALENDAR_SPINNER_CLASS} />
-                    )}
-                  </div>
-                )}
-                {isMobile ? (
-                  <MonthGrid
-                    market={market}
-                    holidayColor={holidayColor}
-                    showSpinner={false}
-                    month={rangeLeftMonth}
-                    onMoveMonth={delta => setRangeLeftMonth(month => addMonths(month, delta))}
-                    onSetMonth={setRangeLeftMonth}
-                    isMonthAllowed={isMonthWithinLive}
-                    liveDate={liveDate}
-                    isSelectable={(date, hasClosingMap) => date === liveDate || hasClosingMap}
-                    // 하루 달력에는 날짜 하나만 선택하므로 기간 범위 표시는 쓰지 않는다.
-                    isSelected={date => (draftDay ? date === draftDay.date : rangeStartDate === null && date === anchorDate)}
-                    bandStart={null}
-                    bandEnd={null}
-                    onPick={pickSingleDay}
-                    recentButton={todayButton}
-                  />
-                ) : (
-                  <>
-                    <MonthGrid
-                      market={market}
-                      holidayColor={holidayColor}
-                      showSpinner={false}
-                      month={rangeLeftMonth}
-                      onMoveMonth={delta => setRangeLeftMonth(month => addMonths(month, delta))}
-                      onSetMonth={month => setRangeLeftMonth(month)}
-                      isMonthAllowed={month => isMonthWithinLive(addMonths(month, 1))}
-                      showNextButton={false}
-                      liveDate={liveDate}
-                      isSelectable={(date, hasClosingMap) => date === liveDate || hasClosingMap}
-                      // 하루 달력에는 날짜 하나만 선택하므로 기간 범위 표시는 쓰지 않는다.
-                      isSelected={date => (draftDay ? date === draftDay.date : rangeStartDate === null && date === anchorDate)}
-                      bandStart={null}
-                      bandEnd={null}
-                      onPick={pickSingleDay}
-                    />
-                    <MonthGrid
-                      market={market}
-                      holidayColor={holidayColor}
-                      showSpinner={false}
-                      month={addMonths(rangeLeftMonth, 1)}
-                      onMoveMonth={delta => setRangeLeftMonth(month => addMonths(month, delta))}
-                      onSetMonth={month => setRangeLeftMonth(addMonths(month, -1))}
-                      isMonthAllowed={isMonthWithinLive}
-                      showPrevButton={false}
-                      liveDate={liveDate}
-                      isSelectable={(date, hasClosingMap) => date === liveDate || hasClosingMap}
-                      isSelected={date => (draftDay ? date === draftDay.date : rangeStartDate === null && date === anchorDate)}
-                      bandStart={null}
-                      bandEnd={null}
-                      onPick={pickSingleDay}
-                      recentButton={todayButton}
-                    />
-                  </>
-                )}
-              </div>
-              <div className={`mt-1 flex ${isMobile ? 'w-60' : 'w-[31rem]'} items-center justify-between gap-2 border-t border-ui-border pt-2 text-[13px]`}>
-                {periodButtons}
-                <button type="button" disabled={draftDay === null} onClick={applyDay} className={`${popupBadgeClass('action')} ${APPLY_BUTTON_COLOR}`}>
+            <div className="mt-1 flex min-w-0 items-center justify-between gap-1 border-t border-ui-border pt-2 text-[13px]">
+              {periodButtons}
+              <span className="flex shrink-0 items-center gap-1.5">
+                <button type="button" disabled={draftStart === null && draftEnd === null} onClick={resetRange} className={`${popupBadgeClass('action')} ${RESET_BUTTON_COLOR}`}>
+                  선택 해제
+                </button>
+                <button type="button" disabled={draftStart === null || draftEnd === null} onClick={applyRange} className={`${popupBadgeClass('action')} ${APPLY_BUTTON_COLOR}`}>
                   적용
                 </button>
-              </div>
-            </>
+              </span>
+            </div>
+          ) : (
+            <div className={`mt-1 flex ${isMobile ? 'w-60' : 'w-[31rem]'} items-center justify-between gap-2 border-t border-ui-border pt-2 text-[13px]`}>
+              {periodButtons}
+              <button type="button" disabled={draftDay === null} onClick={applyDay} className={`${popupBadgeClass('action')} ${APPLY_BUTTON_COLOR}`}>
+                적용
+              </button>
+            </div>
           )}
         </ToolbarPopup>
       )}

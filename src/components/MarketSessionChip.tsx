@@ -1,6 +1,7 @@
 import { MARKET_SESSIONS } from '@/markets/marketSessions'
 import type { SnapshotMarket } from '@/utils/markets'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { FONT_BAR_TIME } from '@/components/FontStyle'
 import ToolbarChip from '@/components/ToolbarChip'
 import ToolbarPopup from '@/components/ToolbarPopup'
@@ -37,17 +38,7 @@ export default function MarketSessionChip({ market, session }: { market: Snapsho
   const [isOpen, setIsOpen] = useState(false)
   const rootRef = useRef<HTMLSpanElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!isOpen) return
-    const handlePointerDown = (event: PointerEvent) => { if (!rootRef.current?.contains(event.target as Node) && !popupRef.current?.contains(event.target as Node)) setIsOpen(false) }
-    const handleKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsOpen(false) }
-    document.addEventListener('pointerdown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [isOpen])
+  useCloseOnOutside(isOpen, setIsOpen, rootRef, popupRef)
   return (
     <span ref={rootRef} className="relative z-40 flex shrink-0">
       <ToolbarChip bare>

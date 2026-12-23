@@ -1,7 +1,8 @@
 import { useSession } from '@/hooks/useSession'
 import { isAdminSession } from '@/utils/adminAccess'
 import { isAdminOnlyMarketPath } from '@/utils/markets'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { useNavigate } from 'react-router-dom'
 import { ChevronDownIcon } from '@/components/icons/AppIcons'
 import { dropdownPanelClass } from '@/components/dropdownStyle'
@@ -48,22 +49,7 @@ export default function ToolbarModeText({ label, showChevron = false, menu: allM
   const rootRef = useRef<HTMLDivElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
   // 누르면 열고, 목록 밖을 누르면 닫는다. 키보드 포커스가 목록 밖으로 나가도 닫는다.
-  useEffect(() => {
-    if (!isOpen) return
-    const handlePointerDown = (event: PointerEvent) => {
-      // MOBILE에서는 목록이 document.body로 옮겨지므로 루트 밖이라도 목록 안 클릭은 닫지 않는다.
-      if (!rootRef.current?.contains(event.target as Node) && !popupRef.current?.contains(event.target as Node)) setIsOpen(false)
-    }
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsOpen(false)
-    }
-    document.addEventListener('pointerdown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [isOpen])
+  useCloseOnOutside(isOpen, setIsOpen, rootRef, popupRef)
 
   // 관리자 전용 시장(공개 전)은 관리자의 목록에만 보인다.
   const { data: session } = useSession()
