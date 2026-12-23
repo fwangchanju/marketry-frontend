@@ -18,7 +18,7 @@ export default function AdminMemberPage() {
       label="MEMBER"
       // 검색창과 쪽 번호는 회원 표가 이 자리로 넣는다.
       toolbarExtra={<div ref={setToolbarSearchTarget} className="ml-1 flex min-w-0 flex-1 items-center" />}
-      footerRight={<div ref={setPaginationTarget} className="flex h-7 shrink-0 items-end justify-end" />}
+      footerRight={<div ref={setPaginationTarget} className="flex h-full shrink-0 items-end justify-end" />}
       settingsPanel={panel => (
         <SettingsPanel
           pageLabel="Member"

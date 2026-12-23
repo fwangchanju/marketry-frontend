@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
+import MainFrame from '@/components/MainFrame'
 import ScrollArea from '@/components/ScrollArea'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getAdminMembers, resetMembersNickname, setMembersSpecial } from '@/api/adminMembers'
@@ -11,7 +12,7 @@ import StockSortHeader from '@/components/StockSortHeader'
 import { appAlert, appConfirm, appWarnConfirm } from '@/utils/appDialogBus'
 import SelectionHintBubble from '@/components/SelectionHintBubble'
 import { useRowRangeSelection } from '@/hooks/useRowRangeSelection'
-import { STOCK_CHECKBOX_COLUMN_PX, STOCK_HEADER_ROW_PX } from '@/utils/stockTableColumns'
+import { STOCK_CHECKBOX_COLUMN_PX, STOCK_HEADER_ROW_PX, STOCK_ROW_PX } from '@/utils/stockTableColumns'
 import { displayEmail } from '@/utils/displayEmail'
 import { AUTH_PROVIDER_ISSUERS, isAuthProviderIssuer } from '@/utils/authProvider'
 
@@ -209,8 +210,8 @@ export default function AdminMembers({ userId, toolbarSearchContainer, specialCo
         ,
         toolbarSearchContainer,
       )}
-      <div className="flex min-h-0 flex-1 flex-col border border-ui-border" aria-busy={members.isFetching}>
-      <ScrollArea overlay viewportRef={scrollContainerRef} scrollLabel="회원 목록" className="min-h-0 flex-1">
+      <MainFrame className="flex flex-col" aria-busy={members.isFetching}>
+      <ScrollArea overlay viewportRef={scrollContainerRef} scrollLabel="회원 목록" className="min-h-0 flex-1" rowPx={STOCK_ROW_PX}>
         {selectionHint.isOpen && <SelectionHintBubble onClose={selectionHint.close} />}
         <table className="nes-table is-dark sheet-table w-full min-w-[1150px] table-fixed text-sm [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td]:py-1 [&_th]:border-ui-white/20 [&_th]:border-b-0 [&_th]:py-1">
           <colgroup><col style={{ width: CHECKBOX_COLUMN_WIDTH }} /><col style={{ width: 75 }} /><col style={{ width: 96 }} /><col /><col style={{ width: 140 }} /><col style={{ width: 90 }} /><col style={{ width: 180 }} /><col style={{ width: 180 }} /><col style={{ width: 90 }} /></colgroup>
@@ -300,14 +301,14 @@ export default function AdminMembers({ userId, toolbarSearchContainer, specialCo
         {!noRoleSelected && !noIssuerSelected && members.isPending && <MainLoading />}
       </ScrollArea>
       {paginationContainer && createPortal(
-        <div className="flex h-7 items-end gap-1.5 pb-[4px] text-[11px] leading-none text-ui-muted">
+        <div className="flex h-5 items-end gap-1.5 text-[11px] leading-none text-ui-muted">
           <button type="button" className={controlClass} disabled={page === 0 || members.isFetching} onClick={() => { setPage(value => value - 1); clearSelection() }}>이전</button>
           <span aria-live="polite" className="inline-flex h-5 items-center text-sm font-medium leading-none tabular-nums text-ui-white">{page + 1} / {pages}</span>
           <button type="button" className={controlClass} disabled={!members.data || members.isError || page + 1 >= pages || members.isFetching} onClick={() => { setPage(value => value + 1); clearSelection() }}>다음</button>
         </div>,
         paginationContainer,
       )}
-      </div>
+      </MainFrame>
       {specialContainer && createPortal(
         <div className="settings-form-control">
           <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">특별 회원 지정</h2>

@@ -1,4 +1,5 @@
 import { LoadNote } from '@/components/LoadState'
+import MainFrame from '@/components/MainFrame'
 import ScrollArea from '@/components/ScrollArea'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -57,7 +58,8 @@ export default function AdminDashboardPage() {
     const grid = dashboardGridRef.current
     if (!grid) return
     const updateRows = () => {
-      const availableHeight = grid.clientHeight
+      // clientHeight는 반올림된 정수라, 화면 배율로 높이가 소수가 되면 칸이 틀보다 커져 맨 아래 테두리가 잘릴 수 있다.
+      const availableHeight = grid.getBoundingClientRect().height
       const count = Math.max(1, Math.floor((availableHeight + DASHBOARD_GRID_GAP) / (DASHBOARD_CARD_MIN_HEIGHT + DASHBOARD_GRID_GAP)))
       const height = Math.max(DASHBOARD_CARD_MIN_HEIGHT, (availableHeight - DASHBOARD_GRID_GAP * (count - 1)) / count)
       setDashboardRowSize(previous => previous.count === count && previous.height === height ? previous : { count, height })
@@ -184,7 +186,7 @@ export default function AdminDashboardPage() {
         </SettingsPanel>
       )}
     >
-      <section aria-label="회원 대시보드" className="flex min-h-0 flex-1 w-full flex-col text-sm">
+      <MainFrame borderless role="region" aria-label="회원 대시보드" className="flex w-full flex-col text-sm">
         <ScrollArea
           overlay
           viewportRef={dashboardGridRef}
@@ -363,7 +365,7 @@ export default function AdminDashboardPage() {
             ) : <DashboardMetricLoading />}
           </ChartFrame>
         </ScrollArea>
-      </section>
+      </MainFrame>
     </AdminPageFrame>
   )
 }

@@ -5,6 +5,7 @@ import ChangeHistoryControls from '@/components/ChangeHistoryControls'
 import ColumnFilterButton, { FunnelIcon } from '@/components/ColumnFilterButton'
 import EmptyMessage, { EMPTY_DATA_MESSAGE, EMPTY_SEARCH_MESSAGE } from '@/components/EmptyMessage'
 import { SearchBar } from '@/components/ReadOnlyTaxonomySheet'
+import MainFrame from '@/components/MainFrame'
 import ScrollArea from '@/components/ScrollArea'
 import SelectionHintBubble from '@/components/SelectionHintBubble'
 import type { SheetSlots } from '@/components/SheetScreen'
@@ -413,9 +414,9 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
         slots.bulk,
       )}
       {extras?.({ rows: sorted, pushHistory, clearHistory })}
-      <div className="relative min-h-0 flex-1 border border-ui-border">
+      <MainFrame>
         {selectionHint.isOpen && <SelectionHintBubble onClose={selectionHint.close} />}
-        <ScrollArea overlay viewportRef={scrollRef} scrollLabel="종목 목록" className="h-full">
+        <ScrollArea overlay viewportRef={scrollRef} scrollLabel="종목 목록" className="h-full" rowPx={STOCK_ROW_PX}>
           {/* 줄 드래그 선택과 겹치지 않게 표 글자는 선택되지 않는다(입력창 안의 글자는 된다). */}
           <table style={{ minWidth: stockColumnWidthsTotal(widths) }} className="nes-table is-dark sheet-table w-full table-fixed select-none text-sm [&_input]:select-text [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td]:py-1 [&_th]:border-ui-white/20 [&_th]:border-b-0 [&_th]:py-1">
             <StockTableColGroup keys={widthKeys} widths={widths} />
@@ -454,7 +455,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
           </table>
           {!isPending && sorted.length === 0 && <EmptyMessage message={rows.length === 0 ? EMPTY_DATA_MESSAGE : EMPTY_SEARCH_MESSAGE} />}
         </ScrollArea>
-      </div>
+      </MainFrame>
     </div>
   )
 }
