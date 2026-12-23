@@ -510,25 +510,6 @@ html[data-settings-left='true'] .main-settings-row:has([data-settings-panel-shel
 
 a { color: var(--accent-light); text-decoration: none; }
 
-/* ── Button (override nes.css's pixel-art bevel look) ───────────────────────── */
-
-.nes-btn {
-  border: 1px solid var(--ui-border);
-  border-image: none;
-  border-radius: 6px;
-  background-color: var(--surface);
-  color: var(--ui-muted);
-  box-shadow: none;
-  cursor: pointer;
-  margin: 0;
-  padding: 10px 18px;
-  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
-}
-.nes-btn::after { content: none; box-shadow: none; }
-.nes-btn:hover { background-color: var(--surface); color: var(--ui-white); }
-.nes-btn:hover::after { box-shadow: none; }
-.nes-btn:active:not(.is-disabled)::after { box-shadow: none; }
-
 /* Keep focus styling only for visible text-entry controls. Other page controls remain usable
    but do not show the browser/NES focus outline or focus ring. Popups portaled outside #root are included. */
 body :where(button, a, select, [role='button'], [tabindex]):not(input):not(textarea):not([contenteditable='true']):focus,
@@ -539,77 +520,10 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   box-shadow: none !important;
 }
 
-.nes-btn.is-primary {
-  background-color: var(--surface);
-  color: var(--ui-white);
-  font-weight: 700;
-  border-color: var(--accent-light);
-}
-.nes-btn.is-primary::after { content: none; box-shadow: none; }
-.nes-btn.is-primary:hover { background-color: var(--surface); color: var(--ui-white); }
-.nes-btn.is-primary:hover::after { box-shadow: none; }
-
-.nes-btn.is-error {
-  background-color: var(--surface);
-  color: var(--status-error);
-  border-color: var(--status-error);
-}
-.nes-btn.is-error::after { content: none; box-shadow: none; }
-.nes-btn.is-error:hover { background-color: var(--status-error-ink); color: var(--ui-white); }
-.nes-btn.is-error:hover::after { box-shadow: none; }
-
-.nes-btn.is-save {
-  background-color: var(--brand-surface);
-  color: var(--ui-white);
-  border-color: var(--brand-surface);
-}
-.nes-btn.is-save::after { content: none; box-shadow: none; }
-.nes-btn.is-save:hover { background-color: var(--brand-surface-hover); color: var(--ui-white); }
-.nes-btn.is-save:hover::after { box-shadow: none; }
-
-.nes-btn.is-disabled, .nes-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  background-color: var(--surface);
-}
-.nes-btn.is-disabled::after, .nes-btn:disabled::after { box-shadow: none; }
-
-/* ── Container (override nes.css's pixel-art bevel look) ────────────────────── */
-
-.nes-container {
-  border: 1px solid var(--ui-border);
-  border-image: none;
-  border-radius: 10px;
-  box-shadow: none;
-  padding: 1.25rem 1.5rem;
-}
-.nes-container::after { content: none; box-shadow: none; }
-.nes-container.is-dark {
-  margin: 0;
-  background-color: var(--surface);
-  border-color: var(--ui-border);
-}
-.nes-container.is-dark::after { content: none; }
-
-.nes-container.with-title > .title {
-  display: flex;
-  margin: 0 0 1.25rem;
-  padding: 0 0 1rem;
-  background-color: transparent;
-  border-bottom: 2px solid var(--ui-border);
-}
-
 /* ── Table (override nes.css's pixel-art bevel look) ─────────────────────────
    nes.css의 outer border는 SVG border-image 패턴이라 브라우저/테이블 크기에 따라
    border-image-repeat이 stretch/space로 다르게 렌더링되어 어떤 표는 실선, 어떤 표는
-   점선처럼 보이는 문제가 있었음. 버튼/컨테이너와 동일하게 plain solid border로 대체. */
-.nes-table.is-bordered,
-.nes-table.is-dark.is-bordered {
-  border-image: none;
-  border: 1px solid var(--ui-white);
-  margin: 0;
-  padding: 0.375rem;
-}
+   점선처럼 보이는 문제가 있었음. plain solid border로 대체. */
 .nes-table.is-dark {
   background-color: var(--surface);
 }
@@ -631,8 +545,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   border-width: 0 1px 1px 0;
 }
 /* 표 본문 한 줄은 30px이다(머리글 줄 30px와 같다, 2026-11-15). 가상 스크롤 앞뒤 스페이서 <tr>는 인라인 height가 이긴다. */
-.nes-table.custom-page-table tbody tr,
-.custom-page-rows tbody tr {
+.nes-table.custom-page-table tbody tr {
   height: 30px;
 }
 
@@ -676,16 +589,6 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 
 /* 설정창이 닫힌 채 해야 할 일이 있을 때 설정 아이콘으로 시선을 끄는 효과는 2026-11-16에 없앴다 — 그 시선은 섹터 표 대분류 머리글의 + 버튼이 받는다(공통 입력칸 강조 효과 .animate-input-attention). */
 
-.scrollbar-hide { scrollbar-width: none; -ms-overflow-style: none; }
-.scrollbar-hide::-webkit-scrollbar { display: none; }
-
-/* ── Select (같은 이유로 border-image 대신 solid border) ─────────────────────── */
-.nes-select { margin: 0; }
-.nes-select select {
-  border-image: none;
-  border: 1px solid var(--ui-border);
-}
-
 /* ── Input (같은 이유로 border-image 대신 solid border) ──────────────────────── */
 .nes-input {
   border-image: none;
@@ -710,29 +613,6 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 .settings-section-num::before {
   counter-increment: settings-section;
   content: counter(settings-section) ". ";
-}
-.settings-section-bullet::before {
-  content: "· ";
-}
-
-/* 옵션 사이드바 중제목 아래의 소항목 번호 — 각 settings-subsection-list마다 1)부터 다시 시작한다. */
-.settings-subsection-list {
-  counter-reset: settings-subsection;
-}
-
-.settings-subsection-num::before {
-  counter-increment: settings-subsection;
-  content: counter(settings-subsection) ") ";
-  font-variant-numeric: tabular-nums;
-}
-
-/* 색상 편집기의 단계 라벨(등락률/색상/명도)은 (1)(2)(3)으로 매긴다. */
-.color-editor-steps {
-  counter-reset: color-editor-step;
-}
-.color-editor-step::before {
-  counter-increment: color-editor-step;
-  content: "(" counter(color-editor-step) ") ";
 }
 
 /* 번호가 있는 탭(종목 구성 등) 안에 놓인 plain 항목(.settings-plain-title)은 그 탭의 번호(settings-section)를 이어서 매긴다. */
@@ -780,31 +660,6 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 @keyframes settings-panel-out-left {
   from { margin-left: 0; opacity: 1; }
   to { margin-left: -300px; opacity: 0; }
-}
-
-@keyframes mobile-settings-sheet-in {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-
-.mobile-settings-sheet-enter {
-  animation: mobile-settings-sheet-in 0.24s ease-out;
-}
-
-@keyframes mobile-settings-backdrop-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-.mobile-settings-backdrop-enter {
-  animation: mobile-settings-backdrop-in 0.2s ease-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mobile-settings-sheet-enter,
-  .mobile-settings-backdrop-enter {
-    animation: none;
-  }
 }
 
 .settings-panel-enter-right {
@@ -904,13 +759,6 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   margin-right: 0;
 }
 
-
-.settings-panel-tab-content .settings-section-bullet::before,
-.settings-panel-tab-content .settings-subsection-num::before {
-  counter-increment: none;
-  content: none;
-}
-
 }
 
 .settings-panel-tab-content {
@@ -928,7 +776,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   padding-top: 12px;
 }
 
-.settings-panel-tab-content :is(.settings-first-depth-level, .settings-second-depth-metric, .settings-third-depth-range, .settings-third-stock-change, .settings-second-stock-label, .settings-third-text-threshold, .settings-fourth-decimal-places, .settings-second-strong-color, .settings-market-value, .settings-first-stock-size, .settings-first-color, .settings-second-top-pick, .settings-fourth-exclude, .settings-second-exclude, .settings-text-threshold-item, .settings-plain-button-item, .settings-ops-item, .settings-item) {
+.settings-panel-tab-content :is(.settings-first-depth-level, .settings-second-depth-metric, .settings-third-depth-range, .settings-third-stock-change, .settings-second-stock-label, .settings-fourth-decimal-places, .settings-second-strong-color, .settings-market-value, .settings-first-stock-size, .settings-first-color, .settings-second-top-pick, .settings-fourth-exclude, .settings-second-exclude, .settings-plain-button-item, .settings-ops-item, .settings-item) {
   box-sizing: border-box;
   height: 180px;
   min-height: 180px;
@@ -1090,19 +938,18 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   margin-bottom: auto;
 }
 
-.settings-panel-tab-content .settings-text-threshold-item,
 .settings-panel-tab-content .settings-plain-button-item {
   display: flex;
   flex-direction: column;
 }
 
-.settings-panel-tab-content :is(.settings-text-threshold-item, .settings-plain-button-item) > :is(.settings-slider-control, [role="radiogroup"], .settings-button-area) {
+.settings-panel-tab-content .settings-plain-button-item > :is(.settings-slider-control, [role="radiogroup"], .settings-button-area) {
   margin-top: auto;
   margin-bottom: auto;
 }
 
 /* 운영·미사용 탭도 구분선 위 12px를 제외한 버튼 영역에서 중간 정렬한다. */
-.settings-panel-tab-content :is(.settings-ops-item, .settings-text-threshold-item, .settings-plain-button-item, .settings-admin-item) {
+.settings-panel-tab-content :is(.settings-ops-item, .settings-plain-button-item, .settings-admin-item) {
   padding-bottom: 12px;
 }
 .settings-panel-tab-content .settings-admin-item > .settings-button-area {
@@ -1143,7 +990,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   overscroll-behavior-y: contain;
 }
 
-.settings-panel-tab-content[data-align-second-heading] :is(.settings-first-depth-level, .settings-second-depth-metric, .settings-third-depth-range, .settings-second-top-pick, .settings-third-stock-change, .settings-fourth-exclude, .settings-second-exclude, .settings-second-stock-label, .settings-third-text-threshold, .settings-fourth-decimal-places, .settings-second-strong-color) {
+.settings-panel-tab-content[data-align-second-heading] :is(.settings-first-depth-level, .settings-second-depth-metric, .settings-third-depth-range, .settings-second-top-pick, .settings-third-stock-change, .settings-fourth-exclude, .settings-second-exclude, .settings-second-stock-label, .settings-fourth-decimal-places, .settings-second-strong-color) {
   margin-top: 0;
   padding-top: 4px;
   border-color: transparent;
@@ -1155,11 +1002,11 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 }
 
 /* 항목 구분선 — 각 탭의 두 번째 이후 항목 제목 위에 긋는다. */
-.settings-panel-tab-content :is(.settings-second-depth-metric, .settings-third-depth-range, .settings-second-top-pick, .settings-third-stock-change, .settings-fourth-exclude, .settings-second-exclude, .settings-second-stock-label, .settings-third-text-threshold, .settings-fourth-decimal-places, .settings-second-strong-color) {
+.settings-panel-tab-content :is(.settings-second-depth-metric, .settings-third-depth-range, .settings-second-top-pick, .settings-third-stock-change, .settings-fourth-exclude, .settings-second-exclude, .settings-second-stock-label, .settings-fourth-decimal-places, .settings-second-strong-color) {
   position: relative;
 }
 
-.settings-panel-tab-content :is(.settings-second-depth-metric, .settings-third-depth-range, .settings-second-top-pick, .settings-third-stock-change, .settings-fourth-exclude, .settings-second-exclude, .settings-second-stock-label, .settings-third-text-threshold, .settings-fourth-decimal-places, .settings-second-strong-color)::before {
+.settings-panel-tab-content :is(.settings-second-depth-metric, .settings-third-depth-range, .settings-second-top-pick, .settings-third-stock-change, .settings-fourth-exclude, .settings-second-exclude, .settings-second-stock-label, .settings-fourth-decimal-places, .settings-second-strong-color)::before {
   content: "";
   display: block;
   position: absolute;

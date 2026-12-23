@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { SettingsStockChangeSection, SettingsStockChartSection, SettingsStockMoveSection, SettingsStockPopupSection } from '@/components/SettingsPanel'
+import { SettingsStockChangeSection } from '@/components/settings/StockCompositionSections'
+import { SettingsStockChartSection, SettingsStockMoveSection, SettingsStockPopupSection } from '@/components/settings/CommonSections'
 import type { StockChartTrigger } from '@/hooks/useStockChart'
 import type { StockChangeSectionState } from '@/markets/stockChangeFilter'
 import { appAlert } from '@/utils/appDialogBus'

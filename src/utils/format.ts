@@ -25,12 +25,6 @@ export const toPctSignedGrouped = (value: number, decimalPlaces = 2): string => 
 // 보낸다는 전제로 slice 기반으로 짜여있음. 요일 표시, 로케일별 포맷 등 더 복잡한 표기가 필요해지면
 // new Date(iso) + Intl.DateTimeFormat 기반으로 전환할 것.
 
-/** LocalDateTime(ISO) → 'MM/DD HH:mm' */
-export const toDateTimeLabel = (iso: string | null): string => {
-  if (!iso) return '-'
-  return `${iso.slice(5, 10)} ${iso.slice(11, 16)}`
-}
-
 const WEEKDAY_KO = ['일', '월', '화', '수', '목', '금', '토']
 
 /** LocalDateTime(ISO) → 'yyyy-MM-dd (요일)' — 히트맵 상단 스냅샷 시각 전용 표기 중 날짜 부분.
