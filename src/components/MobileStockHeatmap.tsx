@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { hierarchy, treemap, treemapSquarify, type HierarchyRectangularNode } from 'd3-hierarchy'
 import { useLongPress } from '@/hooks/useLongPress'
-import { IDENTITY, panTransform, pinchTransform, type Point, type ZoomTransform } from '@/utils/mapZoom'
+import { IDENTITY, moveGesture, startGesture, type MapGesture, type Point, type ZoomTransform } from '@/utils/mapZoom'
 import type { HeatmapItem } from '@/types/api'
 import { layoutOverviewLabel } from '@/utils/overviewLabel'
 import { useFontsVersion } from '@/utils/stockLabelFit'
@@ -36,22 +36,14 @@ export default function MobileStockHeatmap({ stocks, boxSizeRatio, colorScale, d
   const zoom = zoomState.signature === stocksSignature ? zoomState.transform : IDENTITY
   const setZoom = (transform: ZoomTransform) => setZoomState({ signature: stocksSignature, transform })
   const pointersRef = useRef(new Map<number, Point>())
-  const gestureRef = useRef<{ start: ZoomTransform; origin: Point; distance: number } | null>(null)
+  const gestureRef = useRef<MapGesture | null>(null)
   const suppressClickRef = useRef(false)
   const localPoint = (event: React.PointerEvent<HTMLElement>): Point => {
     const rect = event.currentTarget.getBoundingClientRect()
     return { x: event.clientX - rect.left, y: event.clientY - rect.top }
   }
   const beginGesture = () => {
-    const points = [...pointersRef.current.values()]
-    const start = zoom
-    if (points.length >= 2) {
-      gestureRef.current = { start, origin: { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 }, distance: Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) }
-    } else if (points.length === 1) {
-      gestureRef.current = { start, origin: points[0], distance: 0 }
-    } else {
-      gestureRef.current = null
-    }
+    gestureRef.current = startGesture([...pointersRef.current.values()], zoom)
   }
   const handleZoomPointerDown = (event: React.PointerEvent<HTMLElement>) => {
     if (pointersRef.current.size === 0) suppressClickRef.current = false
@@ -62,21 +54,11 @@ export default function MobileStockHeatmap({ stocks, boxSizeRatio, colorScale, d
   const handleZoomPointerMove = (event: React.PointerEvent<HTMLElement>) => {
     if (!pointersRef.current.has(event.pointerId)) return
     pointersRef.current.set(event.pointerId, localPoint(event))
-    const gesture = gestureRef.current
-    if (!gesture) return
-    const points = [...pointersRef.current.values()]
-    if (points.length >= 2 && gesture.distance > 0) {
-      suppressClickRef.current = true
-      const mid = { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 }
-      setZoom(pinchTransform(gesture.start, gesture.distance, gesture.origin, Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y), mid, size.width, size.height))
-    } else if (points.length === 1 && gesture.start.scale > 1) {
-      const dx = points[0].x - gesture.origin.x
-      const dy = points[0].y - gesture.origin.y
-      if (suppressClickRef.current || Math.hypot(dx, dy) > 8) {
-        suppressClickRef.current = true
-        setZoom(panTransform(gesture.start, dx, dy, size.width, size.height))
-      }
-    }
+    if (!gestureRef.current) return
+    const next = moveGesture(gestureRef.current, [...pointersRef.current.values()], suppressClickRef.current, size.width, size.height)
+    if (!next) return
+    suppressClickRef.current = true
+    setZoom(next)
   }
   const handleZoomPointerEnd = (event: React.PointerEvent<HTMLElement>) => {
     pointersRef.current.delete(event.pointerId)

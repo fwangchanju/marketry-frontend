@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import { clampTransform, IDENTITY, interpolateTransform, focusTransform, nextWheelScale, panTransform, pinchTransform, type Point, type ZoomTransform } from '@/utils/mapZoom'
+import { clampTransform, IDENTITY, interpolateTransform, focusTransform, moveGesture, nextWheelScale, pinchTransform, startGesture, type MapGesture, type Point, type ZoomTransform } from '@/utils/mapZoom'
 import { HeatmapFocusContext, type HeatmapFocus } from '@/utils/heatmapFocus'
 import { HeatmapLabelZoomContext } from '@/utils/heatmapLabelZoom'
 import ZoomResetButton from '@/components/ZoomResetButton'
@@ -35,7 +35,7 @@ export default function HeatmapZoom({ width, height, resetKey, focus = null, chi
   // 이름 계산용 배율은 2% 단위로 묶어 손가락이 조금 움직일 때마다 모든 박스를 다시 계산하지 않게 한다.
   const labelZoom = useDeferredValue(Math.round(zoom.scale * 50) / 50)
   const pointers = useRef(new Map<number, Point>())
-  const gesture = useRef<{ start: ZoomTransform; origin: Point; distance: number } | null>(null)
+  const gesture = useRef<MapGesture | null>(null)
   const suppressClick = useRef(false)
   const containerRef = useRef<HTMLDivElement>(null)
   // 휠 확대는 직접 붙인 이벤트에서 처리하므로 최신 확대 값·크기를 ref로 읽는다.
@@ -129,18 +129,7 @@ export default function HeatmapZoom({ width, height, resetKey, focus = null, chi
     return { x: (event.clientX - rect.left) * ratio, y: (event.clientY - rect.top) * ratio }
   }
   const beginGesture = () => {
-    const points = [...pointers.current.values()]
-    if (points.length >= 2) {
-      gesture.current = {
-        start: zoom,
-        origin: { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 },
-        distance: Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y),
-      }
-    } else if (points.length === 1) {
-      gesture.current = { start: zoom, origin: points[0], distance: 0 }
-    } else {
-      gesture.current = null
-    }
+    gesture.current = startGesture([...pointers.current.values()], zoom)
   }
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     // 마우스는 왼쪽 버튼으로 끌 때만 손가락 하나와 같이 지도를 옮긴다(PC 브라우저에서 MOBILE 화면을 확인할 때).
@@ -156,23 +145,13 @@ export default function HeatmapZoom({ width, height, resetKey, focus = null, chi
     // 판 밖에서 마우스 버튼을 뗐으면 끌기를 끝낸다(버튼을 뗀 채 지나가는 마우스가 지도를 끌지 않게).
     if (event.pointerType === 'mouse' && event.buttons === 0) { handlePointerEnd(event); return }
     pointers.current.set(event.pointerId, localPoint(event))
-    const active = gesture.current
-    if (!active) return
-    const points = [...pointers.current.values()]
-    if (points.length >= 2 && active.distance > 0) {
-      suppressClick.current = true
-      const midpoint = { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 }
-      setZoom(pinchTransform(active.start, active.distance, active.origin, Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y), midpoint, width, height))
-    } else if (points.length === 1 && active.start.scale > 1) {
-      const dx = points[0].x - active.origin.x
-      const dy = points[0].y - active.origin.y
-      if (suppressClick.current || Math.hypot(dx, dy) > 8) {
-        // 실제로 끌기 시작한 뒤에만 마우스를 붙잡는다. 누르자마자 붙잡으면 클릭 대상이 지도 전체로 바뀌어 업종 헤더·종목 클릭이 먹히지 않는다.
-        if (event.pointerType === 'mouse' && !event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.setPointerCapture?.(event.pointerId)
-        suppressClick.current = true
-        setZoom(panTransform(active.start, dx, dy, width, height))
-      }
-    }
+    if (!gesture.current) return
+    const next = moveGesture(gesture.current, [...pointers.current.values()], suppressClick.current, width, height)
+    if (!next) return
+    // 실제로 끌기 시작한 뒤에만 마우스를 붙잡는다. 누르자마자 붙잡으면 클릭 대상이 지도 전체로 바뀌어 업종 헤더·종목 클릭이 먹히지 않는다.
+    if (event.pointerType === 'mouse' && !event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.setPointerCapture?.(event.pointerId)
+    suppressClick.current = true
+    setZoom(next)
   }
   const handlePointerEnd = (event: PointerEvent<HTMLDivElement>) => {
     pointers.current.delete(event.pointerId)

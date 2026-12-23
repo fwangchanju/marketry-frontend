@@ -59,3 +59,32 @@ export function interpolateTransform(from: ZoomTransform, to: ZoomTransform, pro
   const scale = 1 / mix(1 / from.scale, 1 / to.scale)
   return { scale, x: mix(from.x / from.scale, to.x / to.scale) * scale, y: mix(from.y / from.scale, to.y / to.scale) * scale }
 }
+
+// 손가락을 대거나 뗀 순간의 기준. 두 손가락이면 가운데 점과 간격을, 한 손가락이면 그 점을 기억한다.
+export interface MapGesture {
+  start: ZoomTransform
+  origin: Point
+  distance: number
+}
+
+const midpointOf = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
+const distanceOf = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+// 한 손가락이 이만큼(px) 움직여야 누르기가 아니라 끌기로 본다.
+const DRAG_THRESHOLD = 8
+
+export function startGesture(points: Point[], start: ZoomTransform): MapGesture | null {
+  if (points.length >= 2) return { start, origin: midpointOf(points[0], points[1]), distance: distanceOf(points[0], points[1]) }
+  if (points.length === 1) return { start, origin: points[0], distance: 0 }
+  return null
+}
+
+// 움직인 손가락 위치로 새 확대 상태를 구한다. 두 손가락은 확대, 확대한 뒤의 한 손가락은 이동이고 아직 움직일 때가 아니면 null이다.
+// isMoving은 이미 끌고 있는지다. 끌기 시작한 뒤에는 조금만 움직여도 따라간다.
+export function moveGesture(gesture: MapGesture, points: Point[], isMoving: boolean, width: number, height: number): ZoomTransform | null {
+  if (points.length >= 2 && gesture.distance > 0) {
+    return pinchTransform(gesture.start, gesture.distance, gesture.origin, distanceOf(points[0], points[1]), midpointOf(points[0], points[1]), width, height)
+  }
+  if (points.length !== 1 || gesture.start.scale <= 1) return null
+  if (!isMoving && distanceOf(points[0], gesture.origin) <= DRAG_THRESHOLD) return null
+  return panTransform(gesture.start, points[0].x - gesture.origin.x, points[0].y - gesture.origin.y, width, height)
+}

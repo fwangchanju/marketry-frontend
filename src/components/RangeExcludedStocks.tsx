@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import ToolbarPopup from '@/components/ToolbarPopup'
 import PopupHeader from '@/components/PopupHeader'
 import { DROPDOWN_SCROLL_CLASS, DROPDOWN_SNAP_ITEM_CLASS } from '@/components/dropdownStyle'
@@ -37,22 +38,7 @@ export default function RangeExcludedStocks({ excludedStocks, chartMarket }: Pro
   const rootRef = useRef<HTMLSpanElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    if (!isOpen) return
-    const handlePointerDown = (event: PointerEvent) => {
-      // MOBILE에서는 팝업이 document.body로 옮겨지므로 루트 밖이라도 팝업 안 클릭은 닫지 않는다.
-      if (!rootRef.current?.contains(event.target as Node) && !popupRef.current?.contains(event.target as Node)) setIsOpen(false)
-    }
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsOpen(false)
-    }
-    document.addEventListener('pointerdown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [isOpen])
+  useCloseOnOutside(isOpen, setIsOpen, rootRef, popupRef)
 
   const isPopupOpen = isOpen
   const hasExcluded = excludedStocks.length > 0

@@ -1,24 +1,15 @@
-import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
 import { SETTINGS_ACTION_CLASS } from '@/utils/settingsActionClass'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { adminMenu } from '@/utils/marketMenu'
+import { useCallback, useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getAdminDefaults, saveAdminDefaults } from '@/api/adminDefaults'
 import { MainLoadError } from '@/components/LoadState'
-import NavBar from '@/components/NavBar'
-import NavSubBar from '@/components/NavSubBar'
-import NavBarPageActions from '@/components/NavBarPageActions'
+import AdminPageFrame from '@/components/AdminPageFrame'
 import PageMainFrame from '@/components/PageMainFrame'
-import Toolbar from '@/components/Toolbar'
-import ToolbarModeText from '@/components/ToolbarModeText'
-import DisclaimerFooter from '@/components/DisclaimerFooter'
 import { InfoPageHeading } from '@/components/InfoDocument'
 import TelegramImageSettings, { CommonDefaultSettings, type CommonDefaultValues, type DefaultModeProfile } from '@/components/TelegramImageSettings'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
-import ScreenshotModal from '@/components/ScreenshotModal'
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
 import { useMarketValueTiers } from '@/hooks/useMarketValueTiers'
-import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import { useSession } from '@/hooks/useSession'
 import type { TelegramImageValues } from '@/hooks/useTelegramImageSetting'
 import { useDefaultPreferences, type DefaultProfiles } from '@/hooks/useDefaultPreferences'
@@ -31,7 +22,6 @@ import { isAdminSession } from '@/utils/adminAccess'
 import { appAlert, appConfirm } from '@/utils/appDialogBus'
 import { settingDefaultsFor } from '@/utils/settingDefaults'
 import { defaultExcludedTierLabels } from '@/utils/marketValueTier'
-import { screenshotElementToClipboard, copyDataUrlToClipboard } from '@/utils/screenshotToClipboard'
 import type { MarketValueTierItem } from '@/types/api'
 
 type DefaultProfile = DefaultModeProfile | 'common'
@@ -191,24 +181,8 @@ function savedView(profileSettings: Record<string, unknown> | undefined, profile
 }
 
 export default function AdminDefaultPage() {
-  const { data: session, isLoading } = useSession()
+  const { data: session } = useSession()
   const isAdmin = isAdminSession(session)
-  const [isShareOpen, setIsShareOpen] = useState(false)
-  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
-  const { isOnLeft: isSettingsOnLeft, toggleSide: toggleSettingsSide } = useSettingsPanelSide()
-  const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle')
-  const screenshotRef = useRef<HTMLDivElement>(null)
-  const handleCopy = async (previewSrc?: string | null) => {
-    if (!previewSrc && !screenshotRef.current) return
-    setCopyStatus('copying')
-    try {
-      if (previewSrc) await copyDataUrlToClipboard(previewSrc)
-      else if (screenshotRef.current) await screenshotElementToClipboard(screenshotRef.current)
-      setCopyStatus('copied')
-    } catch { setCopyStatus('error') }
-    finally { setTimeout(() => setCopyStatus('idle'), 2000) }
-  }
-  const copyLabel = copyStatus === 'copying' ? 'Copying' : copyStatus === 'copied' ? 'Copied' : copyStatus === 'error' ? 'Failed' : 'Copy'
   const { data: tiers = [] } = useMarketValueTiers()
   const queryClient = useQueryClient()
   const [snapshots, setSnapshots] = useState<Record<DefaultModeProfile, ProfileSnapshot | null>>({ marketry: null, exchange: null, mine: null })
@@ -296,33 +270,24 @@ export default function AdminDefaultPage() {
   }
   const isSavedNow = (profile: DefaultProfile) => savedSnapshots[profile] !== null && savedSnapshots[profile] === JSON.stringify(profile === 'common' ? commonCurrent : snapshots[profile])
 
-  return <div className="flex h-screen select-none flex-col overflow-hidden bg-ui-background">
-    <NavBar />
-    <NavSubBar actions={<NavBarPageActions isSettingsOnLeft={isSettingsOnLeft} onToggleSettingsSide={toggleSettingsSide} onToggleSettings={() => setIsSettingsOpen(previous => !previous)} isSettingsOpen={isSettingsOpen} onOpenShare={() => setIsShareOpen(true)} isScreenshotOpen={isShareOpen} />} />
-    <div className="flex min-h-0 flex-1">
-      <div className="main-settings-row relative z-10 flex min-h-0 min-w-0 flex-1 overflow-hidden bg-ui-background text-ui-white">
-        <div ref={screenshotRef} data-main-area className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
-          {isLoading ? <p role="status" className="m-auto text-base text-ui-text">관리자 권한을 확인하는 중입니다.</p> : !isAdmin ? <p className="m-auto text-center text-base text-ui-text">관리자 전용 페이지입니다.</p> : <>
-            <Toolbar><ToolbarModeText page="ADMIN" label="DEFAULT" showChevron menu={adminMenu('DEFAULT')} /></Toolbar>
-            <PageMainFrame borderless fixHeading className="p-0" heading={defaults.isError ? undefined : <div className="mx-auto w-full max-w-4xl"><InfoPageHeading flushBottom title="기본값" actions={<>{/* MODE 1~3 바로 가기. 머리(제목·설명·구분선)를 고정해 스크롤해도 버튼이 남는다(2026-12-13 사용자 결정, 배너 머리 버튼 모양). */}{MODE_PROFILES.map((profile, index) => <button key={profile} type="button" onClick={() => document.getElementById(`default-mode-${index + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2`}>MODE {index + 1}</button>)}</>} summary="관리자의 설정을 불러와 저장하면 유저의 기본값이 됩니다." /></div>}>
-              {defaults.isError ? <MainLoadError onRetry={() => void defaults.refetch()} /> : <article aria-label="기본값" className="mx-auto min-h-full w-full max-w-4xl space-y-5 [&>section:first-child]:scroll-mt-7">
-                {/* MODE 1은 첫 칸 위 여백(pt-7)만큼 남겨 맨 위에서 멈춘다. 공통 16px이면 맨 위에서 눌러도 12px 내려갔다. MODE 2·3은 앞 칸 구분선이 보이지 않게 공통 16px 그대로 둔다. */}
-                {/* 머리의 MODE 1~3 버튼이 이 자리로 바로 내려간다(2026-12-13 사용자 요청, 배너 페이지 머리 버튼 모양). */}
-                {MODE_PROFILES.map((profile, index) => <TelegramImageSettings key={profile} id={`default-mode-${index + 1}`} number={String(index + 1)} title={`MODE ${index + 1}`} profileLabel={PROFILE_LABELS[profile]} sources={profile === 'exchange' ? EXCHANGE_SOURCES : undefined} tagRows={profile === 'marketry' ? marketryTags.rows : profile === 'exchange' ? exchangeTags.rows : undefined} saved={savedView(defaults.data?.[profile], profile, tiers, profile === 'mine' ? defaults.data?.marketry : undefined)} current={snapshots[profile]?.values ?? null} loadState={loadStates[profile]} isSaved={isSavedNow(profile)} onLoad={() => handleLoad(profile)} onSave={() => void handleSave(profile)} />)}
-                <CommonDefaultSettings number="4" saved={savedCommon} current={commonCurrent} loadState={loadStates.common} isSaved={isSavedNow('common')} onLoad={() => handleLoad('common')} onSave={() => void handleSave('common')} />
-              </article>}
-            </PageMainFrame>
-          </>}
-          <DisclaimerFooter />
-        </div>
-        {isAdmin && <div className={`flex shrink-0 ${isSettingsOnLeft ? 'order-first' : ''}`}>
-          <SettingsPanel pageLabel="Default" showPreferenceActions={false} isOpen={isSettingsOpen} onOpenChange={setIsSettingsOpen} isOnLeft={isSettingsOnLeft} sectionOrder={['adminManage']} sectionLabelOverrides={{ adminManage: '기본값' }}>
-            <SettingsPanelGroup section="adminManage"><div className="settings-plain-content"><div className="settings-ops-item flex h-[180px] items-center justify-center text-center text-sm text-ui-muted">기본값은 메인 영역에서 설정합니다.</div></div></SettingsPanelGroup>
-          </SettingsPanel>
-        </div>}
-      </div>
-    </div>
-    {isAdmin && MODE_PROFILES.map(profile => loadVersions[profile] > 0 && <ProfileReader key={`${profile}-${loadVersions[profile]}`} profile={profile} onSnapshot={updateSnapshot} />)}
-    {isShareOpen && <ScreenshotModal onClose={() => setIsShareOpen(false)} onCopy={handleCopy} copyLabel={copyLabel} isCopying={copyStatus === 'copying'} screenshotTarget={screenshotRef.current} />}
-  </div>
+  return (
+    <AdminPageFrame
+      label="DEFAULT"
+      settingsPanel={panel => (
+        <SettingsPanel pageLabel="Default" showPreferenceActions={false} {...panel} sectionOrder={['adminManage']} sectionLabelOverrides={{ adminManage: '기본값' }}>
+          <SettingsPanelGroup section="adminManage"><div className="settings-plain-content"><div className="settings-ops-item flex h-[180px] items-center justify-center text-center text-sm text-ui-muted">기본값은 메인 영역에서 설정합니다.</div></div></SettingsPanelGroup>
+        </SettingsPanel>
+      )}
+    >
+      <PageMainFrame borderless fixHeading className="p-0" heading={defaults.isError ? undefined : <div className="mx-auto w-full max-w-4xl"><InfoPageHeading flushBottom title="기본값" actions={<>{/* MODE 1~3 바로 가기. 머리(제목·설명·구분선)를 고정해 스크롤해도 버튼이 남는다(2026-12-13 사용자 결정, 배너 머리 버튼 모양). */}{MODE_PROFILES.map((profile, index) => <button key={profile} type="button" onClick={() => document.getElementById(`default-mode-${index + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2`}>MODE {index + 1}</button>)}</>} summary="관리자의 설정을 불러와 저장하면 유저의 기본값이 됩니다." /></div>}>
+        {defaults.isError ? <MainLoadError onRetry={() => void defaults.refetch()} /> : <article aria-label="기본값" className="mx-auto min-h-full w-full max-w-4xl space-y-5 [&>section:first-child]:scroll-mt-7">
+          {/* MODE 1은 첫 칸 위 여백(pt-7)만큼 남겨 맨 위에서 멈춘다. 공통 16px이면 맨 위에서 눌러도 12px 내려갔다. MODE 2·3은 앞 칸 구분선이 보이지 않게 공통 16px 그대로 둔다. */}
+          {/* 머리의 MODE 1~3 버튼이 이 자리로 바로 내려간다(2026-12-13 사용자 요청, 배너 페이지 머리 버튼 모양). */}
+          {MODE_PROFILES.map((profile, index) => <TelegramImageSettings key={profile} id={`default-mode-${index + 1}`} number={String(index + 1)} title={`MODE ${index + 1}`} profileLabel={PROFILE_LABELS[profile]} sources={profile === 'exchange' ? EXCHANGE_SOURCES : undefined} tagRows={profile === 'marketry' ? marketryTags.rows : profile === 'exchange' ? exchangeTags.rows : undefined} saved={savedView(defaults.data?.[profile], profile, tiers, profile === 'mine' ? defaults.data?.marketry : undefined)} current={snapshots[profile]?.values ?? null} loadState={loadStates[profile]} isSaved={isSavedNow(profile)} onLoad={() => handleLoad(profile)} onSave={() => void handleSave(profile)} />)}
+          <CommonDefaultSettings number="4" saved={savedCommon} current={commonCurrent} loadState={loadStates.common} isSaved={isSavedNow('common')} onLoad={() => handleLoad('common')} onSave={() => void handleSave('common')} />
+        </article>}
+      </PageMainFrame>
+      {MODE_PROFILES.map(profile => loadVersions[profile] > 0 && <ProfileReader key={`${profile}-${loadVersions[profile]}`} profile={profile} onSnapshot={updateSnapshot} />)}
+    </AdminPageFrame>
+  )
 }
