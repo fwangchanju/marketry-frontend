@@ -64,6 +64,8 @@ interface Props {
   mobilePopupEnlarged?: boolean
   // 지도 첫 화면 대분류의 링크(업종 번호 → 링크 번호). 같은 링크끼리 옆에 모은다. 링크는 툴바의 링크 팝업에서 바꾼다(2026-12-23).
   sectorTags?: ReadonlyMap<number, number>
+  // 링크 팝업이 열려 있는 동안만 true — 이때 바뀐 링크만 이동·테두리로 보여 준다.
+  animateTagChange?: boolean
   // 그룹명 앞에 링크 색 아이콘을 그린다(링크 팝업의 스위치, 지도 첫 화면 대분류만).
   showSectorLinkIcon?: boolean
   // 넘기면 지도 자체 확대(휠·두 손가락)를 켠다. 값이 바뀌면(시장·경로 이동) 처음 크기로 돌아간다.
@@ -150,6 +152,7 @@ export default function Heatmap({
   captureRowMetric,
   mobilePopupEnlarged = false,
   sectorTags,
+  animateTagChange = false,
   showSectorLinkIcon = false,
   zoomKey,
   focus,
@@ -201,8 +204,8 @@ export default function Heatmap({
   // 시가총액 차이를 거듭제곱으로 압축하는 비율을 레이아웃 계산에 전달한다.
   const sectors = useHeatmapLayout(groups, selfSectorName, size.width, size.height, boxSizeMarketCapRatio, stretch, tile, depth === 0 ? sectorTags : undefined)
 
-  // 링크를 바꾸면(링크 팝업) 대분류들이 옛 자리에서 새 자리로 미끄러지고, 모인 자리를 링크 색 테두리로 잠깐 보여 준다.
-  // 바뀐 링크는 받은 값을 앞 값과 비교해 찾는다(그리는 중에 상태를 맞추는 방식). 자리는 그린 뒤마다 적어 두고, 링크가 바뀐 그림에서만 옛 자리부터 움직인다.
+  // 링크 팝업에서 링크를 바꾸면 대분류들이 옛 자리에서 새 자리로 미끄러지고, 모인 자리를 링크 색 테두리로 잠깐 보여 준다.
+  // 바뀐 링크는 받은 값을 앞 값과 비교해 찾는다(그리는 중에 상태를 맞추는 방식). 모드·나라를 바꿔 링크가 달라진 것은 편집이 아니라서 보여 주지 않는다. 자리는 그린 뒤마다 적어 두고, 링크가 바뀐 그림에서만 옛 자리부터 움직인다.
   const contentRef = useRef<HTMLDivElement>(null)
   const lastPositionsRef = useRef<Map<string, { left: number; top: number }>>(new Map())
   const animatedTagMoveRef = useRef(0)
@@ -211,10 +214,12 @@ export default function Heatmap({
   const [flashTag, setFlashTag] = useState<number | null>(null)
   if (seenSectorTags !== sectorTags) {
     setSeenSectorTags(sectorTags)
-    const changed = depth === 0 ? changedSectorTag(seenSectorTags, sectorTags) : undefined
+    const changed = depth === 0 && animateTagChange ? changedSectorTag(seenSectorTags, sectorTags) : undefined
     if (changed !== undefined) {
       setFlashTag(changed)
       setTagMove(count => count + 1)
+    } else if (flashTag !== null) {
+      setFlashTag(null)
     }
   }
   const topBoxes = useCallback(() => [...(contentRef.current?.children ?? [])].filter((el): el is HTMLElement => el instanceof HTMLElement && el.dataset.sectorId !== undefined), [])
