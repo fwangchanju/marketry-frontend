@@ -2172,10 +2172,10 @@ export function SettingsExcludeSection({
                 key={sector.sectorId}
                 type="button"
                 onClick={async () => {
-                  if (!await appConfirm(`[${sector.sectorName}]\n맵으로 복원하시겠습니까?`, { title: '그룹 복원' })) return
+                  if (!await appConfirm(`[${sector.sectorName}]\n지도로 복원하시겠습니까?`, { title: '그룹 복원' })) return
                   onRemoveExcludedSector(sector.sectorId)
                 }}
-                aria-label={`${sector.sectorName} 맵에 다시 표시`}
+                aria-label={`${sector.sectorName} 지도에 다시 표시`}
                 data-hint={excludedSectorHint(sector.sectorName, sector.coveredByParent, sector.stockCount)}
                 // 업종 제외 스위치를 끄면 목록이 흐려지고 눌리지 않는다(위의 거래 정지 고정 항목은 늘 적용되므로 제외한다).
                 inert={!sectorFilterEnabled}

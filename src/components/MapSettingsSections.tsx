@@ -51,7 +51,7 @@ export function MapExperimentSections({
         enabled={stockMoveEnabled}
         onChange={enabled => {
           onChangeStockMoveEnabled(enabled)
-          if (enabled) void appAlert('종목 이동 기능은 저장되지 않습니다.\n임시로 살펴보시고 커스텀 페이지를 이용바랍니다.', { title: '종목 이동' })
+          if (enabled) void appAlert('종목 이동 기능은 저장되지 않습니다.\n임시로 살펴보시고 STOCK 페이지를 이용바랍니다.', { title: '종목 이동' })
         }}
       />
     </div>
