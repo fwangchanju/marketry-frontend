@@ -1,4 +1,4 @@
-import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
+import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
 import { useRef, useState } from 'react'
 import NavBar from '@/components/NavBar'
 import NavSubBar from '@/components/NavSubBar'
@@ -23,7 +23,7 @@ export default function AdminPage() {
   const { data: session, isLoading } = useSession()
   const isAdmin = isAdminSession(session)
   const [isShareOpen, setIsShareOpen] = useState(false)
-  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
+  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
   const { isOnLeft: isSettingsOnLeft, toggleSide: toggleSettingsSide } = useSettingsPanelSide()
   // 설정창 항목은 회원 표가 그려 준다(검색·정렬·필터 상태가 표에 있어서) — 자리만 여기서 만든다.
   const [specialTarget, setSpecialTarget] = useState<HTMLElement | null>(null)

@@ -14,7 +14,7 @@ import ScrollArea from '@/components/ScrollArea'
 import SettingsPanel, { SettingsAverageModeSection, SettingsBeforeMinutesSection, SettingsColorSection, SettingsExcludeSection, SettingsGraphDepthSection, SettingsMarketValueSection, SettingsPanelGroup, SettingsStrongIndustryColorSection, type SettingsPanelSectionId } from '@/components/SettingsPanel'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import Toolbar from '@/components/Toolbar'
-import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
+import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
 import { useScreenshotShare } from '@/hooks/useScreenshotShare'
 import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import type { MarketColors, MarketFilters, MarketGraph, MarketIndexBar, MarketPanel, MarketScreenData } from '@/markets/marketContract'
@@ -55,7 +55,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const isRange = period.rangeStart !== null
   const screenshotRef = useRef<HTMLDivElement>(null)
   const { target: screenshotTarget, isOpen: isShareOpen, open: openScreenshot, close: closeScreenshot, copy, copyLabel, isCopying } = useScreenshotShare()
-  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
+  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
   const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
   const excludedSectorIds = sectorExclusion.excludedIds as Set<number>
   const excludedTiers = valueRange.excluded

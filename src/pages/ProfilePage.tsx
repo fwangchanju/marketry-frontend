@@ -1,4 +1,4 @@
-import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
+import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { isAxiosError } from 'axios'
@@ -66,7 +66,7 @@ export default function ProfilePage() {
   const [isImageBusy, setIsImageBusy] = useState(false)
   const [nicknameFocused, setNicknameFocused] = useState(false)
   const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
-  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
+  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle')
 
@@ -419,9 +419,9 @@ export default function ProfilePage() {
           </PageMainFrame>
           <DisclaimerFooter />
         </main>
-        {isSettingsOpen && <div className={`flex shrink-0 ${isOnLeft ? 'order-first' : ''}`}>
-          <PageInfoPanel title="Account" tabLabel="PROFILE" description="이메일과 프로필을 관리합니다." note="닉네임 변경은 7일마다 가능합니다." icon="member" />
-        </div>}
+        <div className={`flex shrink-0 ${isOnLeft ? 'order-first' : ''}`}>
+          <PageInfoPanel isOpen={isSettingsOpen} isOnLeft={isOnLeft} title="Account" tabLabel="PROFILE" description="이메일과 프로필을 관리합니다." note="닉네임 변경은 7일마다 가능합니다." icon="member" />
+        </div>
         </div>
       </div>
       {isShareOpen && (

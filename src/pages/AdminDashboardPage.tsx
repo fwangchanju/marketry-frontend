@@ -1,6 +1,7 @@
 import { LoadNote } from '@/components/LoadState'
 import ScrollArea from '@/components/ScrollArea'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
+import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { adminMenu } from '@/utils/marketMenu'
 import { useQuery } from '@tanstack/react-query'
@@ -54,7 +55,7 @@ export default function AdminDashboardPage() {
   const { data: session, isLoading } = useSession()
   const isAdmin = isAdminSession(session)
   const [isShareOpen, setIsShareOpen] = useState(false)
-  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
+  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
   const { isOnLeft: isSettingsOnLeft, toggleSide: toggleSettingsSide } = useSettingsPanelSide()
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle')
   // 고른 기간은 이 브라우저에 기억한다(2026-12-04 사용자 지시). 예전에 저장된 값이 지금 선택지에 없으면 14일로 본다.

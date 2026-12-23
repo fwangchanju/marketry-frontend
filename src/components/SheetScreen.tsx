@@ -10,7 +10,7 @@ import ScreenshotModal from '@/components/ScreenshotModal'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import ToolbarModeText from '@/components/ToolbarModeText'
-import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
+import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
 import { usePageSetting } from '@/hooks/usePageSetting'
 import { useScreenshotShare } from '@/hooks/useScreenshotShare'
 import { useIsLoggedIn } from '@/hooks/useSession'
@@ -67,7 +67,7 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
   const [emptyMessageArea, setEmptyMessageArea] = useState<HTMLDivElement | null>(null)
   const screenshotRef = useRef<HTMLDivElement>(null)
   useEffect(() => { setEmptyMessageArea(screenshotRef.current) }, [])
-  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
+  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
   const { target: screenshotTarget, isOpen: isShareOpen, open: openScreenshot, close: closeScreenshot, copy, copyLabel, isCopying } = useScreenshotShare()
   const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
   const tabLabel = isStock ? '종목' : '섹터'

@@ -15,7 +15,7 @@ import { HiddenSummaryCaptureFrames, SortableSummaryScreenFrames } from '@/compo
 import MarketToolbar from '@/components/MarketToolbar'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import Toolbar from '@/components/Toolbar'
-import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
+import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
 import { useScreenshotShare } from '@/hooks/useScreenshotShare'
 import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import { useSummaryFrameOrder } from '@/hooks/useSummaryFrameOrder'
@@ -56,7 +56,7 @@ export default function SummaryScreen({ market, menu, taxonomy, filters, colors,
   const mainRef = useRef<HTMLDivElement>(null)
   const fixedCaptureRef = useRef<HTMLDivElement>(null)
   const { target: screenshotTarget, isOpen: isShareOpen, open: openScreenshot, close: closeScreenshot, copy, copyLabel, isCopying } = useScreenshotShare()
-  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
+  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
   const { frameSensors, safeSummaryFrameOrder, handleFrameDragEnd, orderFrames } = useSummaryFrameOrder()
   const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
   const badgeStyleProps = frameBadgeStyle(taxonomy, strongIndustryColor)
