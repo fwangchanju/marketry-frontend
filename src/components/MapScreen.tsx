@@ -18,17 +18,12 @@ import type { StockDrop } from '@/hooks/useStockDrag'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import NavBar from '@/components/NavBar'
 import NavSubBar from '@/components/NavSubBar'
-import SettingsPanel, {
-  SettingsPanelGroup,
-  SettingsMarketValueSection,
-  SettingsSectorLevelSection,
-  SettingsExcludeSection,
-  SettingsColorSection,
-  SettingsStrongIndustryColorSection,
-  SettingsTopPickSection,
-  SettingsStockSizeSelector,
-  type SettingsPanelSectionId,
-} from '@/components/SettingsPanel'
+import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
+import { SettingsMarketValueSection, SettingsExcludeSection } from '@/components/settings/StockCompositionSections'
+import { SettingsSectorLevelSection, SettingsTopPickSection } from '@/components/settings/SectorSections'
+import { SettingsColorSection, SettingsStrongIndustryColorSection } from '@/components/settings/CommonSections'
+import { SettingsStockSizeSelector } from '@/components/settings/StockBoxSections'
+import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
 import ScreenshotModal from '@/components/ScreenshotModal'
 import Heatmap from '@/components/Heatmap'
 import MobileMapHeatmapFrame from '@/components/MobileMapHeatmapFrame'
