@@ -1,4 +1,5 @@
 import { useMarketSnapshotTimes } from '@/markets/useMarketQuotes'
+import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { getSnapshotDays } from '@/api/heatmap'
@@ -454,6 +455,8 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
   const rangeStartDate = rangeStartTime?.slice(0, 10) ?? null // 기간을 보는 중인지 가리는 데만 쓴다
 
   const [isRangeMode, setIsRangeMode] = useState(false)
+  // 마지막으로 누른 하루·기간 버튼을 기억해 다음에 달력을 열 때 그 방식으로 시작한다(2026-12-23 사용자 요청). 모든 국가·화면이 같이 쓴다.
+  const [prefersRange, setPrefersRange] = useLocalPersistedState('datePicker.rangeMode', false)
   // 하루 고르기 — snapshotTime이 null이면 실시간(오늘)이다.
   const [draftDay, setDraftDay] = useState<{ date: string; snapshotTime: string | null } | null>(null)
   // 기간 고르기 — 시작일·종료일 대기 값.
@@ -513,12 +516,14 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
       return
     }
     prepareRange()
-    setIsRangeMode(isViewingRange)
+    // 기간을 보는 중이면 항상 기간으로 연다(보는 화면과 버튼이 어긋나지 않게).
+    setIsRangeMode(isViewingRange || (prefersRange && onSelectRange !== undefined))
     setIsOpen(true)
   }
 
   const switchMode = (toRange: boolean) => {
     if (toRange === isRangeMode) return
+    setPrefersRange(toRange)
     if (toRange) {
       const selectedDay = draftDay ?? (isPast && viewedSnapshotTime ? { date: viewedSnapshotTime.slice(0, 10), snapshotTime: viewedSnapshotTime } : null)
       // 오늘 선택은 snapshotTime이 null이므로 종가 목록 또는 현재 스냅샷의 시각을 이어받는다.
