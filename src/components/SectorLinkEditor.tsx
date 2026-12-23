@@ -4,8 +4,6 @@ import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } fr
 import { CheckIcon, CloseIcon, LinkIcon } from '@/components/icons/AppIcons'
 import { SECTOR_TAG_COLORS } from '@/utils/sectorTags'
 import NewBadge from '@/components/NewBadge'
-import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_Z_CLASS, mobilePopupTopBelowHeader } from '@/utils/mobilePopupScale'
-import { swallowNextClick } from '@/utils/swallowNextClick'
 
 // 지도 링크 편집(2026-12-23 사용자 결정) — 툴바의 링크 아이콘으로 열고, 다섯 색과 "없음" 줄에 지금 붙은 그룹을 모두 보여 준다.
 // 그룹을 먼저 고른 뒤 색(원 + 이름)을 누르면 그 색으로 옮긴다. 바꾸는 즉시 저장되고 팝업은 열린 채로 뒤 지도가 자리를 바꾼다.
@@ -35,19 +33,10 @@ export function SectorLinkToolbarButton({ isOpen, onToggle, buttonRef }: ButtonP
   )
 }
 
-// MOBILE 상단 줄 — 돋보기와 같은 크기·선 굵기.
-export function SectorLinkMobileButton({ isOpen, onToggle, buttonRef }: ButtonProps) {
-  return (
-    <button ref={buttonRef} type="button" aria-label="링크" aria-haspopup="dialog" aria-expanded={isOpen} onClick={onToggle} className={`flex h-[44px] w-[40px] items-center justify-center border-0 bg-transparent p-0 ${isOpen ? 'text-[var(--brand)]' : 'text-ui-text'}`}>
-      <LinkIcon strokeWidth={1.4} className="h-[22px] w-[22px]" aria-hidden="true" />
-    </button>
-  )
-}
-
 const COLOR_BUTTON_CLASS = 'flex w-[62px] shrink-0 items-center gap-1.5 rounded-md border-0 bg-transparent px-1 py-0.5 text-left text-[14px] font-bold text-ui-background outline-none enabled:cursor-pointer enabled:hover:bg-black/[.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ui-background)] disabled:cursor-default'
 const CHIP_CLASS = 'inline-flex h-6 cursor-pointer items-center gap-[3px] rounded-full border-[1.5px] px-2 text-[13px] text-ui-background outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ui-background)]'
 
-export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, onToggleIcon, isMobile, onClose, triggerRef }: {
+export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, onToggleIcon, onClose, triggerRef }: {
   // 지도 첫 화면의 대분류(시가총액 큰 순).
   groups: readonly SectorLinkGroup[]
   tagOf: (id: number) => number | null
@@ -55,34 +44,29 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
   // 그룹명 앞 링크 아이콘 켜기·끄기(2026-12-23 사용자 결정, 다른 지도 표시 설정처럼 저장한다).
   showIcon: boolean
   onToggleIcon: () => void
-  isMobile: boolean
   onClose: () => void
   triggerRef: RefObject<HTMLButtonElement | null>
 }) {
   const popupRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<number | null>(null)
-  // PC는 버튼 바로 아래 오른쪽 끝에 맞추고, MOBILE은 상단 줄 바로 아래 가운데(MOBILE 팝업 규칙 4번).
-  const [position, setPosition] = useState<{ top: number; right: number }>({ top: 0, right: 0 })
+  // PC는 버튼 바로 아래 오른쪽 끝에 맞춘다. MOBILE에는 링크 버튼이 없다(2026-12-23 사용자 결정).
   useLayoutEffect(() => {
-    const trigger = triggerRef.current
-    if (isMobile) {
-      setPosition({ top: mobilePopupTopBelowHeader(trigger), right: 0 })
-      return
-    }
-    const rect = trigger?.getBoundingClientRect()
-    if (rect) setPosition({ top: rect.bottom + 6, right: Math.max(8, window.innerWidth - rect.right) })
-  }, [isMobile, triggerRef])
+    const rect = triggerRef.current?.getBoundingClientRect()
+    const popup = popupRef.current
+    if (!rect || !popup) return
+    popup.style.top = `${rect.bottom + 6}px`
+    popup.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`
+  }, [triggerRef])
 
   useEffect(() => {
     const onDown = (event: PointerEvent) => {
       const target = event.target as Node
       if (popupRef.current?.contains(target) || triggerRef.current?.contains(target)) return
-      if (isMobile) swallowNextClick()
       onClose()
     }
     document.addEventListener('pointerdown', onDown, true)
     return () => document.removeEventListener('pointerdown', onDown, true)
-  }, [isMobile, onClose, triggerRef])
+  }, [onClose, triggerRef])
 
   const move = (tag: number | null) => {
     if (selected === null) return
@@ -107,8 +91,7 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
         onClose()
         triggerRef.current?.focus()
       }}
-      className={`fixed select-none rounded-[9px] bg-ui-popup px-2.5 pb-2.5 pt-2 text-ui-background shadow-2xl ${isMobile ? `inset-x-3 ${MOBILE_POPUP_Z_CLASS}` : 'z-[9999] w-[380px] max-w-[calc(100vw-16px)]'}`}
-      style={isMobile ? { top: position.top } : { top: position.top, right: position.right }}
+      className="fixed z-[9999] w-[380px] max-w-[calc(100vw-16px)] select-none rounded-[9px] bg-ui-popup px-2.5 pb-2.5 pt-2 text-ui-background shadow-2xl"
     >
       <div className="flex items-center gap-2 border-b border-[var(--ui-popup-border)] px-0.5 pb-1.5">
         <LinkIcon strokeWidth={2} className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -153,5 +136,5 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
       </div>
     </div>
   )
-  return createPortal(isMobile ? <><div aria-hidden="true" className={MOBILE_POPUP_BACKDROP_CLASS} />{panel}</> : panel, document.body)
+  return createPortal(panel, document.body)
 }
