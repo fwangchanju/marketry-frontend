@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { groupByTag, sectorTagKey, sectorTagsById, withSectorTag } from './sectorTags.ts'
+import { changedSectorTag, groupByTag, sectorLinkColor, sectorTagKey, sectorTagsById, withSectorTag } from './sectorTags.ts'
 
 const sectors = [{ sectorId: 1, stableKey: 'a' }, { sectorId: 2 }, { sectorId: 3, stableKey: 'c' }, { sectorId: 4, stableKey: 'd' }]
 
@@ -24,4 +24,20 @@ test('같은 태그가 둘 이상일 때만 한 덩어리로 모은다', () => {
   const ids = groups => groups.map(group => group.map(sector => sector.sectorId))
   assert.deepEqual(ids(groupByTag(sectors, new Map([[1, 0], [3, 0], [4, 1]]))), [[1, 3], [2], [4]])
   assert.deepEqual(ids(groupByTag(sectors, undefined)), [[1], [2], [3], [4]])
+})
+
+test('링크 팝업에서 바꾼 링크만 찾는다(붙이기·옮기기는 새 번호, 떼기는 null, 같으면 없음)', () => {
+  const before = new Map([[1, 0], [2, 1]])
+  assert.equal(changedSectorTag(before, new Map([[1, 0], [2, 1], [3, 2]])), 2)
+  assert.equal(changedSectorTag(before, new Map([[1, 3], [2, 1]])), 3)
+  assert.equal(changedSectorTag(before, new Map([[2, 1]])), null)
+  assert.equal(changedSectorTag(before, new Map([[1, 0], [2, 1]])), undefined)
+  assert.equal(changedSectorTag(undefined, before), undefined)
+})
+
+test('그룹명 앞 링크 아이콘 색은 링크가 있을 때만', () => {
+  const tags = new Map([[1, 1]])
+  assert.equal(sectorLinkColor(tags, 1), '#e8862e')
+  assert.equal(sectorLinkColor(tags, 2), undefined)
+  assert.equal(sectorLinkColor(undefined, 1), undefined)
 })

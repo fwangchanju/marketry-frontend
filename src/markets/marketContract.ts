@@ -126,6 +126,9 @@ export interface MarketMap {
   // 대분류에 붙인 태그와 바꾸기.
   sectorTags: SectorTags
   setSectorTags: (tags: SectorTags) => void
+  // 그룹명 앞 링크 아이콘을 보일지(링크 팝업의 스위치).
+  sectorLinkIconEnabled: boolean
+  setSectorLinkIconEnabled: (enabled: boolean) => void
   sectorLevel: ComponentProps<typeof SettingsSectorLevelSection>
   topPick: ComponentProps<typeof SettingsTopPickSection>
   // 거래 정지로 지도 자료에서 빠진 종목. 종목 검색 창이 열려 있을 때만 받는다(setNeeded). 따로 빠지는 종목이 없는 시장은 null.

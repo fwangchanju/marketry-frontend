@@ -53,6 +53,7 @@ import { reportClientMetric } from '@/utils/clientMetrics'
 import { preloadCaptureFonts } from '@/utils/captureFonts'
 import { collectHiddenReasons } from '@/utils/hiddenStockReason'
 import MapStockSearch, { MapStockSearchChip, MapStockSearchMobileButton } from '@/components/MapStockSearch'
+import SectorLinkEditor, { SectorLinkMobileButton, SectorLinkToolbarButton } from '@/components/SectorLinkEditor'
 import type { HeatmapFocus } from '@/utils/heatmapFocus'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import { useMapDrilldownHistory, useMapSectorEntry } from '@/hooks/useMapDrilldownHistory'
@@ -209,6 +210,12 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     const sector = rootNodes.find(node => node.sectorId === sectorId)
     if (sector) map.setSectorTags(withSectorTag(map.sectorTags, sectorTagKey(sector), tag))
   }
+  // 링크 팝업(툴바의 링크 아이콘, 2026-12-23). 지금 지도에 보이는 첫 화면 대분류를 시가총액 큰 순으로 보여 준다(그룹 제외·빈 그룹은 빼고).
+  const [isLinkOpen, setIsLinkOpen] = useState(false)
+  const linkButtonRef = useRef<HTMLButtonElement>(null)
+  const closeLink = useCallback(() => setIsLinkOpen(false), [])
+  const linkGroups = useMemo(() => [...filteredRootNodes].sort((a, b) => b.totalMarketValue - a.totalMarketValue).map(node => ({ id: node.sectorId, name: node.sectorName })), [filteredRootNodes])
+  const linkButtonProps = { isOpen: isLinkOpen, onToggle: () => setIsLinkOpen(open => !open), buttonRef: linkButtonRef }
   // 종목 지도에서 업종 지도로 스와이프할 때 따라올 미리보기. 업종 지도 화면과 같은 크기·박스 비율로 그린다.
   const sectorPreviewItems = useMemo(() => {
     const source: MobileSectorMapItem[] = groups.map(group => ({
@@ -276,6 +283,18 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     setSearchFocus({ stockCode })
   }
   const searchButtonProps = { isOpen: canSearch, disabled: isSearchDisabled, onToggle: () => setIsSearchOpen(open => !open), buttonRef: searchButtonRef }
+  const linkEditorNode = isLinkOpen && !isMobileCaptureMode && (
+    <SectorLinkEditor
+      groups={linkGroups}
+      tagOf={id => tagById.get(id) ?? null}
+      onSetTag={handleChangeSectorTag}
+      showIcon={map.sectorLinkIconEnabled}
+      onToggleIcon={() => map.setSectorLinkIconEnabled(!map.sectorLinkIconEnabled)}
+      isMobile={isMobileMapFrame}
+      onClose={closeLink}
+      triggerRef={linkButtonRef}
+    />
+  )
   const stockSearchNode = canSearch && <MapStockSearch nodes={searchNodes} hiddenReasons={hiddenReasons} isMobile={isMobileMapFrame} onSelect={row => handleSearchSelect(row.code)} onClose={closeSearch} triggerRef={searchButtonRef} />
   // 끌어서 놓은 종목을 화면에서만 옮긴다. 저장되지 않는다는 안내는 켤 때 한 번만 띄운다.
   const handleMoveStock = (drop: StockDrop) => {
@@ -327,7 +346,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     return () => window.clearTimeout(timeoutId)
   }, [canPreloadCaptureFonts, routeMarket])
   // PC 툴바. 화면에서는 이 자리에, MOBILE 판에서는 캡처와 같은 방식으로 복제할 원본으로 쓴다.
-  const mapToolbarNode = <Toolbar><MarketToolbar page="MAP" market={market} menu={menu} right={isMobileMapFrame ? null : (
+  const mapToolbarNode = <Toolbar><MarketToolbar page="MAP" market={market} menu={menu} leadingIcon={isMobileMapFrame || isMobileCaptureMode ? null : <SectorLinkToolbarButton {...linkButtonProps} />} right={isMobileMapFrame ? null : (
     // 캡처는 화면의 폭을 그대로 옮기고 돋보기만 뺀다. 오른쪽에 붙여야 빈 돋보기 자리 때문에 분류 배지가 밀리지 않는다.
     <span data-capture-fit className="flex min-w-0 items-center justify-end gap-1">
       {!isMobileCaptureMode && <MapStockSearchChip {...searchButtonProps} />}
@@ -394,7 +413,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                   topPickSectorKeys,
                   strongIndustryColor,
                   sectorTags: tagById,
-                  onChangeSectorTag: isMobileMapFrame ? handleChangeSectorTag : undefined,
+                  showSectorLinkIcon: map.sectorLinkIconEnabled,
                   zoomOutRequestDepth: isMobileMapFrame ? zoomOutRequestDepth : null,
                   onZoomOutComplete: isMobileMapFrame ? handleZoomOutComplete : () => {},
                   captureRowMetric,
@@ -445,7 +464,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           onSwipe={direction => navigate(direction === 'next' ? routes.summary : routes.graph)}
           toolbar={mapToolbarNode}
           pageTitle="MAP"
-          topAction={<MapStockSearchMobileButton {...searchButtonProps} />}
+          topAction={<><SectorLinkMobileButton {...linkButtonProps} /><MapStockSearchMobileButton {...searchButtonProps} /></>}
           frameHeight={MAP_MOBILE_CAPTURE_FRAME_HEIGHT * mobileFrameScale}
           frame={mobileFrameNode || mobileStatusFrame}
           nextPreview={sectorPreview}
@@ -455,6 +474,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           onChangeBoxSize={onChangeMobileBoxSizeRatio}
         />
         {stockSearchNode}
+        {linkEditorNode}
       </>
     )
   }
@@ -486,6 +506,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
               <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">
               {features.timeWindowNotice}
               {stockSearchNode}
+              {linkEditorNode}
               {path.length > 0 && (
                 // 이름마다 "그 단계로만" 이동하는 링크다 — 줄 전체를 눌러 전체로 가던 동작은 없앴다. 지금 보고 있는 마지막 이름은 현재 위치 표시다.
                 <PathBar
@@ -546,7 +567,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                     topPickSectorKeys={topPickSectorKeys}
                     strongIndustryColor={strongIndustryColor}
                     sectorTags={tagById}
-                    onChangeSectorTag={handleChangeSectorTag}
+                    showSectorLinkIcon={map.sectorLinkIconEnabled}
                     zoomOutRequestDepth={zoomOutRequestDepth}
                     stockMoveEnabled={stockMoveEnabled && !isMobileCaptureMode}
                     onMoveStock={handleMoveStock}

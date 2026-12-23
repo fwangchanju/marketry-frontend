@@ -34,6 +34,7 @@ export default function SnapshotMobile({ market, mode }: { market: SnapshotMarke
   const { filteredRootNodes } = useFilteredHeatmap(tree, excludedSectorIds, tierRange.excludedMarketValueTiers, FILTERS)
   const groups = useMemo(() => filteredRootNodes.map(toDisplayGroup), [filteredRootNodes])
   const [sectorTags] = usePageSetting<SectorTags>(snapshotSettingKey(`${SNAPSHOT_MARKETS[market].settingPrefix}sectorTags`, taxonomy), NO_SECTOR_TAGS)
+  const [sectorLinkIconEnabled] = usePageSetting(snapshotSettingKey(`${SNAPSHOT_MARKETS[market].settingPrefix}sectorLinkIconEnabled`, taxonomy), true)
   const tagById = useMemo(() => sectorTagsById(tree, sectorTags), [tree, sectorTags])
   return (
     <MobileScreen
@@ -46,7 +47,7 @@ export default function SnapshotMobile({ market, mode }: { market: SnapshotMarke
         selectableDepth: 3,
         isIndexPending: isIndexLoading || isIndexFetching,
         colors: { colorScale, strongIndustryColor },
-        mapPreview: { groups, marketValueDepthRange: null, weightedAvgDepthRange: null, simpleAvgDepthRange: null, upDownCountDepthRange: null, tile: mapTileMethod(), colorScale, labelMinAreaPercent: 2, stockLabelMode: 'both', decimalPlaces: 1, topPickSectorKeys: NO_TOP_PICKS, strongIndustryColor, currencyUnit, sectorTags: tagById },
+        mapPreview: { groups, marketValueDepthRange: null, weightedAvgDepthRange: null, simpleAvgDepthRange: null, upDownCountDepthRange: null, tile: mapTileMethod(), colorScale, labelMinAreaPercent: 2, stockLabelMode: 'both', decimalPlaces: 1, topPickSectorKeys: NO_TOP_PICKS, strongIndustryColor, currencyUnit, sectorTags: tagById, showSectorLinkIcon: sectorLinkIconEnabled },
         routes: { summary: snapshotRouteFrom(pathname, '/summary', market), graph: snapshotRouteFrom(pathname, '/graph', market), map: snapshotRouteFrom(pathname, '/map', market) },
         menus: { summary: marketMenu('/summary', market, true), graph: marketMenu('/graph', market, true) },
         routeMarket: SNAPSHOT_MARKETS[market].routeMarket,
