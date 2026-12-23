@@ -22,7 +22,7 @@ const TABS: { label: string; icon: SettingsSectionIconName; rows: number[]; coun
   { label: '공통 설정', icon: 'experiment', rows: [8, 10] },
   { label: '종목 구성', icon: 'composition', rows: [], countries: true },
   { label: '종목 박스', icon: 'stock-display', rows: [5, 6, 7] },
-  { label: '그룹 분류', icon: 'industry', rows: [2, 3, 4, 9, 11] },
+  { label: '그룹 분류', icon: 'industry', rows: [2, 3, 4, 9] },
 ]
 // 사이트의 국가 순서(한국 → 일본 → 대만 → 미국). 한국은 앞머리 없는 옛 이름이고 다른 국가는 "국가." 앞머리를 붙인다.
 const DEFAULT_TIER_COUNTRIES = [
