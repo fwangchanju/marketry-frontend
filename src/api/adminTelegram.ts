@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import client from './client'
-import type { MarketValueTierItem } from '@/types/api'
 
 // 정기 발송을 나라별로 켜고 끄는 나라. 서버의 나라 코드와 같다.
 const SEND_COUNTRIES = ['KR', 'JP', 'TW', 'US'] as const
@@ -57,5 +56,3 @@ export function sendTaiwanTelegramReportOnce() {
 export function sendUsaTelegramReportOnce() {
   return client.post('/admin/telegram-settings/send-usa-once').then(() => undefined)
 }
-
-export type TelegramImageLegacySetting = { preferences: Record<string, unknown>; excludedSectors: Array<[string, string]>; tiers: MarketValueTierItem[] }

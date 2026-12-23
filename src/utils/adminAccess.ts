@@ -4,8 +4,3 @@
 export function isAdminSession(session: { authenticated?: boolean; role?: string | null } | null | undefined): boolean {
   return session?.authenticated === true && session.role === 'ADMIN'
 }
-
-// 특별 회원 화면(일본 지도·SECTOR·STOCK(JAPAN), 설정창 공통 설정 탭)을 볼 수 있는지 정한다. 관리자도 포함한다. 실제 보호는 서버의 /api/japan/** 검사다.
-export function isSpecialSession(session: { authenticated?: boolean; role?: string | null; special?: boolean | null } | null | undefined): boolean {
-  return isAdminSession(session) || (session?.authenticated === true && session.special === true)
-}

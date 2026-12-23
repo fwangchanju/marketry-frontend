@@ -2024,7 +2024,7 @@ export function SettingsMarketValueSection({
         <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue']}>{`시가총액 범위 (${currencyCode(currencyUnit)})`}</SettingTitle>
       </p>
       <SettingDescription>지도를 구성할 종목의 전일 종가 시총</SettingDescription>
-      <div className="settings-subsection-list flex min-h-[90px] flex-1 items-center pb-3 text-sm">
+      <div className="flex min-h-[90px] flex-1 items-center pb-3 text-sm">
         <div className="settings-slider-control">
           <p className="mb-2 flex min-h-[22px] justify-center text-[13px]/4 text-ui-white" aria-live="polite" aria-atomic="true">
             {selectedRangeLabel && (

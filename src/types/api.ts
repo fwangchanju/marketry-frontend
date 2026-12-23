@@ -156,7 +156,6 @@ export const HeatmapScaleThresholdSchema = z.object({
 export const HeatmapScaleResponseSchema = z.object({
   thresholds: z.array(HeatmapScaleThresholdSchema),
 })
-export type HeatmapScaleResponse = z.infer<typeof HeatmapScaleResponseSchema>
 
 // /api/custom/* 응답의 필드명은 sector* 이다. /api/map 응답도 같은 sectorId/sectorName을 쓰지만, 두 응답은 별개 계약이다.
 export const SectorItemSchema = z.object({
@@ -193,7 +192,6 @@ export const StockCatalogItemSchema = z.object({
   nxtEnabled: z.boolean(),
   industryName: z.string().nullable(),
 })
-export type StockCatalogItem = z.infer<typeof StockCatalogItemSchema>
 
 // GET /map/nxt-blocked-stocks 응답 (백엔드 NxtBlockedStock) — NXT에서 거래되다가 투자 유의 지정으로 막힌 종목. 시가총액 큰 순서.
 export const NxtBlockedStockSchema = z.object({
@@ -201,7 +199,6 @@ export const NxtBlockedStockSchema = z.object({
   stockName: z.string(),
   orderWarning: z.string(),
 })
-export type NxtBlockedStock = z.infer<typeof NxtBlockedStockSchema>
 
 // PATCH /custom/stock-sectors/bulk 응답. failedStockCodes가 비어있으면 전부 반영된 것.
 export const BulkAssignResponseSchema = z.object({
@@ -217,7 +214,6 @@ export const StockSectorItemSchema = z.object({
   stockName: z.string(),
   sectorName: z.string(),
 })
-export type StockSectorItem = z.infer<typeof StockSectorItemSchema>
 
 export const SectorDeletePreviewSchema = z.object({
   sectorName: z.string(),

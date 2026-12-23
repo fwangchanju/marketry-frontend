@@ -46,9 +46,6 @@ export const USA_MAP_DRAFT_KEY_MAP: Readonly<Record<string, string>> = {
 // 기억 이름은 한국 화면과 같이 맞춘다(지도 Map, 그래프 Graph, 종목 Stock, 섹터 Sector).
 export const USA_SETTINGS_TAB_STORAGE = { map: 'Map', graph: 'Graph', stock: 'Stock', sector: 'Sector' } as const
 
-// 미국 화면의 Mode는 MARKETRY만 제공해서 다른 분류를 고를 수 없다. 공통 선택 영역에 넘기는 빈 동작이다.
-export const NO_TAXONOMY_CHANGE = () => {}
-
 // 텔레그램 렌더러가 미국 지도를 찍는 주소(/map/usa?capture=mobile). 이때는 개인 저장값 없이 관리자 기본값만 쓴다.
 export function isUsaMapCapture() {
   return window.location.pathname === '/map/usa' && new URLSearchParams(window.location.search).get('capture') === 'mobile'
