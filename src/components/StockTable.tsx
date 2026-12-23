@@ -2,13 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { createPortal } from 'react-dom'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import ChangeHistoryControls from '@/components/ChangeHistoryControls'
-import ColumnFilterButton, { FunnelIcon } from '@/components/ColumnFilterButton'
+import ColumnFilterButton from '@/components/ColumnFilterButton'
 import EmptyMessage, { EMPTY_DATA_MESSAGE, EMPTY_SEARCH_MESSAGE } from '@/components/EmptyMessage'
 import { SearchBar } from '@/components/ReadOnlyTaxonomySheet'
 import MainFrame from '@/components/MainFrame'
 import ScrollArea from '@/components/ScrollArea'
 import SelectionHintBubble from '@/components/SelectionHintBubble'
 import type { SheetSlots } from '@/components/SheetScreen'
+import { FilterResetButton, SheetHead, SheetHeadCell, SheetSelectAllCell, SheetSelectCell, SheetTable } from '@/components/SheetTable'
 import Spinner from '@/components/Spinner'
 import { BulkAssignButton, StockSectorCell } from '@/components/StockSectorCells'
 import { buildSectorOptions, resolveSectorChain, type SectorOption } from '@/utils/sectorOptions'
@@ -28,7 +29,7 @@ import { sectorNamesByDepth, sortByMarketValue, type SectorStats } from '@/utils
 import { readSettingStorage, writeSettingStorage } from '@/utils/settingsStorageGate'
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
 import { STOCK_SEARCH_MAX_LENGTH, createStockMatcher } from '@/utils/stockSearch'
-import { STOCK_CHECKBOX_COLUMN_PX, STOCK_HEADER_ROW_PX, STOCK_ROW_PX, pinnedStockColumns, stockColumnWidthsTotal, type StockColumnKey, type StockColumnWidths } from '@/utils/stockTableColumns'
+import { STOCK_HEADER_ROW_PX, STOCK_ROW_PX, pinnedStockColumns, stockColumnWidthsTotal, type StockColumnKey, type StockColumnWidths } from '@/utils/stockTableColumns'
 
 // 표의 한 종목. 시장마다 다른 값은 cells에 열 이름으로 담는다.
 export interface StockRow {
@@ -93,7 +94,6 @@ const toSectorId = (id: number): number | null => (id === NONE_ROOT_ID ? null : 
 const withNoneOption = (options: SectorOption[], parentId: number | null): SectorOption[] =>
   [{ id: parentId ?? NONE_ROOT_ID, parentId: options[0]?.parentId ?? parentId, name: NONE_LABEL, label: NONE_LABEL }, ...options]
 const NO_EXCLUDED: ReadonlySet<string> = new Set()
-const CHECKBOX_CELL_STYLE = { width: `${STOCK_CHECKBOX_COLUMN_PX}px`, minWidth: `${STOCK_CHECKBOX_COLUMN_PX}px`, maxWidth: `${STOCK_CHECKBOX_COLUMN_PX}px`, paddingLeft: 0, paddingRight: 0 } as const
 const LEVELS = [
   { key: 'parentSector', header: '대분류' },
   { key: 'midSector', header: '중분류' },
@@ -369,7 +369,6 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
   useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }) }, [trimmed, sortKey, direction])
 
   const sortHeader = (key: StockColumnKey, header: string, filter?: ReactNode) => <StockSortHeader label={header} state={sortKey === key ? direction : null} onSort={() => toggleSort(key)} filter={filter} />
-  const headerClass = 'whitespace-nowrap bg-[var(--ui-panel)] text-center align-middle font-bold text-ui-white'
   const spacer = (height: number) => height > 0 && <tr><td colSpan={tableColSpan} style={{ height, padding: 0, border: 'none' }} /></tr>
   const bulkButtons = [
     { label: '대분류', options: withNoneOption(rootOptions, null), current: commonChain.rootId, disabled: false, hint: undefined, onAssign: (id: number) => assignSelected(id, () => { setBulkParentId(toSectorId(id)); setBulkMidId(null) }) },
@@ -389,10 +388,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
             ariaLabel="종목 검색"
             maxLength={STOCK_SEARCH_MAX_LENGTH}
             afterInput={filters.activeCount > 0 ? (
-              <button type="button" onClick={filters.clearAll} className="toolbar-badge flex h-6 items-center gap-1 whitespace-nowrap rounded border border-ui-border bg-transparent px-2 text-sm font-normal text-ui-text transition-colors hover:border-[var(--brand)] hover:text-[var(--brand)]">
-                <FunnelIcon className="h-3.5 w-3.5 shrink-0 text-[var(--brand)]" />
-                필터 초기화
-              </button>
+              <FilterResetButton onClick={filters.clearAll} />
             ) : null}
           />
         </div>,
@@ -420,26 +416,17 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
         {selectionHint.isOpen && <SelectionHintBubble onClose={selectionHint.close} />}
         <ScrollArea overlay viewportRef={scrollRef} scrollLabel="종목 목록" className="h-full" rowPx={STOCK_ROW_PX} headerPx={STOCK_HEADER_ROW_PX} onRowFit={setRowPx}>
           {/* 줄 드래그 선택과 겹치지 않게 표 글자는 선택되지 않는다(입력창 안의 글자는 된다). */}
-          <table style={{ minWidth: stockColumnWidthsTotal(widths) }} className="nes-table is-dark sheet-table w-full table-fixed select-none text-sm [&_input]:select-text [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td]:py-1 [&_th]:border-ui-white/20 [&_th]:border-b-0 [&_th]:py-1">
+          <SheetTable style={{ minWidth: stockColumnWidthsTotal(widths) }} className="select-none [&_input]:select-text">
             <StockTableColGroup keys={widthKeys} widths={widths} />
-            <thead className="sticky top-0 z-10 [&_th]:shadow-[inset_0_-1px_0_var(--ui-border)]">
-              <tr style={{ height: STOCK_HEADER_ROW_PX }}>
-                <th
-                  className={`bg-[var(--ui-panel)] px-0 text-center font-bold text-ui-white ${editor ? 'cursor-pointer' : ''}`}
-                  style={CHECKBOX_CELL_STYLE}
-                  // 체크박스를 누른 경우는 onChange가 이미 처리한다.
-                  onClick={event => { if (editor && (event.target as HTMLElement).tagName !== 'INPUT') toggleAll() }}
-                >
-                  <input type="checkbox" aria-label="보이는 종목 전체 선택" className="mx-auto my-0 block thin-check" checked={isAllSelected} disabled={!editor} onChange={toggleAll} />
-                </th>
+            <SheetHead>
+                <SheetSelectAllCell label="보이는 종목 전체 선택" checked={isAllSelected} disabled={!editor} onToggle={toggleAll} />
                 {shownColumns.map(column => (
-                  <th key={column.key} data-column-key={column.key} colSpan={colSpanOf(column)} className={headerClass} data-hint={headerHintOf(column)} data-hint-above={headerHintOf(column) ? '' : undefined}>
+                  <SheetHeadCell key={column.key} data-column-key={column.key} colSpan={colSpanOf(column)} data-hint={headerHintOf(column)} data-hint-above={headerHintOf(column) ? '' : undefined}>
                     {sortHeader(column.key, column.header, column.filter ? filterButton(column.filter.key, column.header, column.filter.order, column.filter.isProtected) : undefined)}
-                  </th>
+                  </SheetHeadCell>
                 ))}
-                {LEVELS.map(level => <th key={level.key} data-column-key={level.key} className={headerClass}>{sortHeader(level.key, level.header, filterButton(level.key, level.header, undefined, level.key === 'parentSector' ? rootProtected : undefined))}</th>)}
-              </tr>
-            </thead>
+                {LEVELS.map(level => <SheetHeadCell key={level.key} data-column-key={level.key}>{sortHeader(level.key, level.header, filterButton(level.key, level.header, undefined, level.key === 'parentSector' ? rootProtected : undefined))}</SheetHeadCell>)}
+            </SheetHead>
             <tbody>
               {isPending ? (
                 <tr><td colSpan={tableColSpan} className="p-8"><div className="flex h-[min(32rem,60vh)] items-center justify-center"><Spinner delayReveal showElapsed /></div></td></tr>
@@ -454,7 +441,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
                 </>
               )}
             </tbody>
-          </table>
+          </SheetTable>
           {!isPending && sorted.length === 0 && <EmptyMessage message={rows.length === 0 ? EMPTY_DATA_MESSAGE : EMPTY_SEARCH_MESSAGE} />}
         </ScrollArea>
       </MainFrame>
@@ -505,10 +492,7 @@ function StockTableRow({ row, columns, colSpanOf, isSelected, rowProps, editor, 
   ]
   return (
     <tr {...rowProps} className={rowProps ? 'cursor-pointer' : undefined} onMouseEnter={() => setIsRowHovered(true)} onMouseLeave={() => setIsRowHovered(false)}>
-      <td className={`text-center ${plainClass}`} style={CHECKBOX_CELL_STYLE}>
-        {/* 상태 변경은 줄을 누를 때 한다. onChange는 제어되는 체크박스에 필요한 자리표시다. */}
-        <input type="checkbox" aria-label={`${row.name} 선택`} className="mx-auto my-0 block thin-check" checked={isSelected} disabled={!editor} onChange={() => {}} />
-      </td>
+      <SheetSelectCell label={`${row.name} 선택`} checked={isSelected} disabled={!editor} className={plainClass} />
       {columns.map(column => column.isNameEdit && editor?.nameEdit ? (
         <NameCell key={column.key} value={row.alias} label={editor.nameEdit.label(row)} maxLength={editor.nameEdit.maxLength} onSubmit={value => editor.nameEdit?.submit(row, value)} {...cellProps('name')} />
       ) : (

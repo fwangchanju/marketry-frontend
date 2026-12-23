@@ -35,9 +35,9 @@ export default function EmptyMessage({ message, topClass = 'top-8', children }: 
     </>
   )
   if (area) {
-    return createPortal(<div className={`${MESSAGE_CLASS} top-1.5 flex-col`}>{body}</div>, area)
+    return createPortal(<div role="status" className={`${MESSAGE_CLASS} top-1.5 flex-col`}>{body}</div>, area)
   }
-  return <div className={`${MESSAGE_CLASS} ${topClass} flex-col`}>{body}</div>
+  return <div role="status" className={`${MESSAGE_CLASS} ${topClass} flex-col`}>{body}</div>
 }
 
 // 내 기준이 비어 있을 때처럼 다음 행동을 안내하는 화면 — 로딩·오류 원과 같은 자리(MainAreaLoading)에 같은 크기의 로고(움직이지 않음)를 원 테두리 없이 두고,
