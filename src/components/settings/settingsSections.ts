@@ -27,7 +27,7 @@ export const SETTINGS_SECTIONS: { id: SettingsPanelSectionId; label: string; ico
   { id: 'adminOps', label: '관리자', icon: 'member' },
   { id: 'adminManage', label: '관리자', icon: 'member' },
   // SECTOR·STOCK 화면의 탭. 화면에 보이는 이름은 SheetScreen이 sheetTabLabel로 준다(SECTOR는 '섹터', STOCK은 '종목'). id는 브라우저에 저장된 값이라 바꾸지 않는다.
-  { id: 'custom', label: '섹터·종목', icon: 'custom-edit' },
+  { id: 'custom', label: '섹터·종목', icon: 'group-edit' },
   // 배너 관리 전용 탭 — 기존 탭 번호를 바꾸지 않도록 뒤에 둔다.
   { id: 'adminBanner', label: '배너', icon: 'ad' },
 ]

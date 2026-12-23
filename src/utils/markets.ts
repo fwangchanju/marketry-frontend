@@ -1,5 +1,5 @@
 // 한국 밖 시장(지금은 일본·미국, 앞으로 대만 등)의 기본 정보를 적는 한 곳.
-// 주소 조각·배지 글자·목록 이름을 여기만 고치면 주소 함수(`snapshotRoute`)·배지 목록(`marketMenu`·`customMenu`)·상단 메뉴·SUMMARY 라우트가 따라온다.
+// 주소 조각·배지 글자·목록 이름을 여기만 고치면 주소 함수(`snapshotRoute`)·배지 목록(`marketMenu`·`sheetMenu`)·상단 메뉴·SUMMARY 라우트가 따라온다.
 // 시장을 하나 더하려면 아래 목록에 한 줄을 더하고, 그 시장의 화면·데이터(지도·그래프·섹터·주식·SUMMARY)를 붙이면 된다.
 // 한국 시장(KOREA·KOSPI·KOSDAQ)은 하위 단계가 있어서 `marketOptions.ts`·`marketRoute.ts`가 따로 맡는다.
 // modes: MARKETRY 말고 더 고를 수 있는 Mode. 모든 시장에 거래소(KRX) 칸과 내 기준이 있다.

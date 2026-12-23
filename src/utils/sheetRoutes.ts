@@ -1,7 +1,7 @@
 import { snapshotRoute } from './markets.ts'
 
 // SECTOR·STOCK 화면의 주소. 예전에는 Custom 하나였고 주소가 /custom 아래에 있었다(2026-11-14 메뉴를 Sector·Stock으로 나누면서 주소도 바꿨다).
-// 서버 API 주소(/api/custom/**)와는 다르다. 그쪽은 그대로다.
+// 서버 API 주소(/api/mine/**)와는 다르다.
 export const SECTOR_KOREA = '/sector/korea'
 export const SECTOR_JAPAN = snapshotRoute('/sector', 'JAPAN')
 export const STOCK_KOREA = '/stock/korea'

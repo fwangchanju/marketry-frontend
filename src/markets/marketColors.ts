@@ -13,7 +13,7 @@ export function buildMarketColors(color: ColorScaleSettings, editable: boolean):
     strongIndustryColor: color.strongIndustryColor,
     legendSwatches: color.legendSwatches,
     scaleSection: {
-      isCustom: editable,
+      isMine: editable,
       colorScaleDraft: color.colorScaleDraft,
       colorCustomOn: color.colorCustomOn,
       onChangeColorCustomOn: color.onChangeColorCustomOn,

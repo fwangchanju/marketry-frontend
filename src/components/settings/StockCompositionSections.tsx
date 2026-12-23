@@ -41,7 +41,7 @@ export function SettingsMarketValueSection({
   showDivider = true,
   currencyUnit = '원',
 }: {
-  isCustom: boolean
+  isMine: boolean
   // 오름차순(소→초) 정렬된 시가총액 구간 정의 — GET /map/value-tiers 조회 결과(useMarketValueTiers).
   // 아직 로딩 전이면 빈 배열.
   tiers: MarketValueTierItem[]

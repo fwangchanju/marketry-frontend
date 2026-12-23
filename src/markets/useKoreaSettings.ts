@@ -19,7 +19,7 @@ import {
 import { useMarketValueTierRange } from '@/hooks/useMarketValueTierRange'
 import { isTelegramMapCapture, useTelegramCaptureSetting } from '@/hooks/useTelegramImageSetting'
 import { profileSettingKey, type SettingsProfile } from '@/utils/settingsSchema'
-import { useCustomPreferences } from '@/hooks/useCustomPreferences'
+import { useUserPreferences } from '@/hooks/useUserPreferences'
 import { useDefaultPreferences } from '@/hooks/useDefaultPreferences'
 import type { DepthMetric, StockLabelMode } from '@/utils/heatmapTypes'
 import { useKoreaQuotes } from '@/markets/useKoreaQuotes'
@@ -69,7 +69,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const isLoggedIn = useIsLoggedIn()
   // 설정 기본값은 utils/settingDefaults.ts에 모아 두었다(비로그인과 회원이 다르다). 사용자가 값을 바꾸면 저장값이 우선한다.
   const defaults = settingDefaultsFor(isLoggedIn)
-  const { isLoaded: preferencesLoaded, isError: isPreferencesError } = useCustomPreferences()
+  const { isLoaded: preferencesLoaded, isError: isPreferencesError } = useUserPreferences()
   const defaultPreferences = useDefaultPreferences()
   // 트리 조회 마켓은 경로를 따른다 — /map, /sector 둘 다 경로 세그먼트가 곧 마켓이라 여기서 바로
   // 우선순위(쿼리 > 경로 > 저장값 > 기본값)를 적용하면, 이 훅을 그대로 쓰는 지도 페이지는 물론
@@ -86,13 +86,13 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     readsUrl: !options?.readOnlyTelegramSnapshot,
   })
   const source: TaxonomySource = isTelegramCapture || options?.readOnlyTelegramSnapshot ? 'MARKETRY' : selectedTaxonomy === 'MINE' && !isLoggedIn ? 'MARKETRY' : selectedTaxonomy
-  // isCustom: 본인 데이터로 만든 내 기준(편집·서버 저장이 되는 분류). isMarketry: 올린 MARKETRY. 둘 다 대·중·소분류 트리를 쓴다.
-  const isCustom = source === 'MINE'
+  // isMine: 본인 데이터로 만든 내 기준(편집·서버 저장이 되는 분류). isMarketry: 올린 MARKETRY. 둘 다 대·중·소분류 트리를 쓴다.
+  const isMine = source === 'MINE'
   const isMarketry = source === 'MARKETRY'
-  const usesCustomTree = isCustom || isMarketry
+  const usesGroupTree = isMine || isMarketry
   const settingsProfile: SettingsProfile = isTelegramCapture || options?.readOnlyTelegramSnapshot
     ? 'marketry'
-    : isCustom ? 'mine' : isMarketry ? 'marketry' : 'exchange'
+    : isMine ? 'mine' : isMarketry ? 'marketry' : 'exchange'
   const profileDefaults = settingDefaultsFor(isLoggedIn, settingsProfile)
   const profileKey = (key: string) => profileSettingKey(settingsProfile, key)
   const quotes = useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly: options?.readOnlyTelegramSnapshot ?? false, allowReplay: (options?.allowReplay ?? false) && !isTelegramCapture, replayIndexes: options?.replayIndexes ?? false })
@@ -172,8 +172,8 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const selectedTopPickCount = topPickCount || 2
   // 설정 사이드바 열림 상태. 이 브라우저에 저장해 페이지를 옮기거나 새로고침해도 마지막 상태를 유지한다.
   const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
-  const taxonomy: TaxonomyKey = isMarketry ? 'MARKETRY' : isCustom ? 'MINE' : nxtOnly ? 'NXT' : 'KRX'
-  const exclusionStore = useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMarketry, isLoggedIn, readOnly: options?.readOnlyTelegramSnapshot ?? false, isTelegramCapture, sectorFilterEnabled })
+  const taxonomy: TaxonomyKey = isMarketry ? 'MARKETRY' : isMine ? 'MINE' : nxtOnly ? 'NXT' : 'KRX'
+  const exclusionStore = useKoreaSectorExclusionStore({ data, rootNodes, isMine, isMarketry, isLoggedIn, readOnly: options?.readOnlyTelegramSnapshot ?? false, isTelegramCapture, sectorFilterEnabled })
   const excludedCountsReady = Boolean(data) && !isError && !isHeatmapLoading && !isWaitingForSession && !isCloseWaiting && isMarketValueTierRangeReady
   const sectorExclusion = useSectorExclusion({
     tree: rootNodes,
@@ -230,7 +230,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // 미리 선택할 수 있게 두고, 현재 데이터에 해당 섹터가 없으면 강조 대상만 빈 Set으로 둔다.
   // 거래소(KRX·NXT) 분류는 대분류만 있어서, MARKETRY에서 중·소분류로 골라 둔 값은 저장은 그대로 두고
   // 여기서만 대분류로 따라간다(2-1 업종 분류 깊이와 같은 한계). MARKETRY로 돌아오면 원래 값이 살아난다.
-  const taxonomyMaxDepth = usesCustomTree ? null : 1
+  const taxonomyMaxDepth = usesGroupTree ? null : 1
   const topPickMaxSelectableDepth = Math.min(
     maxDepth === null ? Math.max(3, availableMaxDepth) : maxDepth,
     taxonomyMaxDepth ?? Number.POSITIVE_INFINITY,
@@ -241,7 +241,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // Mode 선택(MARKETRY / 거래소 / 내 기준). 거래소는 KRX·NXT를 합친 한 칸이고, 시간대에 따라
   // NXT 거래 종목만 남길지 자동으로 정한다(taxonomy 값은 그 결과로 'KRX' 또는 'NXT'가 된다).
   const handleSelectTaxonomy = (next: TaxonomyKey) => selectMode(next === 'MARKETRY' || next === 'MINE' ? next : 'KRX')
-  const handleToggleCustom = () => handleSelectTaxonomy(isCustom ? 'KRX' : 'MINE')
+  const handleToggleMine = () => handleSelectTaxonomy(isMine ? 'KRX' : 'MINE')
 
   const handleChangeActiveDepthMetric = (metric: DepthMetric) => setStoredDepthMetric(metric)
 
@@ -259,9 +259,9 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   }
 
   const settingsModalProps = {
-    isCustom,
+    isMine,
     strongIndustryColor,
-    onToggleCustom: handleToggleCustom,
+    onToggleMine: handleToggleMine,
     taxonomy,
     onSelectTaxonomy: handleSelectTaxonomy,
     maxDepth: selectedMaxDepth,
@@ -338,7 +338,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     // 지도 페이지가 히트맵을 실제로 그리는 데 직접 필요한 값들.
     market,
     source,
-    isCustom,
+    isMine,
     isMarketry,
     nxtOnly,
     nxtOnlyWindow,

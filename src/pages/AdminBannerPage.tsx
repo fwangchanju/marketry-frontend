@@ -677,7 +677,7 @@ export default function AdminBannerPage() {
                 { title: '종료', description: '게시가 끝난 배너', items: endedCampaigns },
               ] as const).map(section => (
                 <div key={section.title} className="settings-ops-item h-[180px] text-sm">
-                  <div className="settings-custom-control">
+                  <div className="settings-form-control">
                     <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">{section.title}</h2>
                     <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">{section.description}</p>
                     <ScrollArea className="settings-control-inset h-[92px] max-h-[92px] flex-shrink-0">
@@ -696,7 +696,7 @@ export default function AdminBannerPage() {
                 </div>
               ))}
               <div className="settings-ops-item h-[180px] text-sm">
-                <div className="settings-custom-control">
+                <div className="settings-form-control">
                   <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">배너 전환 간격</h2>
                   <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">공개 배너가 순서대로 바뀌는 간격</p>
                   <div className="mt-auto mb-auto grid max-w-full grid-cols-[minmax(0,1fr)_100px_minmax(0,1fr)] items-center settings-control-inset">

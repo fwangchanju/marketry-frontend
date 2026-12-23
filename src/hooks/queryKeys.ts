@@ -49,20 +49,20 @@ export const authKeys = {
 
 const marketKey = (market: ClassificationMarket) => (market === 'KOREA' ? [] : [market])
 
-export const customHeatmapKeys = {
-  all: ['custom-heatmap'] as const,
+export const mineKeys = {
+  all: ['mine'] as const,
   // 한국 키는 시장을 붙이지 않아 지금 캐시와 같다. 일본·미국은 시장을 붙여 나눈다.
-  sectors: (market: ClassificationMarket) => [...customHeatmapKeys.all, 'sectors', ...marketKey(market)] as const,
-  sectorDeletePreview: (id: number) => [...customHeatmapKeys.all, 'sector-delete-preview', id] as const,
-  snapshots: (market: ClassificationMarket) => [...customHeatmapKeys.all, 'snapshots', ...marketKey(market)] as const,
-  currentSnapshot: (market: ClassificationMarket) => [...customHeatmapKeys.all, 'current-snapshot', ...marketKey(market)] as const,
-  stockSectors: () => [...customHeatmapKeys.all, 'stock-sectors'] as const,
-  stockAssignments: (market: ClassificationMarket) => [...customHeatmapKeys.all, 'stock-assignments', market] as const,
-  scale: () => [...customHeatmapKeys.all, 'scale'] as const,
-  valueTiers: () => [...customHeatmapKeys.all, 'value-tiers'] as const,
+  sectors: (market: ClassificationMarket) => [...mineKeys.all, 'sectors', ...marketKey(market)] as const,
+  sectorDeletePreview: (id: number) => [...mineKeys.all, 'sector-delete-preview', id] as const,
+  snapshots: (market: ClassificationMarket) => [...mineKeys.all, 'snapshots', ...marketKey(market)] as const,
+  currentSnapshot: (market: ClassificationMarket) => [...mineKeys.all, 'current-snapshot', ...marketKey(market)] as const,
+  stockSectors: () => [...mineKeys.all, 'stock-sectors'] as const,
+  stockAssignments: (market: ClassificationMarket) => [...mineKeys.all, 'stock-assignments', market] as const,
+  scale: () => [...mineKeys.all, 'scale'] as const,
+  valueTiers: () => [...mineKeys.all, 'value-tiers'] as const,
 }
 
-export const customPreferenceKeys = {
-  all: ['custom-preferences'] as const,
-  preferences: () => [...customPreferenceKeys.all, 'preferences'] as const,
+export const userPreferenceKeys = {
+  all: ['user-preferences'] as const,
+  preferences: () => [...userPreferenceKeys.all, 'preferences'] as const,
 }

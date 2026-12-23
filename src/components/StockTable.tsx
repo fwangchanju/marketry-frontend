@@ -397,14 +397,14 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
         slots.toolbar,
       )}
       {editor && slots.history && createPortal(
-        <div className="settings-custom-control">
+        <div className="settings-form-control">
           <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">변경 내역</h2>
           <ChangeHistoryControls undoStack={undoStack} redoStack={redoStack} describe={describe} onUndo={() => void runHistory('undo')} onRedo={() => void runHistory('redo')} onUndoItem={id => void runHistory('undo', id)} onRedoItem={id => void runHistory('redo', id)} />
         </div>,
         slots.history,
       )}
       {editor && slots.bulk && createPortal(
-        <div className="settings-custom-control">
+        <div className="settings-form-control">
           <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">일괄 변경</h2>
           <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">{selected.size > 0 ? `선택한 종목 ${selected.size}개의 분류를 한 번에 바꿉니다` : '표에서 종목을 먼저 선택해 주세요'}</p>
           <div className="grid max-w-full settings-control-inset grid-cols-3 gap-[6px]">
@@ -418,7 +418,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
         {selectionHint.isOpen && <SelectionHintBubble onClose={selectionHint.close} />}
         <ScrollArea overlay viewportRef={scrollRef} scrollLabel="종목 목록" className="h-full">
           {/* 줄 드래그 선택과 겹치지 않게 표 글자는 선택되지 않는다(입력창 안의 글자는 된다). */}
-          <table style={{ minWidth: stockColumnWidthsTotal(widths) }} className="nes-table is-dark custom-page-table w-full table-fixed select-none text-sm [&_input]:select-text [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td]:py-1 [&_th]:border-ui-white/20 [&_th]:border-b-0 [&_th]:py-1">
+          <table style={{ minWidth: stockColumnWidthsTotal(widths) }} className="nes-table is-dark sheet-table w-full table-fixed select-none text-sm [&_input]:select-text [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td]:py-1 [&_th]:border-ui-white/20 [&_th]:border-b-0 [&_th]:py-1">
             <StockTableColGroup keys={widthKeys} widths={widths} />
             <thead className="sticky top-0 z-10 [&_th]:shadow-[inset_0_-1px_0_var(--ui-border)]">
               <tr style={{ height: STOCK_HEADER_ROW_PX }}>

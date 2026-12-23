@@ -6,7 +6,7 @@ import { FONT_NAV_TAB } from '@/components/FontStyle'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
 import { SNAPSHOT_SEGMENT_PATTERN, snapshotMarketBySegment, taiwanListingOf } from '@/utils/markets'
 import { marketRoute } from '@/utils/marketRoute'
-import { SECTOR_KOREA, STOCK_KOREA } from '@/utils/customRoutes'
+import { SECTOR_KOREA, STOCK_KOREA } from '@/utils/sheetRoutes'
 import { useSession } from '@/hooks/useSession'
 import { isAdminSession } from '@/utils/adminAccess'
 import { DROPDOWN_PANEL_CLASS } from '@/components/dropdownStyle'
@@ -61,13 +61,13 @@ const NAV_TAB_CLASS = `${FONT_NAV_TAB.replace('text-lg', 'text-[15px]')} inline-
 // 아이콘 중심이 글자 대문자 높이의 중심보다 약 1.4px 낮아서 그만큼 올린다(-translate-y-[1.4px]). 선 굵기는 화면에서 모두 약 1.35px가 되도록 잘린 크기에 맞춰 정한다(굵기 × 잘린 변 ÷ 18).
 const NAV_ICON_PX = 24
 const NAV_ICON_STROKE_PX = 1.35
-type NavIconName = Extract<SettingsSectionIconName, 'stock-menu' | 'home' | 'composition' | 'bar-chart' | 'custom-edit' | 'member' | 'industry' | 'stock-single' | 'line-chart'>
+type NavIconName = Extract<SettingsSectionIconName, 'stock-menu' | 'home' | 'composition' | 'bar-chart' | 'group-edit' | 'member' | 'industry' | 'stock-single' | 'line-chart'>
 const NAV_ICON_EXTENT: Record<NavIconName, { cx: number; cy: number; size: number; px?: number }> = {
   home: { cx: 12, cy: 12, size: 18 },
   composition: { cx: 12, cy: 12, size: 16 },
   'bar-chart': { cx: 12, cy: 12, size: 18 },
   'line-chart': { cx: 12, cy: 12, size: 18 },
-  'custom-edit': { cx: 12.31, cy: 12.69, size: 18.62 },
+  'group-edit': { cx: 12.31, cy: 12.69, size: 18.62 },
   member: { cx: 12, cy: 12.5, size: 17 },
   industry: { cx: 12, cy: 12, size: 20 },
   // 네모(10칸)에 맞춰 자르고, 칸(px)도 같은 비율(18px ÷ 22칸)로 줄여 네모 크기는 그대로 두되 양옆 빈 여백만 없앤다.
@@ -133,7 +133,7 @@ export default function NavSubBar({ actions, onReselectCurrent, staticMode = fal
   // 코스피·코스닥은 korea 아래에(/map/korea/kospi), 대만 상장·장외는 taiwan 아래에 있다.
   const mapSegment = marketSegment === 'kospi' || marketSegment === 'kosdaq' ? `korea/${marketSegment}` : marketSegment === 'taiwan' && taiwanListing ? `taiwan/${taiwanListing.routeSegment}` : marketSegment
   // 시장 목록은 왼쪽 메뉴에 두지 않는다. 상단 시장 배지의 꺾쇠에서 연다.
-  const customLinks = snapshotSegment
+  const sheetLinks = snapshotSegment
     ? [{ ...SECTOR_LINK, to: `/sector/${snapshotSegment}` }, { ...STOCK_LINK, to: `/stock/${snapshotSegment}` }]
     : [SECTOR_LINK, STOCK_LINK]
   const baseLinks = BASE_LINKS.map(link => {
@@ -148,7 +148,7 @@ export default function NavSubBar({ actions, onReselectCurrent, staticMode = fal
   // CHART는 보는 화면 묶음의 끝(세로 메뉴에서는 Summary 아래)에 둔다.
   const chartLink = snapshotSegment ? { ...CHART_LINK, to: `/chart/${snapshotSegment}` } : CHART_LINK
   const viewLinks = [...orderedBaseLinks, chartLink]
-  const links = isAdmin ? [...viewLinks, ...customLinks, ADMIN_LINK] : [...viewLinks, ...customLinks]
+  const links = isAdmin ? [...viewLinks, ...sheetLinks, ADMIN_LINK] : [...viewLinks, ...sheetLinks]
   const currentFlag = flagForPath(location.pathname)
   const [openTo, setOpenTo] = useState<string | null>(null)
   // 목록은 누르면 열려 그대로 있고, 메뉴 밖을 누르면 닫는다. 메뉴 사이 빈 곳도 메뉴 밖이다.

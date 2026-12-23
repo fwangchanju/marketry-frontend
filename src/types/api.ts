@@ -157,7 +157,7 @@ export const HeatmapScaleResponseSchema = z.object({
   thresholds: z.array(HeatmapScaleThresholdSchema),
 })
 
-// /api/custom/* 응답의 필드명은 sector* 이다. /api/map 응답도 같은 sectorId/sectorName을 쓰지만, 두 응답은 별개 계약이다.
+// /api/mine/* 응답의 필드명은 sector* 이다. /api/map 응답도 같은 sectorId/sectorName을 쓰지만, 두 응답은 별개 계약이다.
 export const SectorItemSchema = z.object({
   id: z.number(),
   name: z.string(),
@@ -168,7 +168,7 @@ export const SectorItemSchema = z.object({
 })
 export type SectorItem = z.infer<typeof SectorItemSchema>
 
-// GET /custom/stock-sectors 응답 (백엔드 StockSectorListItem)
+// GET /mine/stock-sectors 응답 (백엔드 StockSectorListItem)
 export const StockSectorListItemSchema = z.object({
   stockCode: z.string(),
   market: MarketSchema,
@@ -200,7 +200,7 @@ export const NxtBlockedStockSchema = z.object({
   orderWarning: z.string(),
 })
 
-// PATCH /custom/stock-sectors/bulk 응답. failedStockCodes가 비어있으면 전부 반영된 것.
+// PATCH /mine/stock-sectors/bulk 응답. failedStockCodes가 비어있으면 전부 반영된 것.
 export const BulkAssignResponseSchema = z.object({
   failedStockCodes: z.array(z.string()),
   // 분류에서 빼는 요청(bulk-unassign)은 null이다.
@@ -263,7 +263,7 @@ export const NicknameAvailabilityResponseSchema = z.object({
   available: z.boolean(),
 })
 
-// GET/PUT /custom/preferences — 사용자가 바꾼 값만 담는 sparse JSON. 값 형태가 키마다 달라 값 자체는
+// GET/PUT /settings/preferences — 사용자가 바꾼 값만 담는 sparse JSON. 값 형태가 키마다 달라 값 자체는
 // 검증하지 않는다.
-export const CustomPreferencesSchema = z.record(z.string(), z.unknown())
-export type CustomPreferences = z.infer<typeof CustomPreferencesSchema>
+export const UserPreferencesSchema = z.record(z.string(), z.unknown())
+export type UserPreferences = z.infer<typeof UserPreferencesSchema>

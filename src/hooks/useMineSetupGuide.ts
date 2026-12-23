@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { useCreateSector } from '@/hooks/useHeatmapCustom'
+import type { useCreateSector } from '@/hooks/useMineClassification'
 import { appAlert, appConfirm } from '@/utils/appDialogBus'
 import { isProtectedSectorName } from '@/utils/protectedSector'
 

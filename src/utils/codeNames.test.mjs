@@ -19,6 +19,10 @@ const RETIRED = [
   'mineSheetReturnPath', 'hasMineSheetRequest', 'withoutSheetParam', 'requestsMineSheet', 'withSheet', 'sheetParam', 'hasMineModeRequest', 'withoutModeParam', 'requestsMineMode', 'canUseMine',
   // 없어진 '커스텀 페이지'를 가리키던 것(2026-12-23)
   'CustomPageBadgeLink', 'customTabLabel', 'customTabIcon',
+  // 관리자 화면이 하나뿐이던 때의 이름(지금은 AdminMemberPage)
+  'AdminPage',
+  // '내 기준'과 설정을 함께 Custom으로 부르던 것. 분류는 Mine, 설정은 UserPreferences·Settings로 나눴다(2026-12-23)
+  'useHeatmapCustom', 'customHeatmapKeys', 'useCustomPreferences', 'CustomPreferences', 'useCustomSectors', 'invalidateCustomTaxonomy', 'resetCustomClassification', 'getCustomScale', 'getCustomValueTiers', 'customMenu', 'overseasErrorMessages',
 ]
 
 function codeWithoutStringsAndComments(text) {

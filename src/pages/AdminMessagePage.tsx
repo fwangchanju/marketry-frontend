@@ -56,7 +56,7 @@ const SEND_MARKETS = [{
   image: sampleJapanMapImage,
   caption: '#닛케이 #마감 (20분 지연)\n전자 부품 +3.4%\nAI 인프라 +2.6%',
   send: sendJapanTelegramReportOnce,
-  errorMessages: overseasErrorMessages('JAPAN', '일본'),
+  errorMessages: marketErrorMessages('JAPAN', '일본'),
 }, {
   key: 'taiwan',
   country: 'TW',
@@ -65,7 +65,7 @@ const SEND_MARKETS = [{
   image: sampleTaiwanMapImage,
   caption: '#대만가권 #마감\n소프트웨어 +7.4%\n운송 +1.9%',
   send: sendTaiwanTelegramReportOnce,
-  errorMessages: overseasErrorMessages('TAIWAN', '대만'),
+  errorMessages: marketErrorMessages('TAIWAN', '대만'),
 }, {
   key: 'usa',
   country: 'US',
@@ -74,12 +74,12 @@ const SEND_MARKETS = [{
   image: sampleUsaMapImage,
   caption: '#SP500 #마감\n유틸리티 +0.4%\nAI 인프라 +0.2%',
   send: sendUsaTelegramReportOnce,
-  errorMessages: overseasErrorMessages('USA', '미국'),
+  errorMessages: marketErrorMessages('USA', '미국'),
 }] as const
 type SendMarket = (typeof SEND_MARKETS)[number]
 const SAMPLE_HASHTAG_PATTERN = /(#코스피|#코스닥|#닛케이|#대만가권|#SP500|#마감)/g
 
-function overseasErrorMessages(code: string, name: string): Record<string, string> {
+function marketErrorMessages(code: string, name: string): Record<string, string> {
   return {
     [`NO_${code}_QUOTES`]: `발송할 ${name} 시세가 없습니다.`,
     [`${code}_QUOTE_LOOKUP_FAILED`]: `${name} 시세 조회에 실패했습니다.`,
@@ -255,7 +255,7 @@ export default function AdminMessagePage() {
               {saved && draft && (
                 <>
                   <div className="settings-ops-item h-[180px] text-sm">
-                    <div className="settings-custom-control">
+                    <div className="settings-form-control">
                       <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">발송 테스트</h2>
                       <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">현재 지도를 테스트로 발송</p>
                       <div className="mt-auto mb-auto grid max-w-full grid-cols-2 gap-[6px] settings-control-inset">
@@ -275,7 +275,7 @@ export default function AdminMessagePage() {
                     </div>
                   </div>
                   <div className="settings-ops-item h-[180px] text-sm">
-                    <div className="settings-custom-control">
+                    <div className="settings-form-control">
                       {/* 제목 오른쪽 스위치가 전체를 켜고 끄고, 아래 배지로 나라를 고른다. 전체를 꺼도 고른 나라는 남는다(2026-12-16 사용자 결정). */}
                       <div className="flex max-w-full items-center justify-between">
                         <h2 className={`settings-plain-title m-0 text-[15px] font-medium leading-[22px] ${draft.enabled ? 'text-ui-white' : 'text-ui-muted'}`}>정기발송</h2>
@@ -302,7 +302,7 @@ export default function AdminMessagePage() {
                     </div>
                   </div>
                   <div className="settings-ops-item h-[180px] text-sm">
-                    <div className="settings-custom-control">
+                    <div className="settings-form-control">
                       <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">정기발송 시작</h2>
                       <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">정기 리포트 첫 발송 시각</p>
                       <div className="mt-auto mb-auto flex max-w-full settings-control-inset justify-center">
@@ -311,7 +311,7 @@ export default function AdminMessagePage() {
                     </div>
                   </div>
                   <div className="settings-ops-item h-[180px] text-sm">
-                    <div className="settings-custom-control">
+                    <div className="settings-form-control">
                       <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">정기발송 간격</h2>
                       <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">정기 리포트 발송 간격</p>
                       <div className="mt-auto mb-auto grid max-w-full grid-cols-[minmax(0,1fr)_100px_minmax(0,1fr)] items-center settings-control-inset">

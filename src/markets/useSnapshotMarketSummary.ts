@@ -17,7 +17,7 @@ import { snapshotMarketInfo, taiwanListingOf, type SnapshotMarket } from '@/util
 import { snapshotSettingKey } from '@/utils/snapshotSettingKey'
 import { latestCloseTime } from '@/utils/snapshotPick'
 import { afterHoursCloseTime, applyAfterHoursBasis, latestSnapshotTime } from '@/utils/afterHoursBasis'
-import { useCustomPreferences } from '@/hooks/useCustomPreferences'
+import { useUserPreferences } from '@/hooks/useUserPreferences'
 import { useDefaultPreferences } from '@/hooks/useDefaultPreferences'
 import { useIsLoggedIn } from '@/hooks/useSession'
 import { useTransientSetting } from '@/hooks/useTransientSetting'
@@ -111,7 +111,7 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
   }), [rawIndex, indexHidden])
   // 저장한 설정과 기본값을 받기 전에 그리면 화면이 한 번 바뀌어 보인다(한국과 같이 기다린다).
   const isLoggedIn = useIsLoggedIn()
-  const preferences = useCustomPreferences()
+  const preferences = useUserPreferences()
   const defaults = useDefaultPreferences()
   const isSettingsLoading = defaults.isLoading || (isLoggedIn && !preferences.isLoaded && !preferences.isError)
   const required = [quotes, categories, classifications, names, listed, ...(needsClosePrices ? [closeQuotes] : [])]

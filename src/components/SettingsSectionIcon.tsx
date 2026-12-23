@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { IconAd, IconBellRinging, IconDeviceDesktopAnalytics, IconMail, IconUsersGroup } from '@tabler/icons-react'
 
-export type SettingsSectionIconName = 'stock-menu' | 'composition' | 'equal-size' | 'industry' | 'stock-display' | 'colors' | 'bar-chart' | 'line-chart' | 'dashboard' | 'home' | 'member' | 'members' | 'experiment' | 'custom-edit' | 'stock-single' | 'document' | 'mail' | 'megaphone' | 'ad'
+export type SettingsSectionIconName = 'stock-menu' | 'composition' | 'equal-size' | 'industry' | 'stock-display' | 'colors' | 'bar-chart' | 'line-chart' | 'dashboard' | 'home' | 'member' | 'members' | 'experiment' | 'group-edit' | 'stock-single' | 'document' | 'mail' | 'megaphone' | 'ad'
 
 interface SettingsSectionIconProps {
   icon: SettingsSectionIconName
@@ -20,7 +20,7 @@ const ICON_SHAPES: Record<Exclude<SettingsSectionIconName, 'dashboard' | 'megaph
       <path d="M14 3.5v5h5M8.5 12h7M8.5 16h7" />
     </>
   ),
-  'custom-edit': (
+  'group-edit': (
     <>
       <path d="M3 20c1.5-2 3-2.7 4.5-1.5 1.1.9 2.3.8 3.5-.3" />
       <path d="m10 14 8-8a2.12 2.12 0 0 1 3 3l-8 8-4 1z" />

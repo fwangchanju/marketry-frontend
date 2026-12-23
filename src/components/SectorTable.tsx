@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps 
 import { createPortal } from 'react-dom'
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragMoveEvent, type DragOverEvent } from '@dnd-kit/core'
 import type { SectorItem } from '@/types/api'
-import { useCreateSector, useRenameSector, useReparentSector } from '@/hooks/useHeatmapCustom'
+import { useCreateSector, useRenameSector, useReparentSector } from '@/hooks/useMineClassification'
 import { sectorCollisionDetection } from '@/utils/dndCollision'
 import { toCount, toJoEokDecimal } from '@/utils/format'
 import { PROTECTED_SECTOR_TEXT_CLASS, getProtectedSectorDeleteMessage, isProtectedSectorName, placeProtectedSectorsLast } from '@/utils/protectedSector'
@@ -890,7 +890,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                 )
               })()}
               <ScrollArea overlay scrollLabel={`${label} 그룹 목록`} className={`min-h-0 flex-1 ${index < 2 ? 'border-r border-ui-border' : ''}`}>
-                <table className="nes-table is-dark custom-page-table custom-sector-table w-full table-fixed text-sm [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td:last-child]:border-r-0"><colgroup>{columnWidths.map((width, cell) => <col key={cell} style={{ width }} />)}</colgroup><tbody>{columnRows[index].map(renderRow)}</tbody></table>
+                <table className="nes-table is-dark sheet-table sector-table w-full table-fixed text-sm [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td:last-child]:border-r-0"><colgroup>{columnWidths.map((width, cell) => <col key={cell} style={{ width }} />)}</colgroup><tbody>{columnRows[index].map(renderRow)}</tbody></table>
               </ScrollArea>
             </div>
           ))}
@@ -917,7 +917,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
     </DndContext>
     {/* 업종 추가는 표 머리글의 대분류·중분류·소분류 + 버튼이 맡는다. 설정창에는 변경 내역만 둔다. */}
     {settingsActionsTarget && createPortal(
-      <section aria-label="변경 내역" className="settings-item settings-custom-control">
+      <section aria-label="변경 내역" className="settings-item settings-form-control">
         <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">변경 내역</h2>
         <ChangeHistoryControls
           undoStack={undoStack}

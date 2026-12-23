@@ -10,7 +10,7 @@ import HoverHintLayer from './components/HoverHintLayer'
 import SearchMetadata from './components/SearchMetadata'
 import { marketRoute } from '@/utils/marketRoute'
 import { SNAPSHOT_MARKET_LIST, TAIWAN_LISTINGS, isAdminOnlyMarketPath, snapshotRoute, type SnapshotMarket } from '@/utils/markets'
-import { SECTOR_KOREA, STOCK_KOREA, isSheetPagePath, legacyCustomTarget } from '@/utils/customRoutes'
+import { SECTOR_KOREA, STOCK_KOREA, isSheetPagePath, legacyCustomTarget } from '@/utils/sheetRoutes'
 import { useIsNarrowScreen } from './hooks/useIsNarrowScreen'
 import { useSession } from './hooks/useSession'
 import { isAdminSession } from './utils/adminAccess'
@@ -35,7 +35,7 @@ const GuidePage = lazy(() => import('./pages/GuidePage'))
 const StockChartPage = lazy(() => import('./pages/StockChartPage'))
 const ChartTopStockRedirect = lazy(() => import('./pages/ChartTopStockRedirect'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
-const AdminPage = lazy(() => import('./pages/AdminPage'))
+const AdminMemberPage = lazy(() => import('./pages/AdminMemberPage'))
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'))
 const AdminMessagePage = lazy(() => import('./pages/AdminMessagePage'))
 const AdminDefaultPage = lazy(() => import('./pages/AdminDefaultPage'))
@@ -249,7 +249,7 @@ export default function App() {
           <Route path="/admin" element={<AdminRouteGuard />}>
             {/* /admin으로 들어오면 방문자 통계로 보낸다(2026-12-04 사용자 지시). */}
             <Route index element={<Navigate to="/admin/stats" replace />} />
-            <Route path="member" element={<AdminPage />} />
+            <Route path="member" element={<AdminMemberPage />} />
             <Route path="stats" element={<AdminDashboardPage />} />
             <Route path="message" element={<AdminMessagePage />} />
             <Route path="default" element={<AdminDefaultPage />} />

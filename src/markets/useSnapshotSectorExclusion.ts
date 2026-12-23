@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { registerExcludedSector, unregisterExcludedSector } from '@/api/heatmap'
-import { customHeatmapKeys } from '@/hooks/queryKeys'
+import { mineKeys } from '@/hooks/queryKeys'
 import { usePageSetting } from '@/hooks/usePageSetting'
 import { useSectorExclusion, type SectorExclusionStore } from '@/hooks/useSectorExclusion'
 import type { HeatmapSectorNode, SectorItem } from '@/types/api'
@@ -62,9 +62,9 @@ export function useSnapshotSectorExclusion(settingPrefix: string, tree: HeatmapS
   const setMineExcluded = (sectorId: number, excluded: boolean) => {
     if (mineMarket === null) return
     // 화면은 바로 바꾸고 서버에 저장한다. 실패하면 서버 값을 다시 받는다.
-    queryClient.setQueryData<SectorItem[]>(customHeatmapKeys.sectors(mineMarket), old => old?.map(sector => (sector.id === sectorId ? { ...sector, excluded } : sector)))
+    queryClient.setQueryData<SectorItem[]>(mineKeys.sectors(mineMarket), old => old?.map(sector => (sector.id === sectorId ? { ...sector, excluded } : sector)))
     const request = excluded ? registerExcludedSector(sectorId, mineMarket) : unregisterExcludedSector(sectorId, mineMarket)
-    request.catch(() => queryClient.invalidateQueries({ queryKey: customHeatmapKeys.sectors(mineMarket) }))
+    request.catch(() => queryClient.invalidateQueries({ queryKey: mineKeys.sectors(mineMarket) }))
   }
   const keyOf = (sectorId: number) => nodes.find(node => node.sectorId === sectorId)?.stableKey ?? null
   const store: SectorExclusionStore = {

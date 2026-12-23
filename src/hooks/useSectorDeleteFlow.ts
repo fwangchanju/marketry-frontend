@@ -1,5 +1,5 @@
 import { isAxiosError } from 'axios'
-import { useSectorDeletePreview, useDeleteSector } from './useHeatmapCustom'
+import { useSectorDeletePreview, useDeleteSector } from './useMineClassification'
 import type { SectorDeletePreview } from '@/types/api'
 import type { ClassificationMarket } from '@/utils/markets'
 import { getErrorDetail } from '@/utils/errorMessage'

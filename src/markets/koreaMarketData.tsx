@@ -1,5 +1,5 @@
 import type { MarketScreenData } from '@/markets/marketContract'
-import { SECTOR_KOREA } from '@/utils/customRoutes'
+import { SECTOR_KOREA } from '@/utils/sheetRoutes'
 import { SNAPSHOT_REFRESH_HELP } from '@/components/NavBarPageActions'
 import NxtOnlyNotice from '@/components/NxtOnlyNotice'
 import DatePicker from '@/components/DatePicker'

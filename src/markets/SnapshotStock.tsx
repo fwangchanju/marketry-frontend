@@ -9,8 +9,8 @@ import { useSnapshotClassification } from '@/markets/useSnapshotClassification'
 import MarketryPublishControls from '@/components/MarketryPublishControls'
 import StockFiles from '@/markets/StockFiles'
 import type { ExportLine } from '@/markets/stockFileLines'
-import { useAssignStockSector, useBulkAssignStockSector } from '@/hooks/useHeatmapCustom'
-import { customMenu } from '@/utils/marketMenu'
+import { useAssignStockSector, useBulkAssignStockSector } from '@/hooks/useMineClassification'
+import { sheetMenu } from '@/utils/marketMenu'
 import { useMemo } from 'react'
 import { useSession } from '@/hooks/useSession'
 import { stockColumnWidthsWithoutTiers,  } from '@/utils/stockTableColumns'
@@ -59,14 +59,14 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
     <SheetScreen
       page="STOCK"
       label={badgeLabel}
-      menu={customMenu('stock', market, true, taxonomy === 'MINE')}
+      menu={sheetMenu('stock', market, true, taxonomy === 'MINE')}
       taxonomy={taxonomy}
       state={isLoading ? { status: 'loading' } : isError ? { status: 'error', retry: () => queries.forEach(query => void query.refetch()) } : { status: 'ready' }}
       canEdit={canEdit}
       editItems={['bulk', 'excel', 'reset']}
       readOnlyNote={null}
       // MARKETRY 업데이트·롤백은 한국과 같은 부품이다. 올리거나 되돌리면 이 시장의 MARKETRY 자료와 설정창 시각을 다시 받는다.
-      publishControls={taxonomy === 'MINE' ? <MarketryPublishControls market={market} onChanged={() => Promise.all([queryClient.invalidateQueries({ queryKey: [routeSegment] }), queryClient.invalidateQueries({ queryKey: ['overseas-time', market] })])} /> : null}
+      publishControls={taxonomy === 'MINE' ? <MarketryPublishControls market={market} onChanged={() => Promise.all([queryClient.invalidateQueries({ queryKey: [routeSegment] }), queryClient.invalidateQueries({ queryKey: ['edited-time', market] })])} /> : null}
       isCaptureReady={!isLoading}
       isMineEmpty={taxonomy === 'MINE' && !isLoading && !isError && (categories.data ?? []).length === 0}
       mineSetupPath={snapshotRoute('/sector', market)}

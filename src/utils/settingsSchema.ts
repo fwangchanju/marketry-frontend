@@ -72,7 +72,7 @@ export function storedSettingKey(key: string): string {
   return item === null ? key : `shared.${match[2]}.${item}`
 }
 
-// 내 기준 등락률 색상 구간의 저장 이름. 저장한 적이 없으면 예전 자리(/custom/scale)에 저장한 구간을 쓴다.
+// 내 기준 등락률 색상 구간의 저장 이름. 저장한 적이 없으면 예전 자리(/settings/scale)에 저장한 구간을 쓴다.
 export const COLOR_SCALE_SETTING_KEY = 'shared.mine.colorScale'
 
 // 나라·모드와 상관없이 하나인 값(공통 설정 탭의 종목 정보·종목 차트). 바꾸는 즉시 계정에 저장한다.

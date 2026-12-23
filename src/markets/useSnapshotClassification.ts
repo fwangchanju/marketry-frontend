@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import client from '@/api/client'
-import { useCustomSectors, useStockAssignments } from '@/hooks/useHeatmapCustom'
-import { customHeatmapKeys } from '@/hooks/queryKeys'
+import { useMineSectors, useStockAssignments } from '@/hooks/useMineClassification'
+import { mineKeys } from '@/hooks/queryKeys'
 import type { SnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import type { SectorItem } from '@/types/api'
 import { snapshotMarketInfo, type SnapshotMarket } from '@/utils/markets'
@@ -42,7 +42,7 @@ export function useSnapshotClassification(market: SnapshotMarket, taxonomy: Snap
   // 거래소 업종은 대만은 서버에서 받고, 일본·미국은 종목 파일의 섹터로 만든다.
   const source = taxonomy === 'KRX' ? 'EXCHANGE' : undefined
   const bundledSectors = taxonomy === 'KRX' ? BUNDLED_SECTORS[market] : undefined
-  const sectors = useCustomSectors({ market, enabled: isMine })
+  const sectors = useMineSectors({ market, enabled: isMine })
   const assignments = useStockAssignments(market, { enabled: isMine })
   const publicCategories = useQuery({ queryKey: [routeSegment, 'categories', source], enabled: !isMine, queryFn: async (): Promise<SnapshotCategory[]> => (bundledSectors ? sectorTaxonomyOf((await bundledSectors()).default).categories : (await client.get<SnapshotCategory[]>(`/${routeSegment}/categories`, { params: { source } })).data), ...INFREQUENT_DATA_CACHE })
   const publicClassifications = useQuery({ queryKey: [routeSegment, 'classifications', source], enabled: !isMine, queryFn: async (): Promise<Record<string, SnapshotClassification>> => (bundledSectors ? sectorTaxonomyOf((await bundledSectors()).default).classifications : (await client.get<Record<string, SnapshotClassification>>(`/${routeSegment}/classifications`, { params: { source } })).data), ...INFREQUENT_DATA_CACHE })
@@ -58,9 +58,9 @@ export function useSnapshotClassification(market: SnapshotMarket, taxonomy: Snap
   const sectorIdByCode = isMine ? assignments.data : undefined
   // 지금 모드의 데이터를 다시 받는다. 설정창 맨 아래 시각도 다시 받는다.
   const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ['overseas-time', market] })
+    void queryClient.invalidateQueries({ queryKey: ['edited-time', market] })
     return isMine
-      ? Promise.all([queryClient.invalidateQueries({ queryKey: customHeatmapKeys.sectors(market) }), queryClient.invalidateQueries({ queryKey: customHeatmapKeys.stockAssignments(market) })])
+      ? Promise.all([queryClient.invalidateQueries({ queryKey: mineKeys.sectors(market) }), queryClient.invalidateQueries({ queryKey: mineKeys.stockAssignments(market) })])
       : queryClient.invalidateQueries({ queryKey: [routeSegment] })
   }
   return { categories, classifications, sectorIdByCode, invalidate }

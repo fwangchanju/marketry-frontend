@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import Spinner from '@/components/Spinner'
 import MainAreaLoading from '@/components/MainAreaLoading'
-import { SECTOR_KOREA } from '@/utils/customRoutes'
+import { SECTOR_KOREA } from '@/utils/sheetRoutes'
 import { EmptyMessageAreaContext } from '@/utils/emptyMessageArea'
 
 // 표에 보여줄 줄이 없을 때의 안내 — 한가운데에 크게 보여준다. 부모는 relative여야 한다.

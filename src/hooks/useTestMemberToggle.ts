@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { devLogin, devSignup } from '@/api/auth'
 import { settleSessionRefresh } from '@/api/client'
-import { cancelPendingPreferenceSave } from '@/hooks/useCustomPreferences'
+import { cancelPendingPreferenceSave } from '@/hooks/useUserPreferences'
 import { setLocalGuestMode, setTestMemberActive } from '@/utils/localDevLogin'
 
 // 로컬 개발 전용 계정 전환 — 관리자 계정(원래 계정)과 테스트 회원 중 원하는 쪽으로 항상 로그인한다.

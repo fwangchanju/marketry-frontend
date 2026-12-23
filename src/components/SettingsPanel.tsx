@@ -13,7 +13,7 @@ import { TAXONOMY_SELECT_TITLE, TAXONOMY_NAMES, type TaxonomyKey } from '@/utils
 import { MARKET_MAP_SNAPSHOT_PLACEHOLDER_ISO, toSnapshotDateLabel, toSnapshotTimeOnlyLabel } from '@/utils/format'
 import { useIsLoggedIn, useSession } from '@/hooks/useSession'
 import { useLoginGate } from '@/hooks/useLoginGate'
-import { useCustomPreferences } from '@/hooks/useCustomPreferences'
+import { useUserPreferences } from '@/hooks/useUserPreferences'
 import { commitDrafts, discardDrafts, draftScopeOfKeyMap, useHasDraftForKeys, useHasDrafts, type DraftScope } from '@/utils/settingsDraft'
 import { COLOR_SCALE_SETTING_KEY, isResettableSetting, type SettingsProfile } from '@/utils/settingsSchema'
 import { resetBrowserScreenSettings } from '@/utils/resetBrowserScreenSettings'
@@ -210,9 +210,9 @@ interface Props {
   onOpenChange: (open: boolean) => void
   // 분류 체계 선택의 탭은 페이지가 정하고, 박스 크기 선택은 종목 박스 탭에 배치한다.
   taxonomySection?: 'industry'
-  isCustom?: boolean
-  onToggleCustom?: () => void
-  // 지도의 Mode 선택(KRX / NXT / MARKETRY) — 주면 선택 탭이 이 값을 쓰고, 안 주면 isCustom으로 KRX/MARKETRY만 고른다.
+  isMine?: boolean
+  onToggleMine?: () => void
+  // 지도의 Mode 선택(KRX / NXT / MARKETRY) — 주면 선택 탭이 이 값을 쓰고, 안 주면 isMine으로 KRX/MARKETRY만 고른다.
   taxonomy?: TaxonomyKey
   strongIndustryColor?: string
   onSelectTaxonomy?: (taxonomy: TaxonomyKey) => void
@@ -257,8 +257,8 @@ export default function SettingsPanel({
   snapshotTime,
   taxonomySection = 'industry',
   isOpen,
-  isCustom,
-  onToggleCustom,
+  isMine,
+  onToggleMine,
   taxonomy,
   strongIndustryColor,
   onSelectTaxonomy,
@@ -279,8 +279,8 @@ export default function SettingsPanel({
     if (onRequestLogin) onRequestLogin()
     else void requireLogin(`${pathname}${search}${hash}`)
   }
-  const { data: preferences, commitPreferences, isLoaded: preferencesLoaded } = useCustomPreferences()
-  const selectedTaxonomy: TaxonomyKey = taxonomy ?? (isCustom ? 'MARKETRY' : 'KRX')
+  const { data: preferences, commitPreferences, isLoaded: preferencesLoaded } = useUserPreferences()
+  const selectedTaxonomy: TaxonomyKey = taxonomy ?? (isMine ? 'MARKETRY' : 'KRX')
   const settingsProfile: SettingsProfile = selectedTaxonomy === 'MARKETRY'
     ? 'marketry'
     : selectedTaxonomy === 'MINE' ? 'mine' : 'exchange'
@@ -369,10 +369,10 @@ export default function SettingsPanel({
   // 계속 표시한다. 각 페이지 통합이 끝나면 모든 설정이 명시적인 group 아래에 놓인다.
   const ungroupedNodes = childNodes.filter(node => !isSettingsPanelGroup(node))
   if (ungroupedNodes.length > 0) addSectionContent('composition', ungroupedNodes)
-  const hasTaxonomySelector = Boolean(taxonomy && onSelectTaxonomy) || (typeof isCustom === 'boolean' && Boolean(onToggleCustom))
+  const hasTaxonomySelector = Boolean(taxonomy && onSelectTaxonomy) || (typeof isMine === 'boolean' && Boolean(onToggleMine))
   const [isMemberInfoOpen, setIsMemberInfoOpen] = useState(false)
   const closeMemberInfo = useCallback(() => setIsMemberInfoOpen(false), [])
-  const handleSelectTaxonomy = onSelectTaxonomy ?? (() => onToggleCustom?.())
+  const handleSelectTaxonomy = onSelectTaxonomy ?? (() => onToggleMine?.())
 
   const availableSections = SETTINGS_SECTIONS.filter(section => sectionContent.has(section.id) && (isAdminSessionNow || !ADMIN_ONLY_SECTIONS.has(section.id)) && (canSeeSpecialSections || !SPECIAL_SECTIONS.has(section.id))).map(section => (section.id === 'custom' ? { ...section, label: sheetTabLabel ?? section.label, icon: sheetTabIcon ?? section.icon } : section))
   if (sectionOrder) {

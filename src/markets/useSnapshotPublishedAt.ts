@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import client from '@/api/client'
-import { marketParams } from '@/api/custom'
+import { marketParams } from '@/api/mine'
 import type { SnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import { useSession } from '@/hooks/useSession'
 import { snapshotMarketInfo, type SnapshotMarket } from '@/utils/markets'
@@ -20,9 +20,9 @@ export function useSnapshotPublishedAt(market: SnapshotMarket, taxonomy: Snapsho
   const { data: session } = useSession()
   const isMine = taxonomy === 'MINE' && session?.authenticated === true
   const query = useQuery({
-    queryKey: ['overseas-time', market, isMine ? 'mine' : 'marketry'],
+    queryKey: ['edited-time', market, isMine ? 'mine' : 'marketry'],
     queryFn: async () => (isMine
-      ? (await client.get<{ editedAt: string | null }>('/custom/sectors/edited-at', { params: marketParams(market) })).data.editedAt
+      ? (await client.get<{ editedAt: string | null }>('/mine/sectors/edited-at', { params: marketParams(market) })).data.editedAt
       : (await client.get<{ publishedAt: string | null }>(`/${routeSegment}/classification-published-at`)).data.publishedAt),
     enabled: taxonomy !== 'KRX',
     ...INFREQUENT_DATA_CACHE,

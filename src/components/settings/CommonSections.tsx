@@ -160,7 +160,7 @@ export function SettingsColorSection({
   colorEditorProps,
   fixed = false,
 }: {
-  isCustom: boolean
+  isMine: boolean
   // 히트맵 등락률 컬러 스케일 draft(및 그 setter) — null이면 아직 서버 조회 전. 실제 히트맵/범례에
   // 쓰이는 값과 동일한 참조라, 여기서 편집하는 즉시 지도 색이 실시간으로 바뀐다(별도 미리보기 불필요).
   // admin이 아니거나 아직 로딩 전이면 이 섹션 자체가 안 보인다.

@@ -7,12 +7,12 @@ import { ClassificationUploadError, buildUploadPlan, readClassificationFile } fr
 import { getErrorDetail } from '@/utils/errorMessage'
 import { exportRowsToExcel } from '@/utils/exportExcel'
 import { fileTimestamp } from '@/utils/fileTimestamp'
-import { invalidateCustomTaxonomy, useResetCustomClassification } from '@/hooks/useHeatmapCustom'
+import { invalidateMineTaxonomy, useResetMineClassification } from '@/hooks/useMineClassification'
 import Spinner from '@/components/Spinner'
-import { customHeatmapKeys } from '@/hooks/queryKeys'
+import { mineKeys } from '@/hooks/queryKeys'
 import { DownloadIcon, UploadIcon } from '@/components/icons/AppIcons'
 import { isAxiosError } from 'axios'
-import { uploadClassification } from '@/api/custom'
+import { uploadClassification } from '@/api/mine'
 import type { ClassificationMarket } from '@/utils/markets'
 
 import type { StockHistoryAction, StockRow } from '@/components/StockTable'
@@ -39,7 +39,7 @@ export default function StockFiles({ market, sectorIdByCode, exportLine, sectors
   clearHistory: () => void
 }) {
   const queryClient = useQueryClient()
-  const resetCustomClassificationMutation = useResetCustomClassification(market)
+  const resetMineClassificationMutation = useResetMineClassification(market)
   const uploadInputRef = useRef<HTMLInputElement>(null)
   const [isUploading, setIsUploading] = useState(false)
   const [isApplyingUpload, setIsApplyingUpload] = useState(false)
@@ -110,23 +110,23 @@ export default function StockFiles({ market, sectorIdByCode, exportLine, sectors
       }
     } finally {
       const refreshes: Promise<void>[] = []
-      if (uploadAttempted) refreshes.push(queryClient.invalidateQueries({ queryKey: customHeatmapKeys.sectors(market) }))
-      if (uploadAttempted && market === 'KOREA') refreshes.push(queryClient.invalidateQueries({ queryKey: customHeatmapKeys.stockSectors() }))
-      if (uploadAttempted) refreshes.push(invalidateCustomTaxonomy(queryClient, market))
+      if (uploadAttempted) refreshes.push(queryClient.invalidateQueries({ queryKey: mineKeys.sectors(market) }))
+      if (uploadAttempted && market === 'KOREA') refreshes.push(queryClient.invalidateQueries({ queryKey: mineKeys.stockSectors() }))
+      if (uploadAttempted) refreshes.push(invalidateMineTaxonomy(queryClient, market))
       await Promise.all(refreshes)
       setIsApplyingUpload(false)
       setIsUploading(false)
     }
   }
 
-  const handleResetCustomClassification = async () => {
+  const handleResetMineClassification = async () => {
     const confirmed = await appWarnConfirm(
       '그룹 목록과 종목 분류를 초기화합니다.\n진행하시겠습니까?',
       { title: '그룹·종목 초기화' },
     )
     if (!confirmed) return
     try {
-      await resetCustomClassificationMutation.mutateAsync()
+      await resetMineClassificationMutation.mutateAsync()
       clearHistory()
     } catch {
       await appAlert('그룹 목록과 종목 분류를 초기화하지 못했습니다.', { title: '초기화 실패' })
@@ -157,7 +157,7 @@ export default function StockFiles({ market, sectorIdByCode, exportLine, sectors
     }
   }
 
-  const hasCustomClassification = sectors.length > 0 || [...sectorIdByCode.values()].some(sectorId => sectorId != null)
+  const hasMineClassification = sectors.length > 0 || [...sectorIdByCode.values()].some(sectorId => sectorId != null)
   return (
     <>
       {isApplyingUpload && (
@@ -169,14 +169,14 @@ export default function StockFiles({ market, sectorIdByCode, exportLine, sectors
         </div>
       )}
       {excelContainer && createPortal(
-        <div className="settings-custom-control">
+        <div className="settings-form-control">
           <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">간편 그룹 분류</h2>
           <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">다운받아서 AI로 간편 분류 추천</p>
           <div className="grid max-w-full settings-control-inset grid-cols-2 gap-[6px]">
             <button
               type="button"
               onClick={() => void handleExportExcel()}
-              disabled={isExporting || isUploading || resetCustomClassificationMutation.isPending}
+              disabled={isExporting || isUploading || resetMineClassificationMutation.isPending}
               className="flex h-[25px] items-center justify-center gap-1 settings-chip-hover rounded-[4px] border-0 bg-[var(--ui-control)] text-[13px] leading-[1.3] font-medium text-ui-white disabled:cursor-not-allowed disabled:opacity-35"
               aria-label="엑셀 다운로드"
             >
@@ -186,7 +186,7 @@ export default function StockFiles({ market, sectorIdByCode, exportLine, sectors
             <button
               type="button"
               onClick={() => uploadInputRef.current?.click()}
-              disabled={isUploading || isExporting || resetCustomClassificationMutation.isPending}
+              disabled={isUploading || isExporting || resetMineClassificationMutation.isPending}
               className="flex h-[25px] items-center justify-center gap-1 settings-chip-hover rounded-[4px] border-0 bg-[var(--ui-control)] text-[13px] leading-[1.3] font-medium text-ui-white disabled:cursor-not-allowed disabled:opacity-35"
               aria-label="엑셀 업로드"
             >
@@ -209,14 +209,14 @@ export default function StockFiles({ market, sectorIdByCode, exportLine, sectors
         excelContainer,
       )}
       {resetContainer && createPortal(
-        <div className="settings-custom-control">
+        <div className="settings-form-control">
           <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">초기화</h2>
           <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">그룹 목록과 종목 분류를 초기화</p>
           <div className="settings-control-inset flex items-center justify-center">
             <button
               type="button"
-              onClick={() => void handleResetCustomClassification()}
-              disabled={resetCustomClassificationMutation.isPending || isUploading || isExporting || !hasCustomClassification}
+              onClick={() => void handleResetMineClassification()}
+              disabled={resetMineClassificationMutation.isPending || isUploading || isExporting || !hasMineClassification}
               className="flex h-[25px] w-full items-center justify-center gap-1 rounded-[4px] border-0 bg-[#BC2F2F] px-3 text-[13px] leading-[1.3] font-medium text-ui-white transition-[filter,opacity] hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-70"
               aria-label="그룹과 종목 분류 초기화"
             >

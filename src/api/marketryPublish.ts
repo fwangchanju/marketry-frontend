@@ -1,4 +1,4 @@
-import { marketParams } from './custom'
+import { marketParams } from './mine'
 import type { ClassificationMarket } from '@/utils/markets'
 import client from './client'
 import { z } from 'zod'

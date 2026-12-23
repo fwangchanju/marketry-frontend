@@ -17,7 +17,7 @@ import { useIsLoggedIn } from '@/hooks/useSession'
 import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import type { MarketDataState } from '@/markets/marketContract'
 import { EmptyMessageAreaContext } from '@/utils/emptyMessageArea'
-import type { customMenu } from '@/utils/marketMenu'
+import type { sheetMenu } from '@/utils/marketMenu'
 import { settingDefaultsFor } from '@/utils/settingDefaults'
 import { profileSettingKey } from '@/utils/settingsSchema'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
@@ -39,7 +39,7 @@ export type SheetEditItem = 'bulk' | 'excel' | 'reset'
 export default function SheetScreen({ page, label, menu, taxonomy, state, canEdit, editItems, readOnlyNote, publishControls, isCaptureReady, isMineEmpty, mineSetupPath, panel, children }: {
   page: 'SECTOR' | 'STOCK'
   label: string
-  menu: ReturnType<typeof customMenu>
+  menu: ReturnType<typeof sheetMenu>
   taxonomy: TaxonomyKey
   state: MarketDataState
   canEdit: boolean

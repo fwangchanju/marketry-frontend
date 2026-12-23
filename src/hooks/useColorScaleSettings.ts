@@ -14,7 +14,7 @@ import {
 } from '@/utils/heatmapColorScale'
 import { colorScaleDraftSession } from '@/utils/colorScaleDraftSession'
 import { updateDraftParticipant, unregisterDraftParticipant, type DraftScope } from '@/utils/settingsDraft'
-import { commitPreferences } from './useCustomPreferences'
+import { commitPreferences } from './useUserPreferences'
 import { clampBetweenNeighbors } from '@/utils/thresholdBar'
 import { MEMBER_DEFAULTS, settingDefaultsFor } from '@/utils/settingDefaults'
 import { COLOR_SCALE_SETTING_KEY, profileSettingKey, type SettingsProfile } from '@/utils/settingsSchema'

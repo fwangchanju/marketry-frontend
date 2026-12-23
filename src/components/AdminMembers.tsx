@@ -212,7 +212,7 @@ export default function AdminMembers({ userId, toolbarSearchContainer, specialCo
       <div className="flex min-h-0 flex-1 flex-col border border-ui-border" aria-busy={members.isFetching}>
       <ScrollArea overlay viewportRef={scrollContainerRef} scrollLabel="회원 목록" className="min-h-0 flex-1">
         {selectionHint.isOpen && <SelectionHintBubble onClose={selectionHint.close} />}
-        <table className="nes-table is-dark custom-page-table w-full min-w-[1150px] table-fixed text-sm [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td]:py-1 [&_th]:border-ui-white/20 [&_th]:border-b-0 [&_th]:py-1">
+        <table className="nes-table is-dark sheet-table w-full min-w-[1150px] table-fixed text-sm [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td]:py-1 [&_th]:border-ui-white/20 [&_th]:border-b-0 [&_th]:py-1">
           <colgroup><col style={{ width: CHECKBOX_COLUMN_WIDTH }} /><col style={{ width: 75 }} /><col style={{ width: 96 }} /><col /><col style={{ width: 140 }} /><col style={{ width: 90 }} /><col style={{ width: 180 }} /><col style={{ width: 180 }} /><col style={{ width: 90 }} /></colgroup>
           <thead className="sticky top-0 z-10 [&_th]:shadow-[inset_0_-1px_0_var(--ui-border)]">
             <tr style={{ height: STOCK_HEADER_ROW_PX }}>
@@ -309,7 +309,7 @@ export default function AdminMembers({ userId, toolbarSearchContainer, specialCo
       )}
       </div>
       {specialContainer && createPortal(
-        <div className="settings-custom-control">
+        <div className="settings-form-control">
           <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">특별 회원 지정</h2>
           <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">체크한 회원을 특별 회원으로 지정·해제</p>
           <div className="grid max-w-full settings-control-inset grid-cols-2 gap-[6px]">
@@ -330,7 +330,7 @@ export default function AdminMembers({ userId, toolbarSearchContainer, specialCo
         specialContainer,
       )}
       {nicknameContainer && createPortal(
-        <div className="settings-custom-control">
+        <div className="settings-form-control">
           <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">닉네임 지우기</h2>
           <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">체크한 회원의 닉네임을 지웁니다</p>
           <div className="grid max-w-full settings-control-inset grid-cols-1 gap-[6px]">
