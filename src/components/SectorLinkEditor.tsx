@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
 import { CheckIcon, CloseIcon, LinkIcon } from '@/components/icons/AppIcons'
 import { SECTOR_TAG_COLORS } from '@/utils/sectorTags'
+import NewBadge from '@/components/NewBadge'
 import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_Z_CLASS, mobilePopupTopBelowHeader } from '@/utils/mobilePopupScale'
 import { swallowNextClick } from '@/utils/swallowNextClick'
 
@@ -24,10 +25,12 @@ interface ButtonProps {
 // PC 툴바 — 하루 재생·돋보기와 같은 규격. 공유 이미지에는 담지 않는다(툴바 아이콘 규칙).
 export function SectorLinkToolbarButton({ isOpen, onToggle, buttonRef }: ButtonProps) {
   return (
-    <span data-capture-ignore className="flex shrink-0">
+    <span data-capture-ignore className="relative flex shrink-0">
       <button ref={buttonRef} type="button" aria-label="링크" aria-haspopup="dialog" aria-expanded={isOpen} onClick={onToggle} className={`${TOOLBAR_ICON_BUTTON_CLASS} ${isOpen ? 'text-[var(--brand)]' : 'text-ui-text'}`}>
         <LinkIcon strokeWidth={TOOLBAR_ICON_STROKE} className={TOOLBAR_ICON_CLASS} aria-hidden="true" />
       </button>
+      {/* 새 기능 표시는 2주 동안만(2026-12-23 사용자 결정). 아이콘 왼쪽 위 모서리에 걸쳐 두고 누름은 막지 않는다. */}
+      <NewBadge lastDay="2027-01-06" className="pointer-events-none absolute -left-[14px] -top-[4px] z-[1] !px-1 !text-[9px]" />
     </span>
   )
 }
