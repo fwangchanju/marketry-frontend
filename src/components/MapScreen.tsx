@@ -562,6 +562,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                     topPickSectorKeys={topPickSectorKeys}
                     strongIndustryColor={strongIndustryColor}
                     sectorTags={tagById}
+                    animateTagChange={isLinkOpen}
                     showSectorLinkIcon={map.sectorLinkIconEnabled}
                     zoomOutRequestDepth={zoomOutRequestDepth}
                     stockMoveEnabled={stockMoveEnabled && !isMobileCaptureMode}

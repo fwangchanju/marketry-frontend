@@ -1,5 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
 import { CheckIcon, CloseIcon, LinkIcon } from '@/components/icons/AppIcons'
 import { SECTOR_TAG_COLORS } from '@/utils/sectorTags'
@@ -49,14 +48,6 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
 }) {
   const popupRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<number | null>(null)
-  // PC는 버튼 바로 아래 오른쪽 끝에 맞춘다. MOBILE에는 링크 버튼이 없다(2026-12-23 사용자 결정).
-  useLayoutEffect(() => {
-    const rect = triggerRef.current?.getBoundingClientRect()
-    const popup = popupRef.current
-    if (!rect || !popup) return
-    popup.style.top = `${rect.bottom + 6}px`
-    popup.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`
-  }, [triggerRef])
 
   useEffect(() => {
     const onDown = (event: PointerEvent) => {
@@ -91,7 +82,7 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
         onClose()
         triggerRef.current?.focus()
       }}
-      className="fixed z-[9999] w-[380px] max-w-[calc(100vw-16px)] select-none rounded-[9px] bg-ui-popup px-2.5 pb-2.5 pt-2 text-ui-background shadow-2xl"
+      className="pointer-events-auto w-[380px] max-w-[calc(100%-16px)] select-none rounded-[9px] bg-ui-popup px-2.5 pb-2.5 pt-2 text-ui-background shadow-2xl"
     >
       <div className="flex items-center gap-2 border-b border-[var(--ui-popup-border)] px-0.5 pb-1.5">
         <LinkIcon strokeWidth={2} className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -136,5 +127,10 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
       </div>
     </div>
   )
-  return createPortal(panel, document.body)
+  // 종목 검색 창과 같은 지도 가운데(2026-12-24 사용자 결정). 링크를 바꾸면 뒤 지도가 바로 움직이는 것을 보도록 어두운 막은 깔지 않는다.
+  return (
+    <div data-capture-ignore className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
+      {panel}
+    </div>
+  )
 }
