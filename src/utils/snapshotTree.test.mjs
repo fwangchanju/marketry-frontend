@@ -82,6 +82,13 @@ test('분류가 없거나 목록에 없는 종목은 미분류에 넣는다', ()
   assert.deepEqual(tree.find(node => node.sectorName === '미분류').items.map(item => item.stockCode), ['1111', '2222'])
 })
 
+test('내 기준은 분류가 없는 종목을 그리지 않고 미분류에 직접 넣은 종목만 그린다', () => {
+  const tree = buildSnapshotTree([stock('1111'), stock('2222')], categories, {
+    2222: { sector: '미분류', industry: null, subIndustry: null },
+  }, {}, [quote('1111'), quote('2222')], TIME, true)
+  assert.deepEqual(tree.flatMap(node => node.items.map(item => item.stockCode)), ['2222'])
+})
+
 test('그 시각에 시세가 없는 종목은 그리지 않는다', () => {
   const tree = buildSnapshotTree([stock('1111'), stock('2222')], categories, {}, {}, [quote('1111')], TIME)
   assert.deepEqual(tree.find(node => node.sectorName === '미분류').items.map(item => item.stockCode), ['1111'])
