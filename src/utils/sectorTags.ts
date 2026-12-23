@@ -58,3 +58,17 @@ export function groupByTag<T extends { sectorId: number }>(sectors: readonly T[]
   }
   return result
 }
+
+// 받은 링크가 앞과 다를 때 새로 붙인 링크 번호(뗐으면 null). 같으면 undefined. 링크 팝업은 한 번에 그룹 하나만 바꾼다.
+export function changedSectorTag(previous: ReadonlyMap<number, number> | undefined, next: ReadonlyMap<number, number> | undefined): number | null | undefined {
+  if (!previous || !next) return undefined
+  for (const [id, tag] of next) if (previous.get(id) !== tag) return tag
+  for (const id of previous.keys()) if (!next.has(id)) return null
+  return undefined
+}
+
+// 그룹명 앞 링크 아이콘의 색. 링크가 없으면 undefined.
+export function sectorLinkColor(tags: ReadonlyMap<number, number> | undefined, sectorId: number): string | undefined {
+  const tag = tags?.get(sectorId)
+  return tag === undefined ? undefined : SECTOR_TAG_COLORS[tag]?.color
+}

@@ -2598,7 +2598,7 @@ export default function SettingsPanel({
     if (!await appConfirm(`[${taxonomyName}] 모드의 설정을 초기화하시겠습니까?`, {
       title: '설정 초기화',
       mutedMessage: '한국, 일본, 대만, 미국에 모두 적용됩니다.',
-      followupMessage: '태그는 그대로 남습니다.\n설정창 위치 등 이 브라우저의 화면 설정도 처음으로 돌아갑니다.',
+      followupMessage: '링크는 그대로 남습니다.\n설정창 위치 등 이 브라우저의 화면 설정도 처음으로 돌아갑니다.',
       followupTone: 'gray',
     })) return
     const entries: Array<[string, unknown]> = Object.keys(preferences).filter(key => isResettableSetting(key, settingsProfile)).map(key => [key, undefined])

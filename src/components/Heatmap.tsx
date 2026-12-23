@@ -6,7 +6,7 @@ import HeatmapZoom from './HeatmapZoom'
 import type { HeatmapFocus } from '@/utils/heatmapFocus'
 import Popup, { type PopupContent, type PopupState } from './Popup'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
-import { SECTOR_TAG_COLORS } from '@/utils/sectorTags'
+import { SECTOR_TAG_COLORS, changedSectorTag, sectorLinkColor } from '@/utils/sectorTags'
 import type { StockLabelMode } from '@/utils/heatmapTypes'
 import { useStockDrag, type StockDrop } from '@/hooks/useStockDrag'
 import type { CurrencyUnit } from '@/utils/currencyUnit'
@@ -61,10 +61,10 @@ interface Props {
   captureRowMetric?: 'weightedAvgChangeRate' | 'simpleAvgChangeRate'
   // 실제 MOBILE 화면에서만 종목 팝업을 툴바 줄 팝업과 같은 배율로 키운다. PC·캡처·스와이프 미리보기는 기본값(false).
   mobilePopupEnlarged?: boolean
-  // 지도 첫 화면 대분류의 태그(업종 번호 → 태그 번호). 같은 태그끼리 옆에 모은다.
+  // 지도 첫 화면 대분류의 링크(업종 번호 → 링크 번호). 같은 링크끼리 옆에 모은다. 링크는 툴바의 링크 팝업에서 바꾼다(2026-12-23).
   sectorTags?: ReadonlyMap<number, number>
-  // 있으면 대분류 팝업에서 태그를 붙이고 뗄 수 있다. 캡처·미리보기에는 넘기지 않는다.
-  onChangeSectorTag?: (sectorId: number, tag: number | null) => void
+  // 그룹명 앞에 링크 색 아이콘을 그린다(링크 팝업의 스위치, 지도 첫 화면 대분류만).
+  showSectorLinkIcon?: boolean
   // 넘기면 지도 자체 확대(휠·두 손가락)를 켠다. 값이 바뀌면(시장·경로 이동) 처음 크기로 돌아간다.
   zoomKey?: string
   // 종목 검색에서 고른 종목 — 지도 자체 확대가 켜진 지도에서만 그 종목을 가운데로 확대한다.
@@ -149,7 +149,7 @@ export default function Heatmap({
   captureRowMetric,
   mobilePopupEnlarged = false,
   sectorTags,
-  onChangeSectorTag,
+  showSectorLinkIcon = false,
   zoomKey,
   focus,
 }: Props) {
@@ -200,27 +200,36 @@ export default function Heatmap({
   // 시가총액 차이를 거듭제곱으로 압축하는 비율을 레이아웃 계산에 전달한다.
   const sectors = useHeatmapLayout(groups, selfSectorName, size.width, size.height, boxSizeMarketCapRatio, stretch, tile, depth === 0 ? sectorTags : undefined)
 
-  // 태그를 바꾸면 대분류들이 옛 자리에서 새 자리로 미끄러지고, 모인 자리를 태그 색 테두리로 잠깐 보여 준다.
+  // 링크를 바꾸면(링크 팝업) 대분류들이 옛 자리에서 새 자리로 미끄러지고, 모인 자리를 링크 색 테두리로 잠깐 보여 준다.
+  // 바뀐 링크는 받은 값을 앞 값과 비교해 찾는다(그리는 중에 상태를 맞추는 방식). 자리는 그린 뒤마다 적어 두고, 링크가 바뀐 그림에서만 옛 자리부터 움직인다.
   const contentRef = useRef<HTMLDivElement>(null)
-  const tagMoveFromRef = useRef<Map<string, { left: number; top: number }> | null>(null)
+  const lastPositionsRef = useRef<Map<string, { left: number; top: number }>>(new Map())
+  const animatedTagMoveRef = useRef(0)
+  const [seenSectorTags, setSeenSectorTags] = useState(sectorTags)
+  const [tagMove, setTagMove] = useState(0)
   const [flashTag, setFlashTag] = useState<number | null>(null)
-  const topBoxes = useCallback(() => [...(contentRef.current?.children ?? [])].filter((el): el is HTMLElement => el instanceof HTMLElement && el.dataset.sectorId !== undefined), [])
-  const changeSectorTag = (sectorId: number, tag: number | null) => {
-    tagMoveFromRef.current = new Map(topBoxes().map(el => [el.dataset.sectorId!, { left: el.offsetLeft, top: el.offsetTop }]))
-    setFlashTag(tag)
-    onChangeSectorTag?.(sectorId, tag)
+  if (seenSectorTags !== sectorTags) {
+    setSeenSectorTags(sectorTags)
+    const changed = depth === 0 ? changedSectorTag(seenSectorTags, sectorTags) : undefined
+    if (changed !== undefined) {
+      setFlashTag(changed)
+      setTagMove(count => count + 1)
+    }
   }
+  const topBoxes = useCallback(() => [...(contentRef.current?.children ?? [])].filter((el): el is HTMLElement => el instanceof HTMLElement && el.dataset.sectorId !== undefined), [])
   useLayoutEffect(() => {
-    const from = tagMoveFromRef.current
-    if (!from) return
-    tagMoveFromRef.current = null
+    const boxes = topBoxes()
+    const from = lastPositionsRef.current
+    lastPositionsRef.current = new Map(boxes.map(el => [el.dataset.sectorId!, { left: el.offsetLeft, top: el.offsetTop }]))
+    if (animatedTagMoveRef.current === tagMove) return
+    animatedTagMoveRef.current = tagMove
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    for (const el of topBoxes()) {
+    for (const el of boxes) {
       const old = from.get(el.dataset.sectorId!)
       if (!old || (old.left === el.offsetLeft && old.top === el.offsetTop)) continue
       el.animate([{ transform: `translate(${old.left - el.offsetLeft}px, ${old.top - el.offsetTop}px)` }, { transform: 'none' }], { duration: TAG_MOVE_DURATION, easing: ZOOM_EASE })
     }
-  }, [sectors, topBoxes])
+  }, [sectors, tagMove, topBoxes])
   const flashRect = useMemo(() => {
     if (flashTag === null || depth !== 0) return null
     const members = sectors.filter(sector => sectorTags?.get(sector.sectorId) === flashTag)
@@ -229,11 +238,6 @@ export default function Heatmap({
     const top = Math.min(...members.map(sector => sector.y))
     return { left, top, width: Math.max(...members.map(sector => sector.x + sector.width)) - left, height: Math.max(...members.map(sector => sector.y + sector.height)) - top }
   }, [flashTag, depth, sectors, sectorTags])
-  const popupSectorTag = onChangeSectorTag && {
-    tagOf: (sectorId: number) => sectorTags?.get(sectorId) ?? null,
-    membersOf: (tag: number) => groups.filter(group => sectorTags?.get(group.sectorId) === tag).sort((a, b) => (b.totalMarketValue ?? 0) - (a.totalMarketValue ?? 0)).map(group => ({ id: group.sectorId, name: group.sectorName })),
-    setTag: changeSectorTag,
-  }
 
   // 팝업을 마우스 좌표가 아니라 우클릭한 박스(섹터 전체 박스, 혹은 종목 박스)의 화면상 위치에 붙인다.
   // 여기서는 그 박스의 뷰포트 기준 rect만 그대로 popup 상태에 실어두고, 그 rect의 어느 가장자리에
@@ -507,6 +511,7 @@ export default function Heatmap({
             topPickSectorKeys={topPickSectorKeys}
             strongIndustryColor={strongIndustryColor}
             captureRowMetric={depth === 0 ? captureRowMetric : undefined}
+            linkColor={depth === 0 && showSectorLinkIcon ? sectorLinkColor(sectorTags, sector.sectorId) : undefined}
           />
         ))}
         {flashRect && flashTag !== null && (
@@ -516,7 +521,7 @@ export default function Heatmap({
       )}
       {/* MOBILE은 종목 박스 한 번 클릭으로 차트를 열지 않고, 우클릭·길게 누르기 팝업의 차트 아이콘으로만 연다.
           PC는 기존처럼 설정이 우클릭일 때만 아이콘을 보여 준다. */}
-      <Popup popup={popup} sectorTag={popupSectorTag} onExcludeSector={onExcludeSector} onOpenChart={stockChartTrigger === 'rightClick' || mobilePopupEnlarged ? onOpenStockChart : undefined} onEnterSector={mobilePopupEnlarged ? (name, anchor) => handleSelectSector(name, new DOMRect(anchor.left, anchor.top, anchor.right - anchor.left, anchor.bottom - anchor.top)) : undefined} onClose={() => setPopup(null)} mobileEnlarged={mobilePopupEnlarged} />
+      <Popup popup={popup} onExcludeSector={onExcludeSector} onOpenChart={stockChartTrigger === 'rightClick' || mobilePopupEnlarged ? onOpenStockChart : undefined} onEnterSector={mobilePopupEnlarged ? (name, anchor) => handleSelectSector(name, new DOMRect(anchor.left, anchor.top, anchor.right - anchor.left, anchor.bottom - anchor.top)) : undefined} onClose={() => setPopup(null)} mobileEnlarged={mobilePopupEnlarged} />
     </div>
   )
 }

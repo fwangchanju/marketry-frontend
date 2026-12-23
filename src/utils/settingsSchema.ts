@@ -59,6 +59,7 @@ const SHARED_ITEMS: Readonly<Record<string, string>> = {
     'sectorLevelEnabled', 'depthMetricEnabled', 'activeDepthMetric', 'depthMetricMinIndex', 'depthMetricMaxIndex',
     'boxSizeMarketCapRatio', 'stockLabelEnabled', 'stockLabelModeIndex', 'topPickEnabled', 'topPickDepth', 'topPickCount',
     'graphMode', 'graphDepth', 'avgChangeRateUseSimple', 'colorCustomOn', 'strongIndustryColor', 'stockChangeBasis', 'stockChangeDirection',
+    'sectorLinkIconEnabled',
   ].map(name => [name, name])),
 }
 const SHARED_ITEM_OF: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(SHARED_ITEMS).map(([item, koreaName]) => [koreaName, item]))
@@ -85,13 +86,16 @@ const GROUP_ITEMS = new Set(['sectorTags', 'excludedSectorKeys', 'excludedSector
 // 지도 태그를 기본값에서 찾을 나라. 업종 이름표와 태그 번호가 나라마다 달라 나라별로 따로 둔다.
 const TAG_MARKETS = new Set(['korea', 'japan', 'taiwan', 'usa'])
 
+// 그룹명 앞 링크 아이콘 켜기·끄기. 링크 팝업 안의 스위치라 내 기준도 누르는 즉시 저장한다(2026-12-23).
+const SAVE_NOW_ITEMS = new Set(['sectorLinkIconEnabled'])
+
 // 회원의 설정은 모두 계정에 저장한다(2026-12-11 사용자 결정). 다른 것은 저장하는 때뿐이다.
 // - now: 바꾸는 즉시(거래소·MARKETRY의 값, 태그·제외 그룹, 종목 정보·종목 차트)
 // - onSave: 저장 버튼을 누를 때(내 기준의 화면 설정)
 export function settingSaveTiming(key: string): 'now' | 'onSave' {
   if (key === STOCK_CHART_TRIGGER_KEY || key === STOCK_POPUP_ON_HOVER_KEY) return 'now'
   const match = PROFILE_KEY.exec(key)
-  return match && (GROUP_ITEMS.has(match[3]) || match[2] !== 'mine') ? 'now' : 'onSave'
+  return match && (GROUP_ITEMS.has(match[3]) || SAVE_NOW_ITEMS.has(match[3]) || match[2] !== 'mine') ? 'now' : 'onSave'
 }
 
 // 공통 설정의 "초기화"가 지우는 값인지 — 그 모드의 화면 설정. 태그와 제외 그룹(켜기·끄기 포함)은 남긴다.

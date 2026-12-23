@@ -23,6 +23,7 @@ export default function KoreaMap() {
   const isMobile = useIsNarrowScreen() && searchParams.get('capture') !== 'mobile'
   const settings = useKoreaSettings({ allowChangeRateMode: true, allowReplay: !isMobile && searchParams.get('capture') !== 'mobile' })
   const [sectorTags, setSectorTags] = usePageSetting<SectorTags>(profileSettingKey(settings.settingsProfile, 'heatmap.sectorTags'), NO_SECTOR_TAGS)
+  const [sectorLinkIconEnabled, setSectorLinkIconEnabled] = usePageSetting(profileSettingKey(settings.settingsProfile, 'heatmap.sectorLinkIconEnabled'), true)
   const { settingsModalProps, market, taxonomy, changeRateChoice, data, isLoading, rootNodes, filteredRootNodes, maxDepth, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, boxSizeMarketCapRatio, onChangeBoxSizeMarketCapRatio, topPickSectorKeys, onChangeAvgChangeRateUseSimple, onChangeSectorFilterEnabled, boxLabelMinAreaPercent, stockLabelMode, stockPopupOnHover, setStockPopupOnHover, decimalPlaces, excludedMarketValueTiers, stockChangeSection } = settings
   const index = useKoreaIndexBars(settings, isMobile)
   // 캡처는 MOBILE 화면과 같은 박스 크기(저장값이 없으면 시총 비례)로 찍는다.
@@ -73,6 +74,7 @@ export default function KoreaMap() {
         stockPopupOnHover, setStockPopupOnHover,
         changeFilters: stockChangeSection,
         sectorTags, setSectorTags,
+        sectorLinkIconEnabled, setSectorLinkIconEnabled,
         sectorLevel: settingsModalProps,
         topPick: settingsModalProps,
         suspended: { nodes: suspendedNodes, setNeeded: setIsSuspendedNeeded },

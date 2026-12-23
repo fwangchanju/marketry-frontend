@@ -1,5 +1,6 @@
 import { memo, useRef, type CSSProperties } from 'react'
 import StockBox from './StockBox'
+import { LinkIcon } from '@/components/icons/AppIcons'
 import type { PopupContent } from './Popup'
 import { sectorHeaderFontSize, sectorHeaderHeight, PADDING, type LaidOutSector } from '@/hooks/useHeatmapLayout'
 import { TAB_GAP, toJoEokDecimal, toPctSignedGrouped } from '@/utils/format'
@@ -51,6 +52,8 @@ interface Props {
   depthOffset?: number
   depth?: number
   captureRowMetric?: 'weightedAvgChangeRate' | 'simpleAvgChangeRate'
+  // 그룹명 앞 링크 아이콘의 색(지도 첫 화면 대분류에 링크가 있고 스위치가 켜져 있을 때만, 2026-12-23).
+  linkColor?: string
 }
 
 // 절대 depth(트리 기준 실제 단계) → 배경/글자색. 배열 끝을 넘으면 마지막 값을 반복한다.
@@ -92,6 +95,7 @@ function SectorBox({
   depthOffset = 0,
   depth = 0,
   captureRowMetric,
+  linkColor,
 }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   // 이 섹터까지의 전체 경로(루트부터) — 하이라이트 키와 하위로 넘길 ancestorPath에 그대로 쓴다.
@@ -115,8 +119,6 @@ function SectorBox({
       enterSector: sector.isSelf ? undefined : sector.sectorName,
       // 드릴다운으로 들어온 자기 자신은 한 단계 위다.
       sectorLevel: sector.isSelf ? absoluteDepth - 1 : absoluteDepth,
-      // 태그는 지도 첫 화면의 대분류에만 붙인다.
-      tagSectorId: absoluteDepth === 0 && !sector.isSelf ? sector.sectorId : undefined,
       targetKey: sectorKey,
       tooltip: false,
     }, target)
@@ -261,6 +263,7 @@ function SectorBox({
               style={{ background: isTopPick || SECTOR_NAME_TEXT_ONLY ? undefined : nameChipBackground }}
             >
               <span className="overflow-hidden whitespace-nowrap">
+                {linkColor && !sector.isSelf && <LinkIcon data-capture-ignore aria-hidden="true" strokeWidth={2.4} className="mr-[3px] inline-block h-[0.95em] w-[0.95em] align-[-0.1em]" style={{ color: linkColor }} />}
                 {depthMark}{sector.sectorName}
                 {headerSuffix && <span className="text-[0.9em] font-normal tabular-nums" style={{ lineHeight: 0 }}>{headerSuffix}</span>}
               </span>
