@@ -7,7 +7,7 @@ import NavBarPageActions from '@/components/NavBarPageActions'
 import NavSubBar from '@/components/NavSubBar'
 import ScreenshotModal from '@/components/ScreenshotModal'
 import Toolbar from '@/components/Toolbar'
-import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
+import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
 import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import { useScreenshotShare } from '@/hooks/useScreenshotShare'
 
@@ -28,7 +28,7 @@ export default function PcPageFrame({ toolbar, infoPanel, children, noScreenshot
   const { target, isOpen, open, close, copy, copyLabel, isCopying } = useScreenshotShare()
   const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
   // 열림 상태는 다른 화면의 설정창과 같은 저장값을 쓴다.
-  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
+  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
   return (
     <div className="flex h-screen select-none flex-col overflow-hidden bg-ui-background text-ui-white">
       <NavBar />
@@ -52,9 +52,9 @@ export default function PcPageFrame({ toolbar, infoPanel, children, noScreenshot
             <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">{children}</div>
             {!noFooter && <DisclaimerFooter />}
           </main>
-          {isSettingsOpen && <div className={`flex shrink-0 ${isOnLeft ? 'order-first' : ''}`}>
-            <PageInfoPanel title={infoPanel.title} tabLabel={infoPanel.tabLabel} description={infoPanel.description} icon={infoPanel.icon} />
-          </div>}
+          <div className={`flex shrink-0 ${isOnLeft ? 'order-first' : ''}`}>
+            <PageInfoPanel isOpen={isSettingsOpen} isOnLeft={isOnLeft} title={infoPanel.title} tabLabel={infoPanel.tabLabel} description={infoPanel.description} icon={infoPanel.icon} />
+          </div>
         </div>
       </div>
       {isOpen && <ScreenshotModal onClose={close} onCopy={copy} copyLabel={copyLabel} isCopying={isCopying} screenshotTarget={target} />}

@@ -1,6 +1,6 @@
 import ScrollArea from '@/components/ScrollArea'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
-import { SETTINGS_PANEL_TAB_ICON_CLASS, SettingsPanelHeader, SettingsPanelTabList } from '@/components/SettingsPanelChrome'
+import { SETTINGS_PANEL_TAB_ICON_CLASS, SettingsPanelHeader, SettingsPanelShell, SettingsPanelTabList } from '@/components/SettingsPanelChrome'
 
 function PageInfoPanelTextGroup({ lines }: { lines: string[] }) {
   return (
@@ -14,9 +14,9 @@ function PageInfoPanelTextGroup({ lines }: { lines: string[] }) {
 
 // 설정창과 같은 폭·헤더·탭 구조를 쓰는 읽기 전용 패널. 약관·개인정보·프로필처럼
 // 별도 설정값이 없는 화면도 서비스 전체의 좌측 본문/우측 패널 양식을 유지한다.
-export default function PageInfoPanel({ title, tabLabel, description, note, icon = 'document' }: { title: string; tabLabel: string; description: string; note?: string; icon?: SettingsSectionIconName }) {
+export default function PageInfoPanel({ isOpen, isOnLeft, title, tabLabel, description, note, icon = 'document' }: { isOpen: boolean; isOnLeft: boolean; title: string; tabLabel: string; description: string; note?: string; icon?: SettingsSectionIconName }) {
   return (
-    <div data-settings-panel-shell className="relative z-20 flex shrink-0">
+    <SettingsPanelShell isOpen={isOpen} isOnLeft={isOnLeft}>
       <aside className="flex w-[300px] shrink-0 flex-col overflow-hidden border border-ui-border bg-ui-panel text-ui-white">
         <SettingsPanelHeader>
           <p title={title} className="font-roboto-latin flex h-7 w-full min-w-0 items-center overflow-hidden whitespace-nowrap uppercase text-lg font-bold leading-none">
@@ -43,6 +43,6 @@ export default function PageInfoPanel({ title, tabLabel, description, note, icon
           </div>
         </ScrollArea>
       </aside>
-    </div>
+    </SettingsPanelShell>
   )
 }

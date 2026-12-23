@@ -1,4 +1,4 @@
-import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
+import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
 import { SETTINGS_ACTION_CLASS } from '@/utils/settingsActionClass'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { adminMenu } from '@/utils/marketMenu'
@@ -308,7 +308,7 @@ export default function AdminBannerPage() {
   const navigate = useNavigate()
   const { data: session, isLoading } = useSession()
   const isAdmin = isAdminSession(session)
-  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
+  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
   const { isOnLeft: isSettingsOnLeft, toggleSide: toggleSettingsSide } = useSettingsPanelSide()
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle')

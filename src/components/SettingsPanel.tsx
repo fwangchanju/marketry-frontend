@@ -16,7 +16,7 @@ import { hexToHsl, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import HeatmapColorThresholdEditorPanel, { type ColorThresholdEditorProps } from '@/components/HeatmapColorThresholdEditorPanel'
 import { SettingsMemberInfoButton, SettingsMemberInfoPopover } from '@/components/SettingsMemberInfo'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
-import { SETTINGS_PANEL_TAB_ICON_CLASS, SettingsPanelHeader, SettingsPanelTabList } from '@/components/SettingsPanelChrome'
+import { SETTINGS_PANEL_TAB_ICON_CLASS, SettingsPanelHeader, SettingsPanelShell, SettingsPanelTabList } from '@/components/SettingsPanelChrome'
 import SettingsDropdown from '@/components/SettingsDropdown'
 import { CheckIcon, HistoryIcon, RefreshIcon, ReturnArrowIcon, NotSavedIcon } from '@/components/icons/AppIcons'
 import type { MarketValueTierItem } from '@/types/api'
@@ -414,9 +414,6 @@ function ChevronGlyph({ direction, outward = false }: { direction: 'left' | 'rig
     </svg>
   )
 }
-
-// 설정창이 열리고 닫힐 때의 애니메이션 길이(ms) — index.css의 settings-panel-* 애니메이션 시간(1s)과 같아야 한다.
-const SIDEBAR_ANIMATION_MS = 1000
 
 // 업종 분류 세로 손잡이와 같은 단색 청록 모양이다.
 const RANGE_HANDLE_CLASS =
@@ -2626,27 +2623,6 @@ export default function SettingsPanel({
       return sectionOrder?.[0] ?? 'composition'
     }
   })
-  // 닫힐 때 사라지는 모습을 보여주려고, isOpen이 꺼져도 닫기 애니메이션이 끝날 때까지는 화면에 남겨 둔다.
-  // animated는 열림 상태가 한 번이라도 바뀐 뒤에만 켜서, 페이지를 처음 열 때 이미 열려 있는 설정창은 애니메이션 없이 보인다.
-  const [mounted, setMounted] = useState(isOpen)
-  const [animated, setAnimated] = useState(false)
-  const [prevIsOpen, setPrevIsOpen] = useState(isOpen)
-  if (isOpen !== prevIsOpen) {
-    setPrevIsOpen(isOpen)
-    setAnimated(true)
-    if (isOpen) setMounted(true)
-  }
-  // 좌우를 바꿀 때는 여닫기 애니메이션을 다시 틀지 않는다. 틀면 여백이 -300px부터 다시 늘어나 지도가 그동안 계속 다시 계산된다.
-  const [prevIsOnLeft, setPrevIsOnLeft] = useState(isOnLeft)
-  if (isOnLeft !== prevIsOnLeft) {
-    setPrevIsOnLeft(isOnLeft)
-    if (isOpen) setAnimated(false)
-  }
-  useEffect(() => {
-    if (isOpen || !mounted) return
-    const timer = window.setTimeout(() => setMounted(false), SIDEBAR_ANIMATION_MS)
-    return () => window.clearTimeout(timer)
-  }, [isOpen, mounted])
   // 관리자 전용 탭은 호출부가 실수로 넘겨도 관리자 세션이 아니면 그리지 않는다(서버도 /api/admin/**은 ADMIN만 허용한다).
   const session = useSession().data
   const isAdminSessionNow = isAdminSession(session)
@@ -2688,11 +2664,6 @@ export default function SettingsPanel({
     ? [{ id: 'plain' as const, label: plainTabLabel, icon: plainTabIcon ?? null }]
     : availableSections
   const isNonScrollingSection = !taxonomyAtBottom && (selectedSection?.id === 'industry')
-
-  // 닫혀있을 땐 아예 렌더링하지 않는다(트리거 버튼은 더 이상 이 컴포넌트가 아니라 호출부가 따로 그린다).
-  if (!isOpen && !mounted) return null
-  const sideName = isOnLeft ? 'left' : 'right'
-  const animationClass = !animated ? '' : isOpen ? `settings-panel-enter-${sideName}` : `settings-panel-leave-${sideName} pointer-events-none`
 
   // 내 기준에서 바꾼 값은 임시값이라 저장을 눌러야 계정에 저장된다. 초기화는 임시값을 버리고 저장값으로 돌아간다. 비로그인은 저장할 곳이 없어 로그인 창을 띄운다.
   // 오른쪽으로 7px 당겨(-mr-[7px]) 되돌리기·저장 아이콘의 중심을 상단 F11·설정 아이콘 중심선에 맞춘다.
@@ -2741,8 +2712,7 @@ export default function SettingsPanel({
   ) : null
 
   return (
-    // 바깥 감싸개: 지도 쪽 가장자리 가운데에 튀어나오는 좌우 이동 탭을 패널(overflow-hidden) 밖에 그리려고 둔다. 슬라이드 애니메이션도 여기에 붙는다.
-    <div data-settings-panel-shell className={`relative z-20 flex shrink-0 ${animationClass}`}>
+    <SettingsPanelShell isOpen={isOpen} isOnLeft={isOnLeft}>
     <div
       data-settings-panel
       data-settings-profile={hasTaxonomySelector ? settingsProfile : undefined}
@@ -2873,6 +2843,6 @@ export default function SettingsPanel({
         </>
       )}
     </div>
-    </div>
+    </SettingsPanelShell>
   )
 }

@@ -1,4 +1,4 @@
-import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
+import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
 import { useRef, useState, type ReactNode } from 'react'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import type { SettingsSectionIconName } from '@/components/SettingsSectionIcon'
@@ -22,7 +22,7 @@ export default function DocumentPageLayout({ title, heading, children, panelIcon
   // 가이드·약관 등 글 페이지는 배지에 꺽쇠를 두고 누르면 다른 글 페이지로 가는 목록을 연다.
   const isInfoTitle = INFO_MENU_ITEMS.some(item => item.label === title)
   const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
-  const [isSettingsOpen, setIsSettingsOpen] = useLocalPersistedState('settingsPanel.open', true)
+  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
   const [isShareOpen, setIsShareOpen] = useState(false)
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle')
   const screenshotRef = useRef<HTMLElement>(null)
@@ -73,9 +73,9 @@ export default function DocumentPageLayout({ title, heading, children, panelIcon
           </PageMainFrame>
           <DisclaimerFooter />
         </main>
-        {isSettingsOpen && <div className={`flex shrink-0 ${isOnLeft ? 'order-first' : ''}`}>
-          <PageInfoPanel title="Info" tabLabel={title} description={panelDescription} icon={panelIcon} />
-        </div>}
+        <div className={`flex shrink-0 ${isOnLeft ? 'order-first' : ''}`}>
+          <PageInfoPanel isOpen={isSettingsOpen} isOnLeft={isOnLeft} title="Info" tabLabel={title} description={panelDescription} icon={panelIcon} />
+        </div>
         </div>
       </div>
       {isShareOpen && (
