@@ -7,7 +7,7 @@ import { clearDraft, readDraft, registerDraftKey, useDraftVersion, writeDraft } 
 import { useDefaultPreferences } from './useDefaultPreferences'
 import { profileDefaultForSettingKey, readSavedSetting, settingSaveTiming } from '@/utils/settingsSchema'
 
-// 화면 설정(마켓맵/섹터 페이지의 옵션 사이드바 값 등) 하나를 다루는 훅 — useState와 같은 [value, setValue] 시그니처.
+// 화면 설정(MAP·GRAPH 페이지의 옵션 사이드바 값 등) 하나를 다루는 훅 — useState와 같은 [value, setValue] 시그니처.
 //
 // 로그인한 사용자의 값은 모두 계정에 저장하고, 저장하는 때는 settingSaveTiming이 정한다(2026-12-11 사용자 결정).
 // - 거래소·MARKETRY의 화면 설정, 태그·제외 그룹: 바꾸는 즉시 저장한다.

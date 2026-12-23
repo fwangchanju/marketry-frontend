@@ -14,7 +14,7 @@ interface Props {
   onClose: () => void
   // 차트를 닫고 그 분류(null = 전체)의 지도로 이동한다.
   onGoToSector: (sectorName: string | null) => void
-  // 경로 줄을 직접 그린다 — MOBILE은 업종 지도·그래프와 같은 MOBILE 경로 줄을 쓴다. 없으면 PC 경로 줄.
+  // 경로 줄을 직접 그린다 — MOBILE은 그룹 지도·그래프와 같은 MOBILE 경로 줄을 쓴다. 없으면 PC 경로 줄.
   renderPath?: (crumbs: PathCrumb[]) => ReactNode
 }
 

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { captureIdForFrameTitle, frameCaptureOptionsFor, SUMMARY_FRAME_TITLES } from './summaryFrames.ts'
 
-test('서머리 틀 제목과 캡처 이름이 한 쌍이다', () => {
+test('SUMMARY 틀 제목과 캡처 이름이 한 쌍이다', () => {
   assert.deepEqual([...SUMMARY_FRAME_TITLES], ['그룹 지도', '그룹 등락률 (%)'])
   assert.equal(captureIdForFrameTitle('그룹 지도'), 'market-map')
   assert.equal(captureIdForFrameTitle('그룹 등락률 (%)'), 'group-change-rate')

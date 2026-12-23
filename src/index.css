@@ -955,7 +955,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   display: none;
 }
 
-/* 커스텀의 조작부도 제목·설명을 제외한 공간의 세로 중간에 둔다. */
+/* SECTOR·STOCK 설정의 조작부도 제목·설명을 제외한 공간의 세로 중간에 둔다. */
 /* 다음 항목 제목 12px 위의 구분선까지가 실제 버튼 영역의 아래 끝이다. */
 .settings-custom-control {
   display: flex;
@@ -972,7 +972,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 .settings-custom-control > .settings-plain-title {
   margin-bottom: 0;
 }
-/* 커스텀 설정 조작부의 글자는 버튼·입력칸 높이의 세로 중간에 둔다. */
+/* SECTOR·STOCK 설정 조작부의 글자는 버튼·입력칸 높이의 세로 중간에 둔다. */
 .settings-custom-control :is(button, input[type="text"]) {
   padding-top: 0;
   padding-bottom: 0;
@@ -1020,7 +1020,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   margin-top: 0;
 }
 
-/* 서머리·그래프의 버튼과 슬라이더도 설명 하단~구분선 사이를 정렬 기준으로 쓴다. */
+/* SUMMARY·그래프의 버튼과 슬라이더도 설명 하단~구분선 사이를 정렬 기준으로 쓴다. */
 .settings-panel-tab-content .settings-graph-item {
   padding-bottom: 12px;
 }
@@ -1206,8 +1206,8 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   border-top: 1px solid color-mix(in srgb, var(--ui-white) 10%, transparent);
 }
 
-/* 탭 없이 항목만 쌓는 설정 본문(그룹·커스텀)의 항목 이름 앞에는 지도 설정창처럼 1) 2) 3) 번호를 붙인다. 번호는 화면에 보이는 순서대로 자동으로 매겨진다.
-   번호 칸 폭은 설명 문구 들여쓰기(19px)와 같다. 항목이 하나뿐인 홈 설정창도 1)을 붙인다. */
+/* 탭 없이 항목만 쌓는 설정 본문(GRAPH·SECTOR·STOCK)의 항목 이름 앞에는 지도 설정창처럼 1) 2) 3) 번호를 붙인다. 번호는 화면에 보이는 순서대로 자동으로 매겨진다.
+   번호 칸 폭은 설명 문구 들여쓰기(19px)와 같다. 항목이 하나뿐인 SUMMARY 설정창도 1)을 붙인다. */
 .settings-plain-content {
   counter-reset: settings-plain;
 }
@@ -1389,7 +1389,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
     box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--ui-white) 35%, transparent);
   }
 
-  /* 서머리 업종 지도(OverviewMap) 박스 — 지도 페이지의 종목 박스와 같은 마우스 올림 모양(흰 막 35% + 밝은 안쪽 테두리 2px)이다.
+  /* SUMMARY 그룹 지도(OverviewMap) 박스 — 지도 페이지의 종목 박스와 같은 마우스 올림 모양(흰 막 35% + 밝은 안쪽 테두리 2px)이다.
      박스 크기·글자 자리가 흔들리지 않도록 테두리는 border가 아니라 box-shadow로 그린다. 우클릭 팝업이 떠 있는 동안(.is-pinned)에도 같은 모양을 유지한다. */
   .overview-map-box {
     transition: box-shadow 0.1s ease-out;
@@ -1516,7 +1516,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   color: var(--ui-white);
 }
 
-/* 공통 설정 탭 "종목 이동"이 켜져 있는 동안 종목 박스에 잡는 손 커서를 보여 준다(서머리 화면 항목 끌기와 같다). */
+/* 공통 설정 탭 "종목 이동"이 켜져 있는 동안 종목 박스에 잡는 손 커서를 보여 준다(SUMMARY 화면 항목 끌기와 같다). */
 .stock-move-enabled .heatmap-stock {
   cursor: grab;
 }

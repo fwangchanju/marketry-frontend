@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 import { MOBILE_POPUP_SCALE } from '@/utils/mobilePopupScale'
 
-// 지도 자체 확대의 "원래 크기" 버튼 — 종목 지도(MOBILE·PC)와 MOBILE 업종 지도가 같이 쓴다.
+// 지도 자체 확대의 "원래 크기" 버튼 — 종목 지도(MOBILE·PC)와 MOBILE 그룹 지도가 같이 쓴다.
 // MOBILE 지도 판은 화면 폭에 맞춰 줄여 그리므로(약 0.48배) 판 안의 버튼도 같이 작아져 보이지 않았다(2026-12-06 사용자 제보).
 // 색은 주요 버튼과 같은 청록(--brand-surface, 캘린더 적용·사용 방법 닫기와 같음)이다 — 어두운 회색은 지도 위에서 묻혔다(2026-12-06 사용자 결정).
 // PC 버튼(32px 높이·13px 글자)이 원본이고, MOBILE은 다른 MOBILE 팝업·버튼과 같은 규칙(MOBILE_POPUP_SCALE, PC의 1.3배)으로 보이게 한다.

@@ -21,7 +21,7 @@ function urlModeFor(raw: string | null, allowed: readonly TaxonomySelection[]): 
   return mode && (allowed as readonly string[]).includes(mode) ? (mode as TaxonomySelection) : null
 }
 
-// 세 시장 모든 화면의 Mode 선택(MARKETRY·거래소·내 기준). 고른 Mode는 브라우저에 저장해 페이지·시장을 옮겨도 유지된다.
+// 네 시장 모든 화면의 Mode 선택(MARKETRY·거래소·내 기준). 고른 Mode는 브라우저에 저장해 페이지·시장을 옮겨도 유지된다.
 // - 내 기준은 로그인이 필요하다. 비로그인에게는 MARKETRY로 보이고, 저장해 둔 선택은 그대로 둔다. 비로그인이 내 기준을 고르면 로그인 창을 연다.
 // - 주소의 Mode 값(?mode=, 옛 ?sheet=)은 로그인 확인이 끝난 뒤에 저장하고 주소에서 지운다. 확인 전에는 저장이 막혀 있어(settingsStorageGate)
 //   그 전에 저장하면 확인 뒤 옛 선택으로 되돌아간다. 비로그인의 내 기준 주소는 선택을 바꾸지 않고 로그인 창만 연다.

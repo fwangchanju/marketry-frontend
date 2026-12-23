@@ -71,7 +71,7 @@ function RankColumnValue({ value, color, heightPercent, axisGapPx = 0 }: { value
   )
 }
 
-// 지수 참조 막대의 key(GroupPage가 정한다) → 시장
+// 지수 참조 막대의 key(GraphScreen이 정한다) → 시장
 export type RankIndexMarket = 'KOSPI' | 'KOSDAQ' | 'NIKKEI225' | 'SP500' | 'TAIEX'
 const INDEX_MARKET_BY_KEY: Record<string, RankIndexMarket> = {
   'market-index:KOSPI': 'KOSPI',

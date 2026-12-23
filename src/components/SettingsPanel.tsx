@@ -250,10 +250,11 @@ const SETTINGS_SECTIONS: { id: SettingsPanelSectionId; label: string; icon: Sett
   { id: 'special', label: '공통 설정', icon: 'experiment' },
   { id: 'graph', label: '그래프', icon: 'bar-chart' },
   // 관리자 전용 탭 — 번호 참조가 있는 기존 설정은 순서를 유지한다.
-  // 커스텀 페이지의 MARKETRY 분류 업데이트·롤백 탭. 화면 이름은 어드민 페이지의 탭과 같은 "관리자"지만 서로 다른 페이지에 있어 한 설정창에 같이 뜨지 않는다.
+  // SECTOR·STOCK 페이지의 MARKETRY 분류 업데이트·롤백 탭. 화면 이름은 어드민 페이지의 탭과 같은 "관리자"지만 서로 다른 페이지에 있어 한 설정창에 같이 뜨지 않는다.
   { id: 'adminOps', label: '관리자', icon: 'member' },
   { id: 'adminManage', label: '관리자', icon: 'member' },
-  { id: 'custom', label: '커스텀', icon: 'custom-edit' },
+  // SECTOR·STOCK 화면의 탭. 화면에 보이는 이름은 SheetScreen이 sheetTabLabel로 준다(SECTOR는 '섹터', STOCK은 '종목'). id는 브라우저에 저장된 값이라 바꾸지 않는다.
+  { id: 'custom', label: '섹터·종목', icon: 'custom-edit' },
   // 배너 관리 전용 탭 — 기존 탭 번호를 바꾸지 않도록 뒤에 둔다.
   { id: 'adminBanner', label: '배너', icon: 'ad' },
 ]
@@ -325,7 +326,7 @@ export function ToggleSwitch({
   checked: boolean
   onChange: () => void
   label: string
-  // 라벨 바로 뒤(같은 왼쪽 그룹) 붙는 보조 콘텐츠 — 예: "커스텀 모드" 옆 "N/N종목" 표시.
+  // 라벨 바로 뒤(같은 왼쪽 그룹) 붙는 보조 콘텐츠 — 예: 제목 옆 "N/N종목" 표시.
   labelSuffix?: ReactNode
   hint?: string
   disabled?: boolean
@@ -1361,7 +1362,7 @@ function SettingsTaxonomySelector({
   const marketryDirty = useHasDrafts('marketry')
   const exchangeDirty = useHasDrafts('exchange')
   const mineDirty = useHasDrafts('mine')
-  // KRX와 NXT는 "거래소" 한 칸으로 합쳤고, 지금 어느 쪽 종목을 보여줄지는 시간대가 정한다. 내 분류는 로그인이 필요하다(고르면 로그인 창이 뜬다).
+  // KRX와 NXT는 "거래소" 한 칸으로 합쳤고, 지금 어느 쪽 종목을 보여줄지는 시간대가 정한다. 내 기준은 로그인이 필요하다(고르면 로그인 창이 뜬다).
   // 가운데 칸이 없는 화면도 세 칸 자리와 폭은 한국과 같게 두고 가운데 자리만 비운다.
   const options: { key: TaxonomyKey; label: string; empty?: boolean }[] = [
     { key: 'MARKETRY', label: TAXONOMY_NAMES.MARKETRY.tab },
@@ -1510,7 +1511,7 @@ export function SettingsSectorLevelSection({
   showTaxonomy = true,
   showStockDisplay = true,
 }: {
-  // "업종 분류 탭" 위에 구분선(border-t)을 그릴지 — 스티키 커스텀모드 블록(또는 동일 가중) 바로 다음에
+  // "업종 분류 탭" 위에 구분선(border-t)을 그릴지 — 고정된 Mode 칸(또는 동일 가중) 바로 다음에
   // 올 때는 그 자체로 이미 구분되므로 false로 끈다. "종목 박스"는 "업종 분류 탭" 바로 다음이라 항상 그린다.
   showDivider?: boolean
   // null이면 제한 없음(=availableMaxDepth 전체 다 보여줌). 슬라이더가 다룰 수 있는 실제 상한은
@@ -1542,7 +1543,7 @@ export function SettingsSectorLevelSection({
   decimalPlacesIndex: number
   onChangeDecimalPlacesIndex: (index: number) => void
   // true면 "종목 박스" 그룹에 "등락률 소수점" 슬라이더를 같이 그린다 — 지도 페이지에서 실제로 히트맵
-  // 등락률(%) 표시에 쓰이는 설정이라 지도 페이지에서만 켠다(섹터는 그래프 자체 소수점 포맷을 따로
+  // 등락률(%) 표시에 쓰이는 설정이라 지도 페이지에서만 켠다(GRAPH는 그래프 자체 소수점 포맷을 따로
   // 쓰므로 기본 false로 숨긴다).
   showDecimalPlaces?: boolean
   // 업종 설정과 종목 박스 표기를 서로 다른 사이드바 탭에서 보여줄 수 있다.
@@ -1552,7 +1553,7 @@ export function SettingsSectorLevelSection({
   // 설정에서 선택할 수 있는 최소 단계는 대/중/소분류까지 보장한다. 실제 데이터가 얕으면 해당 단계의
   // 화면 결과만 비어 있을 뿐, 사용자가 미리 설정해 둔 값을 UI가 임의로 막거나 지우지는 않는다.
   const depthLabelCount = Math.max(availableMaxDepth, DEPTH_LABELS.length)
-  // 분류 자체에 하위 단계가 없으면(거래소 분류 KRX·NXT) 그 단계는 고를 수 없다. MARKETRY와 내 분류(MINE)는 대·중·소분류 트리라 고를 수 있다.
+  // 분류 자체에 하위 단계가 없으면(거래소 분류 KRX·NXT) 그 단계는 고를 수 없다. MARKETRY와 내 기준(MINE)는 대·중·소분류 트리라 고를 수 있다.
   // 저장된 값은 건드리지 않고 화면에서만 막는다.
   const selectableDepth = taxonomy === 'KRX' || taxonomy === 'NXT' ? 1 : depthLabelCount
   const depthValue = Math.min(maxDepth ?? depthLabelCount, selectableDepth)
@@ -1997,11 +1998,11 @@ export function SettingsMarketValueSection({
   // 오름차순(소→초) 정렬된 시가총액 구간 정의 — GET /map/value-tiers 조회 결과(useMarketValueTiers).
   // 아직 로딩 전이면 빈 배열.
   tiers: MarketValueTierItem[]
-  // tiers 배열 기준 인덱스. 이 구간(포함) 밖의 시가총액 등급은 마켓맵에서 제외된다.
+  // tiers 배열 기준 인덱스. 이 구간(포함) 밖의 시가총액 등급은 히트맵에서 제외된다.
   tierRangeMinIndex: number
   tierRangeMaxIndex: number
   onChangeTierRange: (minIndex: number, maxIndex: number) => void
-  // 위에 구분선(border-t)을 그릴지 — 스티키 커스텀모드 블록 바로 다음에 올 때(지도 페이지)는
+  // 위에 구분선(border-t)을 그릴지 — 고정된 Mode 칸 바로 다음에 올 때(지도 페이지)는
   // false로 꺼서 이중 구분선을 피한다.
   showDivider?: boolean
   // 제목에 한 번 적는 화폐 단위.
@@ -2129,7 +2130,7 @@ export function SettingsExcludeSection({
   afterStockChange = false,
 }: {
   // 개별 섹터를 켜고 끄는 토글이 아니라, "섹터 제외를 적용할지 말지" 자체를 한 번에 켜고 끄는 스위치.
-  // 어떤 섹터를 제외 목록에 넣을지는 마켓맵에서 우클릭으로 추가/이 목록에서 X로 제거하는 것으로만 관리한다.
+  // 어떤 섹터를 제외 목록에 넣을지는 히트맵에서 우클릭으로 추가/이 목록에서 X로 제거하는 것으로만 관리한다.
   sectorFilterEnabled: boolean
   onToggleSectorFilter: () => void
   excludedSectors: ExcludedSector[]
@@ -2172,10 +2173,10 @@ export function SettingsExcludeSection({
                 key={sector.sectorId}
                 type="button"
                 onClick={async () => {
-                  if (!await appConfirm(`[${sector.sectorName}]\n맵으로 복원하시겠습니까?`, { title: '그룹 복원' })) return
+                  if (!await appConfirm(`[${sector.sectorName}]\n지도로 복원하시겠습니까?`, { title: '그룹 복원' })) return
                   onRemoveExcludedSector(sector.sectorId)
                 }}
-                aria-label={`${sector.sectorName} 맵에 다시 표시`}
+                aria-label={`${sector.sectorName} 지도에 다시 표시`}
                 data-hint={excludedSectorHint(sector.sectorName, sector.coveredByParent, sector.stockCount)}
                 // 업종 제외 스위치를 끄면 목록이 흐려지고 눌리지 않는다(위의 거래 정지 고정 항목은 늘 적용되므로 제외한다).
                 inert={!sectorFilterEnabled}
@@ -2302,7 +2303,7 @@ export function SettingsColorSection({
   fixed = false,
 }: {
   isCustom: boolean
-  // 마켓맵 등락률 컬러 스케일 draft(및 그 setter) — null이면 아직 서버 조회 전. 실제 히트맵/범례에
+  // 히트맵 등락률 컬러 스케일 draft(및 그 setter) — null이면 아직 서버 조회 전. 실제 히트맵/범례에
   // 쓰이는 값과 동일한 참조라, 여기서 편집하는 즉시 지도 색이 실시간으로 바뀐다(별도 미리보기 불필요).
   // admin이 아니거나 아직 로딩 전이면 이 섹션 자체가 안 보인다.
   colorScaleDraft: ColorScaleConfig | null
@@ -2464,15 +2465,15 @@ interface Props {
   withoutMiddle?: boolean
   // 설정 저장·초기화 기능을 제공하는 페이지에서만 헤더 버튼을 표시한다.
   showPreferenceActions?: boolean
-  // 한 탭 안에 순서대로 쌓는 본문 — 서머리·그래프·커스텀용. 여러 탭 분류(children의
+  // 한 탭 안에 순서대로 쌓는 본문 — SUMMARY·GRAPH·SECTOR·STOCK용. 여러 탭 분류(children의
   // SettingsPanelGroup)와 같이 쓰지 않는다. plainTabLabel을 주면 단일 탭 메뉴 줄을 표시한다.
   plainContent?: ReactNode
   // 탭 하나로 구성된 페이지도 맵·어드민과 같은 메뉴 줄을 쓴다.
   plainTabLabel?: string
-  // '커스텀' 탭(섹터·스톡 화면)의 이름을 화면마다 따로 줄 때 쓴다(섹터 화면은 '섹터', 종목 화면은 '종목'). 탭의 기억 이름표는 그대로 id를 쓴다.
-  customTabLabel?: string
-  // '커스텀' 탭의 아이콘 — 상단 Sector·Stock 메뉴 아이콘과 같은 것을 준다(industry·stock-single).
-  customTabIcon?: SettingsSectionIconName
+  // SECTOR·STOCK 화면 탭(id: custom)의 이름을 화면마다 따로 줄 때 쓴다(SECTOR는 '섹터', STOCK은 '종목'). 탭의 기억 이름표는 그대로 id를 쓴다.
+  sheetTabLabel?: string
+  // SECTOR·STOCK 화면 탭의 아이콘 — 상단 Sector·Stock 메뉴 아이콘과 같은 것을 준다(industry·stock-single).
+  sheetTabIcon?: SettingsSectionIconName
   plainTabIcon?: SettingsSectionIconName
   sectionOrder?: readonly SettingsPanelSectionId[]
   // 한국 설정 이름으로 적은 항목·분류 칸의 저장 안 한 변경 점을 이 이름들로 찾는다(일본 지도 설정).
@@ -2546,8 +2547,8 @@ export default function SettingsPanel({
   isOnLeft = false,
   plainContent,
   plainTabLabel,
-  customTabLabel,
-  customTabIcon,
+  sheetTabLabel,
+  sheetTabIcon,
   plainTabIcon,
   children,
 }: Props) {
@@ -2674,7 +2675,7 @@ export default function SettingsPanel({
   const closeMemberInfo = useCallback(() => setIsMemberInfoOpen(false), [])
   const handleSelectTaxonomy = onSelectTaxonomy ?? (() => onToggleCustom?.())
 
-  const availableSections = SETTINGS_SECTIONS.filter(section => sectionContent.has(section.id) && (isAdminSessionNow || !ADMIN_ONLY_SECTIONS.has(section.id)) && (canSeeSpecialSections || !SPECIAL_SECTIONS.has(section.id))).map(section => (section.id === 'custom' ? { ...section, label: customTabLabel ?? section.label, icon: customTabIcon ?? section.icon } : section))
+  const availableSections = SETTINGS_SECTIONS.filter(section => sectionContent.has(section.id) && (isAdminSessionNow || !ADMIN_ONLY_SECTIONS.has(section.id)) && (canSeeSpecialSections || !SPECIAL_SECTIONS.has(section.id))).map(section => (section.id === 'custom' ? { ...section, label: sheetTabLabel ?? section.label, icon: sheetTabIcon ?? section.icon } : section))
   if (sectionOrder) {
     availableSections.sort((a, b) => sectionOrder.indexOf(a.id) - sectionOrder.indexOf(b.id))
   }

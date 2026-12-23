@@ -36,7 +36,7 @@ export default function ReadOnlyTaxonomySheet({ data, source, toolbarContainer }
 }
 
 // 검색어 최대 글자 수 — 분류 이름(대·중·소분류)·약칭 최대 길이(12자)와 같다.
-// 표 위의 검색창과 개수 — 카테고리·종목 화면이 같은 틀(위치·크기)을 쓰도록 한 곳에 둔다. 커스텀 종목 표도 이걸 쓴다.
+// 표 위의 검색창과 개수 — 카테고리·종목 화면이 같은 틀(위치·크기)을 쓰도록 한 곳에 둔다. 내 기준 STOCK 표도 이걸 쓴다.
 export function SearchBar({ query, onChange, placeholder, ariaLabel, countLabel, extra, settingsLayout = false, inline = false, inlineWidthClassName = 'w-[250px]', afterInput, maxLength = SEARCH_MAX_LENGTH, collapsible = true }: {
   query: string
   onChange: (query: string) => void

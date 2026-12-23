@@ -40,7 +40,7 @@ export function useMineSetupGuide({ market, sectors, isActive, stockPath, mapPat
   useEffect(() => {
     if (!isEmpty || startGuideShown.has(market)) return
     startGuideShown.add(market)
-    void appAlert('섹터 페이지에서 그룹을 추가해 보세요.', { title: '내 기준으로 분류하기 (1/3단계)' })
+    void appAlert('SECTOR 페이지에서 그룹을 추가해 보세요.', { title: '내 기준으로 분류하기 (1/3단계)' })
   }, [isEmpty, market])
 
   // 3단계 — 내가 만든 그룹(보호 분류 제외)에 담긴 종목 수가 0에서 늘면 띄운다.
@@ -57,7 +57,7 @@ export function useMineSetupGuide({ market, sectors, isActive, stockPath, mapPat
     }
     previousOwnAssigned.current = { market, count: ownAssignedCount }
     if (!previous || previous.market !== market || previous.count !== 0 || ownAssignedCount === 0) return
-    void appConfirm('지도 페이지에서 내 기준 지도를 확인해 보세요.', { title: '내 기준으로 분류하기 (3/3단계)', confirmLabel: '지도 페이지로', cancelLabel: '닫기' })
+    void appConfirm('MAP 페이지에서 내 기준 지도를 확인해 보세요.', { title: '내 기준으로 분류하기 (3/3단계)', confirmLabel: 'MAP 페이지로', cancelLabel: '닫기' })
       .then(go => { if (go) navigate(mapPath) })
   }, [ownAssignedCount, market, mapPath, navigate])
 
@@ -69,7 +69,7 @@ export function useMineSetupGuide({ market, sectors, isActive, stockPath, mapPat
       onSuccess: (...args) => {
         options?.onSuccess?.(...args)
         if (!isFirstGroup) return
-        void appConfirm('이제 종목 페이지로 가서 추가한 그룹에 종목을 담아 보세요.', { title: '내 기준으로 분류하기 (2/3단계)', confirmLabel: '종목 페이지로', cancelLabel: '닫기' })
+        void appConfirm('이제 STOCK 페이지로 가서 추가한 그룹에 종목을 담아 보세요.', { title: '내 기준으로 분류하기 (2/3단계)', confirmLabel: 'STOCK 페이지로', cancelLabel: '닫기' })
           .then(go => { if (go) navigate(stockPath) })
       },
     })

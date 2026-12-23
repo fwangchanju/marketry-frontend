@@ -33,7 +33,7 @@ export function useIsMobilePageZoomed(): boolean {
   return zoomed
 }
 
-// 업종 지도·그룹 등락률 화면에서는 화면 확대 자체를 받지 않는다. 확대되면 지도 조작과 페이지 전환이 겹친다.
+// 그룹 지도·그룹 등락률 화면에서는 화면 확대 자체를 받지 않는다. 확대되면 지도 조작과 페이지 전환이 겹친다.
 // 뷰포트 메타는 iOS Safari가 무시하고, 헤드리스에서만 먹히는 확인이었다. 실제 MOBILE에서도 막히도록
 // 문서 루트와 본문 모두 세로 스크롤만 허용하고, 두 손가락이 닿은 뒤의 이동을 캡처 단계에서 취소한다.
 // iOS는 touches.length와 별도로 scale을 주므로 둘 다 본다.
@@ -311,7 +311,7 @@ export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevi
   const style: CSSProperties = {
     // 1배에서는 세로 스크롤만 브라우저에 맡기고 가로 전환은 이 훅이 처리한다. 종목 지도는 pinch-zoom을 함께
     // 넣지 않으면 브라우저가 핀치 확대 자체를 받지 않는다(2026-11-25 실제 핀치 확인). 확대 후에는 한 손가락으로
-    // 보이는 화면을 이동할 수 있게 auto로 바꾼다. 업종 지도·그룹 등락률은 확대 상태여도 auto로 풀지 않는다 —
+    // 보이는 화면을 이동할 수 있게 auto로 바꾼다. 그룹 지도·그룹 등락률은 확대 상태여도 auto로 풀지 않는다 —
     // 종목 지도에서 확대한 채 넘어오면 안쪽 판이 다시 확대를 허용하는 구멍이 된다.
     touchAction: allowPinchZoom ? (zoomed ? 'auto' : 'pan-y pinch-zoom') : 'pan-y',
     transform: offset !== 0 ? `translateX(${offset}px)` : verticalOffset !== 0 ? `translateY(${verticalOffset}px)` : undefined,

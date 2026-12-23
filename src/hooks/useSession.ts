@@ -15,7 +15,7 @@ const KEEP_ALIVE_REFRESH_MS = 10 * 60_000
 const KEEP_ALIVE_CHECK_MS = 60_000
 
 const LAST_USER_ID_STORAGE_KEY = 'auth.lastUserId'
-// 계정마다 뜻이 달라지는 커스텀 모드 관련 저장값 — 로그아웃/계정 전환 시 이전 계정의 값이 새 계정
+// 계정마다 뜻이 달라지는 내 기준 관련 저장값 — 로그아웃/계정 전환 시 이전 계정의 값이 새 계정
 // 화면에 잠깐이라도 새어나가지 않도록 지운다. heatmap.excludedSectorNames는 sectorId가 계정마다
 // 다른 섹터를 가리킬 수 있어 특히 중요하다.
 const CUSTOM_MODE_STORAGE_KEYS = ['heatmap.isCustom', 'heatmap.excludedSectorNames', 'heatmap.excludedSectorNames.exchange', 'heatmap.excludedSectorNames.mine', 'heatmap.excludedSectorKeys.marketry.guest', 'heatmap.excludedSeedKey']
@@ -121,7 +121,7 @@ export function useLocalDevLogin(enabled = true) {
 }
 
 // 접근 토큰(15분)이 페이지를 켜둔 채로 만료되면 시세 폴링 같은 GET은 비로그인도 200이라 401이 안
-// 나오고, 화면은 로그인 상태인데 서버는 익명으로 처리하게 된다(예: 마켓맵이 기본 설정으로 계산됨).
+// 나오고, 화면은 로그인 상태인데 서버는 익명으로 처리하게 된다(예: 히트맵이 기본 설정으로 계산됨).
 // 그래서 로그인 상태인 동안은 접근 토큰이 오래되기 전에 선제적으로 갱신한다.
 export function useSessionKeepAlive(authenticated: boolean) {
   useEffect(() => {

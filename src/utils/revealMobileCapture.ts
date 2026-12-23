@@ -1,4 +1,4 @@
-// keepPageLabel: K-STOCK 배지 위의 페이지 라벨(MAP)을 남긴다(텔레그램 판·스크린샷 창 모두, 서머리 판의 SUMMARY과 같은 모양). false를 주면 숨긴다.
+// keepPageLabel: K-STOCK 배지 위의 페이지 라벨(MAP)을 남긴다(텔레그램 판·스크린샷 창 모두, SUMMARY 판의 SUMMARY와 같은 모양). false를 주면 숨긴다.
 export function revealMobileCapture(cloned: Node, keepPageLabel = true) {
   if (!(cloned instanceof Element)) return
   const mobileFrame = cloned.querySelector<HTMLElement>('[data-map-mobile-capture-frame]')

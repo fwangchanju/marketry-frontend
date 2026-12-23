@@ -159,7 +159,7 @@ export const heatmapData: HeatmapSectorNode[] = [
     ],
     children: [],
   },
-  // 섹터 페이지가 화면을 꽉 채운 모습을 확인하기 위한 추가 대분류 — 실제 WICS 대분류 개수(15개 안팎)에
+  // GRAPH 페이지가 화면을 꽉 채운 모습을 확인하기 위한 추가 대분류 — 실제 WICS 대분류 개수(15개 안팎)에
   // 맞춰 늘렸다. 대표 종목 하나씩만 채운다 — computeSectorAverage(결정 1)가 items로 평균을
   // 계산하므로, items가 비면 평균이 null이 되어 섹터 그래프에서 사라진다.
   { sectorId: 7, sectorName: '자동차', totalMarketValue: 40_000_000_000_000, isExcluded: false, items: soloItem('900007', '자동차대표주', 40_000_000_000_000, '대형주', 0.85), children: [] },
@@ -178,7 +178,7 @@ export const heatmapData: HeatmapSectorNode[] = [
 
 // /api/map 목업(isCustom=false) 전용 — 실제 기본 모드는 어드민이 구성한 섹터를 아예 안 쓰고
 // stock_info 섹터 그대로 1뎁스로 묶어서, 노드 sectorId가 전부 0(NO_SECTOR_ID)으로 내려온다.
-// heatmapData를 그대로 쓰면 커스텀 트리와 구분이 안 돼서, 결정 5의 "now/before를 sectorName으로
+// heatmapData를 그대로 쓰면 대·중·소분류 트리와 구분이 안 돼서, 결정 5의 "now/before를 sectorName으로
 // 짝짓는다" 로직이 기본 모드에서 sectorId로 잘못 짝지어도 목업에서는 안 드러난다.
 function toDefaultModeNode(node: HeatmapSectorNode): HeatmapSectorNode {
   return { ...node, sectorId: 0, children: node.children.map(toDefaultModeNode) }
@@ -188,7 +188,7 @@ export function toDefaultModeTree(nodes: HeatmapSectorNode[]): HeatmapSectorNode
   return nodes.map(toDefaultModeNode)
 }
 
-// /api/map?snapshotTime=... 목업(섹터 페이지의 before 쌍 쿼리) 전용 — 종목 changeRate를 일괄로
+// /api/map?snapshotTime=... 목업(GRAPH 페이지의 before 쌍 쿼리) 전용 — 종목 changeRate를 일괄로
 // 낮춰서 최신 트리와 값이 달라 보이게 한다. 실제 과거 값 재현이 목적이 아니라 변화율 막대가 0이 아닌
 // 걸 dev:mock에서 눈으로 확인하는 게 목적이다(결정 7).
 const MOCK_BEFORE_CHANGE_RATE_DELTA = 0.3
@@ -212,7 +212,7 @@ export function shiftHeatmapChangeRates(nodes: HeatmapSectorNode[]): HeatmapSect
 export const MOCK_BEFORE_INDEX_CHANGE_RATE_DELTA = 0.2
 
 
-// ── 커스텀 섹터·종목 배정(가입/로그인 전환 이후 /api/custom/*) ───────────
+// ── 내 기준 그룹·종목 배정(가입/로그인 전환 이후 /api/custom/*) ───────────
 export const customSectors = [
   { id: 1, name: '반도체', parentId: null, depth: 0 },
   { id: 2, name: '2차전지', parentId: null, depth: 0 },
@@ -340,7 +340,7 @@ export const mockProfile: { nickname: string | null; image: ArrayBuffer | null; 
 // GET/PUT /custom/preferences 목업 — 사용자가 바꾼 값만 담기는 sparse JSON.
 export const mockCustomPreferences: Record<string, unknown> = {}
 
-// GET /custom/scale, /map/scale 공통 응답 모양 — thresholds를 비워둬서 커스텀 저장 전에는 오늘(기본
+// GET /custom/scale, /map/scale 공통 응답 모양 — thresholds를 비워둬서 색상 저장 전에는 오늘(기본
 // 프리셋) 화면과 동일하게 보이도록 한다. 개별 create/update/delete는 이 목업 자체를 실제로 mutate하지
 // 않는다(다른 custom 핸들러들과 동일 — 페이지가 응답을 받아 로컬 colorScaleDraft를 직접 갱신하는
 // 구조라 필요 없음).

@@ -26,7 +26,7 @@ interface Props {
   // 호버 오버레이를 "고정(pinned)"으로 계속 보여준다(index.css의 .is-pinned). 아래 sectorPath 계산 참고.
   highlightedKey: string | null
   // 루트부터 이 섹터의 부모까지 이어붙인 경로(각 마디는 '\u0000'로 구분) — 하이라이트 키를 sectorId나
-  // 이름 하나만으로 만들면 충돌한다: 기본(비커스텀) 분류에서는 모든 노드의 sectorId가 0으로 오고,
+  // 이름 하나만으로 만들면 충돌한다: 거래소 분류에서는 모든 노드의 sectorId가 0으로 오고,
   // 드릴다운으로 들어간 섹터는 자기 자신과 같은 이름의 "self" 합성 노드로 다시 감싸일 수 있어(isSelf)
   // 이름만으로도 조상/자손이 겹칠 수 있다. 루트에서부터의 전체 경로는 항상 유일하다.
   ancestorPath: string
@@ -35,7 +35,7 @@ interface Props {
   weightedAvgDepthRange: [number, number] | null
   simpleAvgDepthRange: [number, number] | null
   upDownCountDepthRange: [number, number] | null
-  // 커스텀 모드가 아닐 때는(기본 분류 트리) 섹터 제외 액션 자체를 제공하지 않는다.
+  // 내 기준 모드가 아닐 때는 섹터 제외 액션 자체를 제공하지 않는다.
   canExclude: boolean
   // 하위 StockBox까지 그대로 관통해서 전달 — 박스 색칠 설정의 단일 출처.
   colorScale: ColorScaleConfig

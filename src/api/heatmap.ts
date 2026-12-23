@@ -25,7 +25,7 @@ export type ChangeRateMode = 'daily' | 'afterHours'
 // 화면 토글의 선택 — 종가는 서버 기준이 아니라 그날 정규장 종가 스냅샷을 골라 보는 것이라 요청에는 daily로 나간다.
 export type ChangeRateChoice = ChangeRateMode | 'close'
 
-// source는 어떤 분류로 그릴지다 — krx(거래소), marketry(올린 분류, 로그인 없이 읽는다), mine(내 분류, 로그인 필요).
+// source는 어떤 분류로 그릴지다 — krx(거래소), marketry(올린 분류, 로그인 없이 읽는다), mine(내 기준, 로그인 필요).
 // nxtOnly는 NXT 거래 종목만 받는다. false일 때는 요청에 싣지 않는다. basis도 afterHours일 때만 요청에 싣는다.
 // includeSuspended는 연속 5거래일 정지로 지도·평균에서 빠지는 종목도 받는다 — 업종 표가 전체 종목 수와 맞도록 업종 표만 켠다.
 export const getHeatmap = (
@@ -87,7 +87,7 @@ export const getHeatmapScale = () =>
   client.get('/map/scale').then(r => HeatmapScaleResponseSchema.parse(r.data))
 
 // 종목 단위 대신 섹터 단위로 제외한다 — 상태(is_excluded)는 market_map_category에 저장되고,
-// 마켓맵 응답의 각 섹터 노드에 isExcluded로 같이 내려온다.
+// 히트맵 응답의 각 섹터 노드에 isExcluded로 같이 내려온다.
 export const registerExcludedSector = (sectorId: number, market: ClassificationMarket) =>
   client.post(`/map/excluded-sectors/${sectorId}`, undefined, { params: marketParams(market) })
 

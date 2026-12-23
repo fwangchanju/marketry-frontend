@@ -6,7 +6,7 @@ const sector = (id, name, parentId, depth) => ({ id, name, parentId, depth })
 const sectors = [sector(1, '임의소비재', null, 0), sector(2, '콘텐츠', 1, 1), sector(3, '금융', null, 0), sector(4, '은행', 3, 1)]
 const currentSectorIdByCode = new Map([['000001', 2], ['000002', 4], ['000003', null], ['000004', null]])
 
-test('같은 이름이 다른 경로에 있으면 내 분류와 파일을 구분해 모두 알려 준다', () => {
+test('같은 이름이 다른 경로에 있으면 내 기준과 파일을 구분해 모두 알려 준다', () => {
   const rows = [
     { stockCode: '000001', path: ['임의 소비재', '콘텐츠'], invalid: false },
     { stockCode: '000002', path: ['금 융', '은행'], invalid: false },

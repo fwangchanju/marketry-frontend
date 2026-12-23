@@ -16,12 +16,12 @@ export type SettingsProfile = 'exchange' | 'marketry' | 'mine'
 export const SETTINGS_PROFILES: SettingsProfile[] = ['exchange', 'marketry', 'mine']
 
 // 저장 이름 규칙(2026-12-07): 시장.모드.항목 — 예) korea.mine.boxSizeMarketCapRatio, japan.marketry.topPickCount.
-// 시장은 korea·japan·usa, 모드는 exchange(거래소)·marketry·mine(내 기준)이다. 세 시장이 같이 쓰는 값만 shared.모드.항목이다.
+// 시장은 korea·japan·usa·taiwan, 모드는 exchange(거래소)·marketry·mine(내 기준)이다. 네 시장이 같이 쓰는 값만 shared.모드.항목이다.
 // 코드 안의 항목 이름(설정창 항목이 적어 둔 'heatmap.…')은 그대로 두고, 저장할 때 이 규칙으로 바꾼다.
 // 옛 이름(heatmap.profile.…, japan.map.…, groupPage.…, treemap.…)은 MIGRATIONS[5]와 브라우저 저장값 옮기기(storageKeys.ts)가 옮긴다.
 export type SettingMarket = 'korea' | 'japan' | 'usa' | 'taiwan'
 
-// 항목 이름만 남긴다: 'heatmap.' 앞머리를 떼고, 그래프 항목은 세 시장 같은 이름으로 맞춘다.
+// 항목 이름만 남긴다: 'heatmap.' 앞머리를 떼고, 그래프 항목은 네 시장 같은 이름으로 맞춘다.
 export function settingItemName(item: string): string {
   const name = item.startsWith('heatmap.') ? item.slice('heatmap.'.length) : item
   if (name === 'groupPage.graphMode') return 'graphMode'
@@ -43,7 +43,7 @@ export function profileSettingKey(profile: SettingsProfile, key: string): string
   return marketSettingKey('korea', profile, key)
 }
 
-// 설정창 항목이 적어 둔 이름 → 내 기준 색상의 실제 저장 이름(세 시장 공통).
+// 설정창 항목이 적어 둔 이름 → 내 기준 색상의 실제 저장 이름(네 시장 공통).
 export const MINE_COLOR_SETTING_KEYS: Readonly<Record<string, string>> = {
   'heatmap.colorCustomOn': profileSettingKey('mine', 'heatmap.colorCustomOn'),
   'heatmap.strongIndustryColor': profileSettingKey('mine', 'heatmap.strongIndustryColor'),

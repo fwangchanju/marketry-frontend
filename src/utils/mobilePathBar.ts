@@ -14,7 +14,7 @@ const MOBILE_REFERENCE_WIDTH = 390
 export const MOBILE_PATH_CANVAS_ZOOM = SUMMARY_CAPTURE_FRAME_WIDTH / MOBILE_REFERENCE_WIDTH
 
 // MOBILE 판 안의 경로 줄 맨 앞 막대를 위 툴바 첫 배지 왼쪽에 맞추기 위한 가로 이동량(px).
-// framePadding은 판 바깥 여백(일반 화면 4px, 서머리의 그래프 미리보기 8px)이다. 세로는 바꾸지 않는다.
+// framePadding은 판 바깥 여백(일반 화면 4px, SUMMARY의 그래프 미리보기 8px)이다. 세로는 바꾸지 않는다.
 // 경로 줄은 판 기준 배율로 그려진 뒤 판 배율까지 곱해지므로 판 여백은 그 배율로 나누고,
 // 화면에서 6px이 되어야 하는 툴바 여백은 전체 배율로 나눠 판 좌표로 바꾼다.
 export function mobilePathBarLeftShift(framePadding: number) {

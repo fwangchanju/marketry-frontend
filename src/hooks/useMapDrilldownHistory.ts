@@ -156,7 +156,7 @@ export function useMapSectorEntry({
   pathLength: number
   markEntryFromOtherPage: (isFromOtherPage: boolean) => void
 }) {
-  // 안내창을 닫으면 들어온 곳(Home·Graph)으로 돌려보낸다.
+  // 안내창을 닫으면 들어온 곳(SUMMARY·GRAPH)으로 돌려보낸다.
   const leaveToEntryPage = useLeaveToEntryPage()
   const [searchParams, setSearchParams] = useSearchParams()
 

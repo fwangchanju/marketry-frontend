@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ChangeRateBar from '@/components/ChangeRateBar'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
-import EmptyMessage, { CustomPageBadgeLink, EmptyLogoMessage, EMPTY_DATA_MESSAGE, EMPTY_FILTER_MESSAGE, EMPTY_MINE_MESSAGE } from '@/components/EmptyMessage'
+import EmptyMessage, { MineSetupBadgeLink, EmptyLogoMessage, EMPTY_DATA_MESSAGE, EMPTY_FILTER_MESSAGE, EMPTY_MINE_MESSAGE } from '@/components/EmptyMessage'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
 import MarketToolbar from '@/components/MarketToolbar'
 import NavBar from '@/components/NavBar'
@@ -86,7 +86,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
     return buildRankChart(entries)
   }, [tree, beforeNodes, showDelta, depth, selectableDepth, useSimpleAverage, excludedSectorIds, excludedTiers, indexBars, deltaIndexBars])
 
-  const mineGuide = <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}><CustomPageBadgeLink to={market.mineSetupPath} /></EmptyLogoMessage>
+  const mineGuide = <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}><MineSetupBadgeLink to={market.mineSetupPath} /></EmptyLogoMessage>
 
   return (
     <div className="flex h-screen select-none flex-col overflow-hidden bg-ui-background">

@@ -36,7 +36,7 @@ import { sectorTagKey, sectorTagsById, withSectorTag } from '@/utils/sectorTags'
 import { isInDepthRange } from '@/utils/sectorDepth'
 import ChangeRateBar from '@/components/ChangeRateBar'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
-import EmptyMessage, { CustomPageBadgeLink, EmptyLogoMessage, EMPTY_DATA_MESSAGE, EMPTY_FILTER_MESSAGE, EMPTY_MINE_MESSAGE } from '@/components/EmptyMessage'
+import EmptyMessage, { MineSetupBadgeLink, EmptyLogoMessage, EMPTY_DATA_MESSAGE, EMPTY_FILTER_MESSAGE, EMPTY_MINE_MESSAGE } from '@/components/EmptyMessage'
 import Spinner, { MOBILE_LOADING_SIZE_CLASS } from '@/components/Spinner'
 import { MapChangeFilterSections, MapExperimentSections } from '@/components/MapSettingsSections'
 import { useMapStockChart } from '@/hooks/useStockChart'
@@ -216,7 +216,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const closeLink = useCallback(() => setIsLinkOpen(false), [])
   const linkGroups = useMemo(() => [...filteredRootNodes].sort((a, b) => b.totalMarketValue - a.totalMarketValue).map(node => ({ id: node.sectorId, name: node.sectorName })), [filteredRootNodes])
   const linkButtonProps = { isOpen: isLinkOpen, onToggle: () => setIsLinkOpen(open => !open), buttonRef: linkButtonRef }
-  // 종목 지도에서 업종 지도로 스와이프할 때 따라올 미리보기. 업종 지도 화면과 같은 크기·박스 비율로 그린다.
+  // 종목 지도에서 그룹 지도로 스와이프할 때 따라올 미리보기. 그룹 지도 화면과 같은 크기·박스 비율로 그린다.
   const sectorPreviewItems = useMemo(() => {
     const source: MobileSectorMapItem[] = groups.map(group => ({
       key: String(group.sectorId),
@@ -459,7 +459,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     return (
       <>
         <MobileMapShell
-          // 브라우저 화면 확대 대신 지도 자체 확대를 쓴다(2026-12-06 사용자 결정, finviz 방식). 업종 지도와 같이 화면 확대는 막는다.
+          // 브라우저 화면 확대 대신 지도 자체 확대를 쓴다(2026-12-06 사용자 결정, finviz 방식). 그룹 지도와 같이 화면 확대는 막는다.
           zoomMode="blocked"
           onSwipe={direction => navigate(direction === 'next' ? routes.summary : routes.graph)}
           toolbar={mapToolbarNode}
@@ -528,7 +528,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
               ) : visibleItems.length === 0 ? (
                 isMineEmpty ? (
                   <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}>
-                    <CustomPageBadgeLink to={market.mineSetupPath} />
+                    <MineSetupBadgeLink to={market.mineSetupPath} />
                   </EmptyLogoMessage>
                 ) : (
                   <div className="relative flex-1">
@@ -646,7 +646,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           captureReady={!isLoading}
           emptyPreview={isMineEmpty && !isLoading && !isError ? (
             <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}>
-              <CustomPageBadgeLink to={market.mineSetupPath} />
+              <MineSetupBadgeLink to={market.mineSetupPath} />
             </EmptyLogoMessage>
           ) : undefined}
           mobileRegionOption={{ label: 'MOBILE', selector: '[data-map-mobile-capture-frame]', mode: 'element', onCloneNode: revealMobileCapture }}

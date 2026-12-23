@@ -14,7 +14,7 @@ import { usePageSetting } from '@/hooks/usePageSetting'
 import { profileSettingKey } from '@/utils/settingsSchema'
 import { isInDepthRange } from '@/utils/sectorDepth'
 
-// 한국 MOBILE 업종 지도·그룹 등락률의 데이터를 공통 화면에 넘긴다.
+// 한국 MOBILE 그룹 지도·그룹 등락률의 데이터를 공통 화면에 넘긴다.
 export default function KoreaMobile({ mode }: { mode: 'sector' | 'graph' }) {
   const navigate = useNavigate()
   const settings = useKoreaSettings({ allowChangeRateMode: true, defaultTaxonomy: 'MARKETRY', taxonomyStorageKey: 'mobile.modeSelection' })

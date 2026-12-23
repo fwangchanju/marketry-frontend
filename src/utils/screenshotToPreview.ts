@@ -49,7 +49,7 @@ export async function screenshotElementToDataUrl(el: HTMLElement, regionSelector
   return withScreenshotSandbox(el.ownerDocument, sandbox => domToPng(el, yieldDuringCapture({ ...captureOptions, sandbox } as ScreenshotOptions & { sandbox: HTMLIFrameElement })))
 }
 
-// 텔레그램 서머리 모바일 판과 같은 크기(픽셀).
+// 텔레그램 SUMMARY 모바일 판과 같은 크기(픽셀).
 export const SUMMARY_CAPTURE_FRAME_WIDTH = 810
 export const SUMMARY_CAPTURE_FRAME_HEIGHT = 1080
 // 5:8 비율(810×1296). 모바일 캡처와 텔레그램이 같은 프레임·배율을 사용한다.
@@ -61,7 +61,7 @@ export class CaptureWidthError extends Error {
   }
 }
 
-// 텔레그램 서머리 모바일 판과 같은 크기(픽셀)로 저장한다. 별도 리샘플링을 거치면 배지 글자 위치가 달라진다.
+// 텔레그램 SUMMARY 모바일 판과 같은 크기(픽셀)로 저장한다. 별도 리샘플링을 거치면 배지 글자 위치가 달라진다.
 // 툴바는 각 틀 안에 원래 글자 크기로 배치해 전체 상단줄을 축소하지 않는다.
 export async function screenshotFixedSummaryFrameToDataUrl(root: HTMLElement, selector: string): Promise<string> {
   await waitForCaptureLayout(root)

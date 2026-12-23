@@ -23,12 +23,12 @@ test('옛 주소가 아니면 이동하지 않는다', () => {
   assert.equal(legacyCustomTarget('/map/korea'), null)
 })
 
-test('새 주소와 옛 주소는 모두 섹터·스톡 화면으로 본다', () => {
+test('새 주소와 옛 주소는 모두 SECTOR·STOCK 화면으로 본다', () => {
   for (const path of [SECTOR_KOREA, SECTOR_JAPAN, STOCK_KOREA, STOCK_JAPAN, '/custom', '/custom/sector', '/custom/stock/japan']) assert.equal(isSheetPagePath(path), true, path)
   for (const path of ['/map/korea', '/graph/japan', '/summary', '/sectorx', '/admin/member']) assert.equal(isSheetPagePath(path), false, path)
 })
 
-test('미국 섹터·스톡 주소는 섹터·스톡 화면으로 센다', () => {
+test('미국 SECTOR·STOCK 주소는 SECTOR·STOCK 화면으로 센다', () => {
   assert.equal(SECTOR_USA, '/sector/usa')
   assert.equal(STOCK_USA, '/stock/usa')
   assert.ok(isSheetPagePath(SECTOR_USA))

@@ -14,7 +14,7 @@ export interface PathCrumb {
 const INLINE_LINK_CLASS = 'flex h-full cursor-pointer items-center gap-1.5 border-0 bg-transparent pl-2 pr-1.5 text-lg leading-none font-bold text-ui-white transition-colors hover:bg-ui-white/35'
 const MOBILE_LINK_CLASS = 'flex h-full shrink-0 items-center gap-1.5 border-0 bg-transparent pl-2 pr-1.5 text-ui-white active:bg-ui-white/15'
 
-// 종목·업종 지도, 차트, MOBILE 그래프가 함께 쓰는 상단 경로 줄. 맨 앞의 4px 흰 막대도 여기서 그린다.
+// 종목·그룹 지도, 차트, MOBILE 그래프가 함께 쓰는 상단 경로 줄. 맨 앞의 4px 흰 막대도 여기서 그린다.
 // variant만 바꿔서 PC(마우스 올림)와 MOBILE(누름) 양식을 쓰고, zoom·가로 이동 래퍼는 화면 배치에 따라 호출부에 둔다.
 export default function PathBar({
   crumbs,

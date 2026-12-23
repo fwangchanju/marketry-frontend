@@ -26,7 +26,7 @@ const EMPTY_COLOR_SCALE: ColorScaleConfig = { thresholds: [] }
 const DEFAULT_STRONG_INDUSTRY_COLOR = MEMBER_DEFAULTS.strongIndustryColor
 const LEGACY_STRONG_INDUSTRY_COLOR = '#eab308'
 
-// 등락률 색상·강조 색상 설정 — 한국·일본·미국이 같은 코드를 쓴다(2026-11-19 사용자 결정: 세 시장이 같은 색을 공유한다).
+// 등락률 색상·강조 색상 설정 — 한국·일본·미국이 같은 코드를 쓴다(2026-11-19 사용자 결정: 네 시장이 같은 색을 공유한다).
 // 등락률 색상 구간은 계정에 하나만 저장되고 저장값과 이 화면의 임시값(colorScaleDraftSession)이 시장 화면을 옮겨 다녀도 이어진다.
 // 색상 구간은 내 기준(settingsProfile === 'mine')일 때만 고칠 수 있고, 그 밖의 분류에서는 기본 색으로 고정한다.
 // participantScope는 상단 저장·되돌리기가 이 색상 구간을 어느 화면 범위의 변경으로 셀지 정한다(한국 'mine', 일본 'japan', 미국 'usa').

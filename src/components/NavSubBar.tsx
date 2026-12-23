@@ -27,7 +27,7 @@ interface MenuLink {
   icon: NavIconName
   // 관리자 전용 메뉴 — 글자 색만 관리자 전용 색이다.
   admin?: boolean
-  // 누르면 아래로 펼쳐지는 목록 — 없으면 그냥 이동만 하는 메뉴(Home).
+  // 누르면 아래로 펼쳐지는 목록 — 없으면 그냥 이동만 하는 메뉴.
   options?: MenuOption[]
 }
 
@@ -39,7 +39,7 @@ const BASE_LINKS: MenuLink[] = [
 ]
 // 종목 차트 화면(CHART) — 지금 보는 나라의 시가총액 1위 종목 차트로 간다(/chart/시장이 종목을 골라 옮긴다, 2026-12-09 사용자 결정).
 const CHART_LINK: MenuLink = { to: '/chart/korea', label: 'Chart', icon: 'line-chart' }
-// 비로그인에게도 열려 있다 — 마켓트리·거래소 시트는 읽고, 내 분류는 비어 있으며 수정하려 할 때 로그인 팝업이 뜬다.
+// 비로그인에게도 열려 있다 — MARKETRY·거래소 시트는 읽고, 내 기준은 비어 있으며 수정하려 할 때 로그인 팝업이 뜬다.
 // 예전 Custom 메뉴를 Sector·Stock 두 메뉴로 나눴다. 주소는 /sector/korea·/stock/korea(일본은 /sector/japan·/stock/japan)다. 옛 /custom 주소는 새 주소로 이동한다.
 // 일반 회원은 누르면 바로 한국 화면으로 가고, 특별 회원은 KOREA / JAPAN 목록이 열린다.
 const SECTOR_LINK: MenuLink = { to: SECTOR_KOREA, label: 'Sector', icon: 'industry' }
@@ -56,7 +56,7 @@ const ADMIN_LINK: MenuLink = {
 // 메뉴 글자는 글자 앞 아이콘과 함께 쓰므로 글자 크기를 18px에서 15px로 줄였다.
 const NAV_TAB_CLASS = `${FONT_NAV_TAB.replace('text-lg', 'text-[15px]')} inline-flex items-center gap-[4.5px] whitespace-nowrap`
 
-// 아이콘마다 선이 그려진 범위(24칸 격자 기준)가 달라서(Map·Admin 16칸, Home·Graph 18칸, Custom 18.6칸) 그대로 같은 크기로 그리면 들쭉날쭉해 보인다.
+// 아이콘마다 선이 그려진 범위(24칸 격자 기준)가 달라서(Map·Admin 16칸, Summary·Graph 18칸, Sector 18.6칸) 그대로 같은 크기로 그리면 들쭉날쭉해 보인다.
 // 그려진 범위의 가운데를 잡고 긴 변 + 선 여백 2칸을 한 변으로 하는 정사각형으로 잘라, 모두 같은 18px 칸에 넣는다.
 // 아이콘 중심이 글자 대문자 높이의 중심보다 약 1.4px 낮아서 그만큼 올린다(-translate-y-[1.4px]). 선 굵기는 화면에서 모두 약 1.35px가 되도록 잘린 크기에 맞춰 정한다(굵기 × 잘린 변 ÷ 18).
 const NAV_ICON_PX = 24
@@ -73,7 +73,7 @@ const NAV_ICON_EXTENT: Record<NavIconName, { cx: number; cy: number; size: numbe
   // 네모(10칸)에 맞춰 자르고, 칸(px)도 같은 비율(18px ÷ 22칸)로 줄여 네모 크기는 그대로 두되 양옆 빈 여백만 없앤다.
   // 18px 칸에 그대로 넣으면 네모가 칸의 절반만 차서 글자와의 간격이 다른 아이콘보다 넓어 보인다.
   'stock-single': { cx: 12, cy: 12, size: 10, px: 9.8 },
-  // 사각형(14칸)이 화면에서 약 18px로 보이도록 보기 칸을 키운다(서머리 아이콘보다 작게).
+  // 사각형(14칸)이 화면에서 약 18px로 보이도록 보기 칸을 키운다(SUMMARY 아이콘보다 작게).
   'stock-menu': { cx: 12, cy: 12, size: 17 },
 }
 
@@ -143,7 +143,7 @@ export default function NavSubBar({ actions, onReselectCurrent, staticMode = fal
     if (link.label === 'Graph') return { ...link, to: `/graph/${mapSegment}` }
     return link
   })
-  // 좌측 세로 메뉴는 서머리를 세 번째 자리로 옮긴다(Map·Graph·Summary). 상단 메뉴 순서는 그대로다.
+  // 좌측 세로 메뉴는 SUMMARY를 세 번째 자리로 옮긴다(Map·Graph·Summary). 상단 메뉴 순서는 그대로다.
   const orderedBaseLinks = vertical ? [baseLinks[1], baseLinks[2], baseLinks[0]] : baseLinks
   // CHART는 보는 화면 묶음의 끝(세로 메뉴에서는 Summary 아래)에 둔다.
   const chartLink = snapshotSegment ? { ...CHART_LINK, to: `/chart/${snapshotSegment}` } : CHART_LINK

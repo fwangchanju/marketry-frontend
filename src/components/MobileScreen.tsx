@@ -107,8 +107,8 @@ export interface MobileMarketData {
   onSelectIndex: ((key: string) => void) | null
 }
 
-// 모든 시장의 MOBILE 업종 지도(sector)와 그룹 등락률(graph). 시장 이름을 보고 갈라지지 않는다.
-// MOBILE 업종 지도·그룹 등락률의 단계(대분류·중분류·종목 선택과 보기 모드)를 기록 칸에 적어 두는 모양.
+// 모든 시장의 MOBILE 그룹 지도(sector)와 그룹 등락률(graph). 시장 이름을 보고 갈라지지 않는다.
+// MOBILE 그룹 지도·그룹 등락률의 단계(대분류·중분류·종목 선택과 보기 모드)를 기록 칸에 적어 두는 모양.
 interface SavedMobileView {
   majorSelection: { scope: string; name: string } | null
   midSelection: { scope: string; name: string } | null
@@ -217,7 +217,7 @@ export default function MobileScreen({ mode, data }: { mode: 'sector' | 'graph';
     ...(mid && (!isGraph || graphEntryOffset < 2) ? [{ key: 'mid', label: mid.sectorName, go: selectedStocks ? () => { setSelectedStocks(null); setViewMode('sector') } : null }] : []),
     ...(stockCategoryName ? [{ key: 'stock', label: stockCategoryName, go: null }] : []),
   ]
-  // 업종 지도와 그룹 등락률이 같은 경로 줄을 쓴다.
+  // 그룹 지도와 그룹 등락률이 같은 경로 줄을 쓴다.
   // MOBILE 판 안에서만 맨 앞 막대를 위 툴바 첫 배지 왼쪽에 맞춘다(세로는 그대로).
   const pathBarLeftShift = mobilePathBarLeftShift(4)
   const mobilePathCrumbs: PathCrumb[] = pathCrumbs.map(crumb => crumb.go
@@ -364,7 +364,7 @@ export default function MobileScreen({ mode, data }: { mode: 'sector' | 'graph';
   if (isGraph && !major && !mid && viewMode === 'sector') graphItems.push(...referenceItems.map(item => onSelectIndex ? { ...item, onSelect: () => onSelectIndex(item.key) } : item))
   const swipeGraphItems: MobileGraphItem[] = [...mapItems.map(item => ({ key: item.key, name: item.name, value: item.changeRate })), ...referenceItems]
 
-  // 왼쪽으로 밀면 업종 지도 → 그룹 등락률 → 종목 지도, 오른쪽으로 밀면 그 반대다.
+  // 왼쪽으로 밀면 그룹 지도 → 그룹 등락률 → 종목 지도, 오른쪽으로 밀면 그 반대다.
   const swipeTarget = (direction: 'next' | 'previous'): 'stock' | 'sector' | 'graph' => isGraph
     ? (direction === 'next' ? 'stock' : 'sector')
     : (direction === 'next' ? 'graph' : 'stock')
@@ -396,7 +396,7 @@ export default function MobileScreen({ mode, data }: { mode: 'sector' | 'graph';
           : marketItems.length === 0 ? <p className="flex h-full items-center justify-center text-sm text-ui-muted">표시할 그룹이 없습니다.</p>
             : <div className="relative flex h-full min-h-0 flex-col bg-ui-surface"><MobileSectorMap items={mapItems} colorScale={colorScale} onSelect={() => undefined} decimalPlaces={MOBILE_DECIMAL_PLACES} /></div>
 
-  // 스와이프 자체는 공통 셸이 맡는다. 종목 지도는 도착지와 같은 8px 판, 업종 지도는 공통 업종 지도 판, 그룹 등락률은 이 화면과 같은 4px 판으로 그린다.
+  // 스와이프 자체는 공통 셸이 맡는다. 종목 지도는 도착지와 같은 8px 판, 그룹 지도는 공통 그룹 지도 판, 그룹 등락률은 이 화면과 같은 4px 판으로 그린다.
   const frameStyle = { width: `${SUMMARY_CAPTURE_FRAME_WIDTH}px`, height: `${MAP_MOBILE_CAPTURE_FRAME_HEIGHT}px`, padding: '4px', boxSizing: 'border-box', transform: `scale(${frameScale})`, transformOrigin: 'top left' } as const
   const swipePreview = (direction: 'next' | 'previous') => {
     const targetMode = swipeTarget(direction)
@@ -420,7 +420,7 @@ export default function MobileScreen({ mode, data }: { mode: 'sector' | 'graph';
     )
   }
 
-  // 업종 지도와 그룹 등락률은 같은 판 양식(상단 줄·툴바·가운데 판·하단 설정 줄)을 쓴다.
+  // 그룹 지도와 그룹 등락률은 같은 판 양식(상단 줄·툴바·가운데 판·하단 설정 줄)을 쓴다.
   return (
       <>
       <MobileMapShell
