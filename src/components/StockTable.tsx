@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import ChangeHistoryControls from '@/components/ChangeHistoryControls'
@@ -359,8 +359,10 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
   const colSpanOf = (column: StockColumn) => 1 + (column.spans ?? []).filter(key => widths[key] !== undefined).length
   const tableColSpan = 1 + widthKeys.filter(key => widths[key] !== undefined).length
   const { rowProps, selectionHint } = useRowRangeSelection(useMemo(() => sorted.map(row => row.code), [sorted]), scrollRef, selected, changeSelected)
+  const [rowPx, setRowPx] = useState<number>(STOCK_ROW_PX)
   // eslint-disable-next-line react-hooks/incompatible-library -- 가상화 라이브러리의 함수는 메모하지 못한다는 경고
-  const virtualizer = useVirtualizer({ count: sorted.length, getScrollElement: () => scrollRef.current, estimateSize: () => STOCK_ROW_PX, overscan: 15 })
+  const virtualizer = useVirtualizer({ count: sorted.length, getScrollElement: () => scrollRef.current, estimateSize: () => rowPx, overscan: 15 })
+  useLayoutEffect(() => { virtualizer.measure() }, [virtualizer, rowPx])
   const virtualRows = virtualizer.getVirtualItems()
   const paddingTop = virtualRows.length > 0 ? virtualRows[0].start : 0
   const paddingBottom = virtualRows.length > 0 ? virtualizer.getTotalSize() - virtualRows[virtualRows.length - 1].end : 0
@@ -416,7 +418,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
       {extras?.({ rows: sorted, pushHistory, clearHistory })}
       <MainFrame>
         {selectionHint.isOpen && <SelectionHintBubble onClose={selectionHint.close} />}
-        <ScrollArea overlay viewportRef={scrollRef} scrollLabel="종목 목록" className="h-full" rowPx={STOCK_ROW_PX}>
+        <ScrollArea overlay viewportRef={scrollRef} scrollLabel="종목 목록" className="h-full" rowPx={STOCK_ROW_PX} headerPx={STOCK_HEADER_ROW_PX} onRowFit={setRowPx}>
           {/* 줄 드래그 선택과 겹치지 않게 표 글자는 선택되지 않는다(입력창 안의 글자는 된다). */}
           <table style={{ minWidth: stockColumnWidthsTotal(widths) }} className="nes-table is-dark sheet-table w-full table-fixed select-none text-sm [&_input]:select-text [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_td]:py-1 [&_th]:border-ui-white/20 [&_th]:border-b-0 [&_th]:py-1">
             <StockTableColGroup keys={widthKeys} widths={widths} />
