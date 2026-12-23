@@ -101,7 +101,6 @@ export function KoreaMineStock({ items, sectors, sectorStats, snapshotTime, slot
   const editor: StockTableEditor = {
     sectors,
     sectorStats,
-    unassignedId: null,
     assign: async (stockCode, sectorId) => { await assignStock.mutateAsync({ stockCode, sectorId }) },
     assignMany: async (stockCodes, sectorId) => ({ failed: (await assignStocks.mutateAsync({ stockCodes, sectorId })).failedStockCodes }),
     restore: async entries => {

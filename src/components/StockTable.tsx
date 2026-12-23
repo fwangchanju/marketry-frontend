@@ -67,8 +67,6 @@ export interface StockColumn {
 export interface StockTableEditor {
   sectors: readonly SectorItem[]
   sectorStats: SectorStats
-  // 배정이 없던 종목을 되돌릴 업종. 없으면 되돌리지 않는다.
-  unassignedId: number | null
   // sectorId가 null이면 분류에서 뺀다(대분류 "(없음)").
   assign: (code: string, sectorId: number | null) => Promise<void>
   assignMany: (codes: string[], sectorId: number | null) => Promise<{ failed: readonly string[] }>
@@ -277,7 +275,8 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
   const describe = (action: StockHistoryAction) => action.entries.length === 1
     ? `${rows.find(row => row.code === action.entries[0].code)?.name ?? action.entries[0].code}\n[${sectorLabel(action.entries[0].before)}] → [${action.afterLabel}]`
     : `${action.entries.length}개 종목\n→ [${action.afterLabel}]`
-  const beforeOf = (row: StockRow | undefined) => row?.sectorId ?? editor?.unassignedId ?? null
+  // 분류가 없던 종목은 null로 남겨, 되돌리면 다시 (없음)이 되게 한다.
+  const beforeOf = (row: StockRow | undefined) => row?.sectorId ?? null
 
   const assignOne = (row: StockRow, optionId: number) => {
     if (!editor) return
