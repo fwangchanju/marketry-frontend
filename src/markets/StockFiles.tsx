@@ -88,9 +88,10 @@ export default function StockFiles({ market, sectorIdByCode, exportLine, sectors
       for (const group of result.appliedAssignments) {
         appliedCount += group.stockCodes.length
         const entries = group.stockCodes
-          .map(stockCode => ({ stockCode, before: before.get(stockCode) }))
-          .filter((entry): entry is { stockCode: string; before: number } => entry.before != null && entry.before !== group.sectorId)
-        if (entries.length > 0) pushHistory({ afterLabel: group.path.join(' > '), after: group.sectorId, entries: entries.map(entry => ({ code: entry.stockCode, before: entry.before })) })
+          // 분류가 없던 종목은 null로 남겨, 되돌리면 다시 (없음)이 되게 한다.
+          .map(stockCode => ({ code: stockCode, before: before.get(stockCode) ?? null }))
+          .filter(entry => entry.before !== group.sectorId)
+        if (entries.length > 0) pushHistory({ afterLabel: group.path.join(' > '), after: group.sectorId, entries })
       }
       appAlert(`그룹: ${createdCount.toLocaleString('ko-KR')}개\n종목 ${appliedCount.toLocaleString('ko-KR')}개${failed.length > 0 ? `\n반영되지 않은 종목 ${failed.length.toLocaleString('ko-KR')}개\n${failed.join(', ')}` : '\n적용되었습니다.'}`, { title: failed.length > 0 ? '일부 적용' : '적용 완료' })
     } catch (error) {
