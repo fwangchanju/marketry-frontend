@@ -211,16 +211,10 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     directionFilters,
   )
 
-  // KRX 트리는 대분류까지만 있을 수 있으므로, 선택 범위 중 실제 존재하는 단계만 표시한다.
-  // MARKETRY는 기존처럼 선택 범위의 끝이 트리보다 깊으면 지표를 표시하지 않는다.
+  // 거래소와 내 기준 트리는 대분류까지만 있을 수 있으므로, 선택 범위 중 실제 존재하는 단계만 표시한다.
   const depthMetricClampedMinIndex = Math.min(depthMetricMinIndex, depthMetricMaxIndex)
-  const depthMetricClampedMaxIndex = depthMetricMaxIndex
-  const visibleDepthMetricMaxIndex = usesCustomTree
-    ? depthMetricClampedMaxIndex
-    : Math.min(depthMetricClampedMaxIndex, availableMaxDepth - 1)
-  const isDepthMetricRangeValid = usesCustomTree
-    ? depthMetricClampedMaxIndex < availableMaxDepth
-    : depthMetricClampedMinIndex < availableMaxDepth
+  const visibleDepthMetricMaxIndex = Math.min(depthMetricMaxIndex, availableMaxDepth - 1)
+  const isDepthMetricRangeValid = depthMetricClampedMinIndex < availableMaxDepth
 
   const activeDepthRange: [number, number] | null =
     depthMetricEnabled && isDepthMetricRangeValid
@@ -280,7 +274,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     depthMetricEnabled,
     onToggleDepthMetric: handleToggleDepthMetric,
     depthMetricMinIndex: depthMetricClampedMinIndex,
-    depthMetricMaxIndex: depthMetricClampedMaxIndex,
+    depthMetricMaxIndex,
     onChangeDepthMetricRange: handleChangeDepthMetricRange,
     topPickDepth: effectiveTopPickDepth,
     topPickCount: selectedTopPickCount,
