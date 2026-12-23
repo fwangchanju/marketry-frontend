@@ -27,7 +27,7 @@ export function SectorLinkToolbarButton({ isOpen, onToggle, buttonRef }: ButtonP
         <LinkIcon strokeWidth={TOOLBAR_ICON_STROKE} className={TOOLBAR_ICON_CLASS} aria-hidden="true" />
       </button>
       {/* 새 기능 표시는 2주 동안만(2026-12-23 사용자 결정). 아이콘 왼쪽 위 모서리에 걸쳐 두고 누름은 막지 않는다. */}
-      <NewBadge lastDay="2027-01-06" className="pointer-events-none absolute -left-[14px] -top-[4px] z-[1] !px-1 !text-[9px]" />
+      <NewBadge lastDay="2027-01-06" size="small" className="pointer-events-none absolute -left-[14px] -top-[4px] z-[1]" />
     </span>
   )
 }
