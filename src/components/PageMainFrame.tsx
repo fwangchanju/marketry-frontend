@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import MainFrame from '@/components/MainFrame'
 import ScrollArea from '@/components/ScrollArea'
 
 // 신설 정보·계정 페이지 본문 공통 테두리. 툴바 바로 아래에서 시작해 지도·그래프 본문과 같이
@@ -11,7 +12,7 @@ export default function PageMainFrame({ children, className = '', scrollable = t
   return (
     // main-settings-row가 이미 좌우 4px 여백을 만든다. 여기서 다시 px-4를 주면 SOURCE
     // 외곽선이 본문 안쪽으로 16px 더 밀리므로, 테두리는 메인 영역 가장자리에서 바로 시작한다.
-    <div className="min-h-0 flex-1">
+    <MainFrame borderless>
       <div data-page-main-frame className={`${hasHeading ? 'flex h-full min-h-0 flex-col overflow-hidden' : scrollable ? 'page-main-scroll h-full overflow-y-auto' : 'flex h-full min-h-0 flex-col overflow-hidden'} border ${borderless ? 'border-transparent' : 'border-ui-border'} bg-ui-background ${className}`}>
         {hasHeading ? (
           fixHeading ? (
@@ -31,6 +32,6 @@ export default function PageMainFrame({ children, className = '', scrollable = t
           )
         ) : children}
       </div>
-    </div>
+    </MainFrame>
   )
 }

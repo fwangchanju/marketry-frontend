@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { lineGapToHide } from './tableBottomLine.ts'
+
+const ROOT = join(import.meta.dirname, '..')
+const read = file => readFileSync(join(ROOT, file), 'utf8')
+
+test('표와 관리자·정보 화면의 본문은 공통 틀(MainFrame)이 그린다', () => {
+  for (const file of ['components/StockTable.tsx', 'components/SectorTable.tsx', 'components/AdminMembers.tsx', 'components/PageMainFrame.tsx', 'pages/AdminDashboardPage.tsx']) {
+    assert.match(read(file), /<MainFrame[ >]/, file)
+  }
+})
+
+test('하단 줄 높이는 20px로 고정한다', () => {
+  assert.match(read('components/DisclaimerFooter.tsx'), /mt-\(--divider\) flex h-5 shrink-0/)
+})
+
+test('틀 바닥 가까이에 걸린 줄 선만 숨긴다', () => {
+  assert.equal(lineGapToHide(900, 30), 0)
+  assert.equal(lineGapToHide(901, 30), 1)
+  assert.equal(lineGapToHide(904, 30), 4)
+  assert.equal(lineGapToHide(905, 30), null)
+  assert.equal(lineGapToHide(925, 30), null)
+  // 화면 배율로 높이가 소수가 되어 줄 선이 살짝 못 미친 경우.
+  assert.equal(lineGapToHide(899.6, 30), 0)
+})

@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent, ReactNode, RefObject } from 'react'
+import { lineGapToHide } from '@/utils/tableBottomLine'
 
 type ScrollMetrics = { trackHeight: number; thumbHeight: number; thumbTop: number; trackWidth: number; thumbWidth: number; thumbLeft: number }
 
 type DragStart = { pointerId: number; clientY: number; scrollTop: number }
 type HorizontalDragStart = { pointerId: number; clientX: number; scrollLeft: number }
+
+// 아래 선이 틀 바닥 테두리와 두 줄로 보일 만큼 가까운 표 줄. 없으면 null.
+function rowNearBottomBorder(viewport: HTMLElement, rowPx: number) {
+  const { height, bottom } = viewport.getBoundingClientRect()
+  const gap = lineGapToHide(height + viewport.scrollTop, rowPx)
+  if (gap === null) return null
+  return [...viewport.querySelectorAll<HTMLTableRowElement>('tbody tr')].find(row => Math.abs(row.getBoundingClientRect().bottom - (bottom - gap)) < 1.5) ?? null
+}
 
 export default function ScrollArea({
   children,
@@ -15,6 +24,7 @@ export default function ScrollArea({
   viewportRef: externalViewportRef,
   contentClassName,
   contentStyle,
+  rowPx,
 }: {
   children: ReactNode
   className?: string
@@ -25,6 +35,8 @@ export default function ScrollArea({
   contentClassName?: string
   // overlay일 때 내용 영역의 인라인 스타일(계산한 격자 행 높이 등).
   contentStyle?: CSSProperties
+  // 한 줄 높이가 일정한 표에서 넘긴다. 맨 아래에 걸린 줄 선이 틀 테두리와 몇 px 차이로 나란히 서서 두 줄로 보이면 그 줄 선을 숨긴다(index.css data-bottom-line-hidden).
+  rowPx?: number
   // 바깥에서 스크롤 요소(viewport)를 직접 다룰 때 넘긴다(맨 위로 올리기·열 폭 계산 등).
   viewportRef?: RefObject<HTMLDivElement | null>
 }) {
@@ -34,6 +46,7 @@ export default function ScrollArea({
     if (externalViewportRef) externalViewportRef.current = node
   }, [externalViewportRef])
   const contentRef = useRef<HTMLDivElement>(null)
+  const bottomRowRef = useRef<HTMLTableRowElement | null>(null)
   const dragStartRef = useRef<DragStart | null>(null)
   const horizontalDragStartRef = useRef<HorizontalDragStart | null>(null)
   const [metrics, setMetrics] = useState<ScrollMetrics>({ trackHeight: 0, thumbHeight: 0, thumbTop: 0, trackWidth: 0, thumbWidth: 0, thumbLeft: 0 })
@@ -62,6 +75,14 @@ export default function ScrollArea({
     const viewport = viewportRef.current
     if (!viewport) return
 
+    if (rowPx !== undefined) {
+      const bottomRow = rowNearBottomBorder(viewport, rowPx)
+      if (bottomRow !== bottomRowRef.current) {
+        bottomRowRef.current?.removeAttribute('data-bottom-line-hidden')
+        bottomRow?.setAttribute('data-bottom-line-hidden', '')
+        bottomRowRef.current = bottomRow
+      }
+    }
     const maxScrollTop = Math.max(0, viewport.scrollHeight - viewport.clientHeight)
     const maxScrollLeft = overlay ? Math.max(0, viewport.scrollWidth - viewport.clientWidth) : 0
     const trackHeight = Math.max(0, viewport.clientHeight - (maxScrollLeft > 0 ? 6 : 0))
@@ -91,7 +112,7 @@ export default function ScrollArea({
         ? previous
         : { trackHeight, thumbHeight, thumbTop, trackWidth, thumbWidth, thumbLeft }
     ))
-  }, [overlay])
+  }, [overlay, rowPx])
 
   useLayoutEffect(() => {
     updateMetrics()
