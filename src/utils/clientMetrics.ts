@@ -1,4 +1,4 @@
-import { isSheetPagePath } from './customRoutes.ts'
+import { isSheetPagePath } from './sheetRoutes.ts'
 
 // SECTOR·STOCK은 2026-12-04부터 따로 센다. 그 전 기록은 CUSTOM으로 남아 있고, 옛 /custom 주소도 CUSTOM으로 센다.
 export type MetricPage = 'HOME' | 'MAP' | 'GRAPH' | 'SECTOR' | 'STOCK' | 'CUSTOM' | 'CHART'

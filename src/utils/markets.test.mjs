@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { SNAPSHOT_MARKET_LIST, SNAPSHOT_SEGMENT_PATTERN, snapshotMarketBySegment, snapshotMarketInfo, snapshotRoute, taiwanListingOf } from './markets.ts'
-import { SECTOR_JAPAN, SECTOR_USA, STOCK_JAPAN, STOCK_USA } from './customRoutes.ts'
+import { SECTOR_JAPAN, SECTOR_USA, STOCK_JAPAN, STOCK_USA } from './sheetRoutes.ts'
 
 test('해외 시장 목록: 주소 조각·배지 글자·목록 이름', () => {
   assert.deepEqual(SNAPSHOT_MARKET_LIST.map(market => [market.id, market.routeSegment, market.badgeLabel, market.menuLabel]), [

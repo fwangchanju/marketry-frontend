@@ -1,26 +1,26 @@
 import { KoreaMineStock, KoreaReadOnlyStock } from '@/markets/KoreaStock'
 import { useMemo } from 'react'
 import { useNewStockNotice } from '@/hooks/useNewStockNotice'
-import { customMenu } from '@/utils/marketMenu'
+import { sheetMenu } from '@/utils/marketMenu'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import SectorTable from '@/components/SectorTable'
 import MarketryPublishControls from '@/components/MarketryPublishControls'
 import { MARKET_LABEL } from '@/utils/marketOptions'
 import ReadOnlyTaxonomySheet from '@/components/ReadOnlyTaxonomySheet'
 import { useModeSelection } from '@/hooks/useModeSelection'
-import { useCustomSectors, useStockSectors } from '@/hooks/useHeatmapCustom'
+import { useMineSectors, useStockSectors } from '@/hooks/useMineClassification'
 import { useHeatmap, useStockCatalog } from '@/hooks/useHeatmap'
 import { useSession } from '@/hooks/useSession'
 import { useLoginGate } from '@/hooks/useLoginGate'
 import { useMineSetupGuide } from '@/hooks/useMineSetupGuide'
 import { isAdminSession } from '@/utils/adminAccess'
-import { STOCK_KOREA } from '@/utils/customRoutes'
+import { STOCK_KOREA } from '@/utils/sheetRoutes'
 import { buildSectorStats } from '@/utils/sectorOrder'
 
 import SheetScreen from '@/components/SheetScreen'
-import { useCreateSector, useRenameSector, useReparentSector } from '@/hooks/useHeatmapCustom'
+import { useCreateSector, useRenameSector, useReparentSector } from '@/hooks/useMineClassification'
 import { useSectorDeleteFlow } from '@/hooks/useSectorDeleteFlow'
-import { SECTOR_KOREA } from '@/utils/customRoutes'
+import { SECTOR_KOREA } from '@/utils/sheetRoutes'
 import { getProtectedSectorHint } from '@/utils/protectedSector'
 
 // 한국 SECTOR·STOCK의 데이터와 편집 동작을 공통 화면에 넘긴다. 누구든 로그인하면 자신의 분류를 고칠 수 있고,
@@ -45,7 +45,7 @@ export default function KoreaSheet() {
     isLoading: isSectorsLoading,
     isError: isSectorsError,
     refetch: refetchSectors,
-  } = useCustomSectors({ enabled: isLoggedIn, market: 'KOREA' })
+  } = useMineSectors({ enabled: isLoggedIn, market: 'KOREA' })
   const {
     data: stockSectors,
     isLoading: isStockSectorsLoading,
@@ -116,7 +116,7 @@ export default function KoreaSheet() {
     <SheetScreen
       page={mode === 'stock' ? 'STOCK' : 'SECTOR'}
       label={MARKET_LABEL.ALL_STOCK}
-      menu={customMenu(mode === 'stock' ? 'stock' : 'sector', 'KOREA', true, taxonomy === 'MINE')}
+      menu={sheetMenu(mode === 'stock' ? 'stock' : 'sector', 'KOREA', true, taxonomy === 'MINE')}
       taxonomy={taxonomy}
       // 내 기준의 업종 목록을 받지 못하면 표를 그리지 않는다 — 비어 있다고 오해하거나 분류 선택지 없이 반쪽 표에서 고치지 않게 한다.
       state={isPageLoading || isSheetLoading ? { status: 'loading' } : isSheetError ? { status: 'error', retry: retrySheet } : { status: 'ready' }}

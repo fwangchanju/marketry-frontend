@@ -13,7 +13,7 @@ import { useMarketValueTiers } from '@/hooks/useMarketValueTiers'
 import { useSession } from '@/hooks/useSession'
 import type { TelegramImageValues } from '@/hooks/useTelegramImageSetting'
 import { useDefaultPreferences, type DefaultProfiles } from '@/hooks/useDefaultPreferences'
-import { useCustomPreferences } from '@/hooks/useCustomPreferences'
+import { useUserPreferences } from '@/hooks/useUserPreferences'
 import { useDefaultTagRows } from '@/hooks/useDefaultTagRows'
 import { TAG_MARKETS } from '@/utils/defaultTagRows'
 import { STOCK_CHART_TRIGGER_KEY, STOCK_POPUP_ON_HOVER_KEY, profileDefaultForSettingKey, readSavedSetting } from '@/utils/settingsSchema'
@@ -49,7 +49,7 @@ type ProfileSnapshot = {
 
 // 한국이 아닌 국가의 시가총액 범위를 지금 계정에서 읽는다 — 화면과 같은 순서(계정 저장값 → 기본값 → 그 국가의 처음 값).
 function useOtherMarketTiers(profile: DefaultModeProfile): Record<string, unknown> | null {
-  const { data: account, isLoaded } = useCustomPreferences()
+  const { data: account, isLoaded } = useUserPreferences()
   const defaults = useDefaultPreferences()
   if (!isLoaded || !defaults.isFetched) return null
   const values: Record<string, unknown> = {}
@@ -190,7 +190,7 @@ export default function AdminDefaultPage() {
   const [loadVersions, setLoadVersions] = useState<Record<DefaultModeProfile, number>>({ marketry: 0, exchange: 0, mine: 0 })
   const [loadStates, setLoadStates] = useState<Record<DefaultProfile, LoadState>>({ marketry: 'idle', exchange: 'idle', mine: 'idle', common: 'idle' })
   const [savedSnapshots, setSavedSnapshots] = useState<Record<DefaultProfile, string | null>>({ marketry: null, exchange: null, mine: null, common: null })
-  const account = useCustomPreferences()
+  const account = useUserPreferences()
   const publicDefaults = useDefaultPreferences(isAdmin)
   const updateSnapshot = useCallback((profile: DefaultModeProfile, snapshot: ProfileSnapshot | null) => {
     setSnapshots(previous => {

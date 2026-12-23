@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SECTOR_JAPAN, SECTOR_KOREA, SECTOR_USA, STOCK_JAPAN, STOCK_KOREA, STOCK_USA, isSheetPagePath, legacyCustomTarget } from './customRoutes.ts'
+import { SECTOR_JAPAN, SECTOR_KOREA, SECTOR_USA, STOCK_JAPAN, STOCK_KOREA, STOCK_USA, isSheetPagePath, legacyCustomTarget } from './sheetRoutes.ts'
 
 test('구글에 등록돼 있던 옛 주소(/custom/sector)만 새 주소로 간다', () => {
   assert.equal(legacyCustomTarget('/custom/sector'), SECTOR_KOREA)

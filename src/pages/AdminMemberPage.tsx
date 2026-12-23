@@ -4,9 +4,8 @@ import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import AdminMembers from '@/components/AdminMembers'
 import { useSession } from '@/hooks/useSession'
 
-// 관리자 전용 페이지 — 모든 사용자가 보는 MARKETRY 맵을 바꾸는 작업을 일반 작업 화면(Custom)과 떨어뜨려 둔다.
-// 메인 영역은 회원 정보 조회. 운영 기능은 Custom, 미사용 설정은 Map의 관리자 전용 탭에 있다.
-export default function AdminPage() {
+// 관리자 MEMBER 화면(/admin/member) — 메인 영역에서 회원 정보를 조회한다.
+export default function AdminMemberPage() {
   const { data: session } = useSession()
   // 설정창 항목은 회원 표가 그려 준다(검색·정렬·필터 상태가 표에 있어서) — 자리만 여기서 만든다.
   const [specialTarget, setSpecialTarget] = useState<HTMLElement | null>(null)

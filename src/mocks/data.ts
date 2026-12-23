@@ -212,8 +212,8 @@ export function shiftHeatmapChangeRates(nodes: HeatmapSectorNode[]): HeatmapSect
 export const MOCK_BEFORE_INDEX_CHANGE_RATE_DELTA = 0.2
 
 
-// ── 내 기준 그룹·종목 배정(가입/로그인 전환 이후 /api/custom/*) ───────────
-export const customSectors = [
+// ── 내 기준 그룹·종목 배정(가입/로그인 전환 이후 /api/mine/*) ───────────
+export const mineSectors = [
   { id: 1, name: '반도체', parentId: null, depth: 0 },
   { id: 2, name: '2차전지', parentId: null, depth: 0 },
   { id: 3, name: '인터넷/플랫폼', parentId: null, depth: 0 },
@@ -222,7 +222,7 @@ export const customSectors = [
   { id: 6, name: '양극재', parentId: 2, depth: 1 },
 ]
 
-export const customStockSectors: {
+export const mineStockSectors: {
   stockCode: string
   market: 'KOSPI' | 'KOSDAQ'
   stockName: string
@@ -315,7 +315,7 @@ export const customStockSectors: {
   },
 ]
 
-export const customSnapshots = [
+export const mineSnapshots = [
   { id: 1, label: '2026-07-초안', createdAt: '2026-07-01T09:00:00', updatedAt: '2026-07-01T09:00:00' },
   { id: 2, label: '분기 정기 저장', createdAt: '2026-08-01T09:00:00', updatedAt: '2026-08-01T09:00:00' },
 ]
@@ -337,12 +337,12 @@ export const mockProfile: { nickname: string | null; image: ArrayBuffer | null; 
   imageVersion: null,
 }
 
-// GET/PUT /custom/preferences 목업 — 사용자가 바꾼 값만 담기는 sparse JSON.
-export const mockCustomPreferences: Record<string, unknown> = {}
+// GET/PUT /settings/preferences 목업 — 사용자가 바꾼 값만 담기는 sparse JSON.
+export const mockUserPreferences: Record<string, unknown> = {}
 
-// GET /custom/scale, /map/scale 공통 응답 모양 — thresholds를 비워둬서 색상 저장 전에는 오늘(기본
+// GET /settings/scale, /map/scale 공통 응답 모양 — thresholds를 비워둬서 색상 저장 전에는 오늘(기본
 // 프리셋) 화면과 동일하게 보이도록 한다. 개별 create/update/delete는 이 목업 자체를 실제로 mutate하지
-// 않는다(다른 custom 핸들러들과 동일 — 페이지가 응답을 받아 로컬 colorScaleDraft를 직접 갱신하는
+// 않는다(다른 설정 핸들러들과 동일 — 페이지가 응답을 받아 로컬 colorScaleDraft를 직접 갱신하는
 // 구조라 필요 없음).
 export const heatmapColorScale: {
   thresholds: { id: number; thresholdPercent: number; color: string; colorLabel: string | null }[]

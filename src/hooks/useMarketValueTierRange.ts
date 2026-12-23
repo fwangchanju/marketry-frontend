@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { valueRangeExclusions, valueRangeIndexes } from '@/utils/marketValueRange'
 import { usePageSetting } from './usePageSetting'
 import { useIsLoggedIn } from './useSession'
-import { useCustomPreferences } from './useCustomPreferences'
+import { useUserPreferences } from './useUserPreferences'
 import { settingDefaultsFor } from '@/utils/settingDefaults'
 import { useMarketValueTiers } from './useMarketValueTiers'
 import { defaultExcludedTierLabels, marketValueSliderSteps, type MarketValueExclusions } from '@/utils/marketValueTier'
@@ -15,7 +15,7 @@ const MAX_INDEX_KEY = 'heatmap.tierRangeMaxIndex'
 // enabled=false면(예: 기본 분류 트리 모드) 필터 자체를 적용하지 않는다.
 export function useMarketValueTierRange(enabled: boolean, profile: SettingsProfile) {
   const isLoggedIn = useIsLoggedIn()
-  const { isLoaded: isPreferencesLoaded } = useCustomPreferences()
+  const { isLoaded: isPreferencesLoaded } = useUserPreferences()
   const { data: valueTiersData, isSuccess: isValueTiersSuccess } = useMarketValueTiers()
   const baseTiers = useMemo(() => valueTiersData ?? [], [valueTiersData])
   const tiers = useMemo(() => marketValueSliderSteps(baseTiers), [baseTiers])
@@ -60,8 +60,8 @@ export function useMarketValueTierRange(enabled: boolean, profile: SettingsProfi
     [enabled, tiers, minIndex, maxIndex],
   )
 
-  // 구간 준비됨(marketry-frontend 지시서 결정 4) — isCustom이 아니면(구간 필터 자체가
-  // 꺼져 있다) 항상 준비된 것으로 본다. isCustom이면 value-tiers 조회가 끝나고, 구간이 아예
+  // 구간 준비됨(marketry-frontend 지시서 결정 4) — isMine이 아니면(구간 필터 자체가
+  // 꺼져 있다) 항상 준비된 것으로 본다. isMine이면 value-tiers 조회가 끝나고, 구간이 아예
   // 없거나(minIndex를 정할 필요가 없음) minIndex가 채워진 뒤에야 준비됐다고 본다. 그 전에
   // 스크린샷에 찍히면(data-capture-ready) 소형주가 포함된 숫자가 찍히는데, 캡션(백엔드)은 그 구간을 뺀다.
   const isTierRangeReady = !enabled || ((!isLoggedIn || isPreferencesLoaded) && isValueTiersSuccess && (tiers.length === 0 || minIndex !== -1))

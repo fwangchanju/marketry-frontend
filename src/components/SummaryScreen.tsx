@@ -119,7 +119,7 @@ export default function SummaryScreen({ market, menu, taxonomy, filters, colors,
         <div className={`flex shrink-0 ${isOnLeft ? 'order-first' : ''}`}>
           <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} sectionOrder={SECTION_ORDER} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Summary" taxonomyAtBottom isOpen={isSettingsOpen} onOpenChange={setIsSettingsOpen} isOnLeft={isOnLeft}>
             <SettingsPanelGroup section="composition">
-              <SettingsMarketValueSection isCustom={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} showDivider={false} currencyUnit={market.currencyUnit} />
+              <SettingsMarketValueSection isMine={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} showDivider={false} currencyUnit={market.currencyUnit} />
               <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
             </SettingsPanelGroup>
             <SettingsPanelGroup section="special">

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import client from '@/api/client'
-import { useCustomPreferences } from '@/hooks/useCustomPreferences'
+import { useUserPreferences } from '@/hooks/useUserPreferences'
 import { useDefaultPreferences } from '@/hooks/useDefaultPreferences'
 import { useHeatmap } from '@/hooks/useHeatmap'
 import { INFREQUENT_DATA_CACHE } from '@/hooks/cacheConfig'
@@ -29,7 +29,7 @@ export function useDefaultTagRows(profile: DefaultTagProfile, defaults: Record<s
   rows: DefaultTagRow[]
   currentByMarket: DefaultTagValues | null
 } {
-  const { data: account, isLoaded } = useCustomPreferences()
+  const { data: account, isLoaded } = useUserPreferences()
   const publicDefaults = useDefaultPreferences()
   const savedByMarket = useMemo<Record<string, SectorTags>>(
     () => Object.fromEntries(TAG_MARKET_ROWS.map(({ market }) => [market, tagMapOf(defaults?.[`${market}.sectorTags`])])),

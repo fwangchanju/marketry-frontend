@@ -1,12 +1,12 @@
 import { getProtectedSectorHint, UNCLASSIFIED_SECTOR_NAME } from '@/utils/protectedSector'
 import { SNAPSHOT_MAX_DEPTH, useSnapshotSectors } from '@/markets/snapshotSectors'
 import { useSectorDeleteFlow } from '@/hooks/useSectorDeleteFlow'
-import { useCreateSector, useRenameSector, useReparentSector } from '@/hooks/useHeatmapCustom'
+import { useCreateSector, useRenameSector, useReparentSector } from '@/hooks/useMineClassification'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
 import { snapshotModeLimit } from '@/markets/marketPanel'
 import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import { useSnapshotClassification } from '@/markets/useSnapshotClassification'
-import { customMenu } from '@/utils/marketMenu'
+import { sheetMenu } from '@/utils/marketMenu'
 import SectorTable from '@/components/SectorTable'
 import { useSession } from '@/hooks/useSession'
 import { snapshotMarketInfo } from '@/utils/markets'
@@ -50,7 +50,7 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
     <SheetScreen
       page="SECTOR"
       label={snapshotMarketInfo(market).badgeLabel}
-      menu={customMenu('sector', market, true, taxonomy === 'MINE')}
+      menu={sheetMenu('sector', market, true, taxonomy === 'MINE')}
       taxonomy={taxonomy}
       state={isLoading ? { status: 'loading' } : isError ? { status: 'error', retry } : { status: 'ready' }}
       canEdit={canEdit}

@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getHeatmapScale } from '@/api/heatmap'
-import { getCustomScale } from '@/api/custom'
-import { heatmapKeys, customHeatmapKeys } from './queryKeys'
+import { getUserColorScale } from '@/api/settings'
+import { heatmapKeys, mineKeys } from './queryKeys'
 import { STATIC_REFERENCE_CACHE } from './cacheConfig'
 import { useIsLoggedIn } from './useSession'
-import { useCustomPreferences } from './useCustomPreferences'
+import { useUserPreferences } from './useUserPreferences'
 import { COLOR_SCALE_SETTING_KEY } from '@/utils/settingsSchema'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 
@@ -13,13 +13,13 @@ import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 // SUMMARY·MAP·GRAPH가 공유하는 메모리 colorScaleDraft가 실제 렌더 소스다.
 //
 // 비로그인은 공개 기본값(GET /map/scale)을, 로그인 사용자는 계정 설정에 저장한 값을 쓴다(2026-12-11).
-// 계정 설정에 없으면 예전 자리에 저장한 값(GET /custom/scale)을 쓴다.
+// 계정 설정에 없으면 예전 자리에 저장한 값(GET /settings/scale)을 쓴다.
 export function useHeatmapColorScale() {
   const isLoggedIn = useIsLoggedIn()
-  const { data: preferences, isError } = useCustomPreferences()
+  const { data: preferences, isError } = useUserPreferences()
   const query = useQuery<ColorScaleConfig>({
-    queryKey: isLoggedIn ? customHeatmapKeys.scale() : heatmapKeys.scale(),
-    queryFn: isLoggedIn ? getCustomScale : getHeatmapScale,
+    queryKey: isLoggedIn ? mineKeys.scale() : heatmapKeys.scale(),
+    queryFn: isLoggedIn ? getUserColorScale : getHeatmapScale,
     ...STATIC_REFERENCE_CACHE,
   })
   const stored = useMemo(() => {

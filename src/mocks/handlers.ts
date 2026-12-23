@@ -128,12 +128,12 @@ export const handlers = [
         : null,
     })
   }),
-  // 공개 기본값 — 로그인 사용자는 아래 /custom/value-tiers, /custom/scale로 각자 값을 받는다.
+  // 공개 기본값 — 로그인 사용자는 아래 /settings/value-tiers, /settings/scale로 각자 값을 받는다.
   http.get('/api/map/value-tiers', () => HttpResponse.json(data.marketValueTiers)),
   http.get('/api/map/nxt-blocked-stocks', () => HttpResponse.json([{ stockCode: '053800', stockName: '안랩', orderWarning: '5' }])),
   http.get('/api/map/stock-catalog', () =>
     HttpResponse.json(
-      data.customStockSectors.map(({ stockCode, market, nxtEnabled, industryName }) => ({
+      data.mineStockSectors.map(({ stockCode, market, nxtEnabled, industryName }) => ({
         stockCode,
         market,
         nxtEnabled,
@@ -145,11 +145,11 @@ export const handlers = [
   http.post('/api/map/excluded-sectors/:sectorId', ok),
   http.delete('/api/map/excluded-sectors/:sectorId', ok),
 
-  // ── 내 기준(로그인 사용자 전용, /api/custom/*) ────────────────
-  http.get('/api/custom/sectors', () => HttpResponse.json(data.customSectors)),
-  http.post('/api/custom/sectors', async ({ request }) => {
+  // ── 내 기준(로그인 사용자 전용, /api/mine/*·/api/settings/*) ────────────────
+  http.get('/api/mine/sectors', () => HttpResponse.json(data.mineSectors)),
+  http.post('/api/mine/sectors', async ({ request }) => {
     const body = (await request.json()) as { name: string; parentId: number | null }
-    const parent = body.parentId != null ? data.customSectors.find(c => c.id === body.parentId) : null
+    const parent = body.parentId != null ? data.mineSectors.find(c => c.id === body.parentId) : null
     return HttpResponse.json({
       id: Math.floor(Math.random() * 1_000_000),
       name: body.name,
@@ -157,24 +157,24 @@ export const handlers = [
       depth: parent ? parent.depth + 1 : 0,
     })
   }),
-  http.patch('/api/custom/sectors/:id/name', ok),
-  http.patch('/api/custom/sectors/:id/parent', ok),
-  http.get('/api/custom/sectors/:id/delete-preview', ({ params }) => {
-    const sector = data.customSectors.find(c => c.id === Number(params.id))
+  http.patch('/api/mine/sectors/:id/name', ok),
+  http.patch('/api/mine/sectors/:id/parent', ok),
+  http.get('/api/mine/sectors/:id/delete-preview', ({ params }) => {
+    const sector = data.mineSectors.find(c => c.id === Number(params.id))
     if (!sector) return new HttpResponse(null, { status: 404 })
     return HttpResponse.json({ sectorName: sector.name, deletable: true, blockingStocks: [], deletableSectors: [], moveStockCount: 0, blockReason: null, subSectorNames: [] })
   }),
-  http.delete('/api/custom/sectors/:id', ok),
-  http.get('/api/custom/snapshots', () => HttpResponse.json(data.customSnapshots)),
-  http.get('/api/custom/snapshots/current', () => HttpResponse.json(data.customSnapshots[0] ?? null)),
-  http.post('/api/custom/snapshots', async ({ request }) => {
+  http.delete('/api/mine/sectors/:id', ok),
+  http.get('/api/mine/snapshots', () => HttpResponse.json(data.mineSnapshots)),
+  http.get('/api/mine/snapshots/current', () => HttpResponse.json(data.mineSnapshots[0] ?? null)),
+  http.post('/api/mine/snapshots', async ({ request }) => {
     const body = (await request.json()) as { label: string }
     const nowText = new Date().toISOString().slice(0, 19)
     return HttpResponse.json({ id: Math.floor(Math.random() * 1_000_000), label: body.label, createdAt: nowText, updatedAt: nowText })
   }),
-  http.patch('/api/custom/snapshots/:id', async ({ request, params }) => {
+  http.patch('/api/mine/snapshots/:id', async ({ request, params }) => {
     const body = (await request.json()) as { label: string }
-    const existing = data.customSnapshots.find(v => v.id === Number(params.id))
+    const existing = data.mineSnapshots.find(v => v.id === Number(params.id))
     return HttpResponse.json({
       id: Number(params.id),
       label: body.label,
@@ -182,35 +182,35 @@ export const handlers = [
       updatedAt: new Date().toISOString().slice(0, 19),
     })
   }),
-  http.post('/api/custom/snapshots/:id/restore', ok),
-  http.delete('/api/custom/snapshots/:id', ok),
-  http.post('/api/custom/scale', async ({ request }) => {
+  http.post('/api/mine/snapshots/:id/restore', ok),
+  http.delete('/api/mine/snapshots/:id', ok),
+  http.post('/api/settings/scale', async ({ request }) => {
     const body = (await request.json()) as { thresholdPercent: number; color: string; colorLabel: string | null }
     return HttpResponse.json({ id: Math.floor(Math.random() * 1_000_000), ...body })
   }),
-  http.put('/api/custom/scale/:id', async ({ request, params }) => {
+  http.put('/api/settings/scale/:id', async ({ request, params }) => {
     const body = (await request.json()) as { thresholdPercent: number; color: string; colorLabel: string | null }
     return HttpResponse.json({ id: Number(params.id), ...body })
   }),
-  http.delete('/api/custom/scale/:id', ok),
+  http.delete('/api/settings/scale/:id', ok),
   // 로그인 사용자 본인 값 — dev:mock에서는 공개 기본값과 동일한 목업 데이터를 그대로 재사용한다.
-  http.get('/api/custom/scale', () => HttpResponse.json(data.heatmapColorScale)),
-  http.get('/api/custom/value-tiers', () => HttpResponse.json(data.marketValueTiers)),
-  http.get('/api/custom/stock-sectors', () => HttpResponse.json(snapshot(data.customStockSectors))),
-  http.put('/api/custom/stock-sectors/:stockCode', ok),
-  http.patch('/api/custom/stock-sectors/:stockCode/alias', ok),
-  http.delete('/api/custom/stock-sectors/:stockCode/alias', ok),
-  http.patch('/api/custom/stock-sectors/bulk', async ({ request }) => {
+  http.get('/api/settings/scale', () => HttpResponse.json(data.heatmapColorScale)),
+  http.get('/api/settings/value-tiers', () => HttpResponse.json(data.marketValueTiers)),
+  http.get('/api/mine/stock-sectors', () => HttpResponse.json(snapshot(data.mineStockSectors))),
+  http.put('/api/mine/stock-sectors/:stockCode', ok),
+  http.patch('/api/mine/stock-sectors/:stockCode/alias', ok),
+  http.delete('/api/mine/stock-sectors/:stockCode/alias', ok),
+  http.patch('/api/mine/stock-sectors/bulk', async ({ request }) => {
     const body = (await request.json()) as { stockCodes: string[]; sectorId: number }
     return HttpResponse.json({ failedStockCodes: [], sectorId: body.sectorId })
   }),
 
   // 사용자가 바꾼 값만 담는 sparse JSON — 전체 교체(PUT)만 지원한다.
-  http.get('/api/custom/preferences', () => HttpResponse.json(data.mockCustomPreferences)),
-  http.put('/api/custom/preferences', async ({ request }) => {
+  http.get('/api/settings/preferences', () => HttpResponse.json(data.mockUserPreferences)),
+  http.put('/api/settings/preferences', async ({ request }) => {
     const body = (await request.json()) as Record<string, unknown>
-    Object.keys(data.mockCustomPreferences).forEach(key => delete data.mockCustomPreferences[key])
-    Object.assign(data.mockCustomPreferences, body)
+    Object.keys(data.mockUserPreferences).forEach(key => delete data.mockUserPreferences[key])
+    Object.assign(data.mockUserPreferences, body)
     return HttpResponse.json({})
   }),
 ]

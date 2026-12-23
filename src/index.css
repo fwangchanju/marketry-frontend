@@ -527,12 +527,12 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 .nes-table.is-dark {
   background-color: var(--surface);
 }
-.custom-sector-table {
+.sector-table {
   border: 0;
   border-image: none;
   padding: 0;
 }
-.nes-table.is-dark.custom-page-table {
+.nes-table.is-dark.sheet-table {
   background-color: var(--ui-background);
 }
 /* nes.css의 .nes-table.is-dark::before가 position:absolute+inset 0인데 table 자체엔
@@ -545,7 +545,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   border-width: 0 1px 1px 0;
 }
 /* 표 본문 한 줄은 30px이다(머리글 줄 30px와 같다, 2026-11-15). 가상 스크롤 앞뒤 스페이서 <tr>는 인라인 height가 이긴다. */
-.nes-table.custom-page-table tbody tr {
+.nes-table.sheet-table tbody tr {
   height: 30px;
 }
 
@@ -805,7 +805,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 
 /* SECTOR·STOCK 설정의 조작부도 제목·설명을 제외한 공간의 세로 중간에 둔다. */
 /* 다음 항목 제목 12px 위의 구분선까지가 실제 버튼 영역의 아래 끝이다. */
-.settings-custom-control {
+.settings-form-control {
   display: flex;
   box-sizing: border-box;
   height: 100%;
@@ -814,27 +814,27 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   flex-direction: column;
 }
 /* 운영 항목은 바깥 항목이 구분선 위 12px을 이미 비운다. 안쪽에서도 다시 비우면 자동 가운데가 6px 위로 밀린다. */
-.settings-ops-item > .settings-custom-control {
+.settings-ops-item > .settings-form-control {
   padding-bottom: 0;
 }
-.settings-custom-control > .settings-plain-title {
+.settings-form-control > .settings-plain-title {
   margin-bottom: 0;
 }
 /* SECTOR·STOCK 설정 조작부의 글자는 버튼·입력칸 높이의 세로 중간에 둔다. */
-.settings-custom-control :is(button, input[type="text"]) {
+.settings-form-control :is(button, input[type="text"]) {
   padding-top: 0;
   padding-bottom: 0;
 }
-.settings-custom-control button {
+.settings-form-control button {
   display: flex;
   align-items: center;
 }
-.settings-custom-control > .settings-control-inset,
-.settings-custom-control > div:has(> .settings-description) > .settings-control-inset {
+.settings-form-control > .settings-control-inset,
+.settings-form-control > div:has(> .settings-description) > .settings-control-inset {
   margin-top: auto;
   margin-bottom: auto;
 }
-.settings-custom-control > div:has(> .settings-description) {
+.settings-form-control > div:has(> .settings-description) {
   display: flex;
   flex: 1;
   min-height: 0;

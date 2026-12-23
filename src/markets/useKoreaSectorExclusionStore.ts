@@ -66,10 +66,10 @@ function stableKeyForSectorId(nodes: HeatmapSectorNode[], sectorId: number): str
 }
 
 // 한국의 제외 업종을 저장하고 읽는 곳. 내 기준은 서버의 업종, MARKETRY는 계정 설정의 고정 키, 거래소는 계정 설정의 그룹 이름이다(비로그인은 화면 메모리).
-export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMarketry, isLoggedIn, readOnly, isTelegramCapture, sectorFilterEnabled }: {
+export function useKoreaSectorExclusionStore({ data, rootNodes, isMine, isMarketry, isLoggedIn, readOnly, isTelegramCapture, sectorFilterEnabled }: {
   data: HeatmapResponse | undefined
   rootNodes: HeatmapSectorNode[]
-  isCustom: boolean
+  isMine: boolean
   isMarketry: boolean
   isLoggedIn: boolean
   readOnly: boolean
@@ -100,7 +100,7 @@ export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMark
     () => excludedNamesForStableKeys(rootNodes, isLoggedIn ? savedMarketryExcludedKeys : guestMarketryExcludedKeys),
     [rootNodes, isLoggedIn, savedMarketryExcludedKeys, guestMarketryExcludedKeys],
   )
-  const excludedSectorNames = isMarketry ? marketryExcludedSectorNames : isCustom ? mineExcludedSectorNames : exchangeExcludedSectorNames
+  const excludedSectorNames = isMarketry ? marketryExcludedSectorNames : isMine ? mineExcludedSectorNames : exchangeExcludedSectorNames
   const setExcludedSectorNames = isMarketry
     ? (next: (previous: Map<number, string>) => Map<number, string>) => {
       const value = next(marketryExcludedSectorNames)
@@ -108,7 +108,7 @@ export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMark
       if (isLoggedIn) setSavedMarketryExcludedKeys(keys)
       else setGuestMarketryExcludedKeys(keys)
     }
-    : isCustom
+    : isMine
       ? setMineExcludedSectorNames
       : (next: (previous: Map<number, string>) => Map<number, string>) => {
         const value = next(exchangeExcludedSectorNames)
@@ -122,7 +122,7 @@ export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMark
     if (readOnly) return
     // 내 기준의 서버 isExcluded 값은 분류 데이터가 기준이다. MARKETRY 제외 목록은 stable key로
     // 프로필 설정에 저장하므로 업로드된 트리의 numeric ID를 다시 저장하지 않는다.
-    if (!isCustom) return
+    if (!isMine) return
     const seedKey = `mine:${session?.userId ?? 'anonymous'}`
     try {
       if (lastSeededExclusionKey === seedKey) return
@@ -131,7 +131,7 @@ export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMark
       // 기억하지 못해도 다음 트리 응답 때 서버 값으로 다시 채운다.
     }
     setMineExcludedSectorNames(seedExcludedSectorNames(data.items, []))
-  }, [data, isCustom, session?.userId, setMineExcludedSectorNames, readOnly])
+  }, [data, isMine, session?.userId, setMineExcludedSectorNames, readOnly])
 
   const captureExcluded = telegramCaptureSetting.data?.values?.excludedSectors
   const snapshotExcludedSectorNames = readOnly && data
@@ -152,7 +152,7 @@ export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMark
     const path = findSectorPath(rootNodes, sectorId)
     setExcludedSectorNames(prev => new Map(prev).set(sectorId, path ? path.join(' > ') : sectorName))
     // 서버에는 내 기준(본인 데이터)일 때만 저장한다. MARKETRY·거래소는 계정 설정, 비로그인은 이 탭에만 남는다.
-    if (isCustom) registerExcludedSector(sectorId, 'KOREA').catch(e => console.error('섹터 제외 실패', e))
+    if (isMine) registerExcludedSector(sectorId, 'KOREA').catch(e => console.error('섹터 제외 실패', e))
   }
   const remove = (sectorId: number) => {
     setExcludedSectorNames(prev => {
@@ -160,7 +160,7 @@ export function useKoreaSectorExclusionStore({ data, rootNodes, isCustom, isMark
       next.delete(sectorId)
       return next
     })
-    if (isCustom) unregisterExcludedSector(sectorId, 'KOREA').catch(e => console.error('섹터 제외 해제 실패', e))
+    if (isMine) unregisterExcludedSector(sectorId, 'KOREA').catch(e => console.error('섹터 제외 해제 실패', e))
   }
   // 텔레그램 이미지 설정에 남길 [고정 키, 이름].
   const snapshotExcludedSectors = Array.from(snapshotExcludedSectorNames.entries()).flatMap(([id, name]) => {

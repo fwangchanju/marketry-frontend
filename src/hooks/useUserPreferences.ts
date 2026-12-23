@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import queryClient from '@/api/queryClient'
-import { changeCustomPreferences, changeCustomPreferencesOnLeave, getCustomPreferences, type PreferenceChanges } from '@/api/custom'
+import { changeUserPreferences, changeUserPreferencesOnLeave, getUserPreferences, type PreferenceChanges } from '@/api/settings'
 import { appAlert } from '@/utils/appDialogBus'
 import { readBrowserSettings } from '@/utils/browserSettings'
 import { migratePreferences, storedSettingKey } from '@/utils/settingsSchema'
 import { applyPreferenceEntries, preferenceDifference, toPreferenceChanges, type PreferenceEntries } from '@/utils/preferenceChanges'
-import { customPreferenceKeys } from './queryKeys'
+import { userPreferenceKeys } from './queryKeys'
 import { useIsLoggedIn } from './useSession'
 import { STATIC_REFERENCE_CACHE } from './cacheConfig'
-import type { CustomPreferences } from '@/types/api'
+import type { UserPreferences } from '@/types/api'
 
 const SAVE_DEBOUNCE_MS = 500
 
@@ -21,10 +21,10 @@ let saveChain: Promise<void> = Promise.resolve()
 // 저장이 거듭 실패해도 한 번만 알린다. 다시 성공하면 풀린다.
 let failureShown = false
 
-const readCache = () => queryClient.getQueryData<CustomPreferences>(customPreferenceKeys.preferences())
+const readCache = () => queryClient.getQueryData<UserPreferences>(userPreferenceKeys.preferences())
 const updateCache = (entries: PreferenceEntries) => {
   const current = readCache()
-  if (current) queryClient.setQueryData(customPreferenceKeys.preferences(), applyPreferenceEntries(current, entries))
+  if (current) queryClient.setQueryData(userPreferenceKeys.preferences(), applyPreferenceEntries(current, entries))
 }
 
 // 두 저장이 겹쳐 순서가 바뀌지 않게 차례로 올린다.
@@ -32,7 +32,7 @@ function queueSave(entries: PreferenceEntries): Promise<void> {
   const generation = saveGeneration
   const run = saveChain.then(async () => {
     if (generation !== saveGeneration) return
-    await changeCustomPreferences(toPreferenceChanges(entries))
+    await changeUserPreferences(toPreferenceChanges(entries))
     failureShown = false
   })
   saveChain = run.catch(() => {})
@@ -61,7 +61,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', () => {
     if (saveTimer) clearTimeout(saveTimer)
     saveTimer = null
-    if (pendingEntries.size > 0) changeCustomPreferencesOnLeave(toPreferenceChanges([...pendingEntries]))
+    if (pendingEntries.size > 0) changeUserPreferencesOnLeave(toPreferenceChanges([...pendingEntries]))
     pendingEntries.clear()
   })
 }
@@ -99,18 +99,18 @@ export async function commitPreferences(entries: PreferenceEntries) {
 
 // 로그인 사용자의 계정 설정(user_preference). 설정창의 값이 모두 여기에 저장된다.
 // 초기 로드가 끝나기 전에는(isLoaded=false) 아무것도 저장하지 않는다(usePageSetting이 가른다). 비로그인은 서버에 접근하지 않는다.
-export function useCustomPreferences() {
+export function useUserPreferences() {
   const isLoggedIn = useIsLoggedIn()
   const query = useQuery({
-    queryKey: customPreferenceKeys.preferences(),
+    queryKey: userPreferenceKeys.preferences(),
     // 저장된 설정의 버전이 낮으면(없으면 포함) 새 모양으로 옮기고 서버에도 한 번 반영한다 — utils/settingsSchema.ts 참고.
     // 로드가 끝나기 전에는 아무것도 저장하지 않으므로(isLoaded) 사용자의 변경 저장과 겹치지 않는다.
     queryFn: async () => {
-      const raw = await getCustomPreferences()
+      const raw = await getUserPreferences()
       const { preferences, changed } = migratePreferences(raw, readBrowserSettings())
       if (changed) {
         const changes: PreferenceChanges = toPreferenceChanges(preferenceDifference(raw, preferences))
-        changeCustomPreferences(changes).catch(() => {})
+        changeUserPreferences(changes).catch(() => {})
       }
       return preferences
     },

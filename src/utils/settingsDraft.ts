@@ -109,7 +109,7 @@ export function discardDrafts(scope?: DraftScope) {
   notify()
 }
 
-// 임시값을 저장값으로 올린다. save는 계정에 저장하는 함수(useCustomPreferences의 commitPreferences).
+// 임시값을 저장값으로 올린다. save는 계정에 저장하는 함수(useUserPreferences의 commitPreferences).
 // 저장이 성공한 뒤에만 임시값을 지운다 — 실패하면 던지고 임시값을 그대로 둬서 다시 저장할 수 있다.
 export async function commitDrafts(
   save: (entries: Array<[string, unknown]>) => Promise<void>,

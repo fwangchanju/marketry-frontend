@@ -109,7 +109,8 @@
 
 | 코드에 남은 이름 | 화면에서는 | 바꾸지 않는 이유 |
 |---|---|---|
-| 서버 `Custom…` 클래스, `/api/custom/…`, DB `custom_…` | 내 기준(분류·종목 배정·설정) | 서버 주소와 DB 이름 |
+| DB `custom_…` 표 | 내 기준(분류·종목 배정)과 회원 설정 | DB 이름. 서버 코드와 주소는 `Mine…`·`/api/mine`, 설정은 `/api/settings`로 바꿨다(2026-12-23). 옛 주소 `/api/custom`도 서버가 함께 받는다 |
+| `korea.isCustom` | 한국 화면의 처음 Mode(MARKETRY/거래소) | 저장된 값 |
 | 설정창 탭 id `custom` | SECTOR의 `섹터` 탭, STOCK의 `종목` 탭 | 브라우저에 저장된 값 |
 | `tabStorageName: 'Home'`, 방문 집계 `HOME`, 서버 로그 `[홈리포트]` | SUMMARY(로그는 텔레그램 지도 발송) | 저장된 값·지난 통계 |
 | 방문 집계 `CUSTOM` | SECTOR·STOCK을 나누기 전 기록 | 지난 통계 |

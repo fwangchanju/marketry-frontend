@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import DocumentPageLayout from '@/components/DocumentPageLayout'
 import { InfoPageHeading, InfoSection } from '@/components/InfoDocument'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
-import { SECTOR_KOREA } from '@/utils/customRoutes'
+import { SECTOR_KOREA } from '@/utils/sheetRoutes'
 import { withMineMode } from '@/utils/modeParam'
 
 const destinations = [

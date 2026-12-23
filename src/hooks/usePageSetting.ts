@@ -1,5 +1,5 @@
 import { useCallback, useEffect, type Dispatch, type SetStateAction } from 'react'
-import { useCustomPreferences } from './useCustomPreferences'
+import { useUserPreferences } from './useUserPreferences'
 import { useIsLoggedIn } from './useSession'
 import { isTelegramMapCapture, useTelegramCaptureSetting } from './useTelegramImageSetting'
 import { resolveTelegramPreference } from '@/utils/telegramImageSetting'
@@ -19,7 +19,7 @@ const isSameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.strin
 
 export function usePageSetting<T>(key: string, initialValue: T): [T, Dispatch<SetStateAction<T>>] {
   const isLoggedIn = useIsLoggedIn()
-  const { data: preferences, isLoaded, setPreference } = useCustomPreferences()
+  const { data: preferences, isLoaded, setPreference } = useUserPreferences()
   const defaults = useDefaultPreferences()
   const capture = useTelegramCaptureSetting()
   const isCapture = isTelegramMapCapture()
