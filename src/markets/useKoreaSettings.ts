@@ -94,7 +94,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     : isMine ? 'mine' : isMarketry ? 'marketry' : 'exchange'
   const profileDefaults = settingDefaultsFor(isLoggedIn, settingsProfile)
   const profileKey = (key: string) => profileSettingKey(settingsProfile, key)
-  const quotes = useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly: options?.readOnlyTelegramSnapshot ?? false, allowReplay: (options?.allowReplay ?? false) && !isTelegramCapture, replayIndexes: options?.replayIndexes ?? false, ignoresRange: isCompare })
+  const quotes = useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly: options?.readOnlyTelegramSnapshot ?? false, allowReplay: (options?.allowReplay ?? false) && !isTelegramCapture, replayIndexes: options?.replayIndexes ?? false, ignoresRange: isCompare, closeAfterHours: isCompare })
   const { nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays, pinnedSnapshotTime, rangeStartTime, rangeBaseSnapshotTime, rangeBaseKind, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks, data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay, isReplayPending, replayIndexOverviews, clockTime } = quotes
   // 섹터 랭킹/강세 업종 계산에 쓰는 평균 방식은 박스 크기 비율과 별도로 저장한다.
   const [avgChangeRateUseSimple, setAvgChangeRateUseSimple] = usePageSetting(profileKey('heatmap.avgChangeRateUseSimple'), profileDefaults.avgChangeRateUseSimple)
