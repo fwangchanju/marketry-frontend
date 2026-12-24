@@ -20,7 +20,7 @@ const SECTOR_NAMES = [...new Set(Object.values(YAHOO_SECTOR_KO)), '미분류']
 
 export function sectorTaxonomyOf(stocks: readonly { code: string; sector: string }[]) {
   return {
-    categories: SECTOR_NAMES.map((name, index) => ({ id: index + 1, parentId: null, name })),
+    sectors: SECTOR_NAMES.map((name, index) => ({ id: index + 1, parentId: null, name })),
     classifications: Object.fromEntries(stocks.map(stock => [stock.code, { sector: YAHOO_SECTOR_KO[stock.sector] ?? '미분류', industry: null, subIndustry: null }])),
   }
 }

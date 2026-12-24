@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import MapStockChart from '@/components/MapStockChart'
 import MobileFramePathBar from '@/components/MobileFramePathBar'
 import MobileTopBar from '@/components/MobileTopBar'
-import type { ChartStock } from '@/hooks/useStockChart'
+import type { ChartStock } from '@/utils/chartTreeLookup'
 import { mobileFrameTop } from '@/utils/mobileFrameLayout'
 import { SUMMARY_CAPTURE_FRAME_WIDTH } from '@/utils/screenshotToPreview'
 

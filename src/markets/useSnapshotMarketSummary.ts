@@ -33,7 +33,7 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
   const { routeSegment, badgeLabel } = snapshotMarketInfo(market)
   const { pathname } = useLocation()
   // 내 기준 모드(관리자)는 MARKETRY에 올리기 전 사본 분류로 그린다.
-  const { categories, classifications } = useSnapshotClassification(market, taxonomy)
+  const { sectors, classifications } = useSnapshotClassification(market, taxonomy)
   const names = useQuery({ queryKey: [routeSegment, 'names'], queryFn: async () => (await client.get<Record<string, string>>(`/${routeSegment}/stock-names`)).data, ...INFREQUENT_DATA_CACHE })
   const listed = useMarketStocks(market)
   // 이름표에 없는 종목은 번들 목록이면 그 이름, 서버 목록이면 티커로 보인다.
@@ -94,9 +94,9 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
   }, [filtersStale, baseQuotes, quotes.data, previousQuotes.data])
   const staleState = staleQuoteQueryState(filtersStale, times.isLoading || previousDay.isLoading, times.isError, previousTime, previousQuotes.isLoading, previousQuotes.isError)
   const treeOf = useCallback((snapshot: MarketQuoteSnapshot | undefined) => {
-    if (!categories.data || !classifications.data || !snapshot?.snapshotTime || !stocks || !names.data) return []
-    return buildSnapshotTree(stocks, categories.data, classifications.data, names.data, snapshot.quotes, snapshot.snapshotTime, taxonomy === 'MINE')
-  }, [categories.data, classifications.data, names.data, stocks, taxonomy])
+    if (!sectors.data || !classifications.data || !snapshot?.snapshotTime || !stocks || !names.data) return []
+    return buildSnapshotTree(stocks, sectors.data, classifications.data, names.data, snapshot.quotes, snapshot.snapshotTime, taxonomy === 'MINE')
+  }, [sectors.data, classifications.data, names.data, stocks, taxonomy])
   const tree = useMemo(() => treeOf(shownQuotes), [treeOf, shownQuotes])
   const rawIndex = useSnapshotMarketIndex(market, snapshotTime, liveSnapshotTime, rangeStart, times.data)
   // 프리마켓(미국만 있다)과 애프터 별도 보기에서는 지수 막대를 뺀다(indexHiddenReason). 기간 보기는 날짜 단위라 그대로다.
@@ -114,7 +114,7 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
   const preferences = useUserPreferences()
   const defaults = useDefaultPreferences()
   const isSettingsLoading = defaults.isLoading || (isLoggedIn && !preferences.isLoaded && !preferences.isError)
-  const required = [quotes, categories, classifications, names, listed, ...(needsClosePrices ? [closeQuotes] : [])]
+  const required = [quotes, sectors, classifications, names, listed, ...(needsClosePrices ? [closeQuotes] : [])]
   return {
     market,
     label: taiwanListingOf(pathname)?.badgeLabel ?? badgeLabel,
@@ -133,7 +133,7 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
     isError: required.some(query => query.isError) || times.isError || periodQuotes.isError || staleState.isError,
     isIndexLoading: index.isLoading || times.isLoading,
     isIndexFetching: index.isFetching,
-    isFetching: quotes.isFetching || categories.isFetching || classifications.isFetching || index.isFetching,
+    isFetching: quotes.isFetching || sectors.isFetching || classifications.isFetching || index.isFetching,
     graphIndexItems: index.graphIndexItems,
     indexBars: index.indexBars,
     refetchAll: () => Promise.all([...required.map(query => query.refetch()), times.refetch(), ...(previousTime ? [previousQuotes.refetch()] : []), ...(rangeStart ? [periodQuotes.refetch()] : [])]),

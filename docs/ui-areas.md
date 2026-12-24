@@ -80,6 +80,13 @@
 ## 지도·분류 코드 이름
 
 - **이름 규칙(2026-12-07 정리)**: 아래 표의 한 뜻에는 한 이름만 쓴다. 네 시장이 함께 쓰는 부품에는 시장 이름을 붙이지 않고, 한 시장만 쓰는 것에만 `Korea`·`Snapshot`·`Japan`·`Usa`를 붙인다. MOBILE 전용 부품은 `Mobile`로 시작하고 PC는 접두어를 붙이지 않는다. `Phone`·`Overseas`·국내/해외 구분 이름은 쓰지 않는다.
+- **이름 짓는 법(2026-12-24 사용자 결정: 줄이고 합친다)**
+  1. 뜻과 내용이 같으면 이름도 하나다. 새로 만들기 전에 있는 것을 찾아 쓴다.
+  2. 세 단어를 넘기지 않는다(`use`·`is` 같은 앞말은 세지 않는다). 다른 이름과 겹칠 때만 네 단어까지 쓴다.
+  3. 파일이나 앞뒤 코드로 알 수 있는 말은 이름에 다시 넣지 않는다.
+  4. 화면에서 쓰는 말을 먼저 쓴다. 그룹은 `Sector`, 종목은 `Stock`, 내 기준은 `Mine`이다.
+  5. 옛 이름을 바꿀 때 단어만 갈아 끼우지 않는다. 줄일 수 있는지, 이미 있는 이름과 합칠 수 있는지 먼저 본다.
+  6. 저장 이름·서버 주소·DB 이름은 이 규칙으로 바꾸지 않는다. 이미 있는 긴 이름은 그 코드를 고칠 때 줄인다.
 - **주소의 Mode 값**: `?mode=MINE`·`MARKETRY`·`KRX`(2026-12-07부터, 화면 이름 Mode에 맞춤). 옛 `?sheet=` 주소도 계속 열린다(`modeParam.ts`). 같은 자리의 옛 `?mode=stock`(한국 SECTOR를 종목 표로 열기)은 분류 값이 아니라 Mode로 읽지 않는다.
 - **저장 이름**: 시장.모드.항목(`korea.mine.boxSizeMarketCapRatio`, `japan.marketry.topPickCount`, 나라 공통 화면 설정 `shared.모드.항목`(`storedSettingKey`), `settingsSchema.ts`). 브라우저에만 두는 값도 점 이름(`mode.selection`, `settingsPanel.open`, `storageKeys.ts`). 옛 이름은 로그인·첫 접속 때 옮긴다. 코드의 항목 이름(`heatmap.…`)은 저장 이름이 아니다.
 - **바꾸지 않는 것**: 텔레그램 캡처가 찾는 표시. 서버 요청 주소는 2026-12-23에 `/api/mine`(분류)·`/api/settings`(설정)로 바꿨고, 방문 집계 값 `CUSTOM`은 없앴다. 
@@ -91,7 +98,7 @@
 | MARKETRY / 거래소 / 내 기준 선택(한국·일본·미국 모두) | `Taxonomy` (`TaxonomyKey`, `useTaxonomySelection`, `SettingsTaxonomySelector`, 일본·미국은 `SnapshotTaxonomy`·`useSnapshotTaxonomy`) | **Mode** (설정창 제목) |
 | 분류 값 | `MARKETRY` · `KRX` · `MINE` · `NXT` | MARKETRY · 거래소 · 내 기준 |
 | 분류 내용(업종 목록과 종목 배정) | `Classification` (서버도 같은 이름) | 분류 |
-| 업종·그룹 한 칸 | `Sector` (일본·미국 서버 응답 모양은 서버 이름 `Category`를 따른다) | 업종 · 그룹 |
+| 업종·그룹 한 칸 | `Sector` (그룹 한 칸의 내용은 `SectorInfo`) | 업종 · 그룹 |
 | SECTOR·STOCK 표 화면 | `Sheet` (`SheetScreen`, 한국 `KoreaSheet`) | SECTOR · STOCK |
 | 네 시장 공통 화면 | `MapScreen` · `GraphScreen` · `SummaryScreen` · `SheetScreen` · `MobileScreen` | MAP · GRAPH · SUMMARY · SECTOR·STOCK · MOBILE |
 | 시장 연결(화면에 자료를 넘기는 쪽) | 한국 `Korea…`(`KoreaMap` 등), 일본·미국 `Snapshot…`(`SnapshotMap` 등, 대만도 여기) | - |
@@ -115,6 +122,8 @@
 | 서버 로그 `[홈리포트]` | 텔레그램 지도 발송 | 로그 이름 |
 | 설정 항목 `heatmap.…` | MAP·GRAPH·SUMMARY 공통 설정 | 저장 이름으로 바꾸는 규칙(`settingsSchema.ts`)이 읽는다 |
 | 서버 `Overseas…`, DB `overseas_…` | 일본·대만·미국 | DB 이름. 서버의 `Snapshot`은 시세 기록이라는 다른 뜻이다 |
+| 서버 `OverseasClassificationCategory`, DB `overseas_classification_category`, 서버 주소 `/categories`, 화면 코드의 `categoryName` | 그룹 | DB 표와 서버 주소 이름이고, `categoryName`은 MOBILE이 브라우저 기록에 저장하는 값이다. 화면 코드의 나머지는 `Sector`로 쓴다(2026-12-24) |
+| 설정 항목 `strongIndustryColor` | 공통 설정 "강조 색상" | 저장된 설정 이름 |
 
 - 위 표의 `NXT`는 별도 거래소/설정 프로필을 뜻하지 않는다. 특정 시간대에 적용되는 종목 필터 동작을 나타내는 내부 구현값이다. 화면의 분류 선택과 설정 저장 프로필은 `MARKETRY` · 거래소 · 내 기준으로 구분하고, NXT를 독립 프로필로 안내하거나 저장 범위로 다루지 않는다.
 
@@ -122,7 +131,7 @@
 - 화면의 **Mode**(설정창 맨 아래)는 코드에서 `Taxonomy`(분류 선택)다. 코드의 `basis`는 이것이 아니라 일간/시간외 등락률 기준이며, 서버에 보내는 요청 항목 이름(`basis=afterHours`)으로만 남아 있고 코드 안에서는 `ChangeRateMode`라고 부른다.
 - **히트맵**: 사각형으로 쪼갠 지도 그림은 화면·검색 문구·코드 모두 `히트맵`/`Heatmap` 하나로 쓴다(2026-10-28 통일). 구글·네이버 검색에서 "히트맵"이 압도적이라 처음 쓰던 "트리맵"/`Treemap`을 바꿨다. 예외는 외부 라이브러리 `d3-hierarchy`가 제공하는 함수 이름(`treemap`, `treemapSquarify`, `treemapBinary`)뿐이다. 새 코드·문서·화면에 "트리맵"/`Treemap`을 다시 쓰지 않는다.
 - "콤보박스"라는 말은 화면과 코드에서 쓰지 않는다. 드롭다운이라고 부른다.
-- **업종과 그룹(서비스의 핵심 개념)**: `업종`은 거래소가 기존에 나눈 분류이고, 그 기준이 마음에 들지 않으면 사용자가 새로 `그룹`을 지어 보라는 것이 서비스의 핵심이다. MARKETRY 분류의 삼성 그룹·SK 그룹·S7 같은 묶음과 사용자가 직접 만드는 내 기준도 이렇게 새로 지은 그룹이다. 화면 글자는 맥락마다 다르게 쓰이고 있어서(2026-10-28 조사: 화면 문구에 `업종` 112건은 설정·표·조작에, `그룹` 13건은 SUMMARY `그룹 등락률 (%)`·박스 `그룹 시총`·가이드에) **한꺼번에 바꾸지 않는다.** 화면을 손볼 때 그 맥락을 보고 하나씩 정하고, 정한 것은 아래에 적는다.
+- **업종과 그룹(서비스의 핵심 개념)**: `업종`은 거래소가 기존에 나눈 분류이고, 그 기준이 마음에 들지 않으면 사용자가 새로 `그룹`을 지어 보라는 것이 서비스의 핵심이다. MARKETRY 분류의 삼성 그룹·SK 그룹·S7 같은 묶음과 사용자가 직접 만드는 내 기준도 이렇게 새로 지은 그룹이다. 화면의 한글은 `그룹`으로 쓰고, `업종`은 거래소나 자료 출처가 나눈 분류를 말할 때만 쓴다(2026-12-24 사용자 결정). 메뉴 `SECTOR`와 코드 `Sector`는 그대로 둔다. 2026-12-24에 화면 문구를 모두 확인했고, 남은 `업종`은 전부 거래소 분류를 말하는 곳이다.
   - 정한 것: SUMMARY `그룹 등락률 (%)`·박스 `그룹 시총`은 그대로 둔다. 가이드와 검색 설명에서는 `업종 그룹`이라고 쓰지 않고 새로 지은 묶음을 `그룹`이라고 쓴다.
   - 쓰지 않는 것: `업종 그룹`(두 말이 섞임). 옛 "그룹 페이지"는 지금 그래프(Graph) 페이지다.
 - **업종 / 거래소 분류**: 화면의 "업종"은 우리 분류의 한 덩어리(대·중·소분류 어느 단계든, 영어 `Sector`)이고, 거래소 모드의 대분류는 거래소(키움 `upName`)가 정한 업종이다. 화면 영어는 `Sector`만 쓰고 `Industry`는 쓰지 않는다. SECTOR·STOCK 페이지 주소는 `/sector/korea`와 `/stock/korea`이다(국가별로 뒤가 바뀐다. 옛 `/custom` 주소는 이리로 옮겨 간다).

@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { useCreateSector } from '@/hooks/useMineClassification'
+import type { SectorInfo } from '@/types/sector'
 import { appAlert, appConfirm } from '@/utils/appDialogBus'
 import { isProtectedSectorName } from '@/utils/protectedSector'
 
 type CreateSectorMutate = ReturnType<typeof useCreateSector>['mutate']
-type GuideSector = { id: number; parentId: number | null; name: string }
 
 // 이번 방문에서 시작 안내를 이미 띄운 시장. SECTOR·STOCK을 오가도(일본·미국은 화면 부품이 다르다) 시장마다 한 번만 띄운다.
 // 그 시장에 그룹이 생기면 지워서, 전부 지웠다가 다시 비면 또 띄운다.
@@ -22,7 +22,7 @@ const startGuideShown = new Set<string>()
 // market: 시장 구분 값. sectors: 내 기준 업종 목록(아직 모르면 undefined). isActive: 내 기준을 편집할 수 있고 자료가 다 온 상태.
 export function useMineSetupGuide({ market, sectors, isActive, stockPath, mapPath, assignedSectorIds }: {
   market: string
-  sectors: readonly GuideSector[] | undefined
+  sectors: readonly SectorInfo[] | undefined
   isActive: boolean
   stockPath: string
   mapPath: string

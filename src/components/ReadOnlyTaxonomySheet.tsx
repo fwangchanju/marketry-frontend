@@ -30,7 +30,7 @@ function collectSectorRows(nodes: HeatmapResponse['items'], parentPath: string[]
 // 분류(/map?source=...)를 그대로 표로 보여준다. 시세가 있는 종목만 내려오므로 거래정지 종목 등은 빠질 수 있다.
 export default function ReadOnlyTaxonomySheet({ data, source, toolbarContainer }: { data: HeatmapResponse | undefined; source: 'KRX' | 'MARKETRY'; toolbarContainer: HTMLElement | null }) {
   const sectors = useMemo<SectorRow[]>(() => (data ? collectSectorRows(data.items) : []), [data])
-  return <CategoryTable sectors={sectors} source={source} toolbarContainer={toolbarContainer} />
+  return <ReadOnlyTable sectors={sectors} source={source} toolbarContainer={toolbarContainer} />
 }
 
 // 검색어 최대 글자 수 — 분류 이름(대·중·소분류)·약칭 최대 길이(12자)와 같다.
@@ -119,7 +119,7 @@ function buildReadOnlySectorTree(sectors: SectorRow[]): { items: SectorItem[]; s
 }
 
 // 대·중·소분류 업종 표는 내 기준 칸을 그대로 쓰고, 읽기 전용으로 켠다(끌기·추가·이름 변경·삭제 없음).
-function CategoryTable({ sectors, source, toolbarContainer }: { sectors: SectorRow[]; source: 'KRX' | 'MARKETRY'; toolbarContainer: HTMLElement | null }) {
+function ReadOnlyTable({ sectors, source, toolbarContainer }: { sectors: SectorRow[]; source: 'KRX' | 'MARKETRY'; toolbarContainer: HTMLElement | null }) {
   const tree = useMemo(() => buildReadOnlySectorTree(sectors), [sectors])
   // 거래소 모드는 번호 배지를 거래소 색으로 맞춘다(index.css의 data-sector-profile).
   return (

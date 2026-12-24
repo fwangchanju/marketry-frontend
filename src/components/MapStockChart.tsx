@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { PathCrumb } from '@/components/PathBar'
 import StockCandleChart from '@/components/StockCandleChart'
 import StockChartView from '@/components/StockChartView'
-import type { ChartStock } from '@/hooks/useStockChart'
+import type { ChartStock } from '@/utils/chartTreeLookup'
 
 // 종목 차트 화면(CHART)의 본문 — 경로 줄(이름을 누르면 그 분류의 지도로)과 일봉 차트. 한국·일본·미국 공통.
 

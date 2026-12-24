@@ -23,6 +23,10 @@ const RETIRED = [
   'AdminPage',
   // '내 기준'과 설정을 함께 Custom으로 부르던 것. 분류는 Mine, 설정은 UserPreferences·Settings로 나눴다(2026-12-23)
   'useHeatmapCustom', 'customHeatmapKeys', 'useCustomPreferences', 'CustomPreferences', 'useCustomSectors', 'invalidateCustomTaxonomy', 'resetCustomClassification', 'getCustomScale', 'getCustomValueTiers', 'customMenu', 'overseasErrorMessages',
+  // 그룹을 Category로 부르던 것(지금은 Sector, 2026-12-24). 서버 주소 /categories와 브라우저 기록의 categoryName은 그대로다
+  'TreeCategory', 'SnapshotCategory', 'categoryPath', 'categoryNamesOf', 'CategoryTable', 'stockCategoryName', 'publicCategories', 'mineCategories',
+  // 내용이 같은데 이름이 둘이던 것(2026-12-24). 지금은 SectorInfo, Classification, ExcludedSector, CloseDay, ChartStock
+  'TreeSector', 'TreeStock', 'TreeQuote', 'TreeClassification', 'SnapshotSectorInfo', 'SnapshotClassification', 'GuideSector', 'NoticeSector', 'ExcludedSectorRow', 'SnapshotDayLike', 'PickedDay', 'ChartTreeStock',
 ]
 
 function codeWithoutStringsAndComments(text) {

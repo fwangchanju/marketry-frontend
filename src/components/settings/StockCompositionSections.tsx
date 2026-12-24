@@ -11,15 +11,7 @@ import { appConfirm } from '@/utils/appDialogBus'
 import { SettingPlainTitle, SettingTitle, SettingDescription, SettingChangeDot, SettingNotSavedMark } from '@/components/settings/SettingItemParts'
 import { RangeSlider } from '@/components/settings/SettingsSliders'
 import { ToggleSwitch } from '@/components/settings/ToggleSwitch'
-
-interface ExcludedSector {
-  sectorId: number
-  sectorName: string
-  // 이 업종(하위 업종 포함)에 속한 종목 수.
-  stockCount: number | null
-  // 상위 업종도 제외돼 있어 이 업종의 종목은 상위 업종 줄의 종목 수에 이미 들어 있다.
-  coveredByParent: boolean
-}
+import type { ExcludedSector } from '@/utils/sectorExclusion'
 
 // 제외 업종 툴팁 — 맨 위에 `제외 업종`, 아래에 이름 전체 경로("대분류 > 중분류 > 소분류")를 보여 준다. 목록에서 이름이 말줄임표로 잘려도 여기서 전체를 읽을 수 있다.
 const excludedSectorHint = (sectorName: string, coveredByParent: boolean, stockCount: number | null) =>

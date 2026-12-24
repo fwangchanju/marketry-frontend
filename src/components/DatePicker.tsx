@@ -22,7 +22,7 @@ import Spinner from '@/components/Spinner'
 import { toSnapshotDateLabel } from '@/utils/format'
 import type { MarketQuery } from '@/types/api'
 import { findPeriodStart, monthsBefore } from '@/utils/calendarPeriod'
-import { keepCloseRows } from '@/utils/snapshotPick'
+import { keepCloseRows, type CloseDay } from '@/utils/snapshotPick'
 import { SNAPSHOT_MARKET_LIST, type SnapshotMarket } from '@/utils/markets'
 import { SNAPSHOT_CLOSE_CLOCK } from '@/utils/snapshotCloseClock'
 
@@ -92,7 +92,7 @@ function useCalendarGap(market: CalendarMarket, from: string | null, to: string 
 }
 
 // 최근일에서 months달 전 종가를 기준으로 한 기간의 시작일. 시작일이 다음 달로 넘어가거나 기준일 앞 자료가 전 달에 있을 수 있어 세 달을 함께 본다.
-function usePeriodStart(market: CalendarMarket, liveDate: string | null, months: number, enabled: boolean): PickedDay | null {
+function usePeriodStart(market: CalendarMarket, liveDate: string | null, months: number, enabled: boolean): CloseDay | null {
   const baseDate = liveDate === null ? null : monthsBefore(liveDate, months)
   const monthKeyOf = (delta: number) => baseDate === null ? '' : toMonthKey(addMonths(toShownMonth(baseDate), delta))
   const options = { enabled: enabled && baseDate !== null, retry: 1 }
@@ -121,11 +121,6 @@ interface Props {
   children: ReactNode
   // 휴장일 날짜에 표시할 현재 등락률 범례의 +8% 색.
   holidayColor?: string
-}
-
-interface PickedDay {
-  date: string
-  snapshotTime: string
 }
 
 const maxMonth = (a: ShownMonth, b: ShownMonth) => (toMonthKey(a) >= toMonthKey(b) ? a : b)
@@ -380,8 +375,8 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
   // 하루 고르기 — snapshotTime이 null이면 실시간(오늘)이다.
   const [draftDay, setDraftDay] = useState<{ date: string; snapshotTime: string | null } | null>(null)
   // 기간 고르기 — 시작일·종료일 대기 값.
-  const [draftStart, setDraftStart] = useState<PickedDay | null>(null)
-  const [draftEnd, setDraftEnd] = useState<PickedDay | null>(null)
+  const [draftStart, setDraftStart] = useState<CloseDay | null>(null)
+  const [draftEnd, setDraftEnd] = useState<CloseDay | null>(null)
   // 기간 선택 중 마우스가 올라간 날짜 — 시작일만 고른 상태에서 두 날짜 사이 띠를 미리 보여 준다.
   const [hoverDate, setHoverDate] = useState<string | null>(null)
   // 하루·기간 달력의 왼쪽 달(오른쪽은 그 다음 달). 두 모드가 같은 달 데이터 캐시를 공유한다.
@@ -390,7 +385,7 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
   useCloseOnOutside(isOpen, () => setIsOpen(false), [rootRef, popupRef])
 
   // 하루 모드에서 넘어오면 선택 날짜를 시작일로 유지한다. 이미 적용한 기간을 다시 열면 두 날짜를 복원한다.
-  const prepareRange = (selectedStart: PickedDay | null = null) => {
+  const prepareRange = (selectedStart: CloseDay | null = null) => {
     if (selectedStart) {
       setDraftStart(selectedStart)
       setDraftEnd(null)
@@ -566,7 +561,7 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
   // 1M·3M은 한 달·세 달 전 종가에서 출발한다(YTD가 작년 마지막 종가에서 출발하는 것과 같다).
   const oneMonthStart = usePeriodStart(market, liveDate, 1, isOpen)
   const threeMonthStart = usePeriodStart(market, liveDate, 3, isOpen)
-  const pickPeriod = (start: PickedDay | null) => {
+  const pickPeriod = (start: CloseDay | null) => {
     if (liveDate === null || start === null) return
     const endSnapshotTime = liveMonthDays?.find(day => day.date === liveDate)?.snapshotTime ?? liveSnapshotTime
     if (endSnapshotTime === null) return

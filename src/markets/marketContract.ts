@@ -10,7 +10,7 @@ import type { HeatmapSectorNode, MarketValueTierItem } from '@/types/api'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import type { MarketValueExclusions } from '@/utils/marketValueTier'
 import type { SectorTags } from '@/utils/sectorTags'
-import type { ExcludedSectorRow } from '@/utils/sectorExclusion'
+import type { ExcludedSector } from '@/utils/sectorExclusion'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
 import type { MapReplay } from '@/hooks/useMapReplay'
 
@@ -76,7 +76,7 @@ export interface MarketScreenData {
 // 화면이 쓰는 설정값. 저장하는 곳과 이름은 시장마다 달라도 화면에 넘기는 모양은 같다.
 export interface MarketFilters {
   valueRange: { tiers: MarketValueTierItem[]; minIndex: number; maxIndex: number; setRange: (min: number, max: number) => void; excluded: MarketValueExclusions }
-  sectorExclusion: { enabled: boolean; toggle: () => void; excludedIds: ReadonlySet<number>; rows: ExcludedSectorRow[]; exclude: (sectorId: number, sectorName: string) => void; remove: (sectorId: number) => void; suspendedStockCount: number | null }
+  sectorExclusion: { enabled: boolean; toggle: () => void; excludedIds: ReadonlySet<number>; rows: ExcludedSector[]; exclude: (sectorId: number, sectorName: string) => void; remove: (sectorId: number) => void; suspendedStockCount: number | null }
 }
 
 export interface MarketColors {

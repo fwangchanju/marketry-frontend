@@ -112,6 +112,7 @@ export interface MobileMarketData {
 interface SavedMobileView {
   majorSelection: { scope: string; name: string } | null
   midSelection: { scope: string; name: string } | null
+  // categoryName은 그룹 이름이다. 브라우저 기록에 저장된 값이라 이름을 바꾸지 않는다.
   stockSelection: { scope: string; key: string; categoryName: string } | null
   graphEntryOffset: number
   viewMode: 'sector' | 'stock'
@@ -152,7 +153,7 @@ export default function MobileScreen({ mode, data }: { mode: 'sector' | 'graph';
   const boxSizeMarketCapRatio = normalizeMobileBoxSizeRatio(storedBoxSizeMarketCapRatio)
   const majorName = majorSelection?.scope === scope ? majorSelection.name : null
   const midName = midSelection?.scope === scope ? midSelection.name : null
-  const stockCategoryName = stockSelection?.scope === scope ? stockSelection.categoryName : null
+  const openedSector = stockSelection?.scope === scope ? stockSelection.categoryName : null
   const setMajorName = (name: string | null) => setMajorSelection(name ? { scope, name } : null)
   const setMidName = (name: string | null) => setMidSelection(name ? { scope, name } : null)
   const setSelectedStocks = (item: MobileSectorItem | null) => setStockSelection(item ? { scope, key: item.key, categoryName: item.name } : null)
@@ -215,7 +216,7 @@ export default function MobileScreen({ mode, data }: { mode: 'sector' | 'graph';
     { key: 'market', label: marketLabel, go: major || mid || selectedStocks ? () => { setMajorName(null); setMidName(null); setSelectedStocks(null); setGraphEntryOffset(0); setViewMode('sector') } : null },
     ...(major && (!isGraph || graphEntryOffset < 1) ? [{ key: 'major', label: major.sectorName, go: mid || selectedStocks ? () => { setMidName(null); setSelectedStocks(null); setViewMode('sector') } : null }] : []),
     ...(mid && (!isGraph || graphEntryOffset < 2) ? [{ key: 'mid', label: mid.sectorName, go: selectedStocks ? () => { setSelectedStocks(null); setViewMode('sector') } : null }] : []),
-    ...(stockCategoryName ? [{ key: 'stock', label: stockCategoryName, go: null }] : []),
+    ...(openedSector ? [{ key: 'stock', label: openedSector, go: null }] : []),
   ]
   // 그룹 지도와 그룹 등락률이 같은 경로 줄을 쓴다.
   // MOBILE 판 안에서만 맨 앞 막대를 위 툴바 첫 배지 왼쪽에 맞춘다(세로는 그대로).
