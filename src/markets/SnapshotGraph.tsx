@@ -74,7 +74,7 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
         useSimpleAverage: preferences.avgChangeRateUseSimple, setUseSimpleAverage: preferences.setAvgChangeRateUseSimple,
         beforeMinutes, setBeforeMinutes: preferences.setBeforeMinutes,
         showDelta, toggleDelta: () => preferences.setGraphMode(showDelta ? 'current' : 'delta'),
-        beforeNodes, deltaIndexBars, deltaLock: intradayDelta ? null : CLOSE_ONLY_LOCK,
+        beforeNodes, deltaIndexBars, deltaLock: intradayDelta ? null : CLOSE_ONLY_LOCK, isDailyBasis: true,
       }}
       menu={marketMenu('/graph', market, true)}
       taxonomy={taxonomy}

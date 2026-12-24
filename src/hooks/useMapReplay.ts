@@ -24,6 +24,8 @@ export interface MapReplay {
   snapshotTime: string | null
   // 지금 칸을 읽어 줄 때 쓰는 시각(시계에 보이는 시각과 같다).
   shownTime: string
+  // 마지막 칸을 읽어 줄 때 쓰는 시각.
+  lastShownTime: string
   // 한 칸을 넘기는 간격(ms). 툴바 시계의 숫자 움직임을 이 시간에 맞춘다.
   stepMs: number
 }
@@ -165,6 +167,7 @@ export function useMapReplay({ times, slotCount, isFrameReady, prefetchFrame, cl
     loadedCount: Math.min(loadedCount, times.length),
     snapshotTime: open ? times[shownIndex] : null,
     shownTime: clockTimeOf ? clockTimeOf(times[shownIndex]) : times[shownIndex],
+    lastShownTime: clockTimeOf ? clockTimeOf(times[last]) : times[last],
     slotCount: Math.max(slotCount, times.length),
     stepMs: STEP_MS / speed,
   }
