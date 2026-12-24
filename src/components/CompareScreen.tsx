@@ -147,16 +147,16 @@ function CompareHead({ column, isSorted, colorScale, onSort }: { column: Compare
   const { id, time, index, slotCount } = column
   return (
     <button type="button" data-compare-head={id} aria-pressed={isSorted} onClick={onSort} className="@container flex min-w-0 cursor-pointer flex-col gap-0.5 border-0 bg-transparent px-3 pt-0.5 pb-0.5 text-left text-ui-white hover:bg-ui-white/10 focus-visible:outline focus-visible:outline-ui-white">
-      <span className="relative flex w-full items-center gap-[7px] text-[16px] font-bold whitespace-nowrap">
+      <span className="relative flex w-full items-center gap-[7px] @max-[170px]:gap-[5px] text-[16px] font-bold whitespace-nowrap">
         <MarketFlagIcon flag={id === 'KOREA' ? KOREA_FLAG : flagOfSnapshotMarket(id)} className="!h-4" />
         {/* 국기로 구분하므로 국가 이름은 화면에 쓰지 않고 읽어 주는 이름으로만 둔다(2026-12-24 사용자 결정). */}
         <span className="sr-only">{COUNTRY_NAMES[id]}</span>
         <span className="min-w-0 truncate text-[15px] text-[var(--brand)]">{index.name}</span>
         {/* 칸이 좁으면 시각이 밀리지 않게 국기 왼쪽 여백에 둔다. */}
         {isSorted && <span aria-hidden="true" className="text-[11px] text-[var(--brand)] @max-[170px]:absolute @max-[170px]:-left-3">▼</span>}
-        {/* 칸이 좁으면 지수 이름이 잘리지 않게 날짜와 시각을 두 줄로 세운다. */}
+        {/* 창 너비와 상관없이 날짜와 시각을 두 줄로 둔다(2026-12-24 사용자 결정). 좁은 칸에서도 지수 이름이 잘리지 않는다. 아래 등락률 글자(약 44px, 오른쪽 여백 4px)와 가운데를 맞춘 자리다. */}
         {time && (
-          <span className="ml-auto flex shrink-0 gap-1 text-[12px] font-medium tabular-nums text-ui-muted @max-[195px]:flex-col @max-[195px]:items-end @max-[195px]:gap-0 @max-[195px]:text-[11px] @max-[195px]:leading-[12px]">
+          <span className="mr-[10px] ml-auto flex w-[32px] shrink-0 flex-col items-center text-[11px] leading-[12px] font-medium tabular-nums text-ui-muted">
             <span>{time.slice(5, 10)}</span>
             <span>{time.slice(11, 16)}</span>
           </span>
