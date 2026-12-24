@@ -68,7 +68,7 @@ function useCompareCursor(columns: readonly CompareColumn[]) {
       const isIndexOnly = !hasGroupLine(column)
       if (event.clientY < chart.top || (isIndexOnly && event.clientY > headBottom)) break
       const area = table.getBoundingClientRect()
-      placeFlowCursor(line, { area, chart, slot, slotCount, label, top: chart.top, bottom: isIndexOnly ? chart.bottom : area.bottom })
+      placeFlowCursor(line, { area, chart, slot, slotCount, label, mouseY: event.clientY, top: chart.top, bottom: isIndexOnly ? chart.bottom : area.bottom })
       return
     }
     hide()

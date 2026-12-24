@@ -280,7 +280,7 @@ function moveFlowCursors(event: MouseEvent<HTMLElement>, slotCount: number, slot
   const slot = lists.reduce<number | null>((found, { chart, top, bottom }) => found ?? (event.clientY >= top && event.clientY <= bottom ? flowSlotAt(event.clientX, chart, slotCount) : null), null)
   const label = slot === null ? undefined : slotLabels[slot]
   if (slot === null || label === undefined) hideFlowCursors(event)
-  else for (const list of lists) placeFlowCursor(list.line, { ...list, slot, slotCount, label })
+  else for (const list of lists) placeFlowCursor(list.line, { ...list, slot, slotCount, label, mouseY: event.clientX >= list.chart.left && event.clientX <= list.chart.right ? event.clientY : null })
 }
 
 function hideFlowCursors(event: MouseEvent<HTMLElement>) {
