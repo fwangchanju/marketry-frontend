@@ -6,6 +6,12 @@ const CLOSE_MINUTE = 13 * 60 + 30
 const SLOT_MINUTES = 5
 export const TAIWAN_INDEX_SLOT_COUNT = (CLOSE_MINUTE - OPEN_MINUTE) / SLOT_MINUTES + 1
 
+// 칸마다의 시각(HH:mm).
+export const TAIWAN_INDEX_SLOT_LABELS = Array.from({ length: TAIWAN_INDEX_SLOT_COUNT }, (_, slot) => {
+  const minutes = OPEN_MINUTE + slot * SLOT_MINUTES
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+})
+
 const slotOf = (time: string) => (Number(time.slice(11, 13)) * 60 + Number(time.slice(14, 16)) - OPEN_MINUTE) / SLOT_MINUTES
 
 // 09:00~13:30의 5분 칸에 값을 넣는다. 못 받은 칸은 비워 두고, 마지막 값 뒤의 칸은 만들지 않는다.

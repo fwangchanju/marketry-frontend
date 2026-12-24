@@ -4,6 +4,7 @@ import ChangeRateBar from '@/components/ChangeRateBar'
 import CompareLeadButton from '@/components/CompareLeadButton'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import EmptyMessage, { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
+import FlowCursor from '@/components/FlowCursor'
 import FlowLine from '@/components/FlowLine'
 import FlowValue from '@/components/FlowValue'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
@@ -21,6 +22,7 @@ import type { MarketColors, MarketDataState, MarketId } from '@/markets/marketCo
 import { buildCompareRows, type CompareCell } from '@/utils/compareRows'
 import type { UsaLead } from '@/utils/compareUsaDay'
 import type { FlowSeries } from '@/utils/dayFlow'
+import { flowSlotAt, hideFlowCursor, placeFlowCursor } from '@/utils/flowCursor'
 import { resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { KOREA_FLAG, flagOfSnapshotMarket } from '@/utils/marketFlag'
 
@@ -31,6 +33,8 @@ export interface CompareColumn {
   index: { name: string; value: number | null; series?: FlowSeries }
   cells: readonly CompareCell[]
   slotCount: number
+  // 칸마다의 시각(HH:mm, 그 국가 현지). 아직 오지 않은 칸은 없다.
+  slotLabels: readonly string[]
 }
 
 const SECTION_ORDER: SettingsPanelSectionId[] = ['special']
@@ -44,28 +48,27 @@ const hasGroupLine = (column: CompareColumn) => column.cells.some(cell => cell.s
 const noop = () => {}
 
 // 마우스를 올린 시각의 세로 점선(2026-12-24 사용자 결정). 지수 선과 그룹 선의 폭이 같아 한 줄이 칸 전체에서 같은 시각이다.
-// 장 시간이 국가마다 달라 그 국가 칸에만 세운다. 움직일 때마다 표를 다시 그리지 않게 자리만 바로 바꾼다.
+// 장 시간이 국가마다 달라 그 국가 칸에만 세운다.
 function useCompareCursor(columns: readonly CompareColumn[]) {
   const ref = useRef<HTMLDivElement>(null)
-  const hide = () => { if (ref.current) ref.current.style.display = 'none' }
+  const hide = () => hideFlowCursor(ref.current)
   const move = (event: MouseEvent<HTMLDivElement>) => {
     const line = ref.current
     const table = event.currentTarget
     if (!line) return
     for (const column of columns) {
-      const { id, slotCount } = column
+      const { id, slotCount, slotLabels } = column
       const head = table.querySelector(`[data-compare-head="${id}"]`)
       const chart = head?.querySelector('[data-compare-index-line] svg')?.getBoundingClientRect()
-      if (!head || !chart || slotCount < 2 || event.clientX < chart.left || event.clientX > chart.right) continue
+      const slot = chart ? flowSlotAt(event.clientX, chart, slotCount) : null
+      if (!head || !chart || slot === null) continue
+      const label = slotLabels[slot]
+      if (label === undefined) break
       const headBottom = head.getBoundingClientRect().bottom
       const isIndexOnly = !hasGroupLine(column)
       if (event.clientY < chart.top || (isIndexOnly && event.clientY > headBottom)) break
       const area = table.getBoundingClientRect()
-      const slot = Math.round(((event.clientX - chart.left) / chart.width) * (slotCount - 1))
-      line.style.left = `${Math.round(chart.left - area.left + (slot / (slotCount - 1)) * chart.width)}px`
-      line.style.top = `${chart.top - area.top}px`
-      line.style.height = `${(isIndexOnly ? chart.bottom : area.bottom) - chart.top}px`
-      line.style.display = 'block'
+      placeFlowCursor(line, { area, chart, slot, slotCount, label, top: chart.top, bottom: isIndexOnly ? chart.bottom : area.bottom })
       return
     }
     hide()
@@ -130,7 +133,7 @@ export default function CompareScreen({ columns, lead, onToggleLead, state, colo
                   {columns.map(column => <CompareCellView key={column.id} cell={row.cells[column.id]} isPending={PENDING_GROUP_LINE_MARKETS.includes(column.id) && !hasGroupLine(column)} slotCount={column.slotCount} colorScale={colorScale} />)}
                 </div>
               ))}
-              <div ref={cursorRef} data-compare-cursor aria-hidden="true" className="pointer-events-none absolute hidden w-px bg-[repeating-linear-gradient(to_bottom,var(--ui-control-hover)_0_2px,transparent_2px_4px)]" />
+              <FlowCursor ref={cursorRef} />
             </div>
           </ScrollArea>
         )}

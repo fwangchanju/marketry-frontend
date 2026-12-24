@@ -19,13 +19,14 @@ import type { HeatmapSectorNode } from '@/types/api'
 import type { CompareCell } from '@/utils/compareRows'
 import { usaCompareDay, type UsaLead } from '@/utils/compareUsaDay'
 import { groupFlow } from '@/utils/dayFlow'
+import { flowSlotLabels } from '@/utils/flowCursor'
 import { MARKET_MAP_SNAPSHOT_PLACEHOLDER_ISO, toSnapshotDateLabel } from '@/utils/format'
 import { resolveHeatmapColor } from '@/utils/heatmapColorScale'
 import { isMarketValueExcluded, type MarketValueExclusions } from '@/utils/marketValueTier'
 import type { SnapshotMarket } from '@/utils/markets'
 import { collectItems, computeSectorAverage } from '@/utils/sectorAverage'
 import { collectAtDepth } from '@/utils/sectorDepth'
-import { TAIWAN_INDEX_SLOT_COUNT, taipeiToday, taiwanIndexDay } from '@/utils/taiwanIndexDay'
+import { TAIWAN_INDEX_SLOT_COUNT, TAIWAN_INDEX_SLOT_LABELS, taipeiToday, taiwanIndexDay } from '@/utils/taiwanIndexDay'
 
 const NO_CELLS: CompareCell[] = []
 
@@ -46,7 +47,7 @@ function useCompareCells({ id, tree, excludedIds, excludedTiers, useSimpleAverag
     const series = data ? groupFlow(collectItems(node).filter(item => !isMarketValueExcluded(item, excludedTiers)), data.flow, useSimpleAverage) : undefined
     return [{ name: node.sectorName, value, series }]
   }), [tree, excludedIds, excludedTiers, useSimpleAverage, data])
-  return { cells, indexFlows: data?.indexFlows, slotCount: replay?.slotCount ?? 0 }
+  return { cells, indexFlows: data?.indexFlows, slotCount: replay?.slotCount ?? 0, slotLabels: flowSlotLabels(replay) }
 }
 
 const indexOf = (bar: MarketIndexBar, flows: ReadonlyMap<string, CompareCell['series'] & object> | undefined): CompareColumn['index'] => ({ name: bar.name, value: bar.value, series: flows?.get(bar.key) })
@@ -55,8 +56,8 @@ function useSnapshotColumn(market: SnapshotMarket, day: SnapshotFixedDay, useSim
   const source = useSnapshotMarketSummary(market, 'MARKETRY', false, true, day)
   const { excludedMarketValueTiers } = useSnapshotTierRange(source.settingPrefix, source.currencyUnit)
   const { excludedIds } = useSnapshotSectorExclusion(source.settingPrefix, source.tree, excludedMarketValueTiers)
-  const { cells, indexFlows, slotCount } = useCompareCells({ id: market, tree: source.tree, excludedIds, excludedTiers: excludedMarketValueTiers, useSimpleAverage, replay: source.replay })
-  const column: CompareColumn = { id: market, time: source.snapshotTime, index: indexOf(source.indexBars[0], indexFlows), cells, slotCount }
+  const { cells, indexFlows, slotCount, slotLabels } = useCompareCells({ id: market, tree: source.tree, excludedIds, excludedTiers: excludedMarketValueTiers, useSimpleAverage, replay: source.replay })
+  const column: CompareColumn = { id: market, time: source.snapshotTime, index: indexOf(source.indexBars[0], indexFlows), cells, slotCount, slotLabels }
   return { column, liveTime: source.liveSnapshotTime, isLoading: source.isLoading || source.isIndexLoading, isError: source.isError, refetch: source.refetchAll }
 }
 
@@ -73,7 +74,7 @@ function useTaiwanIndex(column: CompareColumn, isPast: boolean): CompareColumn {
   const closeDayQuotes = useMarketIndexQuotes('TAIWAN', closeDay)
   const todayQuotes = useMarketIndexQuotes('TAIWAN', isPast ? null : taipeiToday())
   const day = taiwanIndexDay({ closeDay, closeRate: column.index.value, closeDayQuotes: closeDayQuotes.data, todayQuotes: isPast ? undefined : todayQuotes.data })
-  return { ...column, index: { ...column.index, ...day }, slotCount: TAIWAN_INDEX_SLOT_COUNT }
+  return { ...column, index: { ...column.index, ...day }, slotCount: TAIWAN_INDEX_SLOT_COUNT, slotLabels: TAIWAN_INDEX_SLOT_LABELS.slice(0, day.series?.length ?? 0) }
 }
 
 // 네 국가 비교(COMPARE). 분류는 MARKETRY 하나만 쓴다.
@@ -88,7 +89,7 @@ export default function Compare() {
   const koreaIndexTime = settings.pinnedSnapshotTime ?? (session === '프리마켓' || session === '장 마감' ? data?.snapshotTime ?? undefined : undefined)
   const koreaIndex = useKoreaIndexBars({ ...settings, pinnedSnapshotTime: koreaIndexTime })
   const koreaCells = useCompareCells({ id: 'KOREA', tree: settings.rootNodes, excludedIds: settings.sectorExclusion.excludedIds, excludedTiers: settings.excludedMarketValueTiers, useSimpleAverage: avgChangeRateUseSimple, replay: settings.replay })
-  const korea: CompareColumn = { id: 'KOREA', time: settings.clockTime, index: indexOf(koreaIndex.indexBars[0], koreaCells.indexFlows), cells: koreaCells.cells, slotCount: koreaCells.slotCount }
+  const korea: CompareColumn = { id: 'KOREA', time: settings.clockTime, index: indexOf(koreaIndex.indexBars[0], koreaCells.indexFlows), cells: koreaCells.cells, slotCount: koreaCells.slotCount, slotLabels: koreaCells.slotLabels }
   const japan = useSnapshotColumn('JAPAN', useAsiaDay('JAPAN'), avgChangeRateUseSimple)
   const taiwan = useSnapshotColumn('TAIWAN', useAsiaDay('TAIWAN'), avgChangeRateUseSimple)
 
@@ -111,7 +112,7 @@ export default function Compare() {
   const usa = lead === 'previous' ? usaPrevious : usaSame
   const usaDay = lead === 'previous' ? previousDay : sameDay
   // 그 날짜의 미국 장이 아직 없으면(휴장, 개장 전) 칸을 비운다.
-  const usaColumn: CompareColumn = usaDay ? usa.column : { id: 'USA', time: null, index: { name: SNAPSHOT_MARKETS.USA.index.name, value: null }, cells: NO_CELLS, slotCount: 0 }
+  const usaColumn: CompareColumn = usaDay ? usa.column : { id: 'USA', time: null, index: { name: SNAPSHOT_MARKETS.USA.index.name, value: null }, cells: NO_CELLS, slotCount: 0, slotLabels: [] }
 
   const others = [japan, taiwan, usa]
   const isError = settings.isError || others.some(source => source.isError)
