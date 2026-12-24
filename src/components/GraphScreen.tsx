@@ -78,7 +78,9 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const [prefersFlow, setPrefersFlow] = useLocalPersistedState('graph.flowView', false)
   const isFlowView = canShowFlow && prefersFlow
   const [leadDirection, setLeadDirection] = useState<'up' | 'down'>('up')
+  const leadTitle = leadDirection === 'up' ? '그룹 내 상위종목' : '그룹 내 하위종목'
   const [openMenu, setMenu] = useState<{ rowKey: string; stockCode: string | null; point: { x: number; y: number } } | null>(null)
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
   const dayFlow = useDayFlow(market.id, replay?.times ?? null, canShowFlow && (isFlowView || openMenu !== null))
 
@@ -173,7 +175,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const menuValue = openMenu && chart.rankedItems.find(item => item.key === openMenu.rowKey)?.value
   const slotCount = replay?.slotCount ?? 0
   const unit = showDelta ? '%p' : '%'
-  const rowProps = { badge: frameBadgeStyle(taxonomy, strongIndustryColor), pinnedKey: menuNode ? openMenu.rowKey : null, view: isFlowView ? 'flow' as const : 'bar' as const, slotCount, colorScale, highlightColor: strongIndustryColor, applyAxisBreak: !isRange }
+  const rowProps = { badge: frameBadgeStyle(taxonomy, strongIndustryColor), pinnedKey: menuNode ? openMenu.rowKey : null, hoveredKey, onHover: setHoveredKey, view: isFlowView ? 'flow' as const : 'bar' as const, slotCount, colorScale, highlightColor: strongIndustryColor, applyAxisBreak: !isRange }
 
   const mineGuide = <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}><MineSetupBadgeLink to={market.mineSetupPath} /></EmptyLogoMessage>
 
@@ -218,9 +220,9 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
             <MainLoading />
           ) : (
             <ScrollArea overlay scrollLabel="그래프 본문" className="-mb-[19.5px] min-h-0 flex-1" contentClassName="flex min-h-full flex-col pb-[19.5px]">
-              <div className="flex min-w-0 flex-1 gap-6">
-                <GraphRows title={isFlowView ? '그룹 흐름' : showDelta ? `그룹 ${beforeMinutes}분 전 대비 (${unit})` : `그룹 등락률 (${unit})`} rows={groupRows} {...rowProps} />
-                <GraphRows title={isFlowView ? '그룹 내 주도 종목' : `그룹 내 주도 종목 (${unit})`} rows={leadRows} action={<LeadDirectionButtons direction={leadDirection} onChange={setLeadDirection} colorScale={colorScale} />} {...rowProps} />
+              <div className="flex min-w-0 flex-1">
+                <GraphRows title={isFlowView ? '그룹 흐름' : showDelta ? `그룹 ${beforeMinutes}분 전 대비 (${unit})` : `그룹 등락률 (${unit})`} rows={groupRows} hasNext {...rowProps} />
+                <GraphRows title={isFlowView ? leadTitle : `${leadTitle} (${unit})`} rows={leadRows} action={<LeadDirectionButtons direction={leadDirection} onChange={setLeadDirection} colorScale={colorScale} />} {...rowProps} />
               </div>
             </ScrollArea>
           )}
@@ -248,10 +250,10 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   )
 }
 
-// 주도 종목 칸의 상승·하락 고르기.
+// 그룹 내 상위·하위종목 칸의 상승·하락 고르기.
 function LeadDirectionButtons({ direction, onChange, colorScale }: { direction: 'up' | 'down'; onChange: (direction: 'up' | 'down') => void; colorScale: ColorScaleConfig }) {
   return (
-    <div role="group" aria-label="그룹 내 주도 종목 방향" className="mr-1 flex gap-3 text-sm">
+    <div role="group" aria-label="종목 방향" className="mr-1 flex gap-3 text-sm">
       {([['up', '▲', '상승', 1], ['down', '▼', '하락', -1]] as const).map(([id, mark, label, sign]) => (
         <button key={id} type="button" aria-pressed={direction === id} onClick={() => onChange(id)} className="flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-ui-muted hover:text-ui-white focus-visible:outline focus-visible:outline-ui-white" style={direction === id ? { color: resolveHeatmapExtremeColor(sign, colorScale), fontWeight: 700 } : undefined}>
           <span aria-hidden="true" className="text-[11px]">{mark}</span>{label}
