@@ -1,15 +1,12 @@
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ChangeRateBar from '@/components/ChangeRateBar'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import EmptyMessage, { MineSetupBadgeLink, EmptyLogoMessage, EMPTY_DATA_MESSAGE, EMPTY_FILTER_MESSAGE, EMPTY_MINE_MESSAGE } from '@/components/EmptyMessage'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
 import MarketToolbar from '@/components/MarketToolbar'
-import NavBar from '@/components/NavBar'
-import NavBarPageActions from '@/components/NavBarPageActions'
-import NavSubBar from '@/components/NavSubBar'
+import PcPageShell from '@/components/PcPageShell'
 import RankColumns, { type RankColumnItem, type RankIndexMarket } from '@/components/RankColumns'
-import ScreenshotModal from '@/components/ScreenshotModal'
 import ScrollArea from '@/components/ScrollArea'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import { SettingsAverageModeSection, SettingsBeforeMinutesSection, SettingsGraphDepthSection } from '@/components/settings/GraphSections'
@@ -18,9 +15,6 @@ import { SettingsExcludeSection, SettingsMarketValueSection } from '@/components
 import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import Toolbar from '@/components/Toolbar'
-import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
-import { useScreenshotShare } from '@/hooks/useScreenshotShare'
-import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import type { MarketColors, MarketFilters, MarketGraph, MarketIndexBar, MarketPanel, MarketScreenData } from '@/markets/marketContract'
 import { settingsPanelPropsOf } from '@/markets/marketPanel'
 import { CAPTURE_ID } from '@/utils/captureIds'
@@ -57,10 +51,6 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const { depth, selectableDepth, useSimpleAverage, showDelta, beforeNodes, deltaIndexBars, deltaLock, beforeMinutes, toggleDelta } = graph
   const { colorScale, strongIndustryColor, legendSwatches } = colors
   const isRange = period.rangeStart !== null
-  const screenshotRef = useRef<HTMLDivElement>(null)
-  const { target: screenshotTarget, isOpen: isShareOpen, open: openScreenshot, close: closeScreenshot, copy, copyLabel, isCopying } = useScreenshotShare()
-  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
-  const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
   const excludedSectorIds = sectorExclusion.excludedIds as Set<number>
   const excludedTiers = valueRange.excluded
 
@@ -93,71 +83,64 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const mineGuide = <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}><MineSetupBadgeLink to={market.mineSetupPath} /></EmptyLogoMessage>
 
   return (
-    <div className="flex h-screen select-none flex-col overflow-hidden bg-ui-background">
-      <NavBar />
-      <NavSubBar actions={<NavBarPageActions onToggleSettings={() => setIsSettingsOpen(open => !open)} isSettingsOpen={isSettingsOpen} onOpenShare={() => openScreenshot(screenshotRef.current)} isScreenshotOpen={isShareOpen} isSettingsOnLeft={isOnLeft} onToggleSettingsSide={toggleSide} />} />
-      <div className="flex min-h-0 flex-1">
-        {/* 스크린샷은 메인 영역만 찍어 설정창을 제외한다. */}
-        <div ref={rowRef} className="main-settings-row relative z-10 flex min-h-0 flex-1 overflow-hidden bg-ui-background text-ui-white">
-          <div ref={screenshotRef} data-main-area data-captureid={CAPTURE_ID.SECTOR} data-capture-ready={isCaptureReady} className="flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
-            <Toolbar><MarketToolbar page="GRAPH" market={market} menu={menu} right={<TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />} /></Toolbar>
-            <div className="relative flex min-h-0 flex-1">
-              {features.timeWindowNotice}
-              <div className="flex min-h-0 w-full flex-1 flex-col pt-4 pb-[19.5px]">
-                {state.status === 'loading' ? (
-                  <MainLoading />
-                ) : state.status === 'error' ? (
-                  <MainLoadError onRetry={state.retry} />
-                ) : period.snapshotTime === null ? (
-                  <div className="relative flex-1"><EmptyMessage message={EMPTY_DATA_MESSAGE} topClass="top-0" /></div>
-                ) : isMineEmpty ? mineGuide : chart.rankedItems.every(item => item.isReference) ? (
-                  // 설정으로 업종이 전부 가려졌다 — 지수 막대만 덩그러니 남지 않게 안내 문구를 보여 준다.
-                  <div className="relative flex-1"><EmptyMessage message={tree.length === 0 || (showDelta && beforeNodes.length === 0) ? EMPTY_DATA_MESSAGE : EMPTY_FILTER_MESSAGE} topClass="top-0" /></div>
-                ) : (
-                  <ScrollArea overlay scrollLabel="그래프 본문" className="-mb-[19.5px] min-h-0 flex-1" contentClassName="flex min-h-full flex-col pb-[19.5px]">
-                    <div className="mt-[25px] flex w-full shrink-0 items-center justify-center font-bold whitespace-nowrap" style={{ fontSize: 22, color: 'var(--ui-white)' }}>
-                      <span className="inline-flex items-center leading-none font-bold">
-                        <span>
-                          {showDelta ? `${beforeMinutes}분 전 대비` : useSimpleAverage ? '동일 가중 등락률' : '시총 가중 등락률'}{' '}
-                          <span className="font-light">({showDelta ? '%p' : '%'})</span>
-                        </span>
-                        {/* 지금 보는 업종 분류 단계는 제목 옆 배지로 따로 보여 준다. */}
-                        <span className="ml-2.5 rounded bg-[var(--brand-surface)] px-2 py-1 text-sm leading-none font-semibold text-ui-white">{DEPTH_NAMES[depth - 1]}</span>
-                      </span>
-                    </div>
-                    <p className="mt-1.5 mb-[19.5px] flex w-full shrink-0 items-center justify-center gap-1.5 text-[13px] font-medium leading-5 whitespace-nowrap text-ui-muted">
-                      <span aria-hidden="true">-</span>
-                      그룹에 포함된 종목이 적을수록 왜곡이 커질 수 있습니다.
-                    </p>
-                    <div className="flex min-h-[260px] min-w-0 w-full flex-1 pl-[1%] pr-[2%]">
-                      <RankColumns chart={chart} highlightColor={strongIndustryColor} colorScale={colorScale} onSelectSector={name => navigate(`${mapPath}?sector=${encodeURIComponent(name)}`)} onSelectIndex={onSelectIndex} applyAxisBreak={!isRange} />
-                    </div>
-                  </ScrollArea>
-                )}
+    <PcPageShell
+      capture={{ id: CAPTURE_ID.SECTOR, isReady: isCaptureReady }}
+      screenshot={{ captureReady: isCaptureReady, emptyPreview: isMineEmpty && state.status === 'ready' ? mineGuide : undefined }}
+      panel={panelState => (
+        <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Graph" sectionOrder={SECTION_ORDER} taxonomyAtBottom {...panelState}>
+          <SettingsPanelGroup section="composition">
+            <SettingsMarketValueSection isMine={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} showDivider={false} currencyUnit={market.currencyUnit} />
+            <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
+          </SettingsPanelGroup>
+          <SettingsPanelGroup section="special">
+            <SettingsColorSection {...colors.scaleSection} />
+            <SettingsStrongIndustryColorSection {...colors.strongSection} />
+          </SettingsPanelGroup>
+          <SettingsPanelGroup section="graph">
+            <SettingsGraphDepthSection depth={graph.depth} onChange={graph.setDepth} selectableDepth={selectableDepth} />
+            <SettingsAverageModeSection avgChangeRateUseSimple={useSimpleAverage} onChange={graph.setUseSimpleAverage} enabled={!showDelta} onToggle={deltaLock ? noop : toggleDelta} toggleDisabled={deltaLock !== null || isRange} toggleDisabledHint={deltaLock?.average} />
+            <SettingsBeforeMinutesSection beforeMinutes={beforeMinutes} onChange={deltaLock ? noop : graph.setBeforeMinutes} enabled={showDelta} onToggle={deltaLock ? noop : toggleDelta} disabled={isRange} lockedReason={deltaLock?.before} />
+          </SettingsPanelGroup>
+        </SettingsPanel>
+      )}
+    >
+      <Toolbar><MarketToolbar page="GRAPH" market={market} menu={menu} right={<TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />} /></Toolbar>
+      <div className="relative flex min-h-0 flex-1">
+        {features.timeWindowNotice}
+        <div className="flex min-h-0 w-full flex-1 flex-col pt-4 pb-[19.5px]">
+          {state.status === 'loading' ? (
+            <MainLoading />
+          ) : state.status === 'error' ? (
+            <MainLoadError onRetry={state.retry} />
+          ) : period.snapshotTime === null ? (
+            <div className="relative flex-1"><EmptyMessage message={EMPTY_DATA_MESSAGE} topClass="top-0" /></div>
+          ) : isMineEmpty ? mineGuide : chart.rankedItems.every(item => item.isReference) ? (
+            // 설정으로 업종이 전부 가려졌다 — 지수 막대만 덩그러니 남지 않게 안내 문구를 보여 준다.
+            <div className="relative flex-1"><EmptyMessage message={tree.length === 0 || (showDelta && beforeNodes.length === 0) ? EMPTY_DATA_MESSAGE : EMPTY_FILTER_MESSAGE} topClass="top-0" /></div>
+          ) : (
+            <ScrollArea overlay scrollLabel="그래프 본문" className="-mb-[19.5px] min-h-0 flex-1" contentClassName="flex min-h-full flex-col pb-[19.5px]">
+              <div className="mt-[25px] flex w-full shrink-0 items-center justify-center font-bold whitespace-nowrap" style={{ fontSize: 22, color: 'var(--ui-white)' }}>
+                <span className="inline-flex items-center leading-none font-bold">
+                  <span>
+                    {showDelta ? `${beforeMinutes}분 전 대비` : useSimpleAverage ? '동일 가중 등락률' : '시총 가중 등락률'}{' '}
+                    <span className="font-light">({showDelta ? '%p' : '%'})</span>
+                  </span>
+                  {/* 지금 보는 업종 분류 단계는 제목 옆 배지로 따로 보여 준다. */}
+                  <span className="ml-2.5 rounded bg-[var(--brand-surface)] px-2 py-1 text-sm leading-none font-semibold text-ui-white">{DEPTH_NAMES[depth - 1]}</span>
+                </span>
               </div>
-            </div>
-            <DisclaimerFooter rightContent={<ChangeRateBar swatches={legendSwatches} />} />
-          </div>
-          <div className={`flex shrink-0 ${isOnLeft ? 'order-first' : ''}`}>
-            <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Graph" sectionOrder={SECTION_ORDER} taxonomyAtBottom isOpen={isSettingsOpen} onOpenChange={setIsSettingsOpen} isOnLeft={isOnLeft}>
-              <SettingsPanelGroup section="composition">
-                <SettingsMarketValueSection isMine={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} showDivider={false} currencyUnit={market.currencyUnit} />
-                <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
-              </SettingsPanelGroup>
-              <SettingsPanelGroup section="special">
-                <SettingsColorSection {...colors.scaleSection} />
-                <SettingsStrongIndustryColorSection {...colors.strongSection} />
-              </SettingsPanelGroup>
-              <SettingsPanelGroup section="graph">
-                <SettingsGraphDepthSection depth={graph.depth} onChange={graph.setDepth} selectableDepth={selectableDepth} />
-                <SettingsAverageModeSection avgChangeRateUseSimple={useSimpleAverage} onChange={graph.setUseSimpleAverage} enabled={!showDelta} onToggle={deltaLock ? noop : toggleDelta} toggleDisabled={deltaLock !== null || isRange} toggleDisabledHint={deltaLock?.average} />
-                <SettingsBeforeMinutesSection beforeMinutes={beforeMinutes} onChange={deltaLock ? noop : graph.setBeforeMinutes} enabled={showDelta} onToggle={deltaLock ? noop : toggleDelta} disabled={isRange} lockedReason={deltaLock?.before} />
-              </SettingsPanelGroup>
-            </SettingsPanel>
-          </div>
+              <p className="mt-1.5 mb-[19.5px] flex w-full shrink-0 items-center justify-center gap-1.5 text-[13px] font-medium leading-5 whitespace-nowrap text-ui-muted">
+                <span aria-hidden="true">-</span>
+                그룹에 포함된 종목이 적을수록 왜곡이 커질 수 있습니다.
+              </p>
+              <div className="flex min-h-[260px] min-w-0 w-full flex-1 pl-[1%] pr-[2%]">
+                <RankColumns chart={chart} highlightColor={strongIndustryColor} colorScale={colorScale} onSelectSector={name => navigate(`${mapPath}?sector=${encodeURIComponent(name)}`)} onSelectIndex={onSelectIndex} applyAxisBreak={!isRange} />
+              </div>
+            </ScrollArea>
+          )}
         </div>
       </div>
-      {isShareOpen && <ScreenshotModal onClose={closeScreenshot} onCopy={copy} copyLabel={copyLabel} isCopying={isCopying} screenshotTarget={screenshotTarget} captureReady={isCaptureReady} emptyPreview={isMineEmpty && state.status === 'ready' ? mineGuide : undefined} />}
-    </div>
+      <DisclaimerFooter rightContent={<ChangeRateBar swatches={legendSwatches} />} />
+    </PcPageShell>
   )
 }

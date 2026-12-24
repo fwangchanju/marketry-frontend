@@ -1,20 +1,15 @@
-import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import { MineSetupBadgeLink, EmptyLogoMessage, EMPTY_MINE_MESSAGE } from '@/components/EmptyMessage'
 import { FONT_BAR_MODE_STATUS } from '@/components/FontStyle'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
-import NavBar from '@/components/NavBar'
-import NavBarPageActions from '@/components/NavBarPageActions'
-import NavSubBar from '@/components/NavSubBar'
-import ScreenshotModal from '@/components/ScreenshotModal'
+import PcPageShell from '@/components/PcPageShell'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import ToolbarModeText from '@/components/ToolbarModeText'
-import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
+import { usePcPageShell } from '@/hooks/usePcPageShell'
 import { usePageSetting } from '@/hooks/usePageSetting'
-import { useScreenshotShare } from '@/hooks/useScreenshotShare'
 import { useIsLoggedIn } from '@/hooks/useSession'
-import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import type { MarketDataState } from '@/markets/marketContract'
 import { EmptyMessageAreaContext } from '@/utils/emptyMessageArea'
 import type { sheetMenu } from '@/utils/marketMenu'
@@ -65,108 +60,91 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
   const [reset, setReset] = useState<HTMLDivElement | null>(null)
   const [countLabel, setCountLabel] = useState<string | undefined>()
   // 안내 문구를 본문 영역 전체의 한가운데에 그리기 위한 기준 요소.
-  const [emptyMessageArea, setEmptyMessageArea] = useState<HTMLDivElement | null>(null)
-  const screenshotRef = useRef<HTMLDivElement>(null)
-  useEffect(() => { setEmptyMessageArea(screenshotRef.current) }, [])
-  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
-  const { target: screenshotTarget, isOpen: isShareOpen, open: openScreenshot, close: closeScreenshot, copy, copyLabel, isCopying } = useScreenshotShare()
-  const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
+  const [emptyMessageArea, setEmptyMessageArea] = useState<HTMLElement | null>(null)
+  const shell = usePcPageShell()
+  const { mainRef } = shell
+  useEffect(() => { setEmptyMessageArea(mainRef.current) }, [mainRef])
   const tabLabel = isStock ? '종목' : '섹터'
   const tabIcon = isStock ? 'stock-single' : 'industry'
   return (
-    <div className="flex h-screen select-none flex-col overflow-hidden bg-ui-background" style={{ '--mine-accent': mineStrongColor } as CSSProperties}>
-      <NavBar />
-      <NavSubBar actions={<NavBarPageActions onOpenShare={() => openScreenshot(screenshotRef.current)} isScreenshotOpen={isShareOpen} onToggleSettings={() => setIsSettingsOpen(open => !open)} isSettingsOpen={isSettingsOpen} isSettingsOnLeft={isOnLeft} onToggleSettingsSide={toggleSide} />} />
-      <div className="flex min-h-0 flex-1">
-        {/* 캡처는 [툴바+본문] 열만 찍는다 — 설정창은 넣지 않는다. */}
-        <div ref={rowRef} className="main-settings-row relative z-10 flex min-h-0 min-w-0 flex-1 overflow-hidden bg-ui-background text-ui-white">
-          <div ref={screenshotRef} data-main-area className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background text-ui-white">
-            <div className="main-toolbar mt-[3px] mb-[8px] flex h-7 w-full shrink-0 items-center justify-between bg-ui-background/70 text-sm font-bold text-ui-white">
-              <div className="flex h-full shrink-0 items-center gap-2">
-                <ToolbarModeText page={page} label={label} showChevron menu={menu} />
+    <PcPageShell
+      shell={shell}
+      style={{ '--mine-accent': mineStrongColor } as CSSProperties}
+      screenshot={{
+        captureReady: isCaptureReady,
+        emptyPreview: isMineEmpty ? (
+          <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}>
+            <MineSetupBadgeLink to={mineSetupPath} onClick={shell.share.close} />
+          </EmptyLogoMessage>
+        ) : undefined,
+      }}
+      panel={panelState => (
+        <SettingsPanel
+          {...panel}
+          strongIndustryColor={mineStrongColor}
+          pageLabel={isStock ? 'Stock' : 'Sector'}
+          plainTabLabel={tabLabel}
+          sheetTabLabel={tabLabel}
+          plainTabIcon={tabIcon}
+          sheetTabIcon={tabIcon}
+          // SECTOR 화면에는 "n/n업종" 개수를 보이지 않는다(2026-11-15 사용자 결정). 종목 화면만 "n/n종목"을 보인다.
+          stockCountLabel={isStock ? countLabel : undefined}
+          // 저장·초기화는 기능 검토 전 임시 숨김. 재요청 시 새 버튼을 만들지 말고 이 옵션을 true로 바꿔 기존 버튼을 복원한다.
+          showPreferenceActions={false}
+          {...panelState}
+          sectionOrder={publishControls === null ? ['sheet'] : ['sheet', 'adminOps']}
+          taxonomyAtBottom
+          taxonomy={taxonomy}
+        >
+          <SettingsPanelGroup section="sheet">
+            {canEdit ? (
+              <>
+                <SettingItemFrame ref={setHistory} />
+                {editItems.includes('bulk') && <SettingItemFrame ref={setBulk} />}
+                {editItems.includes('excel') && <SettingItemFrame ref={setExcel} />}
+                {editItems.includes('reset') && <SettingItemFrame ref={setReset} />}
+              </>
+            ) : (
+              <div className="settings-empty-message"><span className="text-center">읽기 전용<br /><span className="text-ui-muted">{panel.alsoTaxonomies?.includes('MINE') === false ? null : '[내 기준] 모드만 쓰기 가능'}{readOnlyNote !== null && <><br />{readOnlyNote}</>}</span></span></div>
+            )}
+          </SettingsPanelGroup>
+          {publishControls !== null && (
+            <SettingsPanelGroup section="adminOps">
+              <div className="settings-plain-content">
+                <SettingItem title="MARKETRY 분류" description="내 기준을 MARKETRY로 업데이트·롤백">
+                  <div className="max-w-full settings-control-inset">{publishControls}</div>
+                </SettingItem>
               </div>
-              {/* 검색창(과 필터 초기화) — 표가 이 자리에 그린다. 돋보기 없이 왼쪽에 검색창을 늘 펼쳐 둔다(2026-12-23 사용자 결정). */}
-              <div ref={setToolbar} className="ml-1 flex h-full min-h-0 min-w-0 flex-1 items-center" />
-              <div data-capture-fit className={`${FONT_BAR_MODE_STATUS} flex min-w-0 items-center justify-end text-ui-muted`}>
-                <TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={mineStrongColor} className="ml-2" />
-              </div>
-            </div>
-            <EmptyMessageAreaContext.Provider value={emptyMessageArea}>
-              <div className="flex min-h-0 flex-1">
-                <div
-                  className={`flex min-h-0 min-w-0 flex-1 flex-col ${isStock ? '' : 'overflow-y-auto'}`}
-                  // 내 기준 업종 표의 번호 배지는 내 기준 모드 색을 쓴다.
-                  style={!isStock && taxonomy === 'MINE' ? { '--brand': mineStrongColor, '--brand-surface': `color-mix(in srgb, ${mineStrongColor} 60%, #0a0a0a)`, '--brand-surface-hover': 'color-mix(in srgb, var(--brand-surface) 80%, var(--brand))' } as CSSProperties : undefined}
-                >
-                  {/* 자료를 기다리는 동안에는 본문 자리에 로딩 원만 보여 주고 툴바와 설정창은 그대로 둔다. */}
-                  {state.status === 'loading' ? <MainLoading />
-                    : state.status === 'error' ? <MainLoadError onRetry={state.retry} />
-                      : children({ toolbar, history, bulk, excel, reset, setCountLabel })}
-                </div>
-              </div>
-            </EmptyMessageAreaContext.Provider>
-            <DisclaimerFooter />
-          </div>
-          <div className={`flex shrink-0 ${isOnLeft ? 'order-first' : ''}`}>
-            <SettingsPanel
-              {...panel}
-              strongIndustryColor={mineStrongColor}
-              pageLabel={isStock ? 'Stock' : 'Sector'}
-              plainTabLabel={tabLabel}
-              sheetTabLabel={tabLabel}
-              plainTabIcon={tabIcon}
-              sheetTabIcon={tabIcon}
-              // SECTOR 화면에는 "n/n업종" 개수를 보이지 않는다(2026-11-15 사용자 결정). 종목 화면만 "n/n종목"을 보인다.
-              stockCountLabel={isStock ? countLabel : undefined}
-              // 저장·초기화는 기능 검토 전 임시 숨김. 재요청 시 새 버튼을 만들지 말고 이 옵션을 true로 바꿔 기존 버튼을 복원한다.
-              showPreferenceActions={false}
-              isOpen={isSettingsOpen}
-              onOpenChange={setIsSettingsOpen}
-              isOnLeft={isOnLeft}
-              sectionOrder={publishControls === null ? ['sheet'] : ['sheet', 'adminOps']}
-              taxonomyAtBottom
-              taxonomy={taxonomy}
-            >
-              <SettingsPanelGroup section="sheet">
-                {canEdit ? (
-                  <>
-                    <SettingItemFrame ref={setHistory} />
-                    {editItems.includes('bulk') && <SettingItemFrame ref={setBulk} />}
-                    {editItems.includes('excel') && <SettingItemFrame ref={setExcel} />}
-                    {editItems.includes('reset') && <SettingItemFrame ref={setReset} />}
-                  </>
-                ) : (
-                  <div className="settings-empty-message"><span className="text-center">읽기 전용<br /><span className="text-ui-muted">{panel.alsoTaxonomies?.includes('MINE') === false ? null : '[내 기준] 모드만 쓰기 가능'}{readOnlyNote !== null && <><br />{readOnlyNote}</>}</span></span></div>
-                )}
-              </SettingsPanelGroup>
-              {publishControls !== null && (
-                <SettingsPanelGroup section="adminOps">
-                  <div className="settings-plain-content">
-                    <SettingItem title="MARKETRY 분류" description="내 기준을 MARKETRY로 업데이트·롤백">
-                      <div className="max-w-full settings-control-inset">{publishControls}</div>
-                    </SettingItem>
-                  </div>
-                </SettingsPanelGroup>
-              )}
-            </SettingsPanel>
-          </div>
+            </SettingsPanelGroup>
+          )}
+        </SettingsPanel>
+      )}
+    >
+      <div className="main-toolbar mt-[3px] mb-[8px] flex h-7 w-full shrink-0 items-center justify-between bg-ui-background/70 text-sm font-bold text-ui-white">
+        <div className="flex h-full shrink-0 items-center gap-2">
+          <ToolbarModeText page={page} label={label} showChevron menu={menu} />
+        </div>
+        {/* 검색창(과 필터 초기화) — 표가 이 자리에 그린다. 돋보기 없이 왼쪽에 검색창을 늘 펼쳐 둔다(2026-12-23 사용자 결정). */}
+        <div ref={setToolbar} className="ml-1 flex h-full min-h-0 min-w-0 flex-1 items-center" />
+        <div data-capture-fit className={`${FONT_BAR_MODE_STATUS} flex min-w-0 items-center justify-end text-ui-muted`}>
+          <TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={mineStrongColor} className="ml-2" />
         </div>
       </div>
-      {isShareOpen && (
-        <ScreenshotModal
-          onClose={closeScreenshot}
-          onCopy={copy}
-          copyLabel={copyLabel}
-          isCopying={isCopying}
-          screenshotTarget={screenshotTarget}
-          captureReady={isCaptureReady}
-          emptyPreview={isMineEmpty ? (
-            <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}>
-              <MineSetupBadgeLink to={mineSetupPath} onClick={closeScreenshot} />
-            </EmptyLogoMessage>
-          ) : undefined}
-        />
-      )}
-    </div>
+      <EmptyMessageAreaContext.Provider value={emptyMessageArea}>
+        <div className="flex min-h-0 flex-1">
+          <div
+            className={`flex min-h-0 min-w-0 flex-1 flex-col ${isStock ? '' : 'overflow-y-auto'}`}
+            // 내 기준 업종 표의 번호 배지는 내 기준 모드 색을 쓴다.
+            style={!isStock && taxonomy === 'MINE' ? { '--brand': mineStrongColor, '--brand-surface': `color-mix(in srgb, ${mineStrongColor} 60%, #0a0a0a)`, '--brand-surface-hover': 'color-mix(in srgb, var(--brand-surface) 80%, var(--brand))' } as CSSProperties : undefined}
+          >
+            {/* 자료를 기다리는 동안에는 본문 자리에 로딩 원만 보여 주고 툴바와 설정창은 그대로 둔다. */}
+            {state.status === 'loading' ? <MainLoading />
+              : state.status === 'error' ? <MainLoadError onRetry={state.retry} />
+                : children({ toolbar, history, bulk, excel, reset, setCountLabel })}
+          </div>
+        </div>
+      </EmptyMessageAreaContext.Provider>
+      <DisclaimerFooter />
+    </PcPageShell>
   )
 }

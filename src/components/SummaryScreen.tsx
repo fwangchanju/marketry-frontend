@@ -4,12 +4,9 @@ import ChangeRateBar from '@/components/ChangeRateBar'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import EmptyMessage, { MineSetupBadgeLink, EmptyLogoMessage, EMPTY_DATA_MESSAGE, EMPTY_FILTER_MESSAGE, EMPTY_MINE_MESSAGE } from '@/components/EmptyMessage'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
-import NavBar from '@/components/NavBar'
-import NavBarPageActions from '@/components/NavBarPageActions'
-import NavSubBar from '@/components/NavSubBar'
 import OverviewMap, { type OverviewMapItem } from '@/components/OverviewMap'
+import PcPageShell from '@/components/PcPageShell'
 import RankBars from '@/components/RankBars'
-import ScreenshotModal from '@/components/ScreenshotModal'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import { SettingsColorSection, SettingsStrongIndustryColorSection } from '@/components/settings/CommonSections'
 import { SettingsExcludeSection, SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
@@ -18,9 +15,7 @@ import { HiddenSummaryCaptureFrames, SortableSummaryScreenFrames } from '@/compo
 import MarketToolbar from '@/components/MarketToolbar'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import Toolbar from '@/components/Toolbar'
-import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
-import { useScreenshotShare } from '@/hooks/useScreenshotShare'
-import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
+import { usePcPageShell } from '@/hooks/usePcPageShell'
 import { useSummaryFrameOrder } from '@/hooks/useSummaryFrameOrder'
 import type { MarketColors, MarketFilters, MarketPanel, MarketScreenData } from '@/markets/marketContract'
 import { settingsPanelPropsOf } from '@/markets/marketPanel'
@@ -56,12 +51,9 @@ export default function SummaryScreen({ market, menu, taxonomy, filters, colors,
   const { valueRange, sectorExclusion } = filters
   const excludedSectorIds = sectorExclusion.excludedIds
   const excludedMarketValueTiers = valueRange.excluded
-  const mainRef = useRef<HTMLDivElement>(null)
   const fixedCaptureRef = useRef<HTMLDivElement>(null)
-  const { target: screenshotTarget, isOpen: isShareOpen, open: openScreenshot, close: closeScreenshot, copy, copyLabel, isCopying } = useScreenshotShare()
-  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
+  const shell = usePcPageShell()
   const { frameSensors, safeSummaryFrameOrder, handleFrameDragEnd, orderFrames } = useSummaryFrameOrder()
-  const { isOnLeft, toggleSide, rowRef } = useSettingsPanelSide()
   const badgeStyleProps = frameBadgeStyle(taxonomy, strongIndustryColor)
   const isExchange = features.exchangeTaxonomy && (taxonomy === 'KRX' || taxonomy === 'NXT')
 
@@ -89,52 +81,50 @@ export default function SummaryScreen({ market, menu, taxonomy, filters, colors,
   const toolbar = <MarketToolbar page="SUMMARY" market={market} menu={menu} right={<TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />} />
 
   return (
-    <div className="flex h-screen select-none flex-col overflow-hidden bg-ui-background">
-      <NavBar />
-      <NavSubBar actions={<NavBarPageActions onToggleSettings={() => setIsSettingsOpen(open => !open)} isSettingsOpen={isSettingsOpen} isSettingsOnLeft={isOnLeft} onToggleSettingsSide={toggleSide} onOpenShare={() => openScreenshot(mainRef.current)} isScreenshotOpen={isShareOpen} />} />
-      <div ref={rowRef} className="main-settings-row relative z-10 flex min-h-0 flex-1 overflow-hidden bg-ui-background text-ui-white">
-        {/* 스크린샷 대상 — 메인 영역(툴바부터 본문까지)이며 맨 아래 줄은 뺀다. */}
-        <div ref={mainRef} data-main-area className="flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">
-          <Toolbar>{toolbar}</Toolbar>
-          {/* 로딩·오류 원은 모든 페이지 공통 자리(MainAreaLoading)에 하나만 두고 틀은 모두 감춘다. */}
-          <div className="relative flex min-h-0 flex-1">
-            {features.timeWindowNotice}
-            {state.status === 'loading' ? (
-              <MainLoading />
-            ) : state.status === 'error' ? (
-              <MainLoadError onRetry={state.retry} />
-            ) : isMineEmpty ? mineGuide : overview.items.length === 0 ? (
-              <div className="relative flex-1"><EmptyMessage message={tree.length === 0 ? EMPTY_DATA_MESSAGE : EMPTY_FILTER_MESSAGE} topClass="top-0" /></div>
-            ) : (
-              <div className="flex min-h-0 min-w-0 flex-1">
-                {/* 캡처 복제본에서는 가로 스크롤 래퍼가 스크롤바 자리만큼 아래·오른쪽을 잘라 내서, 캡처 중에는 스크롤을 풀어 둔다. */}
-                <div className={`flex min-h-0 min-w-0 flex-1 bg-ui-background ${isShareOpen ? 'overflow-visible' : 'overflow-x-auto'}`}>
-                  <SortableSummaryScreenFrames frames={frames} order={safeSummaryFrameOrder} sensors={frameSensors} onDragEnd={handleFrameDragEnd} {...badgeStyleProps} />
-                </div>
-              </div>
-            )}
-          </div>
-          <DisclaimerFooter rightContent={<ChangeRateBar swatches={legendSwatches} />} />
-        </div>
-        <div className={`flex shrink-0 ${isOnLeft ? 'order-first' : ''}`}>
-          <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} sectionOrder={SECTION_ORDER} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Summary" taxonomyAtBottom isOpen={isSettingsOpen} onOpenChange={setIsSettingsOpen} isOnLeft={isOnLeft}>
-            <SettingsPanelGroup section="composition">
-              <SettingsMarketValueSection isMine={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} showDivider={false} currencyUnit={market.currencyUnit} />
-              <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
-            </SettingsPanelGroup>
-            <SettingsPanelGroup section="special">
-              <SettingsColorSection {...colors.scaleSection} />
-              <SettingsStrongIndustryColorSection {...colors.strongSection} />
-            </SettingsPanelGroup>
-          </SettingsPanel>
-        </div>
-      </div>
-      {isShareOpen && (
+    <PcPageShell
+      shell={shell}
+      screenshot={{
+        captureReady: state.status !== 'loading',
+        emptyPreview: isMineEmpty && state.status === 'ready' ? mineGuide : undefined,
+        fixedSummaryCaptureRef: fixedCaptureRef,
+        frameCaptureOptions: frameCaptureOptionsFor(safeSummaryFrameOrder),
+      }}
+      after={shell.share.isOpen && (
         <HiddenSummaryCaptureFrames captureRef={fixedCaptureRef} frameCount={frames.length} frames={captureFrames} toolbar={<Toolbar className="summary-capture-toolbar">{toolbar}</Toolbar>} frameWidth={SUMMARY_CAPTURE_FRAME_WIDTH} {...badgeStyleProps} />
       )}
-      {screenshotTarget && (
-        <ScreenshotModal onClose={closeScreenshot} onCopy={copy} copyLabel={copyLabel} isCopying={isCopying} screenshotTarget={screenshotTarget} captureReady={state.status !== 'loading'} emptyPreview={isMineEmpty && state.status === 'ready' ? mineGuide : undefined} fixedSummaryCaptureRef={fixedCaptureRef} frameCaptureOptions={frameCaptureOptionsFor(safeSummaryFrameOrder)} />
+      panel={panelState => (
+        <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} sectionOrder={SECTION_ORDER} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Summary" taxonomyAtBottom {...panelState}>
+          <SettingsPanelGroup section="composition">
+            <SettingsMarketValueSection isMine={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} showDivider={false} currencyUnit={market.currencyUnit} />
+            <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
+          </SettingsPanelGroup>
+          <SettingsPanelGroup section="special">
+            <SettingsColorSection {...colors.scaleSection} />
+            <SettingsStrongIndustryColorSection {...colors.strongSection} />
+          </SettingsPanelGroup>
+        </SettingsPanel>
       )}
-    </div>
+    >
+      <Toolbar>{toolbar}</Toolbar>
+      {/* 로딩·오류 원은 모든 페이지 공통 자리(MainAreaLoading)에 하나만 두고 틀은 모두 감춘다. */}
+      <div className="relative flex min-h-0 flex-1">
+        {features.timeWindowNotice}
+        {state.status === 'loading' ? (
+          <MainLoading />
+        ) : state.status === 'error' ? (
+          <MainLoadError onRetry={state.retry} />
+        ) : isMineEmpty ? mineGuide : overview.items.length === 0 ? (
+          <div className="relative flex-1"><EmptyMessage message={tree.length === 0 ? EMPTY_DATA_MESSAGE : EMPTY_FILTER_MESSAGE} topClass="top-0" /></div>
+        ) : (
+          <div className="flex min-h-0 min-w-0 flex-1">
+            {/* 캡처 복제본에서는 가로 스크롤 래퍼가 스크롤바 자리만큼 아래·오른쪽을 잘라 내서, 캡처 중에는 스크롤을 풀어 둔다. */}
+            <div className={`flex min-h-0 min-w-0 flex-1 bg-ui-background ${shell.share.isOpen ? 'overflow-visible' : 'overflow-x-auto'}`}>
+              <SortableSummaryScreenFrames frames={frames} order={safeSummaryFrameOrder} sensors={frameSensors} onDragEnd={handleFrameDragEnd} {...badgeStyleProps} />
+            </div>
+          </div>
+        )}
+      </div>
+      <DisclaimerFooter rightContent={<ChangeRateBar swatches={legendSwatches} />} />
+    </PcPageShell>
   )
 }
