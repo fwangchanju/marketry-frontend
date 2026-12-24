@@ -26,7 +26,7 @@ export default function SnapshotMobile({ market }: { market: SnapshotMarket }) {
   // MOBILE은 PC와 모드 선택이 섞이지 않게 자기 저장 이름을 쓴다(한국과 같다).
   const { pathname } = useLocation()
   const { taxonomy } = useSnapshotTaxonomy(market, 'mobile.modeSelection')
-  const source = useSnapshotMarketSummary(market, taxonomy)
+  const source = useSnapshotMarketSummary(market, taxonomy, false, true)
   const { tree, isLoading, isIndexLoading, isIndexFetching, settingPrefix, currencyUnit } = source
   const tierRange = useSnapshotTierRange(settingPrefix, currencyUnit)
   const { excludedIds: excludedSectorIds } = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
@@ -44,6 +44,7 @@ export default function SnapshotMobile({ market }: { market: SnapshotMarket }) {
         excludedTiers: tierRange.excludedMarketValueTiers,
         selectableDepth: 3,
         isIndexPending: isIndexLoading || isIndexFetching,
+        isDailyBasis: true,
         colors: { colorScale, strongIndustryColor },
         mapPreview: { groups, marketValueDepthRange: null, weightedAvgDepthRange: null, simpleAvgDepthRange: null, upDownCountDepthRange: null, tile: mapTileMethod(), colorScale, labelMinAreaPercent: 2, stockLabelMode: 'both', decimalPlaces: 1, topPickSectorKeys: NO_TOP_PICKS, strongIndustryColor, currencyUnit, sectorTags: tagById, showSectorLinkIcon: false },
         routes: { map: snapshotRouteFrom(pathname, '/map', market) },

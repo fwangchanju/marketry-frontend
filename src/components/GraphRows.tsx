@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import { ChevronRightIcon } from '@/components/icons/AppIcons'
 import FlowLine from '@/components/FlowLine'
+import FlowValueBadge from '@/components/FlowValueBadge'
 import type { RankColumnItem } from '@/utils/rankItems'
 import RankBarTrack from '@/components/RankBarTrack'
 import type { FlowSeries } from '@/utils/dayFlow'
 import { FRAME_BADGE_CLASS, type frameBadgeStyle } from '@/utils/frameBadge'
-import { isLightColor, resolveHeatmapColor, resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
+import { resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { RANK_AXIS_BREAK_GAP_PX, buildRankAxis } from '@/utils/rankAxis'
-import { toPctSigned } from '@/utils/format'
 
 const DECIMALS = 1
 const VALUE_WIDTH = 64
@@ -59,7 +59,6 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
           if (item.hiddenCount !== undefined) return <div key={row.key} className={`${rowClass} text-ui-muted`} onMouseEnter={() => onHover(null)}><span role="img" aria-label={item.sectorName} className={`w-[134px] shrink-0 px-1 font-bold ${view === 'bar' ? 'text-right' : ''}`}>⋮</span></div>
           const nameClass = `min-w-0 max-w-full truncate px-1 font-bold ${view === 'bar' ? 'text-right' : 'text-left'}`
           const nameColor = item.isReference ? highlightColor : 'var(--ui-white)'
-          const badgeColor = item.isReference ? highlightColor : resolveHeatmapColor(item.value, colorScale)
           return (
             <div
               key={row.key}
@@ -92,9 +91,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
                       downColor={item.isReference ? highlightColor : resolveHeatmapExtremeColor(-1, colorScale)}
                     />
                   </div>
-                  <span className="mr-1 w-[66px] shrink-0 rounded-sm py-0.5 text-center text-[15px] font-bold tabular-nums" style={{ backgroundColor: badgeColor, color: badgeColor.startsWith('#') && isLightColor(badgeColor) ? 'var(--ui-surface)' : 'var(--ui-white)' }}>
-                    {toPctSigned(item.value, DECIMALS)}
-                  </span>
+                  <FlowValueBadge value={item.value} referenceColor={item.isReference ? highlightColor : undefined} colorScale={colorScale} decimalPlaces={DECIMALS} className="mr-1 w-[66px] py-0.5 text-[15px]" />
                 </>
               )}
               {hasNext && !item.isReference && <ChevronRightIcon className="pointer-events-none absolute top-1/2 right-1 h-4 w-4 -translate-y-1/2 text-ui-muted" aria-hidden="true" />}

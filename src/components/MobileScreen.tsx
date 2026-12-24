@@ -8,6 +8,7 @@ import { MOBILE_PATH_CANVAS_ZOOM, mobilePathBarLeftShift } from '@/utils/mobileP
 import PathBar, { type PathCrumb } from '@/components/PathBar'
 import MobileMapHeatmapFrame from '@/components/MobileMapHeatmapFrame'
 import { MAP_MOBILE_CAPTURE_FRAME_HEIGHT, SUMMARY_CAPTURE_FRAME_WIDTH } from '@/utils/screenshotToPreview'
+import { GraphFlowMobileButton } from '@/components/GraphFlowButton'
 import MobileGraphBars, { type MobileGraphItem } from '@/components/MobileGraphBars'
 import Spinner, { MOBILE_LOADING_SIZE_CLASS } from '@/components/Spinner'
 import { useMobileGroupView } from '@/hooks/useMobileGroupView'
@@ -29,6 +30,8 @@ import MarketToolbar from '@/components/MarketToolbar'
 import Toolbar from '@/components/Toolbar'
 import type { RouteMarket } from '@/utils/mobileMarketRoutes'
 import { useCarriedBoxSize } from '@/hooks/useCarriedBoxSize'
+import { useDayFlow } from '@/markets/useDayFlow'
+import { groupFlow } from '@/utils/dayFlow'
 import type { MarketColors, MarketScreenData } from '@/markets/marketContract'
 import type { marketMenu } from '@/utils/marketMenu'
 import type { MarketValueExclusions } from '@/utils/marketValueTier'
@@ -40,6 +43,8 @@ type MobileSectorItem = {
   changeRate: number
   node: FilteredHeatmapSectorNode | null
   stocks: HeatmapItem[]
+  // 등락률 평균을 만든 종목들. 하루 흐름 선도 같은 종목으로 계산한다.
+  averageItems: HeatmapItem[]
   currentMarketValue?: number
   simpleAvg?: number | null
   advancers?: number
@@ -64,6 +69,7 @@ function toMobileSectorItem(node: FilteredHeatmapSectorNode, path: string, summa
     unchanged: summary.unchanged,
     node,
     stocks,
+    averageItems: summary.items,
   }
 }
 
@@ -82,6 +88,7 @@ function toDirectStocksItem(stocks: HeatmapItem[], parentPath: string): MobileSe
     unchanged: stocks.filter(stock => changeDirectionOf(stock.changeRate) === 'flat').length,
     node: null,
     stocks,
+    averageItems: stocks,
     isDirectStocks: true,
   }
 }
@@ -96,6 +103,8 @@ export interface MobileMarketData {
   selectableDepth: number
   // 지수를 받거나 다시 받는 중. 막대와 지수를 함께 그리려고 기다린다.
   isIndexPending: boolean
+  // 화면의 등락률이 전일 종가 대비인지. 아니면 하루 흐름 선을 쓰지 않는다(PC GRAPH와 같다).
+  isDailyBasis: boolean
   colors: Pick<MarketColors, 'colorScale' | 'strongIndustryColor'>
   // 종목 지도로 스와이프할 때 따라올 미리보기. 박스 크기는 이 화면이 넣는다.
   mapPreview: Omit<ComponentProps<typeof Heatmap>, 'boxSizeMarketCapRatio' | 'heightClassName' | 'onSelectSector' | 'onExcludeSector' | 'selfSectorName' | 'depth' | 'zoomOutRequestDepth' | 'onZoomOutComplete' | 'canExclude' | 'stockPopupOnHover'>
@@ -126,7 +135,7 @@ function readSavedMobileView(): SavedMobileView | null {
 }
 
 export default function MobileScreen({ data }: { data: MobileMarketData }) {
-  const { market, scope, filteredNodes, excludedTiers, selectableDepth, isIndexPending, mapPreview, routes, menu, routeMarket, chartMarket, onSelectIndex } = data
+  const { market, scope, filteredNodes, excludedTiers, selectableDepth, isIndexPending, isDailyBasis, mapPreview, routes, menu, routeMarket, chartMarket, onSelectIndex } = data
   const { colorScale, strongIndustryColor } = data.colors
   const { tree: rootNodes, label: marketLabel, indexBars, state } = market
   // 화면 확대 차단은 공통 셸(MobileMapShell)이 zoomMode로 관리한다. 종목 지도는 확대한 화면 안을 이동할 수 있다.
@@ -334,14 +343,24 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reduceToDepth는 매 렌더 새 함수이고 depth로 충분히 갱신된다
   }, [depth])
 
+  // 막대 ↔ 하루 흐름 선. 아이콘을 보이는 조건은 PC GRAPH와 같고, 켜 둔 채로 단계를 오가도 유지된다(2026-12-24 사용자 결정).
+  const { replay, rangeStart } = market.period
+  const canShowFlow = isDailyBasis && rangeStart === null && replay !== null && !replay.isOpen
+  // 하루 재생은 PC에만 있다. MOBILE은 선을 그릴 시각 목록만 쓰고 툴바에는 재생 버튼을 넘기지 않는다.
+  const toolbarMarket = { ...market, period: { ...market.period, replay: null, isReplayPending: false } }
+  const [prefersFlow, setPrefersFlow] = useLocalPersistedState('mobile.graphFlowView', false)
+  const isFlowView = canShowFlow && prefersFlow
+  const dayFlow = useDayFlow(market.id, replay?.times ?? null, isFlowView)
+  const flow = isFlowView ? dayFlow.data?.flow ?? null : null
+
   const graphItems: MobileGraphItem[] = viewMode === 'stock'
-    ? stockContextItems.map(stock => ({ key: stock.stockCode, name: stock.alias ?? stock.stockName, value: stock.changeRate, onSelect: () => openStockChart(stock) }))
-    : marketItems.map(item => ({ key: item.key, name: item.name, value: item.changeRate, onSelect: () => selectSector(item.name) }))
+    ? stockContextItems.map(stock => ({ key: stock.stockCode, name: stock.alias ?? stock.stockName, value: stock.changeRate, series: flow?.changeRates[stock.stockCode], onSelect: () => openStockChart(stock) }))
+    : marketItems.map(item => ({ key: item.key, name: item.name, value: item.changeRate, series: flow ? groupFlow(item.averageItems, flow, false) : undefined, onSelect: () => selectSector(item.name) }))
   const isError = state.status === 'error'
   const refetch = state.status === 'error' ? state.retry : undefined
   // 지수 막대가 다른 조회에서 오므로 지수까지 준비된 뒤 한 번에 그린다. 다시 받는 중에도 값이 바뀌며 줄이 밀리지 않게 기다린다.
   const isLoading = state.status === 'loading' || (!isError && isIndexPending)
-  const referenceItems: MobileGraphItem[] = indexBars.flatMap(bar => bar.value === null ? [] : [{ key: bar.key, name: bar.name, value: bar.value, reference: true }])
+  const referenceItems: MobileGraphItem[] = indexBars.flatMap(bar => bar.value === null ? [] : [{ key: bar.key, name: bar.name, value: bar.value, series: dayFlow.data?.indexFlows.get(bar.key), reference: true }])
   if (!major && !mid && viewMode === 'sector') graphItems.push(...referenceItems.map(item => onSelectIndex ? { ...item, onSelect: () => onSelectIndex(item.key) } : item))
 
   // 어느 쪽으로 밀어도 MAP으로 간다. 도착할 MAP이 그룹 보기면 미리보기도 그룹 보기로 그린다.
@@ -369,9 +388,10 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
         nextPreview={mapSwipePreview}
         previousPreview={mapSwipePreview}
         pageTitle="GRAPH"
+        topAction={canShowFlow ? <GraphFlowMobileButton isOn={isFlowView} onToggle={() => setPrefersFlow(!isFlowView)} /> : null}
         boxSizeDisabled
         toolbar={
-          <Toolbar><MarketToolbar page="GRAPH" market={market} menu={menu} right={null} /></Toolbar>
+          <Toolbar><MarketToolbar page="GRAPH" market={toolbarMarket} menu={menu} right={null} /></Toolbar>
         }
         frameHeight={MAP_MOBILE_CAPTURE_FRAME_HEIGHT * frameScale}
         frame={<div className="flex flex-col" style={frameStyle}>
@@ -385,7 +405,9 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
         <div className="min-h-0 flex-1">
         {isLoading ? <div className="flex h-full items-center justify-center"><Spinner delayReveal showElapsed className={MOBILE_LOADING_SIZE_CLASS} /></div>
           : isError ? <div className="flex h-full items-center justify-center"><LoadErrorLogo onRetry={refetch} /></div>
-            : <MobileGraphBars items={graphItems} colorScale={colorScale} highlightColor={strongIndustryColor} />}
+            : isFlowView && !flow
+              ? <div className="flex h-full items-center justify-center">{dayFlow.isError ? <LoadErrorLogo onRetry={() => void dayFlow.refetch()} /> : <Spinner delayReveal showElapsed className={MOBILE_LOADING_SIZE_CLASS} />}</div>
+              : <MobileGraphBars items={graphItems} flowSlotCount={isFlowView && replay ? replay.slotCount : null} colorScale={colorScale} highlightColor={strongIndustryColor} />}
         </div>
         </div>
         </div>
