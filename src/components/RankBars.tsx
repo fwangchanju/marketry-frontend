@@ -1,3 +1,4 @@
+import { GRAPH_NAME_CELL_CLASS, GRAPH_NAME_TEXT_CLASS } from '@/components/graphNameStyle'
 import { useRef } from 'react'
 import EmptyMessage, { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
 import { useElementSize } from '@/hooks/useElementSize'
@@ -13,7 +14,7 @@ const FONT_WIDTH_DIVISOR = 15 // 틀 폭 ÷ 이 값을 넘게 키우지 않는�
 const FONT_MIN = 10
 const FONT_MAX = 16
 const NAME_WIDTH_EM = 6.6 // 항목명 칸 폭(글자 크기의 배수)
-const VALUE_WIDTH_EM = 4 // 숫자 칸 폭(글자 크기의 배수)
+const VALUE_WIDTH_EM = 5 // 숫자 칸 폭(글자 크기의 배수)
 const BAR_HEIGHT_RATIO = 0.6 // 줄 높이에 대한 막대 높이 비율
 const BAR_MAX_FONT_RATIO = 1.6 // 막대 높이 상한(글자 크기의 배수)
 
@@ -67,7 +68,7 @@ export default function RankBars({
           : undefined
         const selectable = !isEllipsis && (indexMarket ? onSelectIndex !== undefined : !item.isReference && onSelectSector !== undefined)
         const bar = axis.barOf(item)
-        const nameClassName = 'max-w-full truncate px-1 whitespace-nowrap text-right font-bold'
+        const nameClassName = `max-w-full truncate px-1 whitespace-nowrap font-bold ${GRAPH_NAME_TEXT_CLASS}`
         const nameColor = item.isReference ? highlightColor : isEllipsis ? 'var(--ui-muted)' : 'var(--ui-white)'
         return (
           // 텔레그램 발송이 이미지에 그려진 숫자를 그대로 캡션에 쓰도록 렌더러가 읽어 가는 값이다 — 업종 막대만 담고 지수·생략 줄은 뺀다.
@@ -76,7 +77,7 @@ export default function RankBars({
             data-capture-row={isEllipsis || item.isReference ? undefined : JSON.stringify({ name: item.sectorName, value: toValueLabel(item.value, decimalPlaces) })}
             className="flex min-h-0 flex-1 items-center gap-2"
           >
-            <div className="flex shrink-0 justify-end" style={{ width: nameWidth }}>
+            <div className={`flex shrink-0 ${GRAPH_NAME_CELL_CLASS}`} style={{ width: nameWidth }}>
               {selectable ? (
                 <button
                   type="button"

@@ -225,8 +225,8 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
           ) : (
             <ScrollArea overlay scrollLabel="그래프 본문" className="-mb-[19.5px] min-h-0 flex-1" contentClassName="flex min-h-full flex-col pb-[19.5px]">
               <div className="flex min-w-0 flex-1">
-                <GraphRows title={isFlowView ? '그룹 흐름' : showDelta ? `그룹 ${beforeMinutes}분 전 대비 (${unit})` : `그룹 등락률 (${unit})`} rows={groupRows} hasNext {...rowProps} />
-                <GraphRows title={isFlowView ? leadTitle : `${leadTitle} (${unit})`} rows={leadRows} action={<LeadPickButtons pick={leadPick} onChange={setLeadPick} colorScale={colorScale} />} {...rowProps} />
+                <GraphRows title={isFlowView ? '그룹 흐름' : showDelta ? `그룹 ${beforeMinutes}분 전 대비` : '그룹 등락률'} rows={groupRows} unit={unit} hasNext {...rowProps} />
+                <GraphRows title={leadTitle} rows={leadRows} unit={unit} action={<LeadPickButtons pick={leadPick} onChange={setLeadPick} colorScale={colorScale} />} {...rowProps} />
               </div>
             </ScrollArea>
           )}

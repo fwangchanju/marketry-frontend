@@ -1,10 +1,11 @@
+import { GRAPH_NAME_CELL_CLASS } from '@/components/graphNameStyle'
 import { useMemo, useState, type ReactNode } from 'react'
 import ChangeRateBar from '@/components/ChangeRateBar'
 import CompareLeadButton from '@/components/CompareLeadButton'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import EmptyMessage, { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
 import FlowLine from '@/components/FlowLine'
-import FlowValueBadge from '@/components/FlowValueBadge'
+import FlowValue from '@/components/FlowValue'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
 import MarketFlagIcon from '@/components/MarketFlagIcon'
 import PcPageShell from '@/components/PcPageShell'
@@ -90,7 +91,7 @@ export default function CompareScreen({ columns, lead, onToggleLead, state, colo
               {columns.map(column => <CompareHead key={column.id} column={column} isSorted={sortBy === column.id} colorScale={colorScale} onSort={() => setPickedSort(column.id)} />)}
               {rows.map(row => (
                 <div key={row.name} data-compare-row={row.name} className="group contents">
-                  <div className="flex min-w-0 items-center border-t border-ui-white/10 pl-1 font-bold group-hover:bg-ui-white/10"><span className="truncate">{row.name}</span></div>
+                  <div className={`flex min-w-0 items-center border-t border-ui-white/10 px-1 font-bold group-hover:bg-ui-white/10 ${GRAPH_NAME_CELL_CLASS}`}><span className="truncate">{row.name}</span></div>
                   {columns.map(column => <CompareCellView key={column.id} cell={row.cells[column.id]} slotCount={column.slotCount} colorScale={colorScale} />)}
                 </div>
               ))}
@@ -116,7 +117,7 @@ function CompareHead({ column, isSorted, colorScale, onSort }: { column: Compare
       </span>
       <span className="flex min-h-[25px] w-full items-center justify-between gap-2">
         <span className="truncate text-[15px] font-bold text-[var(--brand)]">{index.name}</span>
-        {index.value !== null && <FlowValueBadge value={index.value} referenceColor={BRAND} colorScale={colorScale} decimalPlaces={1} className={VALUE_CLASS} />}
+        {index.value !== null && <FlowValue value={index.value} colorScale={colorScale} decimalPlaces={1} className={VALUE_CLASS} />}
       </span>
       <span className="block min-h-0 w-full flex-1"><FlowLine series={index.series} slotCount={slotCount} upColor={BRAND} downColor={BRAND} showEnd={false} /></span>
     </button>
@@ -131,7 +132,7 @@ function CompareCellView({ cell, slotCount, colorScale }: { cell: CompareCell | 
           <div className="h-full max-h-[44px] min-w-0 flex-1">
             <FlowLine series={cell.series} slotCount={slotCount} upColor={resolveHeatmapExtremeColor(1, colorScale)} downColor={resolveHeatmapExtremeColor(-1, colorScale)} showEnd={false} />
           </div>
-          <FlowValueBadge value={cell.value} colorScale={colorScale} decimalPlaces={1} className={VALUE_CLASS} />
+          <FlowValue value={cell.value} colorScale={colorScale} decimalPlaces={1} className={VALUE_CLASS} />
         </>
       )}
     </div>
