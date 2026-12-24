@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import { TOOLBAR_SIDE_GUTTER } from '@/utils/mobilePathBar'
 import { MOBILE_PANEL_CLASS, MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_SCALE, MOBILE_POPUP_STRETCH_CLASS, MOBILE_POPUP_TOUCH_VARS, MOBILE_POPUP_Z_CLASS, mobilePopupMinWidth, mobilePopupTopAboveToolbar } from '@/utils/mobilePopupScale'
 import { useMobileToolbar } from './MobileToolbarContext'
-import { useSwallowOutsideTap } from '@/utils/swallowNextClick'
 
 // 화면 폭 393px(가용 381px)에 5종 모두 들어간다.
 const POPUP_FIXED_SCALE = MOBILE_POPUP_SCALE
@@ -24,9 +23,6 @@ type Props = {
 
 export default function ToolbarPopup({ open, triggerRef, popupRef, ariaLabel, className, children, gapPx = 4 }: Props) {
   const { isMobile } = useMobileToolbar()
-  // MOBILE에서 바깥을 눌러 닫을 때 그 누름이 아래 화면까지 눌리지 않게 한다.
-  useSwallowOutsideTap(open && isMobile, [popupRef, triggerRef])
-
   // 팝업이 열려 있는 동안 레이아웃이 바뀔 수 있어 매 렌더마다 트리거를 다시 측정한다.
   // 상태를 두면 effect 안의 setState로 연쇄 렌더가 생기므로 DOM 스타일을 직접 갱신한다.
   useLayoutEffect(() => {

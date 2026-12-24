@@ -62,6 +62,17 @@ export function CheckIcon(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+// 끊어진 사슬 — 링크 팝업의 "없음" 줄(2026-12-24 사용자 결정). LinkIcon과 같은 굵기·기울기다.
+export function UnlinkIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="m18.84 12.25 1.72-1.71a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="m5.17 11.75-1.71 1.71a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+      <path d="M8 2v3M2 8h3M16 19v3M19 16h3" />
+    </svg>
+  )
+}
+
 // 지도 링크(같은 색끼리 모으기) — 비스듬한 사슬. 툴바 버튼·링크 팝업 제목·그룹명 앞에 같이 쓴다(2026-12-23 사용자 결정).
 export function LinkIcon(props: SVGProps<SVGSVGElement>) {
   return (

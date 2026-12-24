@@ -1,11 +1,11 @@
 import KindBadge, { type BadgeKind } from '@/components/KindBadge'
+import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { ChevronRightIcon } from '@/components/icons/AppIcons'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { appConfirm } from '@/utils/appDialogBus'
 import { mobileViewport } from '@/utils/mobileViewport'
 import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_SCALE, MOBILE_POPUP_Z_CLASS, mobilePopupTop } from '@/utils/mobilePopupScale'
-import { swallowNextClick } from '@/utils/swallowNextClick'
 
 export interface PopupContent {
   title: string
@@ -142,16 +142,7 @@ interface PopupBodyProps {
 function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose, mobileEnlarged }: PopupBodyProps) {
   const elRef = useRef<HTMLDivElement>(null)
   // MOBILE 팝업이 떠 있을 때 바깥을 누르면 팝업만 닫고, 그 누름이 아래 업종·종목까지 눌려 이동하지 않게 한다(2026-11-27 사용자 제보).
-  useEffect(() => {
-    if (!mobileEnlarged) return
-    const onDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && elRef.current?.contains(event.target)) return
-      swallowNextClick()
-      onClose()
-    }
-    document.addEventListener('pointerdown', onDown, true)
-    return () => document.removeEventListener('pointerdown', onDown, true)
-  }, [mobileEnlarged, onClose])
+  useCloseOnOutside(mobileEnlarged, onClose, [elRef], { swallowTap: true })
   // MOBILE 팝업은 길게 누르는 동안(손가락을 떼기 전에) 열린다. 떼는 순간의 클릭이 팝업에 닿아 바로 닫히지 않게,
   // 팝업 위에서 누르기 시작한 클릭만 받는다. 시간으로 막으면 클릭이 늦게 올 때 뚫린다(2026-11-25 재현).
   const pressedRef = useRef(false)

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { createPortal } from 'react-dom'
 import { compareKoreanText } from '@/utils/koreanSort'
 import { SEARCH_MAX_LENGTH } from '@/utils/sectorSearch'
@@ -135,24 +136,13 @@ export default function ColumnFilterButton({ label, getOptions, optionOrder, lab
     setPosition({ top: rect.bottom + DROPDOWN_GAP_PX, left })
   }, [isOpen])
 
+  useCloseOnOutside(isOpen, () => setIsOpen(false), [popupRef, triggerRef])
   useEffect(() => {
     if (!isOpen) return
     const close = () => setIsOpen(false)
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node
-      if (popupRef.current?.contains(target) || triggerRef.current?.contains(target)) return
-      close()
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close()
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
     window.addEventListener('resize', close)
     window.addEventListener('scroll', close)
     return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('resize', close)
       window.removeEventListener('scroll', close)
     }

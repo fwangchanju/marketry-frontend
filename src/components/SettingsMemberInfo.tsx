@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
+import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { useLocation } from 'react-router-dom'
 import { InfoIcon } from '@/components/icons/AppIcons'
 import { exchangeNameOf } from '@/utils/markets'
@@ -27,20 +28,7 @@ const NONE = <span className="text-ui-muted">–</span>
 export function SettingsMemberInfoPopover({ onClose }: { onClose: () => void }) {
   const exchangeName = exchangeNameOf(useLocation().pathname)
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Element | null
-      if (ref.current?.contains(target as Node) || target?.closest('[data-settings-member-info-toggle]')) return
-      onClose()
-    }
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [onClose])
+  useCloseOnOutside(true, onClose, [ref, '[data-settings-member-info-toggle]'])
   const rows: { group?: string; label: string; guest: boolean }[] = [
     { group: 'MODE', label: 'MARKETRY', guest: true },
     { label: exchangeName, guest: true },

@@ -38,7 +38,7 @@ export default function RangeExcludedStocks({ excludedStocks, chartMarket }: Pro
   const rootRef = useRef<HTMLSpanElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
 
-  useCloseOnOutside(isOpen, setIsOpen, rootRef, popupRef)
+  useCloseOnOutside(isOpen, () => setIsOpen(false), [rootRef, popupRef])
 
   const isPopupOpen = isOpen
   const hasExcluded = excludedStocks.length > 0

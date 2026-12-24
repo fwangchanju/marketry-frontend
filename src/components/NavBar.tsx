@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
+import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { Link, useLocation } from 'react-router-dom'
 import { useSession, useLogout, useSessionKeepAlive, useLocalDevLogin } from '@/hooks/useSession'
 import { useLoginGate } from '@/hooks/useLoginGate'
@@ -59,26 +60,12 @@ export default function NavBar({ hideAccount = false, staticMode = false, banner
   // 로그인 상태면 동일하게 선제 갱신한다.
   useSessionKeepAlive((session?.authenticated ?? false) && !isDevSignupPending)
 
-  useEffect(() => {
-    if (!isProfileMenuOpen) return
-
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      if (!profileMenuRef.current?.contains(event.target as Node)) setIsProfileMenuOpen(false)
-    }
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsProfileMenuOpen(false)
-        profileButtonRef.current?.focus()
-      }
-    }
-
-    document.addEventListener('pointerdown', closeOnOutsideClick)
-    document.addEventListener('keydown', closeOnEscape)
-    return () => {
-      document.removeEventListener('pointerdown', closeOnOutsideClick)
-      document.removeEventListener('keydown', closeOnEscape)
-    }
-  }, [isProfileMenuOpen])
+  useCloseOnOutside(isProfileMenuOpen, () => setIsProfileMenuOpen(false), [profileMenuRef], {
+    onEscape: () => {
+      setIsProfileMenuOpen(false)
+      profileButtonRef.current?.focus()
+    },
+  })
 
   // 계정 메뉴가 열려 있는 동안만 헤더를 아래 줄(아이콘 줄, z-30)보다 위에 둔다 — 안 그러면 메뉴 위쪽이 그 줄에 가려진다.
   // 로고·프로필은 이 60px 줄(위 4px 띄움)의 중심선(32px)에 두고, 28px 메뉴 줄이 바로 아래에서 이어진다.

@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { createPortal } from 'react-dom'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
 import { SearchIcon } from '@/components/icons/AppIcons'
@@ -6,7 +7,6 @@ import StockSearchList, { STOCK_SEARCH_LIST_WIDTH_CLASS } from '@/components/Sto
 import { STOCK_SEARCH_QUERY_MAX_LENGTH, useStockSearch, type StockSearchRow } from '@/hooks/useStockSearch'
 import type { HeatmapSectorNode } from '@/types/api'
 import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_Z_CLASS, mobilePopupTopBelowHeader } from '@/utils/mobilePopupScale'
-import { swallowNextClick } from '@/utils/swallowNextClick'
 
 // PC 툴바의 돋보기 — 배지 바탕 없이 상단 영역 아이콘과 같은 규격이다(2026-12-19). 공유 이미지에는 담지 않는다.
 export function MapStockSearchChip({ isOpen, disabled, onToggle, buttonRef }: { isOpen: boolean; disabled: boolean; onToggle: () => void; buttonRef: RefObject<HTMLButtonElement | null> }) {
@@ -60,17 +60,8 @@ export default function MapStockSearch({ nodes, hiddenReasons = NO_HIDDEN_REASON
     if (isMobile) setTop(mobilePopupTopBelowHeader(triggerRef.current))
   }, [isMobile, triggerRef])
 
-  useEffect(() => {
-    const onDown = (event: PointerEvent) => {
-      const target = event.target as Node
-      if (popupRef.current?.contains(target) || triggerRef.current?.contains(target)) return
-      // MOBILE은 바깥 누름이 창만 닫고 아래 화면은 누르지 않는다. PC는 지도 위 어두운 막이 누름을 받는다.
-      if (isMobile) swallowNextClick()
-      onClose()
-    }
-    document.addEventListener('pointerdown', onDown, true)
-    return () => document.removeEventListener('pointerdown', onDown, true)
-  }, [isMobile, onClose, triggerRef])
+  // MOBILE은 바깥 누름이 창만 닫고, PC는 지도 위 어두운 막이 누름을 받는다. Esc는 차트 화면까지 닫지 않게 아래 창 안에서 처리한다.
+  useCloseOnOutside(true, onClose, [popupRef, triggerRef], { onEscape: null, swallowTap: isMobile })
 
   const select = (row: StockSearchRow) => {
     if (!hiddenReasons.has(row.code)) onSelect(row)

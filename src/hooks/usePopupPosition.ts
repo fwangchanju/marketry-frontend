@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
+import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 
 export interface PopupPosition {
   top: number
@@ -49,36 +50,22 @@ export function usePopupPosition(
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onOpen은 매 렌더 새 함수라 deps에 넣으면 무한루프
   }, [isOpen, position])
 
+  useCloseOnOutside(isOpen, () => setIsOpen(false), [popupRef, triggerRef])
+
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen || !closeOnScroll) return
 
     const close = () => setIsOpen(false)
-    const handlePointerDown = (e: MouseEvent) => {
-      const target = e.target as Node
-      if (popupRef.current?.contains(target) || triggerRef.current?.contains(target)) return
-      close()
-    }
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close()
-    }
     // capture 없이 window 자체의 scroll(페이지 스크롤)만 감지 — capture:true였으면
     // 팝업 내부 목록의 overflow-y-auto 스크롤까지 잡혀서 즉시 닫혀버림.
     const settingsScroller = triggerRef.current?.closest('.settings-panel-tab-content')
-    if (closeOnScroll) {
-      window.addEventListener('scroll', close)
-      settingsScroller?.addEventListener('scroll', close)
-    }
-    document.addEventListener('mousedown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
+    window.addEventListener('scroll', close)
+    settingsScroller?.addEventListener('scroll', close)
     return () => {
-      document.removeEventListener('mousedown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
-      if (closeOnScroll) {
-        window.removeEventListener('scroll', close)
-        settingsScroller?.removeEventListener('scroll', close)
-      }
+      window.removeEventListener('scroll', close)
+      settingsScroller?.removeEventListener('scroll', close)
     }
-  }, [closeOnScroll, isOpen, setIsOpen, triggerRef, popupRef])
+  }, [closeOnScroll, isOpen, setIsOpen, triggerRef])
 
   return position
 }

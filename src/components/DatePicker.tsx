@@ -6,10 +6,12 @@ import { useQueries } from '@tanstack/react-query'
 import { getSnapshotDays } from '@/api/heatmap'
 import { heatmapKeys } from '@/hooks/queryKeys'
 import { LoadErrorLogo } from '@/components/LoadState'
-import { CalendarIcon, ChevronDownIcon } from '@/components/icons/AppIcons'
+import { CalendarIcon } from '@/components/icons/AppIcons'
+import { CalendarArrow, CalendarChoice, CalendarChoices, CalendarDayButton, CalendarTitleButton, CalendarWeekdays } from '@/components/CalendarParts'
+import { addMonths, monthCells, toMonthKey, toShownMonth, WEEKDAY_LABELS, type ShownMonth } from '@/utils/calendarMonth'
 import ToolbarPopup from '@/components/ToolbarPopup'
 import { popupBadgeClass } from '@/components/popupBadgeStyle'
-import { MOBILE_TOUCH_MIN_HEIGHT_CLASS, MOBILE_TOUCH_MIN_SIZE_CLASS } from '@/utils/mobilePopupScale'
+import { MOBILE_TOUCH_MIN_HEIGHT_CLASS } from '@/utils/mobilePopupScale'
 import { useMobileToolbar } from '@/components/MobileToolbarContext'
 import { IconCornerDownRight } from '@tabler/icons-react'
 import { useSnapshotDays, useTradingDayGap } from '@/hooks/useHeatmap'
@@ -101,8 +103,6 @@ function usePeriodStart(market: CalendarMarket, liveDate: string | null, months:
   return findPeriodStart([...previous, ...current, ...next], baseDate)
 }
 
-const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토']
-
 interface Props {
   market: CalendarMarket
   // 지금 화면에 보이는 지도의 스냅샷 시각(ISO). 달력이 처음 보여 줄 달과 선택 표시를 정한다.
@@ -123,48 +123,18 @@ interface Props {
   holidayColor?: string
 }
 
-interface ShownMonth {
-  year: number
-  monthIndex: number
-}
-
 interface PickedDay {
   date: string
   snapshotTime: string
 }
 
-const toShownMonth = (isoDate: string): ShownMonth => ({
-  year: Number(isoDate.slice(0, 4)),
-  monthIndex: Number(isoDate.slice(5, 7)) - 1,
-})
-
-const toMonthKey = ({ year, monthIndex }: ShownMonth) => `${year}-${String(monthIndex + 1).padStart(2, '0')}`
-
 const maxMonth = (a: ShownMonth, b: ShownMonth) => (toMonthKey(a) >= toMonthKey(b) ? a : b)
-
-const addMonths = (month: ShownMonth, delta: number): ShownMonth => {
-  const moved = new Date(month.year, month.monthIndex + delta, 1)
-  return { year: moved.getFullYear(), monthIndex: moved.getMonth() }
-}
 
 // 월 선택 화면의 한 칸 — 그 달의 종가 지도 목록을 받아서 비어 있으면(데이터가 없는 달) 누르지 못하게 한다. 받기 전이나 오류일 때는 막지 않는다.
 function MonthChoice({ market, month, isCurrent, isLive, isAllowed, onChoose }: { market: CalendarMarket; month: ShownMonth; isCurrent: boolean; isLive: boolean; isAllowed: boolean; onChoose: () => void }) {
   const { data: days } = useCalendarDays(market, toMonthKey(month), { retry: 1 })
   const isEmpty = days !== undefined && days.length === 0
-  const disabled = !isAllowed || isEmpty
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      aria-pressed={isCurrent}
-      onClick={onChoose}
-      className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 ${isLive ? 'border-brand' : 'border-transparent'} ${
-        isCurrent ? 'bg-transparent font-normal text-ui-white hover:bg-brand-surface' : disabled ? 'cursor-not-allowed bg-transparent text-ui-muted' : 'bg-transparent text-ui-white hover:bg-brand-surface'
-      }`}
-    >
-      {month.monthIndex + 1}월
-    </button>
-  )
+  return <CalendarChoice isCurrent={isCurrent} isNow={isLive} disabled={!isAllowed || isEmpty} onClick={onChoose}>{month.monthIndex + 1}월</CalendarChoice>
 }
 
 type MonthGridView = 'day' | 'month' | 'year'
@@ -230,14 +200,7 @@ function MonthGrid({ market, holidayColor, month, onMoveMonth, onSetMonth, isMon
   const isNextMonthDisabled = liveDate !== null && monthKey >= liveDate.slice(0, 7)
   const isNextYearDisabled = liveDate !== null && toMonthKey(addMonths(month, 12)) > liveDate.slice(0, 7)
 
-  const firstWeekday = new Date(month.year, month.monthIndex, 1).getDay()
-  const daysInMonth = new Date(month.year, month.monthIndex + 1, 0).getDate()
-  const monthCells: (number | null)[] = [
-    ...Array.from({ length: firstWeekday }, () => null),
-    ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
-  ]
-  // 모든 달을 6주 높이로 고정해 월 이동 시 달력 팝업 높이가 흔들리지 않게 한다.
-  const cells: (number | null)[] = [...monthCells, ...Array.from({ length: 42 - monthCells.length }, () => null)]
+  const { firstWeekday, daysInMonth, cells } = monthCells(month)
   const koreaHolidays = useKoreanCalendarHolidays(monthKey, cells, liveDate, !isSnapshotMarket(market))
   const japanTimes = useSnapshotTimes(market)
   const japanDates = new Set((japanTimes.data ?? []).map(time => time.slice(0, 10)))
@@ -268,39 +231,25 @@ function MonthGrid({ market, holidayColor, month, onMoveMonth, onSetMonth, isMon
           <div className="mb-1 flex items-center justify-between">
             {showPrevButton ? (
               <span className="flex items-center">
-                <button type="button" aria-label="이전 해" disabled={isPreviousYearEmpty} onClick={() => onMoveMonth(yearStepTarget ? monthDiffOf(monthKey, yearStepTarget) : -12)} className="flex h-7 w-7 items-center justify-center border-0 bg-transparent text-ui-text hover:text-brand disabled:cursor-not-allowed disabled:text-ui-muted disabled:hover:text-ui-muted">
-                  <ChevronDownIcon className="h-4 w-4 rotate-90" />
-                  <ChevronDownIcon className="-ml-2.5 h-4 w-4 rotate-90" />
-                </button>
-                <button type="button" aria-label="이전 달" disabled={isPreviousMonthEmpty} onClick={() => onMoveMonth(-1)} className="flex h-7 w-7 items-center justify-center border-0 bg-transparent text-ui-text hover:text-brand disabled:cursor-not-allowed disabled:text-ui-muted disabled:hover:text-ui-muted">
-                  <ChevronDownIcon className="h-4 w-4 rotate-90" />
-                </button>
+                <CalendarArrow label="이전 해" direction="previous" double disabled={isPreviousYearEmpty} onClick={() => onMoveMonth(yearStepTarget ? monthDiffOf(monthKey, yearStepTarget) : -12)} />
+                <CalendarArrow label="이전 달" direction="previous" disabled={isPreviousMonthEmpty} onClick={() => onMoveMonth(-1)} />
               </span>
             ) : <span className="h-7 w-14" />}
             {/* 년을 누르면 년 선택, 월을 누르면 월 선택이 나온다. */}
             <span className="flex items-center gap-1">
-              <button type="button" aria-label="년 선택" onClick={() => openView('year')} className="border-0 bg-transparent p-0 font-roboto-latin font-normal tabular-nums text-ui-white hover:text-brand">{month.year}년</button>
-              <button type="button" aria-label="월 선택" onClick={() => openView('month')} className="border-0 bg-transparent p-0 font-roboto-latin font-normal tabular-nums text-ui-white hover:text-brand">{month.monthIndex + 1}월</button>
+              <CalendarTitleButton label="년 선택" onClick={() => openView('year')}>{month.year}년</CalendarTitleButton>
+              <CalendarTitleButton label="월 선택" onClick={() => openView('month')}>{month.monthIndex + 1}월</CalendarTitleButton>
             </span>
             {showNextButton ? (
               <span className="flex items-center">
-                <button type="button" aria-label="다음 달" disabled={isNextMonthDisabled} onClick={() => onMoveMonth(1)} className="flex h-7 w-7 items-center justify-center border-0 bg-transparent text-ui-text hover:text-brand disabled:cursor-not-allowed disabled:text-ui-muted disabled:hover:text-ui-muted">
-                  <ChevronDownIcon className="h-4 w-4 -rotate-90" />
-                </button>
-                <button type="button" aria-label="다음 해" disabled={isNextYearDisabled} onClick={() => onMoveMonth(12)} className="flex h-7 w-7 items-center justify-center border-0 bg-transparent text-ui-text hover:text-brand disabled:cursor-not-allowed disabled:text-ui-muted disabled:hover:text-ui-muted">
-                  <ChevronDownIcon className="h-4 w-4 -rotate-90" />
-                  <ChevronDownIcon className="-ml-2.5 h-4 w-4 -rotate-90" />
-                </button>
+                <CalendarArrow label="다음 달" direction="next" disabled={isNextMonthDisabled} onClick={() => onMoveMonth(1)} />
+                <CalendarArrow label="다음 해" direction="next" double disabled={isNextYearDisabled} onClick={() => onMoveMonth(12)} />
               </span>
             ) : <span className="h-7 w-14" />}
           </div>
           {/* 날짜 영역은 요일 줄을 뺀 나머지 높이를 모두 차지해서, 로딩 원이 그 영역 정중앙에 놓인다(날짜 줄이 5줄인 달도 마찬가지). */}
           <div className="flex min-h-[13.5rem] flex-col">
-        <div className="mb-0.5 grid grid-cols-7 border-b border-ui-border text-center text-[13px] font-normal text-ui-muted">
-          {WEEKDAY_LABELS.map(label => (
-            <span key={label} className="py-1">{label}</span>
-          ))}
-        </div>
+            <CalendarWeekdays />
         <div className="relative flex-1">
           <div className="grid grid-cols-7 grid-rows-6 text-center font-roboto-latin tabular-nums" aria-busy={isLoading}>
             {cells.map((day, index) => {
@@ -323,27 +272,16 @@ function MonthGrid({ market, holidayColor, month, onMoveMonth, onSetMonth, isMon
               return (
                 <div key={date} className={`relative my-0.5 flex h-7 items-center justify-center ${MOBILE_TOUCH_MIN_HEIGHT_CLASS}`}>
                   {hasBand && <span aria-hidden="true" className={`absolute inset-y-0 bg-ui-control ${bandShape}`} />}
-                  <button
-                    type="button"
-                    disabled={selectable === false}
-                    aria-pressed={selected}
-                    aria-current={isToday ? 'date' : undefined}
+                  <CalendarDayButton
+                    day={day}
+                    isToday={isToday}
+                    isSelected={selected}
+                    isHoliday={isHoliday}
+                    holidayColor={holidayColor}
+                    disabled={!selectable}
                     onClick={() => onPick(date, closingTimeByDate.get(date))}
-                    onMouseEnter={() => { if (selectable !== false) onHoverDate?.(date) }}
-                    onMouseLeave={() => onHoverDate?.(null)}
-                    className={`relative flex h-7 w-7 items-center justify-center rounded-full border-2 ${MOBILE_TOUCH_MIN_SIZE_CLASS} ${isToday ? 'border-brand' : 'border-transparent'} ${
-                      selected
-                        ? 'bg-brand-surface font-semibold text-ui-white'
-                        : isToday
-                          ? `bg-transparent font-semibold text-ui-white ${selectable ? 'hover:bg-brand-surface hover:text-ui-white' : 'cursor-not-allowed'}`
-                        : selectable
-                          ? 'bg-transparent text-ui-white hover:bg-brand-surface hover:text-ui-white'
-                          : `cursor-not-allowed bg-transparent ${isHoliday && holidayColor ? '' : 'text-ui-muted'}`
-                    }`}
-                    style={!selected && !isToday && isHoliday && holidayColor ? { color: holidayColor } : undefined}
-                  >
-                    {day}
-                  </button>
+                    onHover={isOver => onHoverDate?.(isOver ? date : null)}
+                  />
                 </div>
               )
             })}
@@ -356,26 +294,16 @@ function MonthGrid({ market, holidayColor, month, onMoveMonth, onSetMonth, isMon
         <>
           <div className="mb-1 flex items-center justify-between">
             <span className="flex items-center">
-              <button type="button" aria-label="이전 10년" disabled={pickerYear <= 2020} onClick={() => setPickerYear(year => Math.max(2020, year - 10))} className="flex h-7 w-7 items-center justify-center border-0 bg-transparent text-ui-text hover:text-brand disabled:cursor-not-allowed disabled:text-ui-muted disabled:hover:text-ui-muted">
-                <ChevronDownIcon className="h-4 w-4 rotate-90" />
-                <ChevronDownIcon className="-ml-2.5 h-4 w-4 rotate-90" />
-              </button>
-              <button type="button" aria-label="이전 해" disabled={pickerYear <= 2020} onClick={() => setPickerYear(year => Math.max(2020, year - 1))} className="flex h-7 w-7 items-center justify-center border-0 bg-transparent text-ui-text hover:text-brand disabled:cursor-not-allowed disabled:text-ui-muted disabled:hover:text-ui-muted">
-                <ChevronDownIcon className="h-4 w-4 rotate-90" />
-              </button>
+              <CalendarArrow label="이전 10년" direction="previous" double disabled={pickerYear <= 2020} onClick={() => setPickerYear(year => Math.max(2020, year - 10))} />
+              <CalendarArrow label="이전 해" direction="previous" disabled={pickerYear <= 2020} onClick={() => setPickerYear(year => Math.max(2020, year - 1))} />
             </span>
-            <button type="button" aria-label="년 선택" onClick={() => { setDecadeStart(Math.floor(pickerYear / 10) * 10); setView('year') }} className="border-0 bg-transparent p-0 font-roboto-latin font-normal tabular-nums text-ui-white hover:text-brand">{pickerYear}년</button>
+            <CalendarTitleButton label="년 선택" onClick={() => { setDecadeStart(Math.floor(pickerYear / 10) * 10); setView('year') }}>{pickerYear}년</CalendarTitleButton>
             <span className="flex items-center">
-              <button type="button" aria-label="다음 해" disabled={liveYear !== null && pickerYear >= liveYear} onClick={() => setPickerYear(year => year + 1)} className="flex h-7 w-7 items-center justify-center border-0 bg-transparent text-ui-text hover:text-brand disabled:cursor-not-allowed disabled:text-ui-muted disabled:hover:text-ui-muted">
-                <ChevronDownIcon className="h-4 w-4 -rotate-90" />
-              </button>
-              <button type="button" aria-label="다음 10년" disabled={liveYear !== null && pickerYear >= liveYear} onClick={() => setPickerYear(year => (liveYear !== null ? Math.min(liveYear, year + 10) : year + 10))} className="flex h-7 w-7 items-center justify-center border-0 bg-transparent text-ui-text hover:text-brand disabled:cursor-not-allowed disabled:text-ui-muted disabled:hover:text-ui-muted">
-                <ChevronDownIcon className="h-4 w-4 -rotate-90" />
-                <ChevronDownIcon className="-ml-2.5 h-4 w-4 -rotate-90" />
-              </button>
+              <CalendarArrow label="다음 해" direction="next" disabled={liveYear !== null && pickerYear >= liveYear} onClick={() => setPickerYear(year => year + 1)} />
+              <CalendarArrow label="다음 10년" direction="next" double disabled={liveYear !== null && pickerYear >= liveYear} onClick={() => setPickerYear(year => (liveYear !== null ? Math.min(liveYear, year + 10) : year + 10))} />
             </span>
           </div>
-          <div className="grid min-h-[13.5rem] grid-cols-4 content-center gap-y-3 font-roboto-latin tabular-nums" role="group" aria-label="월 선택">
+          <CalendarChoices label="월 선택">
             {Array.from({ length: 12 }, (_, monthIndex) => {
               const choice = { year: pickerYear, monthIndex }
               return (
@@ -390,41 +318,32 @@ function MonthGrid({ market, holidayColor, month, onMoveMonth, onSetMonth, isMon
                 />
               )
             })}
-          </div>
+          </CalendarChoices>
         </>
       )}
       {view === 'year' && (
         <>
           <div className="mb-1 flex items-center justify-between">
-            <button type="button" aria-label="이전 10년" disabled={decadeStart <= 2020} onClick={() => setDecadeStart(start => start - 10)} className="flex h-7 w-7 items-center justify-center border-0 bg-transparent text-ui-text hover:text-brand disabled:cursor-not-allowed disabled:text-ui-muted disabled:hover:text-ui-muted">
-              <ChevronDownIcon className="h-4 w-4 rotate-90" />
-            </button>
+            <CalendarArrow label="이전 10년" direction="previous" disabled={decadeStart <= 2020} onClick={() => setDecadeStart(start => start - 10)} />
             <span className="font-roboto-latin font-normal tabular-nums">{decadeStart} - {decadeStart + 9}</span>
-            <button type="button" aria-label="다음 10년" disabled={liveYear !== null && decadeStart + 10 > liveYear} onClick={() => setDecadeStart(start => start + 10)} className="flex h-7 w-7 items-center justify-center border-0 bg-transparent text-ui-text hover:text-brand disabled:cursor-not-allowed disabled:text-ui-muted disabled:hover:text-ui-muted">
-              <ChevronDownIcon className="h-4 w-4 -rotate-90" />
-            </button>
+            <CalendarArrow label="다음 10년" direction="next" disabled={liveYear !== null && decadeStart + 10 > liveYear} onClick={() => setDecadeStart(start => start + 10)} />
           </div>
-          <div className="grid min-h-[13.5rem] grid-cols-4 content-center gap-y-3 font-roboto-latin tabular-nums" role="group" aria-label="년 선택 목록">
+          <CalendarChoices label="년 선택 목록">
             {/* 올해가 마지막이다 — 그 뒤 연도는 칸 자체를 그리지 않는다. */}
             {Array.from({ length: 12 }, (_, offset) => decadeStart - 1 + offset).filter(year => liveYear === null || year <= liveYear).map(year => {
-              const disabled = year < 2000
-              const isOutsideDecade = year < decadeStart || year > decadeStart + 9
               return (
-                <button
+                <CalendarChoice
                   key={year}
-                  type="button"
-                  disabled={disabled}
-                  aria-pressed={year === month.year}
+                  isCurrent={year === month.year}
+                  isNow={year === liveYear}
+                  isDimmed={year < decadeStart || year > decadeStart + 9}
                   onClick={() => { setPickerYear(year); setView('month') }}
-                  className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 ${year === liveYear ? 'border-brand' : 'border-transparent'} ${
-                    year === month.year ? 'bg-transparent font-normal text-ui-white hover:bg-brand-surface' : disabled ? 'cursor-not-allowed bg-transparent text-ui-surface' : isOutsideDecade ? 'bg-transparent text-ui-muted hover:bg-brand-surface' : 'bg-transparent text-ui-white hover:bg-brand-surface'
-                  }`}
                 >
                   {year}
-                </button>
+                </CalendarChoice>
               )
             })}
-          </div>
+          </CalendarChoices>
         </>
       )}
     </div>
@@ -468,7 +387,7 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
   // 하루·기간 달력의 왼쪽 달(오른쪽은 그 다음 달). 두 모드가 같은 달 데이터 캐시를 공유한다.
   const [rangeLeftMonth, setRangeLeftMonth] = useState<ShownMonth>(() => toShownMonth(new Date().toISOString()))
 
-  useCloseOnOutside(isOpen, setIsOpen, rootRef, popupRef)
+  useCloseOnOutside(isOpen, () => setIsOpen(false), [rootRef, popupRef])
 
   // 하루 모드에서 넘어오면 선택 날짜를 시작일로 유지한다. 이미 적용한 기간을 다시 열면 두 날짜를 복원한다.
   const prepareRange = (selectedStart: PickedDay | null = null) => {
