@@ -4,10 +4,9 @@ import DisclaimerNotice from '@/components/DisclaimerNotice'
 import MarketryLogo from '@/components/MarketryLogo'
 
 const destinations = [
-  { label: '종목 지도', path: '/map/korea' },
-  { label: '그룹 지도', path: '/summary/korea' },
-  { label: '그룹 등락률', path: '/graph/korea' },
-  { label: '가이드', path: '/info/guide' },
+  { label: 'MAP', path: '/map/korea' },
+  { label: 'GRAPH', path: '/graph/korea' },
+  { label: 'GUIDE', path: '/info/guide' },
 ]
 
 export default function MobileSummaryPage() {

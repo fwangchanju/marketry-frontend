@@ -129,7 +129,7 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
         sectorExclusion,
       }}
       colors={colorSettings}
-      routes={{ summary: snapshotRouteFrom(pathname, '/summary', market), graph: snapshotRouteFrom(pathname, '/graph', market) }}
+      routes={{ graph: snapshotRouteFrom(pathname, '/graph', market) }}
       routeMarket={routeMarket}
       panel={snapshotPanel({ market, taxonomy, selectTaxonomy, snapshotTime: publishedAt, draftKeyMap: mapDraftKeyMap, tabStorageName: tabStorage.map })}
     />

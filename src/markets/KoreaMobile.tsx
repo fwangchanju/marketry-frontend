@@ -14,8 +14,8 @@ import { usePageSetting } from '@/hooks/usePageSetting'
 import { profileSettingKey } from '@/utils/settingsSchema'
 import { isInDepthRange } from '@/utils/sectorDepth'
 
-// 한국 MOBILE 그룹 지도·그룹 등락률의 데이터를 공통 화면에 넘긴다.
-export default function KoreaMobile({ mode }: { mode: 'sector' | 'graph' }) {
+// 한국 MOBILE 그룹 등락률의 데이터를 공통 화면에 넘긴다.
+export default function KoreaMobile() {
   const navigate = useNavigate()
   const settings = useKoreaSettings({ allowChangeRateMode: true, defaultTaxonomy: 'MARKETRY', taxonomyStorageKey: 'mobile.modeSelection' })
   const { market, taxonomy, isLoading, filteredRootNodes, maxDepth, excludedMarketValueTiers, colorScale, strongIndustryColor, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, topPickSectorKeys, boxLabelMinAreaPercent, stockLabelMode } = settings
@@ -26,7 +26,6 @@ export default function KoreaMobile({ mode }: { mode: 'sector' | 'graph' }) {
   const tagById = useMemo(() => sectorTagsById(settings.rootNodes, sectorTags), [settings.rootNodes, sectorTags])
   return (
     <MobileScreen
-      mode={mode}
       data={{
         market: koreaMarketData(settings, index.indexBars, isLoading),
         scope: market,
@@ -41,8 +40,8 @@ export default function KoreaMobile({ mode }: { mode: 'sector' | 'graph' }) {
           // 도착 화면(MapScreen)의 MOBILE과 같은 행 지표를 써야 전환 뒤 첫 행이 바뀌지 않는다.
           captureRowMetric: isInDepthRange(simpleAvgDepthRange, 0) && !isInDepthRange(weightedAvgDepthRange, 0) ? 'simpleAvgChangeRate' : 'weightedAvgChangeRate',
         },
-        routes: { summary: marketRoute('/summary', market), graph: marketRoute('/graph', market), map: marketRoute('/map', market) },
-        menus: { summary: marketMenu('/summary', market, true), graph: marketMenu('/graph', market, true) },
+        routes: { map: marketRoute('/map', market) },
+        menu: marketMenu('/graph', market, true),
         routeMarket: 'korea',
         chartMarket: 'korea',
         onSelectIndex: key => navigate(marketRoute('/graph', key === 'market-index:KOSPI' ? 'KOSPI' : 'KOSDAQ'), { replace: true }),

@@ -482,8 +482,8 @@ export default function Heatmap({
             key={sector.sectorName}
             sector={sector}
             depthOffset={depth}
-            // MOBILE 종목 지도는 그룹 이름 띠를 한 번 눌러도 들어가지 않는다 — 그룹 팝업의 › 아이콘으로만 들어간다(2026-12-09 사용자 결정).
-            onSelectSector={mobilePopupEnlarged ? noop : handleSelectSector}
+            // MOBILE 종목 지도는 그룹 이름 띠를 한 번 눌러도 들어가지 않는다 — 그룹 팝업의 › 아이콘으로만 들어간다(2026-12-09 사용자 결정). 그룹 보기에서는 SECTOR처럼 한 번 눌러 들어간다.
+            onSelectSector={mobilePopupEnlarged && !groupView ? noop : handleSelectSector}
             onOpenPopup={handleOpenPopup}
             onClosePopup={handleClosePopup}
             stockPopupOnHover={stockPopupOnHover}

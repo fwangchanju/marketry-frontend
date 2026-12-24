@@ -89,7 +89,7 @@ export default function KoreaMap() {
         sectorExclusion: settings.sectorExclusion,
       }}
       colors={settings.colors}
-      routes={{ summary: marketRoute('/summary', market), graph: marketRoute('/graph', market) }}
+      routes={{ graph: marketRoute('/graph', market) }}
       routeMarket="korea"
       panel={koreaPanel({ selectTaxonomy: settingsModalProps.onSelectTaxonomy, snapshotTime: data?.taxonomyUpdatedAt })}
     />
