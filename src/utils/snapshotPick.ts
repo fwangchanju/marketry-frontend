@@ -46,8 +46,14 @@ export function nextMonthKey(month: string): string {
 }
 
 // 일본·미국은 스냅샷 시각 목록(시각 문자열)만 받으므로 날짜 기준 항목으로 바꿔 같은 규칙을 쓴다.
+// 하루에 5분 시세가 여러 개면 그날의 마지막 시각 하나만 남긴다. 첫 시각을 쓰면 지난 날짜가 종가가 아니라 개장 직후 시세로 열린다(2026-12-24 일본).
 export function snapshotTimesAsDays(times: readonly string[]): CloseDay[] {
-  return times.map(time => ({ date: time.slice(0, 10), snapshotTime: time }))
+  const lastTimes = new Map<string, string>()
+  for (const time of times) {
+    const date = time.slice(0, 10)
+    if (time > (lastTimes.get(date) ?? '')) lastTimes.set(date, time)
+  }
+  return [...lastTimes].map(([date, snapshotTime]) => ({ date, snapshotTime }))
 }
 
 // 하루에 시세가 여러 개인 시장(미국: 프리마켓·정규장·애프터마켓 5분 시세)에서 종가 줄만 고른다(2026-11-27).

@@ -62,3 +62,9 @@ test('다음 달 이름은 해를 넘긴다', () => {
   assert.equal(nextMonthKey('2026-12'), '2027-01')
   assert.equal(nextMonthKey('2026-01'), '2026-02')
 })
+
+test('하루에 시세가 여러 개면 그날의 마지막 시각으로 옮긴다', () => {
+  const days = snapshotTimesAsDays(['2026-12-18T15:35:00', '2026-12-21T09:05:00', '2026-12-21T12:00:00', '2026-12-21T15:35:00'])
+  assert.equal(resolveSnapshotOnOrBefore(days, '2026-12-21'), '2026-12-21T15:35:00')
+  assert.equal(resolveRangeStartSnapshot(days, '2026-12-19', null), '2026-12-21T15:35:00')
+})
