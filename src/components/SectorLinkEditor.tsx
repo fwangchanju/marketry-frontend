@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
-import { CloseIcon, LinkIcon, UnlinkIcon } from '@/components/icons/AppIcons'
+import { CloseIcon, LinkIcon, TranslucentIcon, UnlinkIcon } from '@/components/icons/AppIcons'
 import { SECTOR_TAG_COLORS } from '@/utils/sectorTags'
 import NewBadge from '@/components/NewBadge'
 
@@ -67,6 +67,8 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
 }) {
   const popupRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<number | null>(null)
+  // 팝업이 비쳐 뒤 지도가 보인다(2026-12-24 사용자 결정). 흐린 채로도 그룹을 옮길 수 있고, 다시 열면 선명하다.
+  const [isTranslucent, setIsTranslucent] = useState(false)
 
   const closeAndFocus = () => {
     onClose()
@@ -103,12 +105,15 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
       role="dialog"
       aria-label="링크"
       data-capture-ignore
-      className="pointer-events-auto w-[380px] max-w-[calc(100%-16px)] select-none rounded-md border border-ui-border bg-ui-panel px-2.5 pb-2.5 pt-2 text-ui-white shadow-2xl"
+      className={`pointer-events-auto w-[380px] max-w-[calc(100%-16px)] select-none rounded-md border border-ui-border bg-ui-panel px-2.5 pb-2.5 pt-2 text-ui-white shadow-2xl ${isTranslucent ? 'opacity-65' : ''}`}
     >
       <div className="flex items-center gap-2 border-b border-ui-border px-0.5 pb-1.5">
         <LinkIcon strokeWidth={2} className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="text-base font-bold">링크</span>
         <span className="min-w-0 flex-1 truncate text-xs text-ui-muted">컬러가 비슷한 그룹을 가까이 모으기</span>
+        <button type="button" aria-label="흐리게" aria-pressed={isTranslucent} onClick={() => setIsTranslucent(value => !value)} className={`-mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 hover:bg-ui-control ${isTranslucent ? 'text-[var(--brand)]' : 'text-ui-white'}`}>
+          <TranslucentIcon className="h-4 w-4" aria-hidden="true" />
+        </button>
         <button type="button" aria-label="닫기" onClick={closeAndFocus} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ui-white hover:bg-ui-control">
           <CloseIcon className="h-4 w-4" aria-hidden="true" />
         </button>
