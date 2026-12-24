@@ -8,8 +8,6 @@ import { marketRoute } from '@/utils/marketRoute'
 import { SECTOR_KOREA, STOCK_KOREA } from '@/utils/sheetRoutes'
 import { useSession } from '@/hooks/useSession'
 import { isAdminSession } from '@/utils/adminAccess'
-import MarketFlagIcon from '@/components/MarketFlagIcon'
-import { flagForPath } from '@/utils/marketFlag'
 
 interface MenuLink {
   to: string
@@ -124,7 +122,6 @@ export default function NavSubBar({ actions }: Props) {
   const chartLink = snapshotSegment ? { ...CHART_LINK, to: `/chart/${snapshotSegment}` } : CHART_LINK
   const viewLinks = [...baseLinks, chartLink]
   const links = isAdmin ? [...viewLinks, ...sheetLinks, ADMIN_LINK] : [...viewLinks, ...sheetLinks]
-  const currentFlag = flagForPath(location.pathname)
 
   const isLinkActive = (to: string) => {
     if (to === marketRoute('/map', 'ALL_STOCK')) return location.pathname.startsWith('/map/')
@@ -138,12 +135,6 @@ export default function NavSubBar({ actions }: Props) {
 
   return (
     <div className="settings-side-nav fixed bottom-0 left-0 top-[90px] z-30 flex w-20 flex-col items-stretch bg-ui-panel px-2 pb-[24px] pt-[55px] text-xs">
-      {/* 지금 보는 시장의 국기: 맨 위 빈 자리(첫 메뉴 위 55px)의 가로 가운데에 둔다. 윗선은 메인 툴바 시장 배지의 윗선과 같다. 시장 화면에서만 보인다. */}
-      {currentFlag && (
-        <div data-nav-market-flag className="pointer-events-none absolute left-1/2 top-[8.75px] -translate-x-1/2">
-          <MarketFlagIcon flag={currentFlag} />
-        </div>
-      )}
       <div data-nav-menus className="flex h-full flex-col items-stretch gap-1">
         {links.map(link => (
           <div key={link.to} data-nav-menu-item className={`relative flex w-full items-center${link.admin ? ' mt-auto' : ''}${link.label === 'Sector' ? ' mt-14' : ''}`}>
