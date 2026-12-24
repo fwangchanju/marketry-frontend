@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import { ChevronRightIcon } from '@/components/icons/AppIcons'
 import FlowLine from '@/components/FlowLine'
+import FlowValueBadge from '@/components/FlowValueBadge'
 import type { RankColumnItem } from '@/utils/rankItems'
 import RankBarTrack from '@/components/RankBarTrack'
 import type { FlowSeries } from '@/utils/dayFlow'
 import { FRAME_BADGE_CLASS, type frameBadgeStyle } from '@/utils/frameBadge'
-import { isLightColor, resolveHeatmapColor, resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
+import { resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { RANK_AXIS_BREAK_GAP_PX, buildRankAxis } from '@/utils/rankAxis'
-import { toPctSigned } from '@/utils/format'
 
 const DECIMALS = 1
 const VALUE_WIDTH = 64
@@ -46,7 +46,8 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
   const reservedWidth = VALUE_WIDTH + (axis.hasBreak ? RANK_AXIS_BREAK_GAP_PX : 0)
   return (
     <section aria-label={title} className="flex min-w-0 flex-1 flex-col">
-      <div className={`flex h-8 shrink-0 items-center justify-between ${hasNext ? 'pr-6' : ''}`}>
+      {/* 배지 높이는 경로 줄(PathBar, 28px)과 같은 자리다. 아래 줄들은 32px 아래에서 시작한다. */}
+      <div className={`mb-1 flex h-7 shrink-0 items-center justify-between ${hasNext ? 'pr-6' : ''}`}>
         <h2 className={badge.badgeClassName ?? FRAME_BADGE_CLASS} style={badge.badgeStyle}>{title}</h2>
         {action}
       </div>
@@ -55,10 +56,9 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
           const { item } = row
           const rowClass = `relative flex max-h-[46px] min-h-[26px] flex-1 items-center gap-3 border-t border-ui-white/10 text-base ${hasNext ? 'pr-6' : ''}`
           if (item === null) return <div key={row.key} className={rowClass} onMouseEnter={() => onHover(null)} />
-          if (item.hiddenCount !== undefined) return <div key={row.key} className={`${rowClass} text-ui-muted`} onMouseEnter={() => onHover(null)}><span className={`w-[134px] shrink-0 px-1 ${view === 'bar' ? 'text-right' : ''}`}>{item.sectorName}</span></div>
+          if (item.hiddenCount !== undefined) return <div key={row.key} className={`${rowClass} text-ui-muted`} onMouseEnter={() => onHover(null)}><span role="img" aria-label={item.sectorName} className={`w-[134px] shrink-0 px-1 font-bold ${view === 'bar' ? 'text-right' : ''}`}>⋮</span></div>
           const nameClass = `min-w-0 max-w-full truncate px-1 font-bold ${view === 'bar' ? 'text-right' : 'text-left'}`
           const nameColor = item.isReference ? highlightColor : 'var(--ui-white)'
-          const badgeColor = item.isReference ? highlightColor : resolveHeatmapColor(item.value, colorScale)
           return (
             <div
               key={row.key}
@@ -91,9 +91,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
                       downColor={item.isReference ? highlightColor : resolveHeatmapExtremeColor(-1, colorScale)}
                     />
                   </div>
-                  <span className="mr-1 w-[66px] shrink-0 rounded-sm py-0.5 text-center text-[15px] font-bold tabular-nums" style={{ backgroundColor: badgeColor, color: badgeColor.startsWith('#') && isLightColor(badgeColor) ? 'var(--ui-surface)' : 'var(--ui-white)' }}>
-                    {toPctSigned(item.value, DECIMALS)}
-                  </span>
+                  <FlowValueBadge value={item.value} referenceColor={item.isReference ? highlightColor : undefined} colorScale={colorScale} decimalPlaces={DECIMALS} className="mr-1 w-[66px] py-0.5 text-[15px]" />
                 </>
               )}
               {hasNext && !item.isReference && <ChevronRightIcon className="pointer-events-none absolute top-1/2 right-1 h-4 w-4 -translate-y-1/2 text-ui-muted" aria-hidden="true" />}

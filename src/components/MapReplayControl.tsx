@@ -9,15 +9,18 @@ const timeLabel = (snapshotTime: string) => snapshotTime.slice(11, 16)
 export const MAP_REPLAY_HELP = '정규장을 5분 단위로 재생합니다.\n최근 5거래일만 가능합니다.'
 
 // 툴바의 하루 재생 버튼 — 돋보기 옆에 두고, 누르면 시계 옆부터 이 버튼 앞까지 재생 막대가 펼쳐진다. 열려 있는 동안은 핀처럼 청록이다.
-export function MapReplayButton({ replay }: { replay: MapReplay }) {
+// 재생할 수 있는지 아직 모르면(replay가 null) 같은 자리에 흐리게 두고 누를 수 없게 한다(2026-12-24 사용자 결정).
+export function MapReplayButton({ replay }: { replay: MapReplay | null }) {
+  const isOpen = replay?.isOpen ?? false
   return (
     <button
       type="button"
-      aria-label={replay.isOpen ? '하루 재생 닫기' : '하루 재생'}
-      aria-pressed={replay.isOpen}
+      aria-label={isOpen ? '하루 재생 닫기' : '하루 재생'}
+      aria-pressed={isOpen}
+      disabled={replay === null}
       data-hint={MAP_REPLAY_HELP}
-      onClick={replay.toggleOpen}
-      className={`${TOOLBAR_ICON_BUTTON_CLASS} ${replay.isOpen ? 'text-[var(--brand)]' : 'text-ui-text'}`}
+      onClick={replay?.toggleOpen}
+      className={`${TOOLBAR_ICON_BUTTON_CLASS} ${isOpen ? 'text-[var(--brand)]' : 'text-ui-text'}`}
     >
       <ReplayIcon strokeWidth={TOOLBAR_ICON_STROKE} className={TOOLBAR_ICON_CLASS} aria-hidden />
     </button>

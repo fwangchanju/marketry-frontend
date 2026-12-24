@@ -24,6 +24,7 @@ export interface SnapshotSource {
   isPinned: boolean
   // 하루 재생(일본·미국 PC MAP·GRAPH). 재생할 수 없으면 null.
   replay: MapReplay | null
+  isReplayPending: boolean
   select: (pick: string | null) => void
   selectRange: (start: string, end: string) => void
   rangeExcludedStocks: { stockCode: string; stockName: string }[]

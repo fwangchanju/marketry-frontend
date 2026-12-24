@@ -27,7 +27,7 @@ import { indexHiddenReason } from '@/utils/indexChange'
 import { usaSessionAt } from '@/utils/usaMarketSession'
 
 // 스냅샷 목록으로 시세를 주는 시장의 SUMMARY 데이터. 시장마다 다른 값은 SNAPSHOT_MARKETS에서만 온다.
-// allowReplay — PC MAP·GRAPH만 하루 재생을 켠다(MOBILE·텔레그램 캡처·SUMMARY는 끈다, 한국과 같다).
+// allowReplay — PC MAP·GRAPH의 하루 재생과 MOBILE GRAPH의 하루 흐름 선에 켠다(텔레그램 캡처·SUMMARY는 끈다, 한국과 같다).
 export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: SnapshotTaxonomy, hideStaleQuotes = false, allowReplay = false): SnapshotSource {
   const { hidesStaleQuotes, currencyUnit, settingPrefix, intradayDelta, session, refreshHelp } = SNAPSHOT_MARKETS[market]
   const { routeSegment, badgeLabel } = snapshotMarketInfo(market)
@@ -126,6 +126,7 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
     rangeStart,
     isPinned: selectedTime !== null,
     replay,
+    isReplayPending: replayMarket !== null && rangeStart === null && replay === null && (isResolving || times.isLoading || liveQuotes.isLoading),
     select,
     selectRange,
     rangeExcludedStocks: periodQuotes.excluded.map(stock => ({ stockCode: stock.stockCode, stockName: names.data?.[stock.stockCode] ?? stock.stockCode })),

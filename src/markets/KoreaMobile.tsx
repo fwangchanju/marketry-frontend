@@ -17,7 +17,7 @@ import { isInDepthRange } from '@/utils/sectorDepth'
 // 한국 MOBILE 그룹 등락률의 데이터를 공통 화면에 넘긴다.
 export default function KoreaMobile() {
   const navigate = useNavigate()
-  const settings = useKoreaSettings({ allowChangeRateMode: true, defaultTaxonomy: 'MARKETRY', taxonomyStorageKey: 'mobile.modeSelection' })
+  const settings = useKoreaSettings({ allowChangeRateMode: true, allowReplay: true, defaultTaxonomy: 'MARKETRY', taxonomyStorageKey: 'mobile.modeSelection' })
   const { market, taxonomy, isLoading, filteredRootNodes, maxDepth, excludedMarketValueTiers, colorScale, strongIndustryColor, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, topPickSectorKeys, boxLabelMinAreaPercent, stockLabelMode } = settings
   const index = useKoreaIndexBars(settings)
   // 종목 지도(/map)가 최상위에서 쓰는 것과 같은 트리·단계 제한을 쓴다.
@@ -34,6 +34,7 @@ export default function KoreaMobile() {
         // MARKETRY·내 기준은 대·중·소분류, 거래소는 1단계.
         selectableDepth: taxonomy === 'KRX' || taxonomy === 'NXT' ? 1 : 3,
         isIndexPending: index.isLoading || index.isFetching,
+        isDailyBasis: settings.changeRateMode === 'daily',
         colors: { colorScale, strongIndustryColor },
         mapPreview: {
           groups, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch: mapStretchFor(taxonomy), tile: mapTileMethod(), colorScale, labelMinAreaPercent: boxLabelMinAreaPercent, stockLabelMode, decimalPlaces: 1, topPickSectorKeys, strongIndustryColor, sectorTags: tagById, showSectorLinkIcon: false,

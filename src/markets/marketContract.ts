@@ -44,6 +44,8 @@ export interface MarketPeriod {
   picker: ReactNode
   // MAP 하루 재생. 그날 장중 시세가 없거나 지금 쓸 수 없는 시장·화면은 null이다.
   replay: MapReplay | null
+  // 재생할 수 있는지 아직 모르는 동안(첫 로딩·날짜 이동) true. 툴바가 하루 재생 자리를 흐리게 미리 잡아 다른 아이콘이 밀리지 않게 한다.
+  isReplayPending: boolean
 }
 
 // 나라마다 있고 없는 기능. 없으면 null을 넘긴다. 화면은 시장 이름이 아니라 이 값이 있는지만 본다.

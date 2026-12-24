@@ -101,7 +101,7 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   // 서버는 최근 몇 거래일만 5분 시세를 남기고 그 앞 날짜는 종가만 둔다. 지난 날짜는 첫 시각(09:00)이 있을 때만 재생 버튼을 보인다.
   // 이 조회는 재생 첫 장과 같은 것이라, 재생을 열면 그대로 쓴다.
   const replayProbeTime = pinnedSnapshotTime !== undefined && candidateReplayTimes?.length ? candidateReplayTimes[0] : null
-  const { data: replayProbe } = useQuery({
+  const { data: replayProbe, isLoading: isReplayProbeLoading } = useQuery({
     queryKey: replayFrameKey(replayProbeTime ?? ''),
     queryFn: () => getHeatmap(market, source, replayProbeTime ?? undefined),
     enabled: replayProbeTime !== null,
@@ -216,6 +216,8 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   // 분할 비율까지 와야 기간 지도를 그린다 — 기다리는 동안 "표시할 데이터가 없습니다."가 아니라 로딩원이 보이게 함께 센다.
   const isHeatmapLoading = isSnapshotLoading || (isRangeActive && (rangePreviousDay === undefined || isRangeStartLoading || rangeAdjustmentData === undefined))
   const isError = isSnapshotError || (isRangeActive && isRangeStartError)
+  const isReplayPending = allowReplay && !readOnly && rangeSelection === null && replay === null && !isError
+    && (replayDate === null || (pinnedSelection !== null && pinnedSnapshotTime === undefined) || isReplayProbeLoading)
   const isHeatmapSuccess = isSnapshotSuccess && (!isRangeActive || rangeResult !== null)
   const refetchHeatmap = async () => {
     await Promise.all([
@@ -244,6 +246,6 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
     nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays,
     pinnedSnapshotTime, rangeStartTime, rangeBaseSnapshotTime, rangeBaseKind, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks,
     clockTime: data?.snapshotTime ? clockTimeOf(data.snapshotTime, data.afterHoursStart) : null,
-    data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay, replayIndexOverviews,
+    data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay, isReplayPending, replayIndexOverviews,
   }
 }

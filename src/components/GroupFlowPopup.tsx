@@ -107,7 +107,7 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
       <ul className="m-0 mt-1.5 max-h-[306px] list-none overflow-y-auto p-0 text-sm">
         {stocks.map(({ item, value }) => (
           <li key={item.stockCode} ref={item.stockCode === target.stockCode ? pickedRef : undefined} aria-current={item.stockCode === target.stockCode || undefined} className={`flex h-[36px] items-center gap-2 border-t border-black/15 pr-1 ${item.stockCode === target.stockCode ? 'bg-black/10 font-bold' : ''}`}>
-            <span className="min-w-0 flex-1 truncate pl-1">{item.alias ?? item.stockName}</span>
+            <span className="min-w-0 flex-1 truncate pl-1">{item.stockName}</span>
             {flowState !== 'none' && <span className="h-full w-[140px] shrink-0"><FlowLine series={flow?.changeRates[item.stockCode]} slotCount={slotCount} upColor={upInk} downColor={downInk} /></span>}
             <span className="w-[84px] shrink-0 text-right tabular-nums">{toVolume(item.currentPrice)}</span>
             <span className="w-[58px] shrink-0 text-right font-bold tabular-nums" style={{ color: inkOf(value) }}>{toPctSigned(value, 1)}</span>

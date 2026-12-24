@@ -170,7 +170,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
     if (!lead) return { key, item: null }
     return {
       key,
-      item: { key, sectorName: lead.item.alias ?? lead.item.stockName, value: lead.value },
+      item: { key, sectorName: lead.item.stockName, value: lead.value },
       series: flow?.changeRates[lead.item.stockCode],
       onOpenMenu: point => setMenu({ rowKey: key, stockCode: lead.item.stockCode, point }),
     }
