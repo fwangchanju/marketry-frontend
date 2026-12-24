@@ -4,8 +4,10 @@ import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
 import { SNAPSHOT_SEGMENT_PATTERN, snapshotMarketBySegment, taiwanListingOf } from '@/utils/markets'
+import { flagForPath } from '@/utils/marketFlag'
 import { marketRoute } from '@/utils/marketRoute'
 import { SECTOR_KOREA, STOCK_KOREA } from '@/utils/sheetRoutes'
+import { lastMarketPath, rememberMarketPath } from '@/utils/lastMarketPath'
 import { useSession } from '@/hooks/useSession'
 import { isAdminSession } from '@/utils/adminAccess'
 
@@ -18,13 +20,16 @@ interface MenuLink {
   admin?: boolean
 }
 
+// HOME(옛 이름 SUMMARY, 주소는 /summary 그대로)이 맨 위이고 COMPARE는 CHART 아래다. SECTOR 앞만 띄운다(2026-12-24 사용자 결정).
 const BASE_LINKS: MenuLink[] = [
+  { to: '/summary/korea', label: 'Home', icon: 'home' },
   { to: marketRoute('/map', 'ALL_STOCK'), label: 'Map', icon: 'composition' },
   { to: marketRoute('/graph', 'ALL_STOCK'), label: 'Graph', icon: 'bar-chart' },
-  { to: '/summary/korea', label: 'Summary', icon: 'home' },
 ]
 // 종목 차트 화면(CHART) — 지금 보는 나라의 시가총액 1위 종목 차트로 간다(/chart/시장이 종목을 골라 옮긴다, 2026-12-09 사용자 결정).
 const CHART_LINK: MenuLink = { to: '/chart/korea', label: 'Chart', icon: 'line-chart' }
+// 네 국가를 나란히 보는 화면이라 주소에 국가가 없다.
+const COMPARE_LINK: MenuLink = { to: '/compare', label: 'Compare', icon: 'compare' }
 // 비로그인에게도 열려 있다 — MARKETRY·거래소 시트는 읽고, 내 기준은 비어 있으며 수정하려 할 때 로그인 팝업이 뜬다.
 // 예전 Custom 메뉴를 Sector·Stock 두 메뉴로 나눴다. 주소는 /sector/korea·/stock/korea(일본은 /sector/japan·/stock/japan)다. 옛 /custom 주소는 새 주소로 이동한다.
 const SECTOR_LINK: MenuLink = { to: SECTOR_KOREA, label: 'Sector', icon: 'industry' }
@@ -43,9 +48,10 @@ const ADMIN_LINK: MenuLink = {
 // 아이콘 중심이 글자 대문자 높이의 중심보다 약 1.4px 낮아서 그만큼 올린다(-translate-y-[1.4px]). 선 굵기는 화면에서 모두 약 1.35px가 되도록 잘린 크기에 맞춰 정한다(굵기 × 잘린 변 ÷ 18).
 const NAV_ICON_PX = 24
 const NAV_ICON_STROKE_PX = 1.35
-type NavIconName = Extract<SettingsSectionIconName, 'stock-menu' | 'home' | 'composition' | 'bar-chart' | 'group-edit' | 'member' | 'industry' | 'stock-single' | 'line-chart'>
+type NavIconName = Extract<SettingsSectionIconName, 'compare' | 'stock-menu' | 'home' | 'composition' | 'bar-chart' | 'group-edit' | 'member' | 'industry' | 'stock-single' | 'line-chart'>
 const NAV_ICON_EXTENT: Record<NavIconName, { cx: number; cy: number; size: number; px?: number }> = {
   home: { cx: 12, cy: 12, size: 18 },
+  compare: { cx: 12, cy: 12, size: 18 },
   composition: { cx: 12, cy: 12, size: 16 },
   'bar-chart': { cx: 12, cy: 12, size: 18 },
   'line-chart': { cx: 12, cy: 12, size: 18 },
@@ -101,26 +107,29 @@ export default function NavSubBar({ actions }: Props) {
   const { data: session, isLoading: isSessionLoading } = useSession()
   const isAdmin = !isSessionLoading && isAdminSession(session)
   // 지금 보는 시장이 일본·미국이면 페이지 이동 메뉴도 그 시장으로 간다(일본 지도 → 그래프는 /graph/japan).
-  const marketSegment = new RegExp(`/(kospi|kosdaq|${SNAPSHOT_SEGMENT_PATTERN})(/|$)`).exec(location.pathname)?.[1] ?? null
+  // COMPARE에는 국가가 없으므로 마지막에 보던 시장의 주소로 본다.
+  const marketPath = location.pathname === COMPARE_LINK.to ? `/map/${lastMarketPath()}` : location.pathname
+  const marketSegment = new RegExp(`/(kospi|kosdaq|${SNAPSHOT_SEGMENT_PATTERN})(/|$)`).exec(marketPath)?.[1] ?? null
   const snapshotMarket = snapshotMarketBySegment(marketSegment)
   const snapshotSegment = snapshotMarket?.routeSegment ?? null
-  const taiwanListing = taiwanListingOf(location.pathname)
+  const taiwanListing = taiwanListingOf(marketPath)
   // 코스피·코스닥은 korea 아래에(/map/korea/kospi), 대만 상장·장외는 taiwan 아래에 있다.
   const mapSegment = marketSegment === 'kospi' || marketSegment === 'kosdaq' ? `korea/${marketSegment}` : marketSegment === 'taiwan' && taiwanListing ? `taiwan/${taiwanListing.routeSegment}` : marketSegment
+  const viewedMarket = flagForPath(location.pathname) === null ? null : mapSegment ?? 'korea'
+  useEffect(() => { if (viewedMarket !== null) rememberMarketPath(viewedMarket) }, [viewedMarket, gateVersion])
   // 시장 목록은 왼쪽 메뉴에 두지 않는다. 상단 시장 배지의 꺾쇠에서 연다.
   const sheetLinks = snapshotSegment
     ? [{ ...SECTOR_LINK, to: `/sector/${snapshotSegment}` }, { ...STOCK_LINK, to: `/stock/${snapshotSegment}` }]
     : [SECTOR_LINK, STOCK_LINK]
   const baseLinks = BASE_LINKS.map(link => {
     if (!marketSegment) return link
-    if (link.label === 'Summary') return { ...link, to: `/summary/${mapSegment}` }
+    if (link.label === 'Home') return { ...link, to: `/summary/${mapSegment}` }
     if (link.label === 'Map') return { ...link, to: `/map/${mapSegment}` }
     if (link.label === 'Graph') return { ...link, to: `/graph/${mapSegment}` }
     return link
   })
-  // CHART는 보는 화면 묶음의 끝(Summary 아래)에 둔다.
   const chartLink = snapshotSegment ? { ...CHART_LINK, to: `/chart/${snapshotSegment}` } : CHART_LINK
-  const viewLinks = [...baseLinks, chartLink]
+  const viewLinks = [...baseLinks, chartLink, COMPARE_LINK]
   const links = isAdmin ? [...viewLinks, ...sheetLinks, ADMIN_LINK] : [...viewLinks, ...sheetLinks]
 
   const isLinkActive = (to: string) => {
@@ -134,7 +143,7 @@ export default function NavSubBar({ actions }: Props) {
   }
 
   return (
-    <div className="settings-side-nav fixed bottom-0 left-0 top-[90px] z-30 flex w-20 flex-col items-stretch bg-ui-panel px-2 pb-[24px] pt-[55px] text-xs">
+    <div className="settings-side-nav fixed bottom-0 left-0 top-[90px] z-30 flex w-20 flex-col items-stretch bg-ui-panel px-2 pb-[24px] text-xs">
       <div data-nav-menus className="flex h-full flex-col items-stretch gap-1">
         {links.map(link => (
           <div key={link.to} data-nav-menu-item className={`relative flex w-full items-center${link.admin ? ' mt-auto' : ''}${link.label === 'Sector' ? ' mt-14' : ''}`}>
