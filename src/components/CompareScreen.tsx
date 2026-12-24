@@ -37,6 +37,8 @@ const SECTION_ORDER: SettingsPanelSectionId[] = ['special']
 const COUNTRY_NAMES: Record<MarketId, string> = { KOREA: '한국', JAPAN: '일본', TAIWAN: '대만', USA: '미국' }
 const BRAND = 'var(--brand)'
 const VALUE_CLASS = 'w-[62px] py-0.5 text-[14px]'
+// 장중 시세를 받지 않아 그룹 선이 없는 국가. 선 자리에 문구를 흐리게 둔다(2026-12-24 사용자 결정).
+const NO_GROUP_LINE_MARKETS: readonly MarketId[] = ['TAIWAN']
 const noop = () => {}
 
 // 네 국가 비교 화면. 줄은 그룹, 칸은 국가다. 칸은 폭과 안쪽 여백이 모두 같아 미국 칸을 옮겨도 자리가 틀어지지 않는다(2026-12-24 사용자 결정).
@@ -92,7 +94,7 @@ export default function CompareScreen({ columns, lead, onToggleLead, state, colo
               {rows.map(row => (
                 <div key={row.name} data-compare-row={row.name} className="group contents">
                   <div className={`flex min-w-0 items-center border-t border-ui-white/10 px-1 font-bold group-hover:bg-ui-white/10 ${GRAPH_NAME_CELL_CLASS}`}><span className="truncate">{row.name}</span></div>
-                  {columns.map(column => <CompareCellView key={column.id} cell={row.cells[column.id]} slotCount={column.slotCount} colorScale={colorScale} />)}
+                  {columns.map(column => <CompareCellView key={column.id} cell={row.cells[column.id]} hasLine={!NO_GROUP_LINE_MARKETS.includes(column.id)} slotCount={column.slotCount} colorScale={colorScale} />)}
                 </div>
               ))}
             </div>
@@ -124,13 +126,15 @@ function CompareHead({ column, isSorted, colorScale, onSort }: { column: Compare
   )
 }
 
-function CompareCellView({ cell, slotCount, colorScale }: { cell: CompareCell | undefined; slotCount: number; colorScale: ColorScaleConfig }) {
+function CompareCellView({ cell, hasLine, slotCount, colorScale }: { cell: CompareCell | undefined; hasLine: boolean; slotCount: number; colorScale: ColorScaleConfig }) {
   return (
     <div className="flex min-w-0 items-center gap-2 border-t border-ui-white/10 px-3 group-hover:bg-ui-white/10">
       {cell && (
         <>
           <div className="h-full max-h-[44px] min-w-0 flex-1">
-            <FlowLine series={cell.series} slotCount={slotCount} upColor={resolveHeatmapExtremeColor(1, colorScale)} downColor={resolveHeatmapExtremeColor(-1, colorScale)} showEnd={false} />
+            {hasLine
+              ? <FlowLine series={cell.series} slotCount={slotCount} upColor={resolveHeatmapExtremeColor(1, colorScale)} downColor={resolveHeatmapExtremeColor(-1, colorScale)} showEnd={false} />
+              : <span className="flex h-full items-center justify-center truncate text-[12px] text-ui-muted opacity-50">준비 중</span>}
           </div>
           <FlowValue value={cell.value} colorScale={colorScale} decimalPlaces={1} className={VALUE_CLASS} />
         </>
