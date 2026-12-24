@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TaxonomySource } from '@/utils/taxonomyNames'
 import { useNxtOnlyWindow } from '@/hooks/useNxtOnlyWindow'
+import { useKoreaClockTime } from '@/hooks/useKoreaClockTime'
 import { useAfterHoursControlsVisible } from '@/hooks/useTradingSession'
 import { isAfterHoursSelectable as isAfterHoursSelectableAt } from '@/utils/tradingWindow'
 import { getHeatmap, type ChangeRateChoice, type ChangeRateMode } from '@/api/heatmap'
 import { getMarketIndexIntraday } from '@/api/marketSummary'
 import { heatmapKeys } from '@/hooks/queryKeys'
-import { regularSessionTimes, useMapReplay } from '@/hooks/useMapReplay'
+import { koreaReplayTimes, regularSessionTimes, useMapReplay } from '@/hooks/useMapReplay'
 import { useTransientSetting } from '@/hooks/useTransientSetting'
 import { useHeatmap, usePriceAdjustments, useSnapshotDays, usePreviousTradingDay } from '@/hooks/useHeatmap'
 import { useDateSelection } from '@/hooks/useDateSelection'
@@ -45,6 +46,7 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   // 표시 시간대가 아니거나 시간외 스냅샷이 아직 없으면 저장한 선택과 무관하게 누적으로 보인다.
   const [afterHoursStart, setAfterHoursStart] = useState<string | null>(null)
   const isAfterHoursControlsVisible = useAfterHoursControlsVisible(afterHoursStart)
+  const clockTimeOf = useKoreaClockTime()
   const [storedChangeRateChoice, setStoredChangeRateChoice] = useTransientSetting<ChangeRateChoice>('heatmap.changeRateMode', 'daily')
   // 렌더러(텔레그램 발송)가 ?capture=mobile&basis=close|afterHours 로 열면 저장된 선택과 표시 시간대에 상관없이 그 기준으로 그린다(15:30~15:40은 종가, 15:40 이후는 별도).
   // 렌더러는 저장된 선택이 없는 새 브라우저라 주소로 정해 주지 않으면 늘 누적으로 보인다.
@@ -87,7 +89,7 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   const replayDate = (pinnedSnapshotTime ?? liveSnapshotTime)?.slice(0, 10) ?? null
   const replayUntil = pinnedSnapshotTime === undefined ? liveSnapshotTime : null
   const candidateReplayTimes = useMemo(
-    () => (allowReplay && !readOnly && replayDate !== null && rangeStartTime === undefined && (pinnedSnapshotTime !== undefined || replayUntil !== null) ? regularSessionTimes(replayDate, replayUntil) : null),
+    () => (allowReplay && !readOnly && replayDate !== null && rangeStartTime === undefined && (pinnedSnapshotTime !== undefined || replayUntil !== null) ? koreaReplayTimes(replayDate, replayUntil) : null),
     [allowReplay, readOnly, replayDate, rangeStartTime, pinnedSnapshotTime, replayUntil],
   )
   const queryClient = useQueryClient()
@@ -114,6 +116,7 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
     // 지수는 받기에 실패해도 재생을 막지 않는다(막대만 "값 없음"으로 보인다).
     isFrameReady: snapshotTime => queryClient.getQueryData(replayFrameKey(snapshotTime)) !== undefined
       && (replayIndexMarkets.length === 0 || queryClient.getQueryState(indexDayKey)?.status === 'success' || queryClient.getQueryState(indexDayKey)?.status === 'error'),
+    clockTimeOf: snapshotTime => clockTimeOf(snapshotTime, afterHoursStart),
     prefetchFrame: snapshotTime => Promise.all([
       queryClient.prefetchQuery({ queryKey: replayFrameKey(snapshotTime), queryFn: () => getHeatmap(market, source, snapshotTime), staleTime: Infinity }),
       ...(replayIndexMarkets.length > 0 && replayDate !== null
@@ -240,6 +243,7 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   return {
     nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays,
     pinnedSnapshotTime, rangeStartTime, rangeBaseSnapshotTime, rangeBaseKind, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks,
+    clockTime: data?.snapshotTime ? clockTimeOf(data.snapshotTime, data.afterHoursStart) : null,
     data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay, replayIndexOverviews,
   }
 }

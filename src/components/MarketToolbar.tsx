@@ -39,7 +39,7 @@ export default function MarketToolbar({ page, market, menu, right, leadingIcon =
         minSpinDurationMs={REFRESH_BUTTON_SPIN_MS}
         className={isReplaying ? 'pointer-events-none' : ''}
       >
-        <AnimatedClockLabel snapshotTime={period.snapshotTime} icon={clockIcon} tweenMs={isReplaying ? replay?.stepMs : undefined} />
+        <AnimatedClockLabel snapshotTime={period.clockTime ?? period.snapshotTime} icon={clockIcon} tweenMs={isReplaying ? replay?.stepMs : undefined} />
       </PageRefreshButton>
     </ToolbarChip>
   )

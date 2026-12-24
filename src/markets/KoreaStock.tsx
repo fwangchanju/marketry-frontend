@@ -3,6 +3,7 @@ import type { SheetSlots } from '@/components/SheetScreen'
 import { resolveSectorChain, buildSectorOptions } from '@/utils/sectorOptions'
 import StockTable, { type StockColumn, type StockRow, type StockTableEditor } from '@/components/StockTable'
 import { useAssignStockSector, useBulkAssignStockSector, useUpdateStockAlias } from '@/hooks/useMineClassification'
+import { useKoreaClockTime } from '@/hooks/useKoreaClockTime'
 import { useMarketValueTiers } from '@/hooks/useMarketValueTiers'
 import { useSession } from '@/hooks/useSession'
 import StockFiles from '@/markets/StockFiles'
@@ -48,6 +49,7 @@ export function KoreaReadOnlyStock({ data, isExchange, markets, slots }: {
   slots: SheetSlots
 }) {
   const isAdmin = isAdminSession(useSession().data)
+  const clockTimeOf = useKoreaClockTime()
   const showAlias = !isExchange || isAdmin
   const rows = useMemo(() => {
     const result: StockRow[] = []
@@ -71,7 +73,7 @@ export function KoreaReadOnlyStock({ data, isExchange, markets, slots }: {
     walk(data?.items ?? [], [])
     return result
   }, [data, isExchange, markets, showAlias])
-  return <StockTable rows={rows} columns={useKoreaColumns(showAlias)} editor={null} slots={slots} marketValueTime={data?.snapshotTime ?? null} rootProtected={isExchange ? isExchangeProtected : undefined} />
+  return <StockTable rows={rows} columns={useKoreaColumns(showAlias)} editor={null} slots={slots} marketValueTime={data?.snapshotTime ? clockTimeOf(data.snapshotTime, data.afterHoursStart) : null} rootProtected={isExchange ? isExchangeProtected : undefined} />
 }
 
 // 내 기준 종목 표 — 분류를 고친다. 약칭은 관리자만 보고 고친다.
@@ -83,6 +85,7 @@ export function KoreaMineStock({ items, sectors, sectorStats, snapshotTime, slot
   slots: SheetSlots
 }) {
   const isAdmin = isAdminSession(useSession().data)
+  const clockTimeOf = useKoreaClockTime()
   const assignStock = useAssignStockSector('KOREA')
   const assignStocks = useBulkAssignStockSector({ market: 'KOREA' })
   const updateAlias = useUpdateStockAlias()
@@ -120,7 +123,7 @@ export function KoreaMineStock({ items, sectors, sectorStats, snapshotTime, slot
       columns={useKoreaColumns(isAdmin)}
       editor={editor}
       slots={slots}
-      marketValueTime={snapshotTime}
+      marketValueTime={snapshotTime === null ? null : clockTimeOf(snapshotTime)}
       extras={context => <StockFiles market="KOREA" sectorIdByCode={sectorIdByCode} exportLine={koreaExportLine} sectors={sectors} excelContainer={slots.excel} resetContainer={slots.reset} {...context} />}
     />
   )

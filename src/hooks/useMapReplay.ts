@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 
-export { regularSessionTimes } from '@/utils/replayTimes'
+export { koreaReplayTimes, regularSessionTimes } from '@/utils/replayTimes'
 
 // MAP 하루 재생 — 그날 정규장의 스냅샷 시각을 차례로 넘겨 지도를 돌려 본다(2026-12-17 사용자 결정).
 // 시장은 재생할 시각 목록과, 한 시각을 미리 받는 방법·받았는지 보는 방법만 넘긴다. 버튼·막대와 넘기는 규칙은 모든 시장이 같다.
@@ -22,6 +22,8 @@ export interface MapReplay {
   loadedCount: number
   // 재생 막대가 열려 있으면 지금 보여 줄 시각, 닫혀 있으면 null.
   snapshotTime: string | null
+  // 지금 칸을 읽어 줄 때 쓰는 시각(시계에 보이는 시각과 같다).
+  shownTime: string
   // 한 칸을 넘기는 간격(ms). 툴바 시계의 숫자 움직임을 이 시간에 맞춘다.
   stepMs: number
 }
@@ -39,12 +41,14 @@ const PREFETCH_RETRY_DELAYS_MS = [1000, 2000, 4000, 8000]
 const wait = (ms: number) => new Promise(resolve => window.setTimeout(resolve, ms))
 const NEXT_SPEED: Record<ReplaySpeed, ReplaySpeed> = { 1: 2, 2: 4, 4: 1 }
 
-export function useMapReplay({ times, slotCount, isFrameReady, prefetchFrame }: {
+export function useMapReplay({ times, slotCount, isFrameReady, prefetchFrame, clockTimeOf }: {
   // 재생할 수 없으면 null(지난 기간 보기, 오늘 정규장 전 등).
   times: string[] | null
   slotCount: number
   isFrameReady: (snapshotTime: string) => boolean
   prefetchFrame: (snapshotTime: string) => Promise<unknown>
+  // 저장된 시각과 시계에 보일 시각이 다른 시장(한국)만 넘긴다.
+  clockTimeOf?: (snapshotTime: string) => string
 }): MapReplay | null {
   const [isOpen, setIsOpen] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -160,6 +164,7 @@ export function useMapReplay({ times, slotCount, isFrameReady, prefetchFrame }: 
     cycleSpeed: () => setSpeed(NEXT_SPEED[speed]),
     loadedCount: Math.min(loadedCount, times.length),
     snapshotTime: open ? times[shownIndex] : null,
+    shownTime: clockTimeOf ? clockTimeOf(times[shownIndex]) : times[shownIndex],
     slotCount: Math.max(slotCount, times.length),
     stepMs: STEP_MS / speed,
   }
