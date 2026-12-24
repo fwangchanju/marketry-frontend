@@ -16,7 +16,6 @@ export default function MobileMapStockChart({
   topAction,
   chartStock,
   marketLabel,
-  levelLabels,
   market,
   closeChart,
   onGoToRoot,
@@ -26,7 +25,6 @@ export default function MobileMapStockChart({
   topAction?: ReactNode
   chartStock: ChartStock
   marketLabel: string
-  levelLabels: readonly string[]
   market: 'korea' | 'japan' | 'usa' | 'taiwan'
   closeChart: (afterClose?: () => void) => void
   onGoToRoot: () => void
@@ -39,7 +37,6 @@ export default function MobileMapStockChart({
       <MapStockChart
         chartStock={chartStock}
         marketLabel={marketLabel}
-        levelLabels={levelLabels}
         market={market}
         closeChart={closeChart}
         onGoToRoot={onGoToRoot}
