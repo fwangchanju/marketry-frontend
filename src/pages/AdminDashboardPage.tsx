@@ -20,6 +20,7 @@ import { useSession } from '@/hooks/useSession'
 import { isAdminSession } from '@/utils/adminAccess'
 import { formatCount } from '@/utils/formatCount'
 import { isVisitIgnored, setVisitIgnored } from '@/utils/visitIgnore'
+import { SettingItem } from '@/components/settings/SettingItemParts'
 
 // 모든 차트가 같이 쓰는 기간(일) — 서버의 일별 접속 조회 한도(90일)를 넘지 않는다. 접속 빈도만 최근 30일로 고정이다.
 // 90일은 2026-12-04 사용자 지시로 뺐고, 1일(오늘)은 2026-12-16 사용자 지시로 넣었다.
@@ -159,28 +160,20 @@ export default function AdminDashboardPage() {
         >
           <SettingsPanelGroup section="adminManage">
             <div className="settings-plain-content">
-              <div className="settings-ops-item h-[180px] text-sm">
-                <div className="settings-form-control">
-                  <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">기간</h2>
-                  <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">차트 기간, 접속 빈도는 30일 고정</p>
-                  <SettingsSegmentedControl label="기간" options={PERIOD_OPTIONS.map(option => ({ value: option, label: `${option}일` }))} value={period} onChange={setPeriod} />
-                </div>
-              </div>
-              <div className="settings-ops-item h-[180px] text-sm">
-                <div className="settings-form-control">
-                  <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">이 브라우저 방문</h2>
-                  <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">로그아웃 상태에서도 방문자 수에서 제외</p>
-                  <SettingsSegmentedControl
-                    label="이 브라우저 방문"
-                    options={[{ value: false, label: '포함' }, { value: true, label: '제외' }]}
-                    value={visitIgnored}
-                    onChange={value => {
-                      setVisitIgnored(value)
-                      setVisitIgnoredState(value)
-                    }}
-                  />
-                </div>
-              </div>
+              <SettingItem title="기간" description="차트 기간, 접속 빈도는 30일 고정">
+                <SettingsSegmentedControl label="기간" options={PERIOD_OPTIONS.map(option => ({ value: option, label: `${option}일` }))} value={period} onChange={setPeriod} />
+              </SettingItem>
+              <SettingItem title="이 브라우저 방문" description="로그아웃 상태에서도 방문자 수에서 제외">
+                <SettingsSegmentedControl
+                  label="이 브라우저 방문"
+                  options={[{ value: false, label: '포함' }, { value: true, label: '제외' }]}
+                  value={visitIgnored}
+                  onChange={value => {
+                    setVisitIgnored(value)
+                    setVisitIgnoredState(value)
+                  }}
+                />
+              </SettingItem>
             </div>
           </SettingsPanelGroup>
         </SettingsPanel>

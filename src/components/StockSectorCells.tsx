@@ -7,6 +7,7 @@ import { usePopupPosition, type PopupPosition } from '@/hooks/usePopupPosition'
 import { POPUP_WIDTH_PX, SectorOrderToggle } from '@/components/ColumnFilterButton'
 import { DROPDOWN_GAP_PX } from '@/components/dropdownStyle'
 import { CheckIcon } from '@/components/icons/AppIcons'
+import { SettingButton } from '@/components/settings/SettingItemParts'
 
 // 검색어가 자기 이름이나 조상(부모/조부모...) 중 하나에라도 걸리면 매칭으로 본다.
 // 예: "반"으로 검색하면 "반도체"뿐 아니라 그 하위 "메모리"/"파운드리"도 같이 남는다.
@@ -338,18 +339,14 @@ export function BulkAssignButton({
 
   return (
     <>
-      <button
+      <SettingButton
         ref={buttonRef}
-        type="button"
         onClick={handleClick}
         aria-disabled={isIdle}
         data-hint={!isIdle && disabled ? disabledHint : undefined}
-        className={`flex h-[25px] w-full items-center justify-center whitespace-nowrap rounded-[5px] border-0 px-1.5 text-[13px] leading-[1.3] font-medium transition-colors ${
-          isIdle ? 'cursor-not-allowed bg-[var(--ui-control)] text-ui-white opacity-35' : 'settings-chip-hover bg-[var(--ui-control)] text-ui-white'
-        }`}
       >
         {label}
-      </button>
+      </SettingButton>
       {isOpen && position && !disabled && createPortal(
         <SectorSearchPopup
           popupRef={popupRef}

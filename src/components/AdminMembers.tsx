@@ -18,6 +18,7 @@ import { EmptyMessageAreaContext } from '@/utils/emptyMessageArea'
 import { STOCK_CHECKBOX_COLUMN_PX, STOCK_HEADER_ROW_PX, STOCK_ROW_PX } from '@/utils/stockTableColumns'
 import { displayEmail } from '@/utils/displayEmail'
 import { AUTH_PROVIDER_ISSUERS, isAuthProviderIssuer } from '@/utils/authProvider'
+import { SettingButton, SettingItemBody } from '@/components/settings/SettingItemParts'
 
 const PAGE_SIZE = 50
 const controlClass = 'flex h-5 min-w-9 shrink-0 items-center justify-center whitespace-nowrap rounded-sm border-0 bg-brand px-1.5 text-[11px] font-semibold leading-none text-ui-background outline-none transition-colors hover:brightness-110 focus-visible:brightness-110 disabled:cursor-not-allowed disabled:opacity-70'
@@ -293,42 +294,34 @@ export default function AdminMembers({ userId, toolbarSearchContainer, specialCo
       </MainFrame>
       </EmptyMessageAreaContext.Provider>
       {specialContainer && createPortal(
-        <div className="settings-form-control">
-          <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">특별 회원 지정</h2>
-          <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">체크한 회원을 특별 회원으로 지정·해제</p>
+        <SettingItemBody title="특별 회원 지정" description="체크한 회원을 특별 회원으로 지정·해제">
           <div className="grid max-w-full settings-control-inset grid-cols-2 gap-[6px]">
             {([['지정', true], ['해제', false]] as const).map(([label, special]) => (
-              <button
+              <SettingButton
                 key={label}
-                type="button"
                 onClick={() => void handleChangeSpecial(special)}
                 disabled={selectedIds.size === 0 || isChangingSpecial}
-                className="flex h-[25px] items-center justify-center settings-chip-hover rounded-[4px] border-0 bg-[var(--ui-control)] text-[13px] leading-[1.3] font-medium text-ui-white disabled:cursor-not-allowed disabled:opacity-35"
                 data-hint={selectedIds.size === 0 ? '표에서 회원을 먼저 체크해 주세요.' : `체크한 ${selectedIds.size}명을 ${special ? '특별 회원으로 지정' : '일반 회원으로 해제'}합니다.`}
               >
                 {label}
-              </button>
+              </SettingButton>
             ))}
           </div>
-        </div>,
+        </SettingItemBody>,
         specialContainer,
       )}
       {nicknameContainer && createPortal(
-        <div className="settings-form-control">
-          <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">닉네임 지우기</h2>
-          <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">체크한 회원의 닉네임을 지웁니다</p>
+        <SettingItemBody title="닉네임 지우기" description="체크한 회원의 닉네임을 지웁니다">
           <div className="grid max-w-full settings-control-inset grid-cols-1 gap-[6px]">
-            <button
-              type="button"
+            <SettingButton
               onClick={() => void handleResetNickname()}
               disabled={selectedIds.size === 0 || isResettingNickname}
-              className="flex h-[25px] items-center justify-center settings-chip-hover rounded-[4px] border-0 bg-[var(--ui-control)] text-[13px] leading-[1.3] font-medium text-ui-white disabled:cursor-not-allowed disabled:opacity-35"
               data-hint={selectedIds.size === 0 ? '표에서 회원을 먼저 체크해 주세요.' : `체크한 ${selectedIds.size}명의 닉네임을 지웁니다.`}
             >
               지우기
-            </button>
+            </SettingButton>
           </div>
-        </div>,
+        </SettingItemBody>,
         nicknameContainer,
       )}
     </section>

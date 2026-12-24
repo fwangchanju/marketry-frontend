@@ -1,5 +1,5 @@
 import type { StockChartTrigger } from '@/hooks/useStockChart'
-import { SlidingHighlight } from '@/components/SlidingHighlight'
+import SettingsSegmentedControl from '@/components/SettingsSegmentedControl'
 import { useContext, useEffect, useState } from 'react'
 import { HINT_BUBBLE_CLASS } from '@/components/hintBubbleStyle'
 import { hexToHsl, type ColorScaleConfig } from '@/utils/heatmapColorScale'
@@ -7,7 +7,7 @@ import HeatmapColorThresholdEditorPanel, { type ColorThresholdEditorProps } from
 import { CheckIcon, RefreshIcon } from '@/components/icons/AppIcons'
 import { ACCENT_PALETTE } from '@/utils/accentPalette'
 import { appConfirm } from '@/utils/appDialogBus'
-import { SettingNotSavedMark, SettingHelpBubble, SettingDescription, SettingTitle } from '@/components/settings/SettingItemParts'
+import { SettingNotSavedMark, SettingHelpBubble, SettingDescription, SettingItem, SettingTitle } from '@/components/settings/SettingItemParts'
 import { SettingsFeedbackContext } from '@/components/settings/settingsContexts'
 import { BlockedClickHint } from '@/components/settings/CursorHintBubble'
 import { ToggleSwitch } from '@/components/settings/ToggleSwitch'
@@ -22,36 +22,13 @@ export function SettingsStockMoveSection({
   onChange: (enabled: boolean) => void
 }) {
   return (
-    <div className="settings-plain-button-item h-[180px] text-sm text-ui-white">
-      <span className="flex max-w-full items-center text-left text-[15px] text-ui-white">
-        <span className="settings-plain-title">종목 이동</span>
-        <SettingNotSavedMark />
-        <SettingHelpBubble label="종목 이동" description={"종목을 끌어 다른 그룹에 놓으면\n화면에서만 옮겨 보입니다.\n저장되지 않으며 다른 페이지로\n가면 원래대로 돌아갑니다."} />
-      </span>
-      <SettingDescription>종목을 끌어 다른 그룹으로 이동</SettingDescription>
-      <div
-        role="radiogroup"
-        aria-label="종목 이동"
-        className="relative mt-[18px] grid max-w-full settings-control-inset grid-cols-2 gap-[6px]"
-      >
-        <SlidingHighlight count={2} index={enabled ? 1 : 0} className="rounded-[4px] bg-brand-surface" />
-        {[
-          { label: '끄기', value: false },
-          { label: '켜기', value: true },
-        ].map(option => (
-          <button
-            key={option.label}
-            type="button"
-            role="radio"
-            aria-checked={enabled === option.value}
-            onClick={() => onChange(option.value)}
-            className="settings-choice-hover relative z-10 min-h-[25px] rounded-[4px] border-0 bg-transparent px-1 py-1 text-[13px]/4 font-medium text-ui-white transition-colors duration-[500ms]"
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-    </div>
+    <SettingItem
+      title="종목 이동"
+      titleMark={<><SettingNotSavedMark /><SettingHelpBubble label="종목 이동" description={"종목을 끌어 다른 그룹에 놓으면\n화면에서만 옮겨 보입니다.\n저장되지 않으며 다른 페이지로\n가면 원래대로 돌아갑니다."} /></>}
+      description="종목을 끌어 다른 그룹으로 이동"
+    >
+      <SettingsSegmentedControl label="종목 이동" options={[{ value: false, label: '끄기' }, { value: true, label: '켜기' }]} value={enabled} onChange={onChange} />
+    </SettingItem>
   )
 }
 
@@ -63,38 +40,13 @@ export function SettingsStockPopupSection({
   onChangeStockPopupOnHover: (onHover: boolean) => void
 }) {
   return (
-    <div className="settings-plain-button-item h-[180px] text-sm text-ui-white">
-      <span className="flex max-w-full items-center text-left text-[15px] text-ui-white">
-        <span className="settings-plain-title">종목 정보</span>
-        <SettingHelpBubble label="종목 정보" description={"그룹 정보는 우클릭으로만\n열 수 있습니다."} />
-      </span>
-      <SettingDescription>종목 정보를 여는 방식</SettingDescription>
-      <div
-        role="radiogroup"
-        aria-label="종목 정보 여는 방식"
-        className="relative mt-[18px] grid max-w-full settings-control-inset grid-cols-2 gap-[6px]"
-      >
-        <SlidingHighlight count={2} index={stockPopupOnHover ? 1 : 0} className="rounded-[4px] bg-brand-surface" />
-        {[
-          { label: '우클릭', onHover: false },
-          { label: '마우스 올리기', onHover: true },
-        ].map(option => {
-          const selected = stockPopupOnHover === option.onHover
-          return (
-            <button
-              key={option.label}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => onChangeStockPopupOnHover(option.onHover)}
-              className="settings-choice-hover relative z-10 min-h-[25px] rounded-[4px] border-0 bg-transparent px-1 py-1 text-[13px]/4 font-medium text-ui-white transition-colors duration-[500ms]"
-            >
-              {option.label}
-            </button>
-          )
-        })}
-      </div>
-    </div>
+    <SettingItem
+      title="종목 정보"
+      titleMark={<SettingHelpBubble label="종목 정보" description={"그룹 정보는 우클릭으로만\n열 수 있습니다."} />}
+      description="종목 정보를 여는 방식"
+    >
+      <SettingsSegmentedControl label="종목 정보 여는 방식" options={[{ value: false, label: '우클릭' }, { value: true, label: '마우스 올리기' }]} value={stockPopupOnHover} onChange={onChangeStockPopupOnHover} />
+    </SettingItem>
   )
 }
 
@@ -114,39 +66,17 @@ export function SettingsStockChartSection({
   // 종목 정보가 마우스 올리기이면 우클릭 팝업이 없어서 우클릭으로는 차트를 열 수 없다.
   rightClickDisabled: boolean
 }) {
+  const options = STOCK_CHART_TRIGGER_OPTIONS.map(option => (rightClickDisabled && option.value === 'rightClick'
+    ? { ...option, disabled: true, hint: '종목 정보가 마우스 올리기일 때는 고를 수 없습니다' }
+    : option))
   return (
-    <div className="settings-plain-button-item h-[180px] text-sm text-ui-white">
-      <span className="flex max-w-full items-center text-left text-[15px] text-ui-white">
-        <span className="settings-plain-title">종목 차트</span>
-        <SettingHelpBubble label="종목 차트" description={"우클릭은 팝업의 차트 아이콘을 눌러 엽니다.\n원 클릭·더블 클릭은 종목 박스에서\n바로 엽니다. 종목 이동이 켜져 있으면\n원 클릭·더블 클릭으로 열리지 않습니다.\n종목 정보가 마우스 올리기이면\n우클릭은 고를 수 없습니다."} />
-      </span>
-      <SettingDescription>종목 차트를 여는 방식</SettingDescription>
-      <div
-        role="radiogroup"
-        aria-label="종목 차트 여는 방식"
-        className="relative mt-[18px] grid max-w-full settings-control-inset grid-cols-3 gap-[6px]"
-      >
-        <SlidingHighlight count={3} index={STOCK_CHART_TRIGGER_OPTIONS.findIndex(option => option.value === trigger)} className="rounded-[4px] bg-brand-surface" />
-        {STOCK_CHART_TRIGGER_OPTIONS.map(option => {
-          const selected = trigger === option.value
-          const disabled = rightClickDisabled && option.value === 'rightClick'
-          return (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              disabled={disabled}
-              data-hint={disabled ? '종목 정보가 마우스 올리기일 때는 고를 수 없습니다' : undefined}
-              onClick={() => onChangeTrigger(option.value)}
-              className="settings-choice-hover relative z-10 min-h-[25px] rounded-[4px] border-0 bg-transparent px-1 py-1 text-[13px]/4 font-medium text-ui-white transition-colors duration-[500ms] disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              {option.label}
-            </button>
-          )
-        })}
-      </div>
-    </div>
+    <SettingItem
+      title="종목 차트"
+      titleMark={<SettingHelpBubble label="종목 차트" description={"우클릭은 팝업의 차트 아이콘을 눌러 엽니다.\n원 클릭·더블 클릭은 종목 박스에서\n바로 엽니다. 종목 이동이 켜져 있으면\n원 클릭·더블 클릭으로 열리지 않습니다.\n종목 정보가 마우스 올리기이면\n우클릭은 고를 수 없습니다."} />}
+      description="종목 차트를 여는 방식"
+    >
+      <SettingsSegmentedControl label="종목 차트 여는 방식" options={options} value={trigger} onChange={onChangeTrigger} />
+    </SettingItem>
   )
 }
 

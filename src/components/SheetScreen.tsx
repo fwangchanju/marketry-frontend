@@ -21,6 +21,7 @@ import type { sheetMenu } from '@/utils/marketMenu'
 import { settingDefaultsFor } from '@/utils/settingDefaults'
 import { profileSettingKey } from '@/utils/settingsSchema'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
+import { SettingItem, SettingItemFrame } from '@/components/settings/SettingItemParts'
 
 // 표가 화면의 정해진 자리에 그리는 것들. 편집할 수 없으면 설정창 자리는 null이다.
 export interface SheetSlots {
@@ -129,10 +130,10 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
               <SettingsPanelGroup section="sheet">
                 {canEdit ? (
                   <>
-                    <div ref={setHistory} className={isStock ? 'settings-item' : undefined} />
-                    {editItems.includes('bulk') && <div ref={setBulk} className="settings-item" />}
-                    {editItems.includes('excel') && <div ref={setExcel} className="settings-item" />}
-                    {editItems.includes('reset') && <div ref={setReset} className="settings-item" />}
+                    <SettingItemFrame ref={setHistory} />
+                    {editItems.includes('bulk') && <SettingItemFrame ref={setBulk} />}
+                    {editItems.includes('excel') && <SettingItemFrame ref={setExcel} />}
+                    {editItems.includes('reset') && <SettingItemFrame ref={setReset} />}
                   </>
                 ) : (
                   <div className="settings-empty-message"><span className="text-center">읽기 전용<br /><span className="text-ui-muted">{panel.alsoTaxonomies?.includes('MINE') === false ? null : '[내 기준] 모드만 쓰기 가능'}{readOnlyNote !== null && <><br />{readOnlyNote}</>}</span></span></div>
@@ -141,11 +142,9 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
               {publishControls !== null && (
                 <SettingsPanelGroup section="adminOps">
                   <div className="settings-plain-content">
-                    <div className="settings-ops-item h-[180px] text-sm">
-                      <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">MARKETRY 분류</h2>
-                      <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">내 기준을 MARKETRY로 업데이트·롤백</p>
-                      <div className="settings-button-area max-w-full settings-control-inset">{publishControls}</div>
-                    </div>
+                    <SettingItem title="MARKETRY 분류" description="내 기준을 MARKETRY로 업데이트·롤백">
+                      <div className="max-w-full settings-control-inset">{publishControls}</div>
+                    </SettingItem>
                   </div>
                 </SettingsPanelGroup>
               )}

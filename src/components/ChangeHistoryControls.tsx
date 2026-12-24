@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { usePopupPosition } from '@/hooks/usePopupPosition'
 import { ChevronDownIcon } from '@/components/icons/AppIcons'
 import { DROPDOWN_GAP_PX, DROPDOWN_PANEL_CLASS, DROPDOWN_ROW_PX, DROPDOWN_SCROLL_CLASS, DROPDOWN_SNAP_ITEM_CLASS, dropdownListMaxHeight } from '@/components/dropdownStyle'
+import { SettingItemBody } from '@/components/settings/SettingItemParts'
 
 // 설정창 "변경 내역" 항목 — 실행 취소·다시 실행 두 칸과 변경 내역 목록. 종목 화면과 업종 화면이 같이 쓴다.
 // 목록은 두 칸을 묶은 줄과 같은 왼쪽 끝·폭으로 펼쳐지고, 줄을 고르면 맨 위(다음 차례)부터 그 줄까지 순서대로 처리한다.
@@ -115,7 +116,7 @@ export default function ChangeHistoryControls<T extends { id: string }>({ undoSt
     const label = isUndo ? '실행 취소' : '다시 실행'
     return (
       <>
-        <div className={`flex min-h-[25px] min-w-0 items-stretch overflow-hidden rounded-[5px] text-[13px] leading-[1.3] font-medium bg-[var(--ui-control)] text-ui-white ${isEmpty ? 'opacity-35' : ''} ${isUndo && isEmpty === false ? 'animate-history-attention' : ''}`}>
+        <div className={`flex min-h-[25px] min-w-0 items-stretch overflow-hidden rounded-[4px] text-[13px] leading-[1.3] font-medium bg-[var(--ui-control)] text-ui-white ${isEmpty ? 'opacity-35' : ''} ${isUndo && isEmpty === false ? 'animate-history-attention' : ''}`}>
           <button
             type="button"
             onClick={() => {
@@ -153,12 +154,11 @@ export default function ChangeHistoryControls<T extends { id: string }>({ undoSt
   }
 
   return (
-    <div className="flex flex-1 flex-col">
-      <p className="settings-description m-0 mt-1 text-xs font-medium text-ui-muted">변경 내역 실행 취소·다시 실행</p>
-      <div ref={rowRef} className="mt-auto mb-auto grid max-w-full settings-control-inset grid-cols-2 gap-[6px]">
+    <SettingItemBody title="변경 내역" description="변경 내역 실행 취소·다시 실행">
+      <div ref={rowRef} className="grid max-w-full settings-control-inset grid-cols-2 gap-[6px]">
         {pill('undo')}
         {pill('redo')}
       </div>
-    </div>
+    </SettingItemBody>
   )
 }
