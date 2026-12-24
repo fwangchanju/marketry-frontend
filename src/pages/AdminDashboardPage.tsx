@@ -193,7 +193,7 @@ export default function AdminDashboardPage() {
             {visitors.isError || dailyAccess.isError ? (
               <DashboardMetricError />
             ) : visitors.data && dailyAccess.data ? (
-              <StackedDailyChart rows={totalVisitorRows(visitors.data, dailyAccess.data)} showLegend={false} only={visitorPart} />
+              <StackedDailyChart rows={totalVisitorRows(visitors.data, dailyAccess.data)} only={visitorPart} />
             ) : (
               <DashboardMetricLoading />
             )}
