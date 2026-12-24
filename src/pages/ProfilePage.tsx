@@ -20,6 +20,7 @@ import { useLogout, useSession, useWithdrawAccount } from '@/hooks/useSession'
 import { appConfirm, appWarnConfirm } from '@/utils/appDialogBus'
 import { displayEmail } from '@/utils/displayEmail'
 import { checkProfileImageFile, resizeProfileImage, PROFILE_IMAGE_MAX_UPLOAD_BYTES } from '@/utils/resizeProfileImage'
+import { DANGER_BG_CLASS, DANGER_HOVER_CLASS } from '@/utils/dangerColor'
 
 const NICKNAME_MAX_LENGTH = 12
 const NICKNAME_PATTERN = /^[가-힣A-Za-z0-9]{2,12}$/
@@ -366,7 +367,7 @@ export default function ProfilePage() {
                   type="button"
                   onClick={handleWithdraw}
                   disabled={withdraw.isPending}
-                  className="h-7 rounded-[5px] border-0 bg-[#BC2F2F] px-4 text-[13px] font-medium text-ui-white transition-[filter,opacity] hover:brightness-125 disabled:cursor-wait disabled:opacity-50"
+                  className={`h-7 rounded-[5px] border-0 ${DANGER_BG_CLASS} px-4 text-[13px] font-medium text-ui-white transition-[filter,opacity] ${DANGER_HOVER_CLASS} disabled:cursor-wait disabled:opacity-50`}
                 >
                   {withdraw.isPending ? '탈퇴 처리 중...' : '회원 탈퇴'}
                 </button>

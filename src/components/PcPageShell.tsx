@@ -27,8 +27,6 @@ interface Props {
   onCloseScreenshot?: () => void
   // 밖에서 메인 영역을 찾아 찍을 때 쓰는 이름과 준비 여부.
   capture?: { id: string; isReady: boolean }
-  // 지금 보는 시장을 메뉴 목록에서 다시 골랐을 때.
-  onReselectCurrent?: () => void
   style?: CSSProperties
 }
 
@@ -42,7 +40,7 @@ function SelfStateShell(props: Props) {
   return <ShellView shell={usePcPageShell()} {...props} />
 }
 
-function ShellView({ shell, children, panel, panelName, before, after, noScreenshot = false, screenshot, onCloseScreenshot, capture, onReselectCurrent, style }: Props & { shell: PcPageShellState }) {
+function ShellView({ shell, children, panel, panelName, before, after, noScreenshot = false, screenshot, onCloseScreenshot, capture, style }: Props & { shell: PcPageShellState }) {
   const { mainRef, share, side, isPanelOpen, setIsPanelOpen } = shell
   const { isOnLeft, toggleSide, rowRef } = side
   return (
@@ -50,7 +48,6 @@ function ShellView({ shell, children, panel, panelName, before, after, noScreens
       {before}
       <NavBar />
       <NavSubBar
-        onReselectCurrent={onReselectCurrent}
         actions={
           <NavBarPageActions
             onOpenShare={noScreenshot ? undefined : () => share.open(mainRef.current)}

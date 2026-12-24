@@ -11,9 +11,6 @@
 //   text-xl   = 20px
 //   text-2xl  = 24px
 
-// 네비게이션 바(NavSubBar) 탭 글자. 영문은 Roboto, 한글은 Pretendard로 표시한다.
-export const FONT_NAV_TAB = 'font-roboto-latin text-lg font-bold'
-
 // 세 번째 바 — 모드 상태 텍스트(예: 내 기준). 16px, medium(500).
 export const FONT_BAR_MODE_STATUS = 'text-base leading-none font-medium'
 

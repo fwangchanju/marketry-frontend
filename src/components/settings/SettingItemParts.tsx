@@ -5,6 +5,7 @@ import { NotSavedIcon } from '@/components/icons/AppIcons'
 import type { SettingsProfile } from '@/utils/settingsSchema'
 import { type SettingsPanelSectionId, SECTION_DRAFT_KEYS } from '@/components/settings/settingsSections'
 import { useSettingDraftDot } from '@/components/settings/settingsContexts'
+import { DANGER_BG_CLASS, DANGER_HOVER_CLASS } from '@/utils/dangerColor'
 
 // 제목 바로 아래에 항상 보이는 한 줄 설명 — 제목만으로 뜻이 안 와닿는 항목을 물음표 없이 이해하게 한다.
 // 한 줄(16px) + 위 간격(4px)이라 높이를 20px로 계산해서 index.css의 탭 정렬 값을 맞춘다.
@@ -186,7 +187,7 @@ export function SettingItem(props: SettingItemProps) {
 const BUTTON_TONE_CLASS = {
   plain: 'settings-chip-hover bg-ui-control disabled:opacity-35',
   brand: 'settings-chip-hover bg-brand-surface focus-visible:bg-brand-surface-hover disabled:opacity-35',
-  danger: 'bg-[#BC2F2F] transition-[filter,opacity] hover:brightness-125 disabled:opacity-70',
+  danger: `${DANGER_BG_CLASS} ${DANGER_HOVER_CLASS} transition-[filter,opacity] disabled:opacity-70`,
 } as const
 
 // 설정 항목의 실행 버튼(높이 25px, 글자 13px, 모서리 4px). 눌림은 받되 지금 쓸 수 없는 버튼은 aria-disabled로 준다. 하나를 고르는 버튼 묶음은 SettingsSegmentedControl을 쓴다.

@@ -1,6 +1,7 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { hierarchy, treemap, treemapSquarify, type HierarchyRectangularNode } from 'd3-hierarchy'
 import { useLongPress } from '@/hooks/useLongPress'
+import { useElementSize } from '@/hooks/useElementSize'
 import { IDENTITY, moveGesture, startGesture, type MapGesture, type Point, type ZoomTransform } from '@/utils/mapZoom'
 import type { HeatmapItem } from '@/types/api'
 import { layoutOverviewLabel } from '@/utils/overviewLabel'
@@ -28,7 +29,7 @@ export default function MobileStockHeatmap({ stocks, boxSizeRatio, colorScale, d
   const { bind: bindLongPress, consumeClick } = useLongPress()
   const ref = useRef<HTMLDivElement>(null)
   const fontsVersion = useFontsVersion() // 글꼴이 늦게 로드돼 글자 폭이 달라지면 이름을 다시 맞추려고 다시 그리게 한다.
-  const [size, setSize] = useState({ width: 0, height: 0 })
+  const size = useElementSize(ref)
   // 두 손가락으로 확대하고 한 손가락으로 이동한다. 박스는 확대한 좌표·크기로 다시 놓아서, 커진 박스에는 이름이 새로 들어간다.
   // 종목 구성이 바뀌면(다른 업종·마켓으로 이동) 확대를 풀고 처음 크기로 돌아간다 — 확대 값에 그때의 종목 구성을 함께 적어 두고, 다르면 처음 크기로 본다.
   const stocksSignature = useMemo(() => stocks.map(stock => stock.stockCode).join(','), [stocks])
@@ -65,15 +66,6 @@ export default function MobileStockHeatmap({ stocks, boxSizeRatio, colorScale, d
     // 두 손가락 중 하나를 떼면 남은 손가락으로 이어서 이동한다.
     beginGesture()
   }
-  useLayoutEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const measure = () => setSize({ width: element.clientWidth, height: element.clientHeight })
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
   const boxes = useMemo(() => {
     if (size.width <= 0 || size.height <= 0 || stocks.length === 0) return []
     const root = hierarchy<{ stock?: HeatmapItem; children?: { stock: HeatmapItem }[] }>({ children: stocks.map(stock => ({ stock })) })

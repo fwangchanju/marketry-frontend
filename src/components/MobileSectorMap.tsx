@@ -1,6 +1,7 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef } from 'react'
 import { hierarchy, treemap, treemapSquarify } from 'd3-hierarchy'
 import { useLongPress } from '@/hooks/useLongPress'
+import { useElementSize } from '@/hooks/useElementSize'
 import { toPctSignedGrouped } from '@/utils/format'
 import { resolveHeatmapColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { layoutOverviewLabel } from '@/utils/overviewLabel'
@@ -31,17 +32,7 @@ export default function MobileSectorMap({
   const ref = useRef<HTMLDivElement>(null)
   const { bind: bindLongPress, consumeClick } = useLongPress()
   const fontsVersion = useFontsVersion()
-  const [size, setSize] = useState({ width: 0, height: 0 })
-  useLayoutEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const measure = () => setSize({ width: element.clientWidth, height: element.clientHeight })
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-
+  const size = useElementSize(ref)
   const rects = useMemo(() => {
     if (!size.width || !size.height || items.length === 0) return []
     const root = hierarchy<{ item?: MobileSectorMapItem; children?: { item: MobileSectorMapItem }[] }>({ children: items.map(item => ({ item })) })
