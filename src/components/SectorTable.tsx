@@ -21,6 +21,7 @@ import ScrollArea from '@/components/ScrollArea'
 import { SHEET_HEADER_CLASS, SHEET_HEADER_LINE_CLASS, SheetTable } from '@/components/SheetTable'
 import { compareKoreanText } from '@/utils/koreanSort'
 import { currencySuffix, type CurrencyUnit } from '@/utils/currencyUnit'
+import { DANGER_OUTLINE_CLASS, DANGER_TEXT_CLASS } from '@/utils/dangerColor'
 
 interface Props {
   sectors: SectorItem[]
@@ -746,7 +747,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                           }
                           actions?.remove(sector.id, sector.name)
                         }}
-                        className="flex h-6 w-6 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-[#BC2F2F] outline-none hover:brightness-110 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#BC2F2F]"
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center border-0 bg-transparent p-0 ${DANGER_TEXT_CLASS} outline-none hover:brightness-110 focus-visible:outline focus-visible:outline-1 ${DANGER_OUTLINE_CLASS}`}
                       >
                         <TrashIcon className="h-4 w-4" />
                       </button>

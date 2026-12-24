@@ -21,6 +21,7 @@ import { CloseIcon, EditIcon, HistoryIcon, PlusIcon, SaveIcon, UploadIcon } from
 import BannerDatePicker from '@/components/BannerDatePicker'
 import BannerTimePicker from '@/components/BannerTimePicker'
 import { SettingItem } from '@/components/settings/SettingItemParts'
+import { DANGER_BG_CLASS, DANGER_HOVER_CLASS, DANGER_OUTLINE_CLASS } from '@/utils/dangerColor'
 
 const INPUT_CLASS = 'h-[25px] w-full min-w-0 rounded-[4px] border border-transparent bg-[var(--ui-control)] px-2 text-[13px]/4 font-medium text-ui-white outline-none focus:border-brand placeholder:text-ui-muted disabled:opacity-35'
 const EDITOR_ACTION_CLASS = 'flex h-[25px] w-[90px] shrink-0 items-center justify-center gap-1.5 rounded-[4px] border-0 px-1.5 text-[13px]/4 font-semibold text-ui-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-35'
@@ -360,6 +361,24 @@ export default function AdminBannerPage() {
       ? isScheduledStart(draft.startsAt) ? '재예약' : '다시 게시'
       : isScheduledStart(draft.startsAt) ? '예약' : '게시'
 
+  // 저장·예약 취소·종료·삭제가 끝난 뒤 — 편집 중이던 값을 서버에 남은 배너로 맞추고(지웠으면 undefined) 목록으로 돌아가 새로 받는다.
+  const returnToList = async (type: BannerDraftInput['type'], saved: BannerCampaign | undefined, nextDraft: (current: BannerDraftInput) => BannerDraftInput) => {
+    setSavedCampaigns(value => ({ ...value, [type]: saved }))
+    setDrafts(value => ({ ...value, [type]: nextDraft(value[type]) }))
+    setSavedFlags(value => ({ ...value, [type]: Boolean(saved) }))
+    setEditedFlags(value => ({ ...value, [type]: false }))
+    pushCampaignView('list')
+    setShowCampaignList(true)
+    await Promise.all([
+      client.invalidateQueries({ queryKey: ['admin-banners'] }),
+      client.invalidateQueries({ queryKey: ['banners', 'active'] }),
+    ])
+  }
+  const handleStatusChanged = async (item: BannerCampaign) => {
+    client.setQueryData<BannerCampaign[]>(['admin-banners'], current => current?.map(campaign => campaign.id === item.id ? item : campaign))
+    await returnToList(item.type, item, () => draftFromCampaign(item))
+  }
+
   const saveMutation = useMutation({
     mutationFn: async ({ draft }: SaveMutationVariables) => {
       const item = await saveBannerDraft(draft)
@@ -372,16 +391,7 @@ export default function AdminBannerPage() {
     },
     meta: { skipGlobalError: true },
     onSuccess: async ({ item, publishError }) => {
-      setSavedCampaigns(value => ({ ...value, [item.type]: item }))
-      setDrafts(value => ({ ...value, [item.type]: { ...value[item.type], id: item.id, linkUrl: item.linkUrl ?? 'https://', file: null } }))
-      setSavedFlags(value => ({ ...value, [item.type]: true }))
-      setEditedFlags(value => ({ ...value, [item.type]: false }))
-      pushCampaignView('list')
-      setShowCampaignList(true)
-      await Promise.all([
-        client.invalidateQueries({ queryKey: ['admin-banners'] }),
-        client.invalidateQueries({ queryKey: ['banners', 'active'] }),
-      ])
+      await returnToList(item.type, item, current => ({ ...current, id: item.id, linkUrl: item.linkUrl ?? 'https://', file: null }))
       if (publishError) {
         void appAlert('내용은 대기 목록에 보관했습니다. 대기 목록에서 다시 게시하거나 예약해 주세요.', { title: '게시 실패' })
         return
@@ -396,37 +406,13 @@ export default function AdminBannerPage() {
   })
   const cancelScheduleMutation = useMutation({
     mutationFn: cancelBannerSchedule,
-    onSuccess: async item => {
-      client.setQueryData<BannerCampaign[]>(['admin-banners'], current => current?.map(campaign => campaign.id === item.id ? item : campaign))
-      setSavedCampaigns(value => ({ ...value, [item.type]: item }))
-      setDrafts(value => ({ ...value, [item.type]: draftFromCampaign(item) }))
-      setSavedFlags(value => ({ ...value, [item.type]: true }))
-      setEditedFlags(value => ({ ...value, [item.type]: false }))
-      pushCampaignView('list')
-      setShowCampaignList(true)
-      await Promise.all([
-        client.invalidateQueries({ queryKey: ['admin-banners'] }),
-        client.invalidateQueries({ queryKey: ['banners', 'active'] }),
-      ])
-    },
+    onSuccess: handleStatusChanged,
     onError: error => void appAlert(isAxiosError(error) ? String(error.response?.data?.detail ?? error.response?.data?.message ?? '예약을 취소하지 못했습니다. 다시 시도해 주세요.') : '예약을 취소하지 못했습니다. 다시 시도해 주세요.', { title: '예약 취소 실패' }),
   })
   const endMutation = useMutation({
     mutationFn: endBannerCampaign,
     meta: { skipGlobalError: true },
-    onSuccess: async item => {
-      client.setQueryData<BannerCampaign[]>(['admin-banners'], current => current?.map(campaign => campaign.id === item.id ? item : campaign))
-      setSavedCampaigns(value => ({ ...value, [item.type]: item }))
-      setDrafts(value => ({ ...value, [item.type]: draftFromCampaign(item) }))
-      setSavedFlags(value => ({ ...value, [item.type]: true }))
-      setEditedFlags(value => ({ ...value, [item.type]: false }))
-      pushCampaignView('list')
-      setShowCampaignList(true)
-      await Promise.all([
-        client.invalidateQueries({ queryKey: ['admin-banners'] }),
-        client.invalidateQueries({ queryKey: ['banners', 'active'] }),
-      ])
-    },
+    onSuccess: handleStatusChanged,
     onError: error => {
       const status = isAxiosError(error) ? error.response?.status : undefined
       const fallback = status === 404
@@ -442,16 +428,7 @@ export default function AdminBannerPage() {
     mutationFn: deleteBannerCampaign,
     onSuccess: async () => {
       setDraftGeneration(value => value + 1)
-      setDrafts(value => ({ ...value, [activeType]: { ...initialDraft(), type: activeType, ...(activeType === 'AD' ? { title: '', text: '' } : {}) } }))
-      setSavedCampaigns(value => ({ ...value, [activeType]: undefined }))
-      setSavedFlags(value => ({ ...value, [activeType]: false }))
-      setEditedFlags(value => ({ ...value, [activeType]: false }))
-      pushCampaignView('list')
-      setShowCampaignList(true)
-      await Promise.all([
-        client.invalidateQueries({ queryKey: ['admin-banners'] }),
-        client.invalidateQueries({ queryKey: ['banners', 'active'] }),
-      ])
+      await returnToList(activeType, undefined, () => ({ ...initialDraft(), type: activeType, ...(activeType === 'AD' ? { title: '', text: '' } : {}) }))
     },
     onError: () => void appAlert('배너를 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.', { title: '삭제 실패' }),
   })
@@ -882,8 +859,8 @@ export default function AdminBannerPage() {
               <div className="mt-0 flex flex-wrap items-center justify-between gap-2 border-t border-ui-border pb-3 pt-3">
                 <button type="button" disabled={!canEdit || !isDraftValid || saveMutation.isPending || !isDirty} onClick={() => { void handleSave() }} className={`${EDITOR_ACTION_CLASS} bg-brand-surface hover:bg-brand-surface-hover focus-visible:outline-brand`}>{saveButtonLabel}</button>
                 {draft.id && selectedCampaign?.status === 'SCHEDULED' && <button type="button" disabled={isMutating || isDirty} onClick={() => void handleCancelScheduled()} className={`${EDITOR_ACTION_CLASS} bg-[var(--ui-control)] font-medium hover:bg-ui-control-hover focus-visible:outline-brand`}>예약 취소</button>}
-                {draft.id && selectedCampaign?.status === 'LIVE' && <button type="button" disabled={isMutating || isDirty} onClick={() => void handleEnd()} className={`${EDITOR_ACTION_CLASS} bg-[#BC2F2F] font-medium hover:brightness-125 focus-visible:outline-[#BC2F2F]`}>종료</button>}
-                {draft.id && selectedCampaign?.status === 'ENDED' && <button type="button" disabled={isMutating} onClick={() => void handleDelete()} className={`${EDITOR_ACTION_CLASS} bg-[#BC2F2F] font-medium hover:brightness-125 focus-visible:outline-[#BC2F2F]`}>삭제</button>}
+                {draft.id && selectedCampaign?.status === 'LIVE' && <button type="button" disabled={isMutating || isDirty} onClick={() => void handleEnd()} className={`${EDITOR_ACTION_CLASS} ${DANGER_BG_CLASS} font-medium ${DANGER_HOVER_CLASS} ${DANGER_OUTLINE_CLASS}`}>종료</button>}
+                {draft.id && selectedCampaign?.status === 'ENDED' && <button type="button" disabled={isMutating} onClick={() => void handleDelete()} className={`${EDITOR_ACTION_CLASS} ${DANGER_BG_CLASS} font-medium ${DANGER_HOVER_CLASS} ${DANGER_OUTLINE_CLASS}`}>삭제</button>}
               </div>
             </div>
 

@@ -1,41 +1,29 @@
-import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { getSettingsStorageGateVersion, readSettingStorage, subscribeSettingsStorageGate } from '@/utils/settingsStorageGate'
 import { createPortal } from 'react-dom'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { FONT_NAV_TAB } from '@/components/FontStyle'
+import { Link, useLocation } from 'react-router-dom'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
 import { SNAPSHOT_SEGMENT_PATTERN, snapshotMarketBySegment, taiwanListingOf } from '@/utils/markets'
 import { marketRoute } from '@/utils/marketRoute'
 import { SECTOR_KOREA, STOCK_KOREA } from '@/utils/sheetRoutes'
 import { useSession } from '@/hooks/useSession'
 import { isAdminSession } from '@/utils/adminAccess'
-import { DROPDOWN_PANEL_CLASS } from '@/components/dropdownStyle'
 import MarketFlagIcon from '@/components/MarketFlagIcon'
 import { flagForPath } from '@/utils/marketFlag'
-
-interface MenuOption {
-  label: string
-  to: string
-  // 특별 회원 전용 항목 — 글자를 특별 회원 색(보라)으로 표시한다.
-  special?: boolean
-}
 
 interface MenuLink {
   to: string
   label: string
-  // 글자 앞 아이콘 — 각 페이지 설정창 메뉴 줄의 아이콘을 그대로 쓴다.
+  // 글자 위 아이콘 — 각 페이지 설정창 메뉴 줄의 아이콘을 그대로 쓴다.
   icon: NavIconName
   // 관리자 전용 메뉴 — 글자 색만 관리자 전용 색이다.
   admin?: boolean
-  // 누르면 아래로 펼쳐지는 목록 — 없으면 그냥 이동만 하는 메뉴.
-  options?: MenuOption[]
 }
 
 const BASE_LINKS: MenuLink[] = [
-  { to: '/summary/korea', label: 'Summary', icon: 'home' },
   { to: marketRoute('/map', 'ALL_STOCK'), label: 'Map', icon: 'composition' },
   { to: marketRoute('/graph', 'ALL_STOCK'), label: 'Graph', icon: 'bar-chart' },
+  { to: '/summary/korea', label: 'Summary', icon: 'home' },
 ]
 // 종목 차트 화면(CHART) — 지금 보는 나라의 시가총액 1위 종목 차트로 간다(/chart/시장이 종목을 골라 옮긴다, 2026-12-09 사용자 결정).
 const CHART_LINK: MenuLink = { to: '/chart/korea', label: 'Chart', icon: 'line-chart' }
@@ -51,9 +39,6 @@ const ADMIN_LINK: MenuLink = {
   icon: 'member',
   admin: true,
 }
-
-// 메뉴 글자는 글자 앞 아이콘과 함께 쓰므로 글자 크기를 18px에서 15px로 줄였다.
-const NAV_TAB_CLASS = `${FONT_NAV_TAB.replace('text-lg', 'text-[15px]')} inline-flex items-center gap-[4.5px] whitespace-nowrap`
 
 // 아이콘마다 선이 그려진 범위(24칸 격자 기준)가 달라서(Map·Admin 16칸, Summary·Graph 18칸, Sector 18.6칸) 그대로 같은 크기로 그리면 들쭉날쭉해 보인다.
 // 그려진 범위의 가운데를 잡고 긴 변 + 선 여백 2칸을 한 변으로 하는 정사각형으로 잘라, 모두 같은 18px 칸에 넣는다.
@@ -95,16 +80,10 @@ function NavIcon({ icon }: { icon: NavIconName }) {
 interface Props {
   // 페이지별 옵션 버튼 — 재사용되지 않는 페이지 전용 UI라 각 페이지가 인라인으로 만들어 넘긴다.
   actions?: ReactNode
-  // 지금 보는 항목을 목록에서 다시 고르면 이동 대신 이걸 부른다(지도: 드릴다운 맨 위로). 안 넘기면 아무 일도 하지 않는다.
-  onReselectCurrent?: () => void
-  // 공개 문서의 Google OAuth 동의 화면에서는 세션 API를 호출하지 않는다.
-  staticMode?: boolean
-  // true면 메뉴를 가로 한 줄이 아니라 화면 왼쪽 세로 줄로 보여준다(지도 화면).
-  vertical?: boolean
 }
 
-// 탭 메뉴(왼쪽) + 페이지별 옵션 버튼(오른쪽)을 한 줄에 같이 보여주는 바.
-export default function NavSubBar({ actions, onReselectCurrent, staticMode = false, vertical = true }: Props) {
+// 좌측 메뉴 — 누르면 바로 이동하고 하위 목록은 두지 않는다. 페이지별 옵션 버튼은 상단 영역 오른쪽에 그린다.
+export default function NavSubBar({ actions }: Props) {
   // 오른쪽 버튼 묶음은 상단 영역(NavBar)의 자리에 그린다.
   const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null)
   // 설정창이 왼쪽에 있으면 메뉴를 오른쪽에 둔다. 저장된 값을 html에 달고, 위치는 index.css의 html[data-settings-left] 규칙이 정한다.
@@ -120,9 +99,8 @@ export default function NavSubBar({ actions, onReselectCurrent, staticMode = fal
     return () => cancelAnimationFrame(frame)
   }, [])
   const location = useLocation()
-  const navigate = useNavigate()
   // 관리자 계정에만 Admin 메뉴가 더 보인다 — 다른 메뉴와 같은 글자 모양이고 색만 관리자 전용 색이다.
-  const { data: session, isLoading: isSessionLoading } = useSession(!staticMode)
+  const { data: session, isLoading: isSessionLoading } = useSession()
   const isAdmin = !isSessionLoading && isAdminSession(session)
   // 지금 보는 시장이 일본·미국이면 페이지 이동 메뉴도 그 시장으로 간다(일본 지도 → 그래프는 /graph/japan).
   const marketSegment = new RegExp(`/(kospi|kosdaq|${SNAPSHOT_SEGMENT_PATTERN})(/|$)`).exec(location.pathname)?.[1] ?? null
@@ -142,16 +120,11 @@ export default function NavSubBar({ actions, onReselectCurrent, staticMode = fal
     if (link.label === 'Graph') return { ...link, to: `/graph/${mapSegment}` }
     return link
   })
-  // 좌측 세로 메뉴는 SUMMARY를 세 번째 자리로 옮긴다(Map·Graph·Summary). 상단 메뉴 순서는 그대로다.
-  const orderedBaseLinks = vertical ? [baseLinks[1], baseLinks[2], baseLinks[0]] : baseLinks
-  // CHART는 보는 화면 묶음의 끝(세로 메뉴에서는 Summary 아래)에 둔다.
+  // CHART는 보는 화면 묶음의 끝(Summary 아래)에 둔다.
   const chartLink = snapshotSegment ? { ...CHART_LINK, to: `/chart/${snapshotSegment}` } : CHART_LINK
-  const viewLinks = [...orderedBaseLinks, chartLink]
+  const viewLinks = [...baseLinks, chartLink]
   const links = isAdmin ? [...viewLinks, ...sheetLinks, ADMIN_LINK] : [...viewLinks, ...sheetLinks]
   const currentFlag = flagForPath(location.pathname)
-  const [openTo, setOpenTo] = useState<string | null>(null)
-  // 목록은 누르면 열려 그대로 있고, 메뉴 밖을 누르면 닫는다. 메뉴 사이 빈 곳도 메뉴 밖이다.
-  useCloseOnOutside(openTo !== null, () => setOpenTo(null), ['[data-nav-menu-item]'])
 
   const isLinkActive = (to: string) => {
     if (to === marketRoute('/map', 'ALL_STOCK')) return location.pathname.startsWith('/map/')
@@ -162,92 +135,24 @@ export default function NavSubBar({ actions, onReselectCurrent, staticMode = fal
     if (to === ADMIN_LINK.to) return location.pathname.startsWith('/admin')
     return location.pathname === to
   }
-  // 세로 메뉴는 아이콘을 글자 위에 두고, 선택 칸에 청록 배경을 깐다.
-  const linkClassName = (to: string) => vertical
-    ? `flex h-14 w-full flex-col items-center justify-center gap-1 rounded text-[12px] font-semibold uppercase ${isLinkActive(to) ? 'text-[var(--accent)]' : 'text-ui-muted hover:text-ui-white'}`
-    : `${NAV_TAB_CLASS} ${isLinkActive(to) ? 'text-[var(--accent)]' : 'text-ui-muted hover:text-ui-white'}`
-
-  // 목록에서 지금 보고 있는 항목인지 — Sector·Stock은 한국(/sector/korea, /stock/korea)과 일본(/sector/japan, /stock/japan) 화면이고, Map·Graph는 주소의 시장 이름이다.
-  const isCurrentOption = (option: MenuOption) => location.pathname === option.to
-  const handleSelect = (option: MenuOption) => {
-    setOpenTo(null)
-    if (isCurrentOption(option)) onReselectCurrent?.()
-    else navigate(option.to)
-  }
 
   return (
-    <div className={vertical
-      ? 'settings-side-nav fixed bottom-0 left-0 top-[90px] z-30 flex w-20 flex-col items-stretch bg-ui-panel px-2 pb-[24px] pt-[55px] text-xs'
-      : 'relative z-30 mb-[15px] flex h-[30px] after:absolute after:inset-x-0 after:top-full after:h-[0.5px] after:bg-ui-surface shrink-0 items-center justify-between gap-3 bg-ui-surface px-3 text-xs'}>
+    <div className="settings-side-nav fixed bottom-0 left-0 top-[90px] z-30 flex w-20 flex-col items-stretch bg-ui-panel px-2 pb-[24px] pt-[55px] text-xs">
       {/* 지금 보는 시장의 국기: 맨 위 빈 자리(첫 메뉴 위 55px)의 가로 가운데에 둔다. 윗선은 메인 툴바 시장 배지의 윗선과 같다. 시장 화면에서만 보인다. */}
-      {vertical && currentFlag && (
+      {currentFlag && (
         <div data-nav-market-flag className="pointer-events-none absolute left-1/2 top-[8.75px] -translate-x-1/2">
           <MarketFlagIcon flag={currentFlag} />
         </div>
       )}
-      {/* 이 줄의 하단선은 메인·설정 행의 세로 기준이다. 아이콘 28px과 같은 높이로 두고, 하단선에서 설정창까지는 페이지 쪽의 4px만 남긴다. */}
-      <div data-nav-menus className={vertical ? 'flex h-full flex-col items-stretch gap-1' : 'flex h-7 items-center gap-3'}>
+      <div data-nav-menus className="flex h-full flex-col items-stretch gap-1">
         {links.map(link => (
-          <div
-            key={link.to}
-            data-nav-menu-item
-            onMouseEnter={vertical && link.options ? () => setOpenTo(link.to) : undefined}
-            onMouseLeave={vertical && link.options ? () => setOpenTo(current => (current === link.to ? null : current)) : undefined}
-            className={vertical ? `relative flex w-full items-center${link.admin ? ' mt-auto' : ''}${link.label === 'Sector' ? ' mt-14' : ''}` : 'relative flex h-7 items-center'}
-          >
-            <Link
-              to={link.to}
-              className={link.admin ? `${vertical ? 'flex h-14 w-full flex-col items-center justify-center gap-1 rounded text-[12px] font-semibold uppercase' : NAV_TAB_CLASS} transition-colors hover:text-admin-only-hover ${isLinkActive(link.to) ? 'text-admin-only-hover' : 'text-admin-only'}` : linkClassName(link.to)}
-              aria-expanded={link.options ? openTo === link.to : undefined}
-              onClick={event => {
-                // 왼쪽 세로 메뉴는 누르면 바로 이동하고, 목록은 마우스를 올렸을 때만 연다.
-                if (!link.options || vertical) {
-                  setOpenTo(null)
-                  return
-                }
-                // Cmd·Ctrl·Shift를 누른 클릭은 브라우저의 새 탭·새 창 열기로 둔다.
-                if (event.metaKey || event.ctrlKey || event.shiftKey) return
-                // 목록이 있는 메뉴는 이동하지 않고 목록을 열거나 닫는다. 화면은 목록에서 고른다.
-                event.preventDefault()
-                setOpenTo(current => (current === link.to ? null : link.to))
-              }}
-            >
+          <div key={link.to} data-nav-menu-item className={`relative flex w-full items-center${link.admin ? ' mt-auto' : ''}${link.label === 'Sector' ? ' mt-14' : ''}`}>
+            <Link to={link.to} className={`flex h-14 w-full flex-col items-center justify-center gap-1 rounded text-[12px] font-semibold uppercase ${link.admin
+              ? `transition-colors hover:text-admin-only-hover ${isLinkActive(link.to) ? 'text-admin-only-hover' : 'text-admin-only'}`
+              : isLinkActive(link.to) ? 'text-[var(--accent)]' : 'text-ui-muted hover:text-ui-white'}`}>
               <NavIcon icon={link.icon} />
               {link.label}
             </Link>
-            {/* 메뉴 칸(28px)이 탭 글자(약 20px)보다 커서 칸 아래에 바로 붙여야 글자 기준으로 4px가 된다. */}
-            {/* 세로 메뉴에서 아이콘 칸과 목록 사이의 빈 틈을 메우는 다리 — 여기를 지나도 목록이 닫히지 않는다. */}
-            {link.options && openTo === link.to && (
-              <div className={`absolute z-50 w-32 overflow-hidden ${DROPDOWN_PANEL_CLASS} ${vertical ? (link.admin ? "left-[calc(100%+12px)] bottom-0" : "left-[calc(100%+12px)] top-0") : 'left-0 top-full'}`}>
-                <div role="listbox" aria-label={`${link.label} 목록`}>
-                  {link.options.map(option => {
-                    const isCurrent = isCurrentOption(option)
-                    const isMarketChild = option.to.endsWith('/kospi') || option.to.endsWith('/kosdaq')
-                    return (
-                      <button
-                        key={option.to}
-                        type="button"
-                        role="option"
-                        aria-selected={isCurrent}
-                        onClick={() => handleSelect(option)}
-                        className={`font-roboto-latin block h-[30px] w-full rounded-none border-0 px-3 text-left text-sm font-medium transition-colors ${
-                          isCurrent ? 'bg-[var(--brand-surface)]' : 'bg-transparent hover:bg-ui-white/10'} ${option.special ? 'text-[var(--sub-purple)]' : 'text-ui-white'
-                        }`}
-                      >
-                        {/* 하위 시장은 윗줄 KOREA에 맞춘다: 화살표는 KO 가운데, 글자는 R 시작 위치. 숨긴 KO로 폭을 잡아 글꼴이 달라도 맞는다. */}
-                        {isMarketChild && (
-                          <span aria-hidden="true" className="relative inline-block">
-                            <span className="invisible">KO</span>
-                            <span className="absolute inset-0 text-center">▸</span>
-                          </span>
-                        )}
-                        {option.label}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
           </div>
         ))}
       </div>

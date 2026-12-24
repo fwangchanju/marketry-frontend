@@ -471,8 +471,6 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     <PcPageShell
       shell={shell}
       capture={{ id: CAPTURE_ID.MAP, isReady: !isLoading }}
-      // 지금 보는 시장을 메뉴 목록에서 다시 고르면 처음 단계(드릴다운 맨 위)로 돌아간다.
-      onReselectCurrent={() => handleGoToDepth(0)}
       onCloseScreenshot={() => setIsMobileScreenshotSelected(false)}
       screenshot={{
         captureReady: !isLoading,

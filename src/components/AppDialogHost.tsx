@@ -5,6 +5,7 @@ import { HINT_BUBBLE_COLOR_CLASS, POPUP_SIZE_CLASS } from './hintBubbleStyle'
 import { useMainAreaRect } from '@/hooks/useMainAreaRect'
 import PopupKindBadge from './PopupKindBadge'
 import { playDialogBlockedSound } from '@/utils/dialogSound'
+import { DANGER_BG_CLASS, DANGER_HOVER_CLASS } from '@/utils/dangerColor'
 
 export default function AppDialogHost() {
   const dialog = useSyncExternalStore(subscribeAppDialogs, getCurrentAppDialog, getCurrentAppDialog)
@@ -145,7 +146,7 @@ export default function AppDialogHost() {
             ref={actionButtonRef}
             type="button"
             onClick={() => resolveCurrentAppDialog(true, dialog.input ? inputValue.trim() : undefined)}
-            className={`rounded-lg border-0 px-4 py-2 text-sm font-bold focus:outline-none ${dialog.kind === 'warning' ? `bg-[#BC2F2F] text-ui-white transition-[filter] hover:brightness-125 focus-visible:brightness-125` : dialog.kind === 'alert' ? `bg-ui-selection text-ui-surface transition-colors hover:bg-ui-selection-hover focus-visible:bg-ui-selection-hover` : `bg-brand-surface text-ui-white transition-colors hover:bg-brand-surface-hover focus-visible:bg-brand-surface-hover`}`}
+            className={`rounded-lg border-0 px-4 py-2 text-sm font-bold focus:outline-none ${dialog.kind === 'warning' ? `${DANGER_BG_CLASS} text-ui-white transition-[filter] ${DANGER_HOVER_CLASS} focus-visible:brightness-125` : dialog.kind === 'alert' ? `bg-ui-selection text-ui-surface transition-colors hover:bg-ui-selection-hover focus-visible:bg-ui-selection-hover` : `bg-brand-surface text-ui-white transition-colors hover:bg-brand-surface-hover focus-visible:bg-brand-surface-hover`}`}
           >
             {dialog.kind === 'alert' ? '닫기' : dialog.confirmLabel ?? '확인'}
           </button>

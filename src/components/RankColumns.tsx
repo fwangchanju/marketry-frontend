@@ -5,7 +5,7 @@ import {
   resolveHeatmapExtremeColor,
   type ColorScaleConfig,
 } from '@/utils/heatmapColorScale'
-import { RANK_AXIS_BREAK_CUT_PX, RANK_AXIS_BREAK_BRIDGE_PX, RANK_AXIS_BREAK_GAP_PX, rankAxisBreakAt, rankAxisMagnitude } from '@/utils/rankAxis'
+import { RANK_AXIS_BREAK_CUT_PX, RANK_AXIS_BREAK_BRIDGE_PX, RANK_AXIS_BREAK_GAP_PX, buildRankAxis } from '@/utils/rankAxis'
 
 export interface RankColumnItem {
   key: string
@@ -106,14 +106,7 @@ export default function RankColumns({
       </div>
     )
   }
-  const axisBreakAt = applyAxisBreak ? rankAxisBreakAt(items) : 0
-  const displayMagnitudes = items.filter(item => item.hiddenCount === undefined).map(item => {
-    const magnitude = Math.abs(item.value)
-    return axisBreakAt > 0 && item.sectorName === '신규 상장' && Math.abs(item.value) > axisBreakAt ? rankAxisMagnitude(magnitude, axisBreakAt) : magnitude
-  })
-  const hasAnyAxisBreak = axisBreakAt > 0 && items.some(item => item.hiddenCount === undefined && item.sectorName === '신규 상장' && Math.abs(item.value) > axisBreakAt)
-  const displayAxisMax = Math.ceil(Math.max(1, ...displayMagnitudes) * 2) / 2
-  const axisMax = Math.max(displayAxisMax, 0.5)
+  const axis = buildRankAxis(items, applyAxisBreak)
   // 최소 폭을 강제하지 않고 설정창을 뺀 실제 가용 폭을 모든 항목에 균등 배분한다.
   const columnsStyle = { gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }
 
@@ -124,7 +117,7 @@ export default function RankColumns({
     >
       <div className="relative min-h-[110px] flex-1" style={{ paddingTop: 64 }}>
         <div className="relative h-full w-full">
-          <div className="absolute inset-0 grid" style={{ ...columnsStyle, top: hasAnyAxisBreak ? RANK_AXIS_BREAK_GAP_PX : 0 }}>
+          <div className="absolute inset-0 grid" style={{ ...columnsStyle, top: axis.hasBreak ? RANK_AXIS_BREAK_GAP_PX : 0 }}>
             {items.map(item => {
               if (item.hiddenCount !== undefined) {
                 return (
@@ -133,22 +126,18 @@ export default function RankColumns({
                   </div>
                 )
               }
-              const magnitude = Math.abs(item.value)
-              const hasAxisBreak = axisBreakAt > 0 && item.sectorName === '신규 상장' && Math.abs(item.value) > axisBreakAt
-              const primaryHeightPercent = ((hasAxisBreak ? axisBreakAt : magnitude) / axisMax) * 100
-              const compressedMagnitude = hasAxisBreak ? rankAxisMagnitude(magnitude, axisBreakAt) : magnitude
-              const tailHeightPercent = hasAxisBreak ? ((compressedMagnitude - axisBreakAt) / axisMax) * 100 : 0
-              const heightPercent = (compressedMagnitude / axisMax) * 100
+              const bar = axis.barOf(item)
+              const primaryHeightPercent = bar.primaryRatio * 100
               return (
                 <div key={item.key} className="relative h-full min-w-0" style={{ containerType: 'inline-size' }}>
                   <div
-                    className={`absolute bottom-0 left-[18%] right-[18%] border border-ui-control ${hasAxisBreak ? 'rounded-b-sm' : 'rounded-sm'}`}
+                    className={`absolute bottom-0 left-[18%] right-[18%] border border-ui-control ${bar.hasBreak ? 'rounded-b-sm' : 'rounded-sm'}`}
                     style={{
                       backgroundColor: item.isReference ? highlightColor : resolveHeatmapColor(item.value, colorScale),
                       height: `${primaryHeightPercent}%`,
                     }}
                   />
-                  {hasAxisBreak && (
+                  {bar.hasBreak && (
                     <>
                       <div
                         aria-hidden="true"
@@ -164,7 +153,7 @@ export default function RankColumns({
                         className="absolute left-[18%] right-[18%] rounded-t-sm border border-ui-control"
                         style={{
                           bottom: `calc(${primaryHeightPercent}% + ${RANK_AXIS_BREAK_GAP_PX}px)`,
-                          height: `${tailHeightPercent}%`,
+                          height: `${bar.tailRatio * 100}%`,
                           backgroundColor: item.isReference ? highlightColor : resolveHeatmapColor(item.value, colorScale),
                         }}
                       />
@@ -173,8 +162,8 @@ export default function RankColumns({
                   <RankColumnValue
                     value={item.value}
                     color={resolveHeatmapExtremeColor(item.value, colorScale)}
-                    heightPercent={heightPercent}
-                    axisGapPx={hasAxisBreak ? RANK_AXIS_BREAK_GAP_PX : 0}
+                    heightPercent={bar.totalRatio * 100}
+                    axisGapPx={bar.hasBreak ? RANK_AXIS_BREAK_GAP_PX : 0}
                   />
                 </div>
               )

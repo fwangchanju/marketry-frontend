@@ -1,5 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useDismissMapPopup } from '@/hooks/useDismissMapPopup'
+import { useElementSize } from '@/hooks/useElementSize'
 import { hierarchy, treemap, treemapSquarify } from 'd3-hierarchy'
 import { toJoEokDecimal, toPctSigned } from '@/utils/format'
 import { resolveHeatmapColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
@@ -42,7 +43,7 @@ export default function OverviewMap({
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const fontsVersion = useFontsVersion()
-  const [size, setSize] = useState({ width: 0, height: 0 })
+  const size = useElementSize(ref)
   // 마우스를 올리면 뜨는 업종 팝업 — 지도가 작아서 우클릭 대신 올리는 것만으로 보이게 한다. 지도 페이지의 "마우스 올리면 팝업" 방식과 같이 커서 근처에 놓이고 커서를 따라 움직이며, 박스를 벗어나면 닫힌다.
   const [popup, setPopup] = useState<PopupState | null>(null)
 
@@ -70,16 +71,6 @@ export default function OverviewMap({
       mapBounds: { left: mapRect.left, right: mapRect.right, top: mapRect.top, bottom: mapRect.bottom },
     })
   }
-
-  useLayoutEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const measure = () => setSize({ width: element.clientWidth, height: element.clientHeight })
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
 
   const rects = useMemo(() => {
     if (size.width === 0 || size.height === 0 || items.length === 0) return []
