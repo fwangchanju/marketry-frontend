@@ -64,8 +64,6 @@ declare global {
   }
 }
 // 종목·업종 헤더와 같은 방식 — 올리면 흰색 35% 덮개가 씌워진다(index.css의 hover와 같은 불투명도).
-// 이동 경로의 이름이 몇 번째 업종 단계인지(0부터) — 마우스가 이미 그 이름 위에 있어서 툴팁에는 이름 대신 단계 이름만 쓴다. 업종은 최대 4단계(대분류·중분류·소분류·세분류)다.
-const LEVEL_LABELS = ['대분류', '중분류', '소분류', '세분류']
 const SECTION_ORDER: SettingsPanelSectionId[] = ['composition', 'stockDisplay', 'industry', 'special']
 // "업종 단계" 슬라이더가 "끄기"(뎁스 0)일 때만 쓰는 합성 섹터 — 실제 섹터가 아니므로
 // sectorId는 실제 값과 겹치지 않는 sentinel을 쓰고, isSelf로 매칭해 헤더 자체를 안 그리게 한다
@@ -366,7 +364,6 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                 onGoToDepth={isMobileMapFrame ? handleGoToDepth : undefined}
                 path={path}
                 marketLabel={label}
-                strongIndustryColor={strongIndustryColor}
                 heatmapProps={{
                   groups,
                   selfSectorName: isFullyFlattened ? FLAT_GROUP_NAME : (currentNode?.sectorName ?? null),
@@ -538,12 +535,11 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           // 이름마다 "그 단계로만" 이동하는 링크다 — 줄 전체를 눌러 전체로 가던 동작은 없앴다. 지금 보고 있는 마지막 이름은 현재 위치 표시다.
           <PathBar
             currentAria="page"
-            accentColor={strongIndustryColor}
             crumbs={[
-              { key: 'market', label: label, onClick: () => handleGoToDepth(0), hint: '전체로 돌아가기' },
+              { key: 'market', label: label, onClick: () => handleGoToDepth(0) },
               ...path.map((name, index): PathCrumb => index === path.length - 1
                 ? { key: `path-${index}`, label: name, current: true }
-                : { key: `path-${index}`, label: name, onClick: () => handleGoToDepth(index + 1), hint: `${LEVEL_LABELS[index]}로 돌아가기` }),
+                : { key: `path-${index}`, label: name, onClick: () => handleGoToDepth(index + 1) }),
             ]}
           />
         )}

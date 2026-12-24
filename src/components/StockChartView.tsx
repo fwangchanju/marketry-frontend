@@ -6,8 +6,6 @@ interface Props {
   marketLabel: string
   // 종목이 속한 분류(대분류부터) — 지도에서 어느 단계에 있든 전부 보여 준다. 비어 있으면 분류를 못 찾은 것이다.
   sectors: string[]
-  // 분류 이름의 단계 이름(대분류·중분류 …) — 돌아가기 안내에 쓴다.
-  levelLabels: readonly string[]
   // 차트 본체(우리 일봉 차트).
   children: ReactNode
   // 차트를 닫고 지도로 돌아간다.
@@ -20,7 +18,7 @@ interface Props {
 
 // 지도를 그리는 영역 자리에 띄우는 종목 차트 — 위쪽 경로 줄(시장 › 대분류 › 중분류 … 를 지도 경로 줄 모양 그대로 ; 종목명은 아래 차트 첫 줄에 있어 경로 줄에는 쓰지 않는다)과 종목 일봉 차트.
 // 이름을 누르면 차트를 닫고 그 분류의 지도로 이동하고, Esc나 뒤로가기는 지금 보던 지도로 돌아간다.
-export default function StockChartView({ marketLabel, sectors, levelLabels, children, onClose, onGoToSector, renderPath }: Props) {
+export default function StockChartView({ marketLabel, sectors, children, onClose, onGoToSector, renderPath }: Props) {
   // 차트만 전체화면으로 보는 아이콘은 PC·MOBILE 모두 뺐다(2026-12-09 사용자 결정). 화면 전체 전체화면(PC 오른쪽 위 아이콘)은 그대로다.
   useEffect(() => {
     // 화면 전체 전체화면 중에는 Esc가 전체화면부터 끝내야 하므로 차트를 닫지 않는다.
@@ -29,8 +27,8 @@ export default function StockChartView({ marketLabel, sectors, levelLabels, chil
     return () => document.removeEventListener('keydown', closeOnEscape)
   }, [onClose])
   const crumbs: PathCrumb[] = [
-    { key: 'market', label: marketLabel, onClick: () => onGoToSector(null), hint: '전체로 돌아가기' },
-    ...sectors.map((name, index) => ({ key: `${name}-${index}`, label: name, onClick: () => onGoToSector(name), hint: `${levelLabels[index]}로 돌아가기` })),
+    { key: 'market', label: marketLabel, onClick: () => onGoToSector(null) },
+    ...sectors.map((name, index) => ({ key: `${name}-${index}`, label: name, onClick: () => onGoToSector(name) })),
   ]
   return (
     <>

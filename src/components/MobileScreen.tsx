@@ -219,7 +219,7 @@ export default function MobileScreen({ mode, data }: { mode: 'sector' | 'graph';
     ...(openedSector ? [{ key: 'stock', label: openedSector, go: null }] : []),
   ]
   // 그룹 지도와 그룹 등락률이 같은 경로 줄을 쓴다.
-  // MOBILE 판 안에서만 맨 앞 막대를 위 툴바 첫 배지 왼쪽에 맞춘다(세로는 그대로).
+  // MOBILE 판 안에서만 경로 줄 왼쪽 끝을 위 툴바 첫 배지 왼쪽에 맞춘다(세로는 그대로).
   const pathBarLeftShift = mobilePathBarLeftShift(4)
   const mobilePathCrumbs: PathCrumb[] = pathCrumbs.map(crumb => crumb.go
     ? { key: crumb.key, label: crumb.label, onClick: crumb.go }
@@ -235,7 +235,6 @@ export default function MobileScreen({ mode, data }: { mode: 'sector' | 'graph';
       <PathBar
         variant="mobile"
         currentAria="location"
-        accentColor={strongIndustryColor}
         crumbs={mobilePathCrumbs}
       />
     </header>
@@ -387,7 +386,6 @@ export default function MobileScreen({ mode, data }: { mode: 'sector' | 'graph';
                   <MobileMapHeatmapFrame
                     path={[]}
                     marketLabel={marketLabel}
-                    strongIndustryColor={strongIndustryColor}
                     heatmapProps={{ ...mapPreview, selfSectorName: null, depth: 0, onSelectSector: () => {}, onExcludeSector: () => {}, heightClassName: 'min-h-0 flex-1', boxSizeMarketCapRatio, canExclude: false, stockPopupOnHover: false, zoomOutRequestDepth: null, onZoomOutComplete: () => {} }}
                   />
                 </div>
