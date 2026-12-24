@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { IconAd, IconBellRinging, IconDeviceDesktopAnalytics, IconMail, IconUsersGroup } from '@tabler/icons-react'
 
-export type SettingsSectionIconName = 'stock-menu' | 'composition' | 'equal-size' | 'industry' | 'stock-display' | 'colors' | 'bar-chart' | 'line-chart' | 'dashboard' | 'home' | 'member' | 'members' | 'experiment' | 'group-edit' | 'stock-single' | 'document' | 'mail' | 'megaphone' | 'ad'
+export type SettingsSectionIconName = 'compare' | 'stock-menu' | 'composition' | 'equal-size' | 'industry' | 'stock-display' | 'colors' | 'bar-chart' | 'line-chart' | 'dashboard' | 'home' | 'member' | 'members' | 'experiment' | 'group-edit' | 'stock-single' | 'document' | 'mail' | 'megaphone' | 'ad'
 
 interface SettingsSectionIconProps {
   icon: SettingsSectionIconName
@@ -31,14 +31,8 @@ const ICON_SHAPES: Record<Exclude<SettingsSectionIconName, 'dashboard' | 'megaph
   'stock-single': <rect x="7" y="7" width="10" height="10" rx="1.4" />,
   // 상단 Stock 메뉴 아이콘 — SUMMARY 아이콘(클립보드)과 크기를 맞추려고 stock-single보다 크게 그린다. 설정창 탭은 계속 stock-single을 쓴다.
   'stock-menu': <rect x="5" y="5" width="14" height="14" rx="2" />,
-  // SUMMARY 메뉴 아이콘 — 클립보드 모양(이중 테두리, 위쪽 클립, 줄 여섯 개). 글자 SUMMARY는 24px 아이콘에서 읽히지 않아 그리지 않는다.
-  // 좌측 메뉴 SUMMARY — 화면처럼 좌우로 나눈 박스에 양쪽 같은 줄(2026-12-09 사용자 결정, 예전 클립보드 모양을 바꿨다). 왼쪽을 칸으로 나누면 MAP 아이콘과 닮아 줄만 둔다.
-  home: (
-    <>
-      <rect x="3" y="4" width="18" height="16" rx="1.5" />
-      <path d="M12 4v16M5.5 8h4M5.5 11h4M5.5 14h4M5.5 17h4M14.5 8h4M14.5 11h4M14.5 14h4M14.5 17h4" />
-    </>
-  ),
+  // 좌측 메뉴 HOME — 집 모양(2026-12-24 사용자 결정, 이름이 SUMMARY일 때는 좌우로 나눈 박스였다).
+  home: <path d="M3 11.5L12 3.5l9 8M5.5 9.5V19a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V9.5M9.5 20.5V15a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v5.5" />,
   // GRAPH의 가로 막대와 같은 방향이다(2026-12-24 사용자 결정, 전에는 세로 막대).
   'bar-chart': (
     <>
@@ -54,6 +48,8 @@ const ICON_SHAPES: Record<Exclude<SettingsSectionIconName, 'dashboard' | 'megaph
       <path d="M7 15l4 -5l3 3l6 -7" />
     </>
   ),
+  // 좌측 메뉴 COMPARE — 양팔 저울(2026-12-24 사용자 결정).
+  compare: <path d="M12 3v18M8 21h8M4 6h16M6 6l-3 8M6 6l3 8M18 6l-3 8M18 6l3 8M3 14a3 3 0 0 0 6 0zM15 14a3 3 0 0 0 6 0z" />,
   'equal-size': (
     <>
       <rect x="3" y="3" width="18" height="18" rx="2.25" />

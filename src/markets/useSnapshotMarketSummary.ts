@@ -26,9 +26,12 @@ import { INFREQUENT_DATA_CACHE } from '@/hooks/cacheConfig'
 import { indexHiddenReason } from '@/utils/indexChange'
 import { usaSessionAt } from '@/utils/usaMarketSession'
 
+// 화면이 날짜를 직접 정할 때(COMPARE) 넘기는 하루. time이 null이면 최신 시세다. 달력에서 고른 기간은 쓰지 않는다.
+export interface SnapshotFixedDay { time: string | null; isResolving: boolean }
+
 // 스냅샷 목록으로 시세를 주는 시장의 SUMMARY 데이터. 시장마다 다른 값은 SNAPSHOT_MARKETS에서만 온다.
 // allowReplay — PC MAP·GRAPH의 하루 재생과 MOBILE GRAPH의 하루 흐름 선에 켠다(텔레그램 캡처·SUMMARY는 끈다, 한국과 같다).
-export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: SnapshotTaxonomy, hideStaleQuotes = false, allowReplay = false): SnapshotSource {
+export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: SnapshotTaxonomy, hideStaleQuotes = false, allowReplay = false, fixedDay: SnapshotFixedDay | null = null): SnapshotSource {
   const { hidesStaleQuotes, currencyUnit, settingPrefix, intradayDelta, session, refreshHelp } = SNAPSHOT_MARKETS[market]
   const { routeSegment, badgeLabel } = snapshotMarketInfo(market)
   const { pathname } = useLocation()
@@ -44,7 +47,9 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
   const liveSnapshotTime = liveQuotes.data?.snapshotTime ?? null
   const times = useMarketSnapshotTimes(market, true, hasAfterHoursBasis ? afterHoursCloseTime(liveSnapshotTime, closeClock) : null)
   // 날짜·기간은 지도·그래프와 같은 저장소를 쓴다(다른 화면에서 고른 기간이 이어진다).
-  const { selectedTime, rangeStart, isResolving, select, selectRange } = useCrossMarketPeriod(market, times.data)
+  const crossPeriod = useCrossMarketPeriod(market, times.data)
+  const { select, selectRange } = crossPeriod
+  const { selectedTime, rangeStart, isResolving } = fixedDay ? { selectedTime: fixedDay.time, rangeStart: null, isResolving: fixedDay.isResolving } : crossPeriod
   // 하루 재생 — 고른 날짜(없으면 최신 시세의 날짜)에 저장된 정규장 시각을 차례로 보여 준다. 기간 보기에서는 쓰지 않는다.
   const queryClient = useQueryClient()
   const replayDay = (selectedTime ?? liveSnapshotTime)?.slice(0, 10) ?? null

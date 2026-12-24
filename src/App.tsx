@@ -25,6 +25,7 @@ const KoreaMap = lazy(() => import('./markets/KoreaMap'))
 const SnapshotMap = lazy(() => import('./markets/SnapshotMap'))
 const KoreaGraph = lazy(() => import('./markets/KoreaGraph'))
 const SnapshotGraph = lazy(() => import('./markets/SnapshotGraph'))
+const Compare = lazy(() => import('./markets/Compare'))
 const KoreaSheet = lazy(() => import('./markets/KoreaSheet'))
 const SnapshotStock = lazy(() => import('./markets/SnapshotStock'))
 const SnapshotSector = lazy(() => import('./markets/SnapshotSector'))
@@ -216,6 +217,8 @@ export default function App() {
           <Route path="/graph/kospi" element={<RedirectKeepingQuery to="/graph/korea/kospi" />} />
           <Route path="/graph/kosdaq" element={<RedirectKeepingQuery to="/graph/korea/kosdaq" />} />
           <Route path="/graph/korea" element={<ResponsiveKoreaGraph />} />
+          {/* 네 국가 비교. PC 전용이라 MOBILE에서는 MobileGate가 첫 화면을 보여 준다. */}
+          <Route path="/compare" element={<Compare />} />
           {/* SECTOR·STOCK 화면의 주소. 구글에 등록돼 있던 옛 주소 /custom/sector만 새 주소로 이동시킨다(뒤의 ?mode=MINE 같은 값도 유지). 일본은 비공개 화면이라 옛 주소가 없다. */}
           <Route path={SECTOR_KOREA} element={<KoreaSheet />} />
           <Route path={STOCK_KOREA} element={<KoreaSheet />} />

@@ -45,7 +45,7 @@ test('STOCK·SECTOR·MEMBER 표의 겉모양은 SheetTable 부품만 쓴다', ()
 })
 
 test('PC 화면의 상단바·메뉴·설정창 자리·스크린샷 창은 PcPageShell만 만든다', () => {
-  for (const file of ['MapScreen', 'GraphScreen', 'SummaryScreen', 'SheetScreen', 'AdminPageFrame', 'PcPageFrame', 'DocumentPageLayout']) {
+  for (const file of ['MapScreen', 'GraphScreen', 'CompareScreen', 'SummaryScreen', 'SheetScreen', 'AdminPageFrame', 'PcPageFrame', 'DocumentPageLayout']) {
     const source = read(`components/${file}.tsx`)
     assert.match(source, /<PcPageShell[ >\n]/, file)
     assert.doesNotMatch(source, /<NavBar|<NavSubBar|<ScreenshotModal|className="main-settings-row/, file)

@@ -27,7 +27,7 @@ function withPriceLabels(nodes: HeatmapSectorNode[], labels: { base: string; end
 }
 
 // 한국의 시세·날짜·등락률 기준(누적·종가·별도)·기간. 시세 출처를 바꿔도 이 값의 모양은 그대로다.
-export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly, allowReplay, replayIndexes }: {
+export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly, allowReplay, replayIndexes, ignoresRange }: {
   market: MarketQuery
   source: TaxonomySource
   isWaitingForSession: boolean
@@ -38,6 +38,8 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   allowReplay: boolean
   // GRAPH: K-STOCK(합친 지도) 응답에는 지수가 없어, 재생 시각마다 코스피·코스닥 지도를 함께 받아 지수 막대를 움직인다.
   replayIndexes: boolean
+  // 하루만 보는 화면(COMPARE). 다른 화면에서 고른 기간은 풀지 않고 종료일 하루로 본다.
+  ignoresRange: boolean
 }) {
   // NXT 종목만 보기 — 어느 분류(거래소/MARKETRY)이든 오늘의 시간표가 정한 필터 구간에만
   // 분류는 그대로 두고 NXT 거래 종목만 남기고, 그 밖의 시간에는 전체 종목을 보여준다. 사용자가 직접 켜고 끄지 않는다.
@@ -62,7 +64,8 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   // 달력에서 지난 날짜를 골랐을 때의 종가 스냅샷 시각 — 없으면 실시간(최신). 시장(코스피·코스닥·전체)을 바꿔도 선택은 풀리지 않는다.
   // 고른 시장의 시각을 그대로 기억해 두고, 다른 시장으로 바뀌면 그 시장의 종가 지도 목록에서 같은 날짜의 시각을 다시 찾는다.
   // 선택은 지도·그룹이 함께 쓰는 저장소에 둔다(그룹에서 업종을 눌러 지도로 가도 풀리지 않게).
-  const { pinned: pinnedSelection, range: rangeSelection, liveSnapshotTime, setSelection, setLiveSnapshotTime } = useDateSelection()
+  const { pinned: pinnedSelection, range: storedRange, liveSnapshotTime, setSelection, setLiveSnapshotTime } = useDateSelection()
+  const rangeSelection = ignoresRange ? null : storedRange
   // 기간 등락률 — 달력에서 시작일~종료일을 골랐을 때의 시작일 종가 스냅샷 시각. 종료일은 위 pinnedSelection이 그대로 맡는다(종료일 종가 지도).
   // 날짜 하나를 고르거나 실시간으로 돌아가면 풀린다.
   const onChangePinnedSnapshotTime = (snapshotTime: string | null) => {

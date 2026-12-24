@@ -58,8 +58,10 @@ const STOCK_LABEL_MODES: StockLabelMode[] = ['off', 'nameOnly', 'rateOnly', 'bot
 
 const KOREA_MODES = ['MARKETRY', 'KRX', 'MINE'] as const
 
-export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRateMode?: boolean; allowReplay?: boolean; replayIndexes?: boolean; defaultTaxonomy?: TaxonomySelection; taxonomyStorageKey?: string; readOnlyTelegramSnapshot?: boolean }) {
+export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRateMode?: boolean; allowReplay?: boolean; replayIndexes?: boolean; defaultTaxonomy?: TaxonomySelection; taxonomyStorageKey?: string; readOnlyTelegramSnapshot?: boolean; compare?: boolean }) {
   const isTelegramCapture = isTelegramMapCapture()
+  // COMPARE는 고른 Mode·시장과 상관없이 한국 전체를 MARKETRY 분류의 하루 등락률로 본다(2026-12-24 사용자 결정). 저장된 Mode는 바꾸지 않는다.
+  const isCompare = options?.compare ?? false
   const telegramCaptureSetting = useTelegramCaptureSetting()
   const needsTree = options?.needsTree ?? true
   // 등락률 기준(누적/시간외) 선택은 지도 페이지만 쓴다. 그래프 페이지는 now·before 쌍을 따로 받아 누적 기준으로 그리므로
@@ -74,15 +76,15 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // 우선순위(쿼리 > 경로 > 저장값 > 기본값)를 적용하면, 이 훅을 그대로 쓰는 지도 페이지는 물론
   // 트리 조회만 공유하는 GRAPH 페이지도 같은 마켓으로 트리를 받는다(docs/instructions-route-market-first-render.md 결정 2).
   const [routeMarket] = useRouteAwareMarket('heatmap.market', 'ALL_STOCK')
-  const market = options?.readOnlyTelegramSnapshot ? 'ALL_STOCK' : routeMarket
+  const market = options?.readOnlyTelegramSnapshot || isCompare ? 'ALL_STOCK' : routeMarket
   // Mode 선택은 네 시장 공통(useModeSelection). 자기 저장 키를 쓰는 화면(MOBILE·관리 기본값)과 텔레그램 판은 주소의 Mode 값을 받지 않는다.
   const { selection: selectedTaxonomy, isWaitingForSession, isSessionLoading, select: selectMode } = useModeSelection({
     allowed: KOREA_MODES,
     defaultSelection: options?.defaultTaxonomy ?? 'MARKETRY',
     storageKey: options?.taxonomyStorageKey,
-    readsUrl: !options?.readOnlyTelegramSnapshot,
+    readsUrl: !options?.readOnlyTelegramSnapshot && !isCompare,
   })
-  const source: TaxonomySource = isTelegramCapture || options?.readOnlyTelegramSnapshot ? 'MARKETRY' : selectedTaxonomy === 'MINE' && !isLoggedIn ? 'MARKETRY' : selectedTaxonomy
+  const source: TaxonomySource = isTelegramCapture || options?.readOnlyTelegramSnapshot || isCompare ? 'MARKETRY' : selectedTaxonomy === 'MINE' && !isLoggedIn ? 'MARKETRY' : selectedTaxonomy
   // isMine: 본인 데이터로 만든 내 기준(편집·서버 저장이 되는 분류). isMarketry: 올린 MARKETRY. 둘 다 대·중·소분류 트리를 쓴다.
   const isMine = source === 'MINE'
   const isMarketry = source === 'MARKETRY'
@@ -92,7 +94,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     : isMine ? 'mine' : isMarketry ? 'marketry' : 'exchange'
   const profileDefaults = settingDefaultsFor(isLoggedIn, settingsProfile)
   const profileKey = (key: string) => profileSettingKey(settingsProfile, key)
-  const quotes = useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly: options?.readOnlyTelegramSnapshot ?? false, allowReplay: (options?.allowReplay ?? false) && !isTelegramCapture, replayIndexes: options?.replayIndexes ?? false })
+  const quotes = useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly: options?.readOnlyTelegramSnapshot ?? false, allowReplay: (options?.allowReplay ?? false) && !isTelegramCapture, replayIndexes: options?.replayIndexes ?? false, ignoresRange: isCompare })
   const { nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays, pinnedSnapshotTime, rangeStartTime, rangeBaseSnapshotTime, rangeBaseKind, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks, data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay, isReplayPending, replayIndexOverviews, clockTime } = quotes
   // 섹터 랭킹/강세 업종 계산에 쓰는 평균 방식은 박스 크기 비율과 별도로 저장한다.
   const [avgChangeRateUseSimple, setAvgChangeRateUseSimple] = usePageSetting(profileKey('heatmap.avgChangeRateUseSimple'), profileDefaults.avgChangeRateUseSimple)
