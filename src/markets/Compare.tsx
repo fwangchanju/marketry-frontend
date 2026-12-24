@@ -9,7 +9,7 @@ import { useCrossMarketPeriod } from '@/hooks/useCrossMarketPeriod'
 import { useDayFlow } from '@/markets/useDayFlow'
 import { useKoreaIndexBars } from '@/markets/useKoreaIndexBars'
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
-import { useMarketQuotes, useMarketSnapshotTimes } from '@/markets/useMarketQuotes'
+import { useMarketIndexQuotes, useMarketQuotes, useMarketSnapshotTimes } from '@/markets/useMarketQuotes'
 import { useSnapshotMarketSummary, type SnapshotFixedDay } from '@/markets/useSnapshotMarketSummary'
 import { useSnapshotSectorExclusion } from '@/markets/useSnapshotSectorExclusion'
 import { useSnapshotTierRange } from '@/markets/useSnapshotTierRange'
@@ -24,6 +24,7 @@ import { isMarketValueExcluded, type MarketValueExclusions } from '@/utils/marke
 import type { SnapshotMarket } from '@/utils/markets'
 import { collectItems, computeSectorAverage } from '@/utils/sectorAverage'
 import { collectAtDepth } from '@/utils/sectorDepth'
+import { TAIWAN_INDEX_SLOT_COUNT, taipeiToday, taiwanIndexDay } from '@/utils/taiwanIndexDay'
 
 const NO_CELLS: CompareCell[] = []
 
@@ -65,6 +66,15 @@ function useAsiaDay(market: 'JAPAN' | 'TAIWAN'): SnapshotFixedDay {
   return { time: selectedTime, isResolving: isResolving && !times.isError }
 }
 
+// 가권 지수만 장중 값을 받는다. 달력에서 날짜를 고르면 그날 값만 쓴다.
+function useTaiwanIndex(column: CompareColumn, isPast: boolean): CompareColumn {
+  const closeDay = column.time?.slice(0, 10) ?? null
+  const closeDayQuotes = useMarketIndexQuotes('TAIWAN', closeDay)
+  const todayQuotes = useMarketIndexQuotes('TAIWAN', isPast ? null : taipeiToday())
+  const day = taiwanIndexDay({ closeDay, closeRate: column.index.value, closeDayQuotes: closeDayQuotes.data, todayQuotes: isPast ? undefined : todayQuotes.data })
+  return { ...column, index: { ...column.index, ...day }, slotCount: TAIWAN_INDEX_SLOT_COUNT }
+}
+
 // 네 국가 비교(COMPARE). 분류는 MARKETRY 하나만 쓴다.
 export default function Compare() {
   const { pinned, setSelection } = useDateSelection()
@@ -77,6 +87,8 @@ export default function Compare() {
   const korea: CompareColumn = { id: 'KOREA', time: settings.clockTime, index: indexOf(koreaIndex.indexBars[0], koreaCells.indexFlows), cells: koreaCells.cells, slotCount: koreaCells.slotCount }
   const japan = useSnapshotColumn('JAPAN', useAsiaDay('JAPAN'), avgChangeRateUseSimple)
   const taiwan = useSnapshotColumn('TAIWAN', useAsiaDay('TAIWAN'), avgChangeRateUseSimple)
+
+  const taiwanColumn = useTaiwanIndex(taiwan.column, pinned !== null)
 
   // 기준 날짜 — 고른 날짜, 없으면 아시아 세 시장의 최신 날짜 중 가장 늦은 날(한국만 쉬는 날에는 일본·대만 날짜).
   const liveDates = [liveSnapshotTime ?? data?.snapshotTime ?? null, japan.liveTime, taiwan.liveTime].map(time => time?.slice(0, 10) ?? null)
@@ -102,7 +114,7 @@ export default function Compare() {
   const isLoading = settings.isLoading || koreaIndex.isLoading || isUsaResolving || others.some(source => source.isLoading)
   const retry = () => { void Promise.all([settings.refetchHeatmap(), ...others.map(source => source.refetch())]) }
   const isPast = pinned !== null
-  const asia = [korea, japan.column, taiwan.column]
+  const asia = [korea, japan.column, taiwanColumn]
   return (
     <CompareScreen
       columns={lead === 'previous' ? [usaColumn, ...asia] : [...asia, usaColumn]}
