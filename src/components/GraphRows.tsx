@@ -46,7 +46,8 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
   const reservedWidth = VALUE_WIDTH + (axis.hasBreak ? RANK_AXIS_BREAK_GAP_PX : 0)
   return (
     <section aria-label={title} className="flex min-w-0 flex-1 flex-col">
-      <div className={`flex h-8 shrink-0 items-center justify-between ${hasNext ? 'pr-6' : ''}`}>
+      {/* 배지 높이는 경로 줄(PathBar, 28px)과 같은 자리다. 아래 줄들은 32px 아래에서 시작한다. */}
+      <div className={`mb-1 flex h-7 shrink-0 items-center justify-between ${hasNext ? 'pr-6' : ''}`}>
         <h2 className={badge.badgeClassName ?? FRAME_BADGE_CLASS} style={badge.badgeStyle}>{title}</h2>
         {action}
       </div>

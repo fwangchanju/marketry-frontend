@@ -23,7 +23,8 @@ export function SortableSummaryFrame({ title, captureId, index, children, captur
       {/* 두 틀 사이 간격은 4px — 오른쪽 틀의 왼쪽 여백만 둔다. */}
       <div data-capture-frame={captureId} className={`flex min-h-0 flex-1 flex-col bg-ui-background ${index === 0 ? 'pl-0 pr-0' : 'pl-1 pr-0'}`}>
         <div className={`flex min-h-0 flex-1 flex-col border bg-ui-background ${showBorder ? 'border-ui-border' : 'border-transparent'}`}>
-          <div className="relative z-[6] flex h-6 min-h-6 shrink-0 items-center">
+          {/* 테두리 1px만큼 밀린 배지를 경로 줄(PathBar) 자리에 맞춘다. 본문은 움직이지 않는다. */}
+          <div className="relative -left-px top-px z-[6] flex h-6 min-h-6 shrink-0 items-center">
             {dragBadge}
           </div>
           <div className="mt-0.5 flex min-h-0 flex-1 flex-col">{children}</div>
