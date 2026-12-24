@@ -123,8 +123,8 @@ export default function KoreaSheet() {
       canEdit={!isReadOnlyTaxonomy}
       editItems={mode === 'stock' ? ['bulk', 'excel', 'reset'] : []}
       readOnlyNote={null}
-      // MARKETRY 분류 업데이트·롤백(관리자 탭)은 종목 화면에만 둔다(2026-11-19 사용자 결정).
-      publishControls={isAdmin && taxonomy === 'MINE' && mode === 'stock' ? <MarketryPublishControls market="KOREA" /> : null}
+      // MARKETRY 분류 업데이트·롤백(관리자 탭)은 섹터·종목 화면에 모두 둔다(2026-12-24 사용자 결정).
+      publishControls={isAdmin && taxonomy === 'MINE' ? <MarketryPublishControls market="KOREA" /> : null}
       isCaptureReady={!isPageLoading && (mode !== 'stock' || !isStockSectorsLoading)}
       isMineEmpty={!isReadOnlyTaxonomy && isLoggedIn && !isSectorsLoading && !isSectorsError && !isStockSectorsLoading && !isStockSectorsError && (stockSectors?.items ?? []).every(item => item.sectorId == null)}
       mineSetupPath={SECTOR_KOREA}
