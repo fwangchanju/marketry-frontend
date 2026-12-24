@@ -25,7 +25,7 @@ export default function MobileGraphBars({ items, colorScale, highlightColor }: {
     <div className="h-full touch-pan-y overflow-y-auto">
       <div className="flex min-h-full flex-col" style={{ height: `max(100%, ${sorted.length * 48}px)` }}>
         {sorted.map(item => {
-          if ('hiddenCount' in item && item.hiddenCount !== undefined) return <div key={item.key} className={`flex min-h-[48px] ${rowCap} flex-1 items-center gap-2 text-[28px] text-ui-muted`}><span className="w-[200px] shrink-0 pr-2 text-right font-bold">외 {item.hiddenCount}개</span><span aria-hidden="true">⋮</span></div>
+          if ('hiddenCount' in item && item.hiddenCount !== undefined) return <div key={item.key} className={`flex min-h-[48px] ${rowCap} flex-1 items-center gap-2 text-[28px] text-ui-muted`}><span role="img" aria-label={`외 ${item.hiddenCount}개`} className="w-[200px] shrink-0 pr-3 text-right font-bold">⋮</span></div>
           if (!('name' in item)) return null
           const content = <>
             {/* 이름 배지 — 업종으로 들어가는 곳은 이 글자 부분뿐이다(줄 전체를 누르면 스크롤하다 잘못 들어가서). PC 그래프의 호버(흰 35%)와 같은 색을 손가락으로 누르는 동안 보여 준다. */}

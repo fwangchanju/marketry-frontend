@@ -56,7 +56,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
           const { item } = row
           const rowClass = `relative flex max-h-[46px] min-h-[26px] flex-1 items-center gap-3 border-t border-ui-white/10 text-base ${hasNext ? 'pr-6' : ''}`
           if (item === null) return <div key={row.key} className={rowClass} onMouseEnter={() => onHover(null)} />
-          if (item.hiddenCount !== undefined) return <div key={row.key} className={`${rowClass} text-ui-muted`} onMouseEnter={() => onHover(null)}><span className={`w-[134px] shrink-0 px-1 ${view === 'bar' ? 'text-right' : ''}`}>{item.sectorName}</span></div>
+          if (item.hiddenCount !== undefined) return <div key={row.key} className={`${rowClass} text-ui-muted`} onMouseEnter={() => onHover(null)}><span role="img" aria-label={item.sectorName} className={`w-[134px] shrink-0 px-1 font-bold ${view === 'bar' ? 'text-right' : ''}`}>⋮</span></div>
           const nameClass = `min-w-0 max-w-full truncate px-1 font-bold ${view === 'bar' ? 'text-right' : 'text-left'}`
           const nameColor = item.isReference ? highlightColor : 'var(--ui-white)'
           const badgeColor = item.isReference ? highlightColor : resolveHeatmapColor(item.value, colorScale)

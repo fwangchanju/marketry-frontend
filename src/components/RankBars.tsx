@@ -89,14 +89,14 @@ export default function RankBars({
                 >
                   {item.sectorName}
                 </button>
+              ) : isEllipsis ? (
+                <span role="img" aria-label={item.sectorName} className={nameClassName} style={{ color: nameColor }}>⋮</span>
               ) : (
                 <span className={nameClassName} style={{ color: nameColor }}>{item.sectorName}</span>
               )}
             </div>
             <div className="relative min-w-0 flex-1" style={{ height: barHeight }}>
-              {isEllipsis ? (
-                <span aria-hidden="true" className="absolute left-0 top-1/2 -translate-y-1/2 leading-none text-ui-muted">⋯</span>
-              ) : (
+              {!isEllipsis && (
                 <RankBarTrack item={item} bar={bar} reservedWidth={reservedWidth} highlightColor={highlightColor} referenceValueColor={referenceValueColor} colorScale={colorScale} decimalPlaces={decimalPlaces} />
               )}
             </div>
