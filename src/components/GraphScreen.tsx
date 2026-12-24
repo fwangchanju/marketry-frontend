@@ -46,6 +46,9 @@ function visibleItems(node: HeatmapSectorNode, excludedSectorIds: ReadonlySet<nu
   ]
 }
 
+type LeadPick = 'up' | 'down' | 'cap'
+const LEAD_TITLES: Record<LeadPick, string> = { up: '그룹 내 상위종목', down: '그룹 내 하위종목', cap: '그룹 내 대표종목' }
+
 // 모든 시장의 PC GRAPH. 시장 이름을 보고 갈라지지 않고 넘겨받은 값만 그린다.
 export default function GraphScreen({ market, graph, menu, taxonomy, filters, colors, mapPath, onSelectIndex, isCaptureReady, panel, stockCountLabel }: {
   market: MarketScreenData
@@ -77,8 +80,8 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const canShowFlow = !showDelta && !isRange && graph.isDailyBasis && replay !== null && !replay.isOpen
   const [prefersFlow, setPrefersFlow] = useLocalPersistedState('graph.flowView', false)
   const isFlowView = canShowFlow && prefersFlow
-  const [leadDirection, setLeadDirection] = useState<'up' | 'down'>('up')
-  const leadTitle = leadDirection === 'up' ? '그룹 내 상위종목' : '그룹 내 하위종목'
+  const [leadPick, setLeadPick] = useLocalPersistedState<LeadPick>('graph.leadPick', 'up')
+  const leadTitle = LEAD_TITLES[leadPick]
   const [openMenu, setMenu] = useState<{ rowKey: string; stockCode: string | null; point: { x: number; y: number } } | null>(null)
   const [hoveredKey, setHoveredKey] = useState<string | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
@@ -126,19 +129,20 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
     () => new Map(Array.from(nodeByKey, ([key, node]) => [key, visibleItems(node, excludedSectorIds, excludedTiers)])),
     [nodeByKey, excludedSectorIds, excludedTiers],
   )
-  // 그룹마다 가장 많이 오른(내린) 종목.
+  // 그룹마다 고른 기준의 첫 종목. 시총은 값이 없는 종목이라도 다음 종목으로 넘기지 않고 비워 둔다(대표종목이 바뀌면 안 된다).
   const leadByKey = useMemo(() => {
-    const sign = leadDirection === 'up' ? 1 : -1
     const leads = new Map<string, { item: HeatmapItem; value: number }>()
     for (const [key, items] of itemsByKey) {
+      let best: { item: HeatmapItem; value: number | null; score: number } | null = null
       for (const item of items) {
         const value = stockValueOf(item)
-        const lead = leads.get(key)
-        if (value !== null && (!lead || (value - lead.value) * sign > 0)) leads.set(key, { item, value })
+        const score = leadPick === 'cap' ? item.totalMarketValue : value === null ? null : leadPick === 'up' ? value : -value
+        if (score !== null && (!best || score > best.score)) best = { item, value, score }
       }
+      if (best && best.value !== null) leads.set(key, { item: best.item, value: best.value })
     }
     return leads
-  }, [itemsByKey, stockValueOf, leadDirection])
+  }, [itemsByKey, stockValueOf, leadPick])
   const flow = dayFlow.data?.flow ?? null
   const flowByKey = useMemo(() => {
     if (!flow) return new Map(dayFlow.data?.indexFlows)
@@ -222,7 +226,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
             <ScrollArea overlay scrollLabel="그래프 본문" className="-mb-[19.5px] min-h-0 flex-1" contentClassName="flex min-h-full flex-col pb-[19.5px]">
               <div className="flex min-w-0 flex-1">
                 <GraphRows title={isFlowView ? '그룹 흐름' : showDelta ? `그룹 ${beforeMinutes}분 전 대비 (${unit})` : `그룹 등락률 (${unit})`} rows={groupRows} hasNext {...rowProps} />
-                <GraphRows title={isFlowView ? leadTitle : `${leadTitle} (${unit})`} rows={leadRows} action={<LeadDirectionButtons direction={leadDirection} onChange={setLeadDirection} colorScale={colorScale} />} {...rowProps} />
+                <GraphRows title={isFlowView ? leadTitle : `${leadTitle} (${unit})`} rows={leadRows} action={<LeadPickButtons pick={leadPick} onChange={setLeadPick} colorScale={colorScale} />} {...rowProps} />
               </div>
             </ScrollArea>
           )}
@@ -250,12 +254,17 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   )
 }
 
-// 그룹 내 상위·하위종목 칸의 상승·하락 고르기.
-function LeadDirectionButtons({ direction, onChange, colorScale }: { direction: 'up' | 'down'; onChange: (direction: 'up' | 'down') => void; colorScale: ColorScaleConfig }) {
+// 오른쪽 칸 종목 고르기. 시가총액은 오르내림이 아니라서 고르면 빨강·파랑 대신 청록이다(2026-12-24 사용자 결정). ■는 보합 종목 표시라 ●를 쓴다.
+function LeadPickButtons({ pick, onChange, colorScale }: { pick: LeadPick; onChange: (pick: LeadPick) => void; colorScale: ColorScaleConfig }) {
+  const options = [
+    ['up', '▲', '상승', resolveHeatmapExtremeColor(1, colorScale)],
+    ['down', '▼', '하락', resolveHeatmapExtremeColor(-1, colorScale)],
+    ['cap', '●', '시가총액', 'var(--brand)'],
+  ] as const
   return (
-    <div role="group" aria-label="종목 방향" className="mr-1 flex gap-3 text-sm">
-      {([['up', '▲', '상승', 1], ['down', '▼', '하락', -1]] as const).map(([id, mark, label, sign]) => (
-        <button key={id} type="button" aria-pressed={direction === id} onClick={() => onChange(id)} className="flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-ui-muted hover:text-ui-white focus-visible:outline focus-visible:outline-ui-white" style={direction === id ? { color: resolveHeatmapExtremeColor(sign, colorScale), fontWeight: 700 } : undefined}>
+    <div role="group" aria-label="종목 고르기" className="mr-3 flex gap-3 text-sm">
+      {options.map(([id, mark, label, color]) => (
+        <button key={id} type="button" aria-pressed={pick === id} onClick={() => onChange(id)} className="flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-ui-muted hover:text-ui-white focus-visible:outline focus-visible:outline-ui-white" style={pick === id ? { color, fontWeight: 700 } : undefined}>
           <span aria-hidden="true" className="text-[11px]">{mark}</span>{label}
         </button>
       ))}
