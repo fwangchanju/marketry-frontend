@@ -1,7 +1,8 @@
+import { GRAPH_NAME_CELL_CLASS, GRAPH_NAME_TEXT_CLASS } from '@/components/graphNameStyle'
 import type { ReactNode } from 'react'
 import { ChevronRightIcon } from '@/components/icons/AppIcons'
 import FlowLine from '@/components/FlowLine'
-import FlowValueBadge from '@/components/FlowValueBadge'
+import FlowValue from '@/components/FlowValue'
 import type { RankColumnItem } from '@/utils/rankItems'
 import RankBarTrack from '@/components/RankBarTrack'
 import type { FlowSeries } from '@/utils/dayFlow'
@@ -10,7 +11,7 @@ import { resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatm
 import { RANK_AXIS_BREAK_GAP_PX, buildRankAxis } from '@/utils/rankAxis'
 
 const DECIMALS = 1
-const VALUE_WIDTH = 64
+const VALUE_WIDTH = 82
 
 export interface GraphRow {
   // 두 칸이 같은 줄을 가리키는 값.
@@ -24,7 +25,7 @@ export interface GraphRow {
 }
 
 // PC GRAPH의 한 칸(그룹 또는 그룹 내 상위·하위종목). 막대와 선 모두 두 칸의 같은 줄이 나란히 오도록 줄 높이를 똑같이 나눈다.
-export default function GraphRows({ title, badge, action, rows, hasNext = false, pinnedKey, hoveredKey, onHover, view, slotCount, colorScale, highlightColor, applyAxisBreak }: {
+export default function GraphRows({ title, badge, action, rows, hasNext = false, pinnedKey, hoveredKey, onHover, view, slotCount, colorScale, highlightColor, applyAxisBreak, unit }: {
   title: string
   badge: ReturnType<typeof frameBadgeStyle>
   action?: ReactNode
@@ -37,6 +38,8 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
   hoveredKey: string | null
   onHover: (key: string | null) => void
   view: 'bar' | 'flow'
+  // 막대 숫자 뒤 단위.
+  unit: '%' | '%p'
   slotCount: number
   colorScale: ColorScaleConfig
   highlightColor: string
@@ -56,8 +59,8 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
           const { item } = row
           const rowClass = `relative flex max-h-[46px] min-h-[26px] flex-1 items-center gap-3 border-t border-ui-white/10 text-base ${hasNext ? 'pr-6' : ''}`
           if (item === null) return <div key={row.key} className={rowClass} onMouseEnter={() => onHover(null)} />
-          if (item.hiddenCount !== undefined) return <div key={row.key} className={`${rowClass} text-ui-muted`} onMouseEnter={() => onHover(null)}><span role="img" aria-label={item.sectorName} className={`w-[134px] shrink-0 px-1 font-bold ${view === 'bar' ? 'text-right' : ''}`}>⋮</span></div>
-          const nameClass = `min-w-0 max-w-full truncate px-1 font-bold ${view === 'bar' ? 'text-right' : 'text-left'}`
+          if (item.hiddenCount !== undefined) return <div key={row.key} className={`${rowClass} text-ui-muted`} onMouseEnter={() => onHover(null)}><span role="img" aria-label={item.sectorName} className={`w-[134px] shrink-0 px-1 font-bold ${GRAPH_NAME_TEXT_CLASS}`}>⋮</span></div>
+          const nameClass = `min-w-0 max-w-full truncate px-1 font-bold ${GRAPH_NAME_TEXT_CLASS}`
           const nameColor = item.isReference ? highlightColor : 'var(--ui-white)'
           return (
             <div
@@ -70,7 +73,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
                 row.onOpenMenu?.({ x: event.clientX, y: event.clientY })
               })}
             >
-              <div className={`flex w-[134px] shrink-0 ${view === 'bar' ? 'justify-end' : ''}`}>
+              <div className={`flex w-[134px] shrink-0 ${GRAPH_NAME_CELL_CLASS}`}>
                 {row.onSelect ? (
                   <button type="button" onClick={row.onSelect} className={`${nameClass} cursor-pointer appearance-none border-0 bg-transparent hover:bg-ui-white/35 focus-visible:outline focus-visible:outline-ui-white`} style={{ color: nameColor }}>{item.sectorName}</button>
                 ) : (
@@ -79,7 +82,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
               </div>
               {view === 'bar' ? (
                 <div className="relative h-[60%] max-h-[26px] min-w-0 flex-1">
-                  <RankBarTrack item={item} bar={axis.barOf(item)} reservedWidth={reservedWidth} highlightColor={highlightColor} colorScale={colorScale} decimalPlaces={DECIMALS} />
+                  <RankBarTrack unit={unit} item={item} bar={axis.barOf(item)} reservedWidth={reservedWidth} highlightColor={highlightColor} colorScale={colorScale} decimalPlaces={DECIMALS} />
                 </div>
               ) : (
                 <>
@@ -91,7 +94,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
                       downColor={item.isReference ? highlightColor : resolveHeatmapExtremeColor(-1, colorScale)}
                     />
                   </div>
-                  <FlowValueBadge value={item.value} referenceColor={item.isReference ? highlightColor : undefined} colorScale={colorScale} decimalPlaces={DECIMALS} className="mr-1 w-[66px] py-0.5 text-[15px]" />
+                  <FlowValue value={item.value} colorScale={colorScale} decimalPlaces={DECIMALS} className="mr-1 w-[66px] py-0.5 text-[15px]" />
                 </>
               )}
               {hasNext && !item.isReference && <ChevronRightIcon className="pointer-events-none absolute top-1/2 right-1 h-4 w-4 -translate-y-1/2 text-ui-muted" aria-hidden="true" />}

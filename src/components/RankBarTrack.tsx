@@ -4,7 +4,7 @@ import { RANK_AXIS_BREAK_CUT_PX, RANK_AXIS_BREAK_BRIDGE_PX, RANK_AXIS_BREAK_GAP_
 import { toValueLabel } from '@/utils/rankValueLabel'
 
 // 가로 막대 한 줄의 막대와 숫자. SUMMARY·MOBILE(RankBars)과 PC GRAPH(GraphRows)가 같이 쓴다. 부모는 relative이고 높이를 정한다.
-export default function RankBarTrack({ item, bar, reservedWidth, highlightColor, referenceValueColor, colorScale, decimalPlaces }: {
+export default function RankBarTrack({ item, bar, reservedWidth, highlightColor, referenceValueColor, colorScale, decimalPlaces, unit = '%' }: {
   item: RankColumnItem
   bar: ReturnType<ReturnType<typeof buildRankAxis>['barOf']>
   // 막대가 가장 길어도 숫자가 들어갈 자리.
@@ -13,6 +13,8 @@ export default function RankBarTrack({ item, bar, reservedWidth, highlightColor,
   referenceValueColor?: string
   colorScale: ColorScaleConfig
   decimalPlaces: number
+  // 숫자 뒤 단위. 비교 시점과의 차이를 그릴 때만 %p다.
+  unit?: '%' | '%p'
 }) {
   const axisPosition = `calc((100% - ${reservedWidth}px) * ${bar.totalRatio}${bar.hasBreak ? ` + ${RANK_AXIS_BREAK_GAP_PX}px` : ''})`
   return (
@@ -53,7 +55,7 @@ export default function RankBarTrack({ item, bar, reservedWidth, highlightColor,
           color: item.isReference && referenceValueColor ? referenceValueColor : resolveHeatmapExtremeColor(item.value, colorScale),
         }}
       >
-        {toValueLabel(item.value, decimalPlaces)}
+        {toValueLabel(item.value, decimalPlaces)}{unit}
       </span>
     </>
   )

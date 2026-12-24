@@ -2,7 +2,7 @@
 // 시장별로 내용은 다르지만 틀의 이름과 캡처 대상은 같다.
 // 왼쪽 지도의 박스는 오른쪽 그룹 등락률 막대와 같은 묶음이라 이름도 "그룹"으로 맞춘다(옛 이름 '업종 지도', 2026-12-06 사용자 결정).
 export const MARKET_MAP_FRAME = { title: '그룹 지도', captureId: 'market-map' } as const
-export const GROUP_CHANGE_FRAME = { title: '그룹 등락률 (%)', captureId: 'group-change-rate' } as const
+export const GROUP_CHANGE_FRAME = { title: '그룹 등락률', captureId: 'group-change-rate' } as const
 
 export const SUMMARY_FRAMES = [MARKET_MAP_FRAME, GROUP_CHANGE_FRAME] as const
 export const SUMMARY_FRAME_TITLES = SUMMARY_FRAMES.map(frame => frame.title)
