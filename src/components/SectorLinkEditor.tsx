@@ -1,12 +1,14 @@
-import { useRef, useState, type RefObject } from 'react'
+import { useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
+import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
-import { CloseIcon, LinkIcon } from '@/components/icons/AppIcons'
+import { CloseIcon, LinkIcon, UnlinkIcon } from '@/components/icons/AppIcons'
 import { SECTOR_TAG_COLORS } from '@/utils/sectorTags'
 import NewBadge from '@/components/NewBadge'
 
 // 지도 링크 편집(2026-12-23 사용자 결정) — 툴바의 링크 아이콘으로 열고, 다섯 색과 "없음" 줄에 지금 붙은 그룹을 모두 보여 준다.
-// 그룹을 먼저 고른 뒤 색(원 + 이름)을 누르면 그 색으로 옮긴다. 바꾸는 즉시 저장되고 팝업은 열린 채로 뒤 지도가 자리를 바꾼다.
+// 그룹을 끌어서 색 줄에 놓으면 그 색으로 옮긴다(2026-12-24 사용자 결정). 키보드로도 옮길 수 있게, 그룹을 고른 뒤 색(링크 아이콘 + 이름)을 누르는 방식도 그대로 된다. 바꾸는 즉시 저장되고 팝업은 열린 채로 뒤 지도가 자리를 바꾼다.
 // 업종 우클릭 팝업 아래의 옛 링크 줄은 이 팝업으로 옮기며 뺐다.
 
 export interface SectorLinkGroup {
@@ -34,7 +36,23 @@ export function SectorLinkToolbarButton({ isOpen, onToggle, buttonRef }: ButtonP
 }
 
 const COLOR_BUTTON_CLASS = 'flex w-[62px] shrink-0 items-center gap-1.5 rounded-md border-0 bg-transparent px-1 py-0.5 text-left text-[14px] font-bold text-ui-white outline-none enabled:cursor-pointer enabled:hover:bg-ui-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default'
-const CHIP_CLASS = 'inline-flex h-6 cursor-pointer items-center rounded-full border-0 px-[9.5px] text-[13px] text-ui-white outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand'
+const CHIP_CLASS = 'inline-flex h-6 items-center rounded-full border-0 px-[9.5px] text-[13px] text-ui-white outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand'
+
+// 끌 수 있는 그룹 칸. 끄는 동안 제자리의 칸은 흐리게 남는다.
+function GroupChip({ group, isSelected, onSelect }: { group: SectorLinkGroup; isSelected: boolean; onSelect: () => void }) {
+  const { listeners, setNodeRef, isDragging } = useDraggable({ id: group.id })
+  return (
+    <button ref={setNodeRef} {...listeners} type="button" aria-pressed={isSelected} onClick={onSelect} className={`${CHIP_CLASS} cursor-grab touch-none ${isDragging ? 'opacity-35' : ''} ${isSelected ? 'bg-brand-surface font-bold' : 'bg-ui-control hover:bg-ui-control-hover'}`}>
+      {group.name}
+    </button>
+  )
+}
+
+// 색 한 줄 전체가 놓는 자리다. 다른 색에서 끌어온 그룹이 올라오면 줄이 밝아진다.
+function ColorRow({ tag, canDrop, children }: { tag: number | null; canDrop: boolean; children: ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id: `link-${tag}`, data: { tag } })
+  return <div ref={setNodeRef} className={`flex items-start gap-2 border-b border-ui-white/10 px-0.5 py-1.5 ${isOver && canDrop ? 'bg-ui-white/10' : ''}`}>{children}</div>
+}
 
 export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, onToggleIcon, onClose, triggerRef }: {
   // 지도 첫 화면의 대분류(시가총액 큰 순).
@@ -54,7 +72,19 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
     onClose()
     triggerRef.current?.focus()
   }
-  useCloseOnOutside(true, onClose, [popupRef, triggerRef], { onEscape: closeAndFocus })
+  const [draggedId, setDraggedId] = useState<number | null>(null)
+  const dragged = groups.find(group => group.id === draggedId)
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
+  // 끄는 중의 Esc는 끌기만 취소하고 팝업은 그대로 둔다.
+  useCloseOnOutside(true, onClose, [popupRef, triggerRef], { onEscape: () => { if (draggedId === null) closeAndFocus() } })
+
+  const drop = ({ active, over }: DragEndEvent) => {
+    setDraggedId(null)
+    if (!over) return
+    const id = Number(active.id)
+    const tag = over.data.current?.tag as number | null
+    if (tagOf(id) !== tag) onSetTag(id, tag)
+  }
 
   const move = (tag: number | null) => {
     if (selected === null) return
@@ -87,27 +117,22 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
         const members = groups.filter(group => tagOf(group.id) === row.tag)
         const canMove = selected !== null && selectedTag !== row.tag
         return (
-          <div key={row.name} className="flex items-start gap-2 border-b border-ui-white/10 px-0.5 py-1.5">
+          <ColorRow key={row.name} tag={row.tag} canDrop={draggedId !== null && tagOf(draggedId) !== row.tag}>
             <button type="button" disabled={!canMove} onClick={() => move(row.tag)} aria-label={selected === null ? row.name : `${groups.find(group => group.id === selected)?.name ?? ''} ${row.name}(으)로 옮기기`} className={COLOR_BUTTON_CLASS}>
-              <span aria-hidden="true" className="h-3.5 w-3.5 shrink-0 rounded-full" style={row.color ? { backgroundColor: row.color } : { boxShadow: 'inset 0 0 0 1px var(--ui-muted)' }} />
+              {row.color
+                ? <LinkIcon aria-hidden="true" strokeWidth={2.6} className="h-4 w-4 shrink-0" style={{ color: row.color }} />
+                : <UnlinkIcon aria-hidden="true" strokeWidth={2.2} className="h-4 w-4 shrink-0 text-ui-muted" />}
               {row.name}
             </button>
             <div className="flex min-h-6 min-w-0 flex-1 flex-wrap items-center gap-1">
               {members.length === 0 && <span className="text-[13px] text-ui-muted">비어 있음</span>}
-              {members.map(group => {
-                const isSelected = selected === group.id
-                return (
-                  <button key={group.id} type="button" aria-pressed={isSelected} onClick={() => setSelected(isSelected ? null : group.id)} className={`${CHIP_CLASS} ${isSelected ? 'bg-brand-surface font-bold' : 'bg-ui-control hover:bg-ui-control-hover'}`}>
-                    {group.name}
-                  </button>
-                )
-              })}
+              {members.map(group => <GroupChip key={group.id} group={group} isSelected={selected === group.id} onSelect={() => setSelected(selected === group.id ? null : group.id)} />)}
             </div>
-          </div>
+          </ColorRow>
         )
       })}
       <div className="mt-2 flex items-center justify-between gap-2 px-1">
-        <span className="min-w-0 text-xs text-ui-muted">먼저, 그룹을 선택한 뒤 컬러를 선택하세요.</span>
+        <span className="min-w-0 text-xs text-ui-muted">그룹을 끌어서 원하는 컬러에 놓으세요.</span>
         <span className="flex shrink-0 items-center gap-1.5 text-xs font-bold">
           아이콘 표시
           <button type="button" role="switch" aria-checked={showIcon} aria-label="아이콘 표시" onClick={onToggleIcon} className={`relative h-3.5 w-[26px] shrink-0 appearance-none rounded-full border-0 p-0 ${showIcon ? 'bg-brand-surface' : 'bg-ui-control'}`}>
@@ -120,7 +145,15 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
   // 종목 검색 창과 같은 지도 가운데(2026-12-24 사용자 결정). 링크를 바꾸면 뒤 지도가 바로 움직이는 것을 보도록 어두운 막은 깔지 않는다.
   return (
     <div data-capture-ignore className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
-      {panel}
+      <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={({ active }) => { setSelected(null); setDraggedId(Number(active.id)) }} onDragEnd={drop} onDragCancel={() => setDraggedId(null)}>
+        {panel}
+        {createPortal(
+          <DragOverlay dropAnimation={null} zIndex={100}>
+            {dragged && <span className={`${CHIP_CLASS} cursor-grabbing whitespace-nowrap bg-brand-surface font-bold shadow-lg`}>{dragged.name}</span>}
+          </DragOverlay>,
+          document.body,
+        )}
+      </DndContext>
     </div>
   )
 }
