@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import CompareScreen, { type CompareColumn } from '@/components/CompareScreen'
 import DatePicker from '@/components/DatePicker'
 import { useDateSelection } from '@/hooks/useDateSelection'
+import { useTradingSession } from '@/hooks/useTradingSession'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import type { MarketIndexBar, MarketId } from '@/markets/marketContract'
 import { SNAPSHOT_MARKETS } from '@/markets/snapshotMarkets'
@@ -82,7 +83,10 @@ export default function Compare() {
 
   const settings = useKoreaSettings({ allowReplay: true, compare: true })
   const { avgChangeRateUseSimple, colorScale, data, pinnedSnapshotTime, liveSnapshotTime } = settings
-  const koreaIndex = useKoreaIndexBars(settings)
+  // 프리마켓과 휴장일에는 한국 칸이 앞선 거래일 종가라, 지수도 그날 값을 쓴다.
+  const session = useTradingSession()
+  const koreaIndexTime = settings.pinnedSnapshotTime ?? (session === '프리마켓' || session === '장 마감' ? data?.snapshotTime ?? undefined : undefined)
+  const koreaIndex = useKoreaIndexBars({ ...settings, pinnedSnapshotTime: koreaIndexTime })
   const koreaCells = useCompareCells({ id: 'KOREA', tree: settings.rootNodes, excludedIds: settings.sectorExclusion.excludedIds, excludedTiers: settings.excludedMarketValueTiers, useSimpleAverage: avgChangeRateUseSimple, replay: settings.replay })
   const korea: CompareColumn = { id: 'KOREA', time: settings.clockTime, index: indexOf(koreaIndex.indexBars[0], koreaCells.indexFlows), cells: koreaCells.cells, slotCount: koreaCells.slotCount }
   const japan = useSnapshotColumn('JAPAN', useAsiaDay('JAPAN'), avgChangeRateUseSimple)
@@ -91,7 +95,7 @@ export default function Compare() {
   const taiwanColumn = useTaiwanIndex(taiwan.column, pinned !== null)
 
   // 기준 날짜 — 고른 날짜, 없으면 아시아 세 시장의 최신 날짜 중 가장 늦은 날(한국만 쉬는 날에는 일본·대만 날짜).
-  const liveDates = [liveSnapshotTime ?? data?.snapshotTime ?? null, japan.liveTime, taiwan.liveTime].map(time => time?.slice(0, 10) ?? null)
+  const liveDates = [data?.snapshotTime ?? liveSnapshotTime, japan.liveTime, taiwan.liveTime].map(time => time?.slice(0, 10) ?? null)
   const isAsiaReady = !settings.isLoading && !japan.isLoading && !taiwan.isLoading
   const asiaDate = pinned?.snapshotTime.slice(0, 10) ?? (isAsiaReady ? liveDates.reduce((latest, date) => (date !== null && (latest === null || date > latest) ? date : latest), null) : null)
 
