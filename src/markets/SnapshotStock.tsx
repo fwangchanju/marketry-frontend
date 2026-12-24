@@ -6,7 +6,7 @@ import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
 import { snapshotModeLimit } from '@/markets/marketPanel'
 import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import { useSnapshotClassification } from '@/markets/useSnapshotClassification'
-import MarketryPublishControls from '@/components/MarketryPublishControls'
+import SnapshotPublishControls from '@/markets/SnapshotPublishControls'
 import StockFiles from '@/markets/StockFiles'
 import type { ExportLine } from '@/markets/stockFileLines'
 import { useAssignStockSector, useBulkAssignStockSector } from '@/hooks/useMineClassification'
@@ -37,7 +37,6 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
   const stockSheet = SNAPSHOT_STOCK_SHEETS[market]
   const { routeSegment, badgeLabel } = snapshotMarketInfo(market)
   const { data: session } = useSession()
-  const queryClient = useQueryClient()
   // MARKETRY 모드는 운영자가 제시하는 기준이라 모든 항목(종목명 한글·분류)이 수정 불가이고, 관리자는 내 기준 모드에서만 고친다.
   const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy(market)
   const modeLimit = snapshotModeLimit(market)
@@ -65,8 +64,7 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
       canEdit={canEdit}
       editItems={['bulk', 'excel', 'reset']}
       readOnlyNote={null}
-      // MARKETRY 업데이트·롤백은 한국과 같은 부품이다. 올리거나 되돌리면 이 시장의 MARKETRY 자료와 설정창 시각을 다시 받는다.
-      publishControls={taxonomy === 'MINE' ? <MarketryPublishControls market={market} onChanged={() => Promise.all([queryClient.invalidateQueries({ queryKey: [routeSegment] }), queryClient.invalidateQueries({ queryKey: ['edited-time', market] })])} /> : null}
+      publishControls={taxonomy === 'MINE' ? <SnapshotPublishControls market={market} /> : null}
       isCaptureReady={!isLoading}
       isMineEmpty={taxonomy === 'MINE' && !isLoading && !isError && (sectorInfos.data ?? []).length === 0}
       mineSetupPath={snapshotRoute('/sector', market)}

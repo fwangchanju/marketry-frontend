@@ -7,6 +7,8 @@ import { snapshotModeLimit } from '@/markets/marketPanel'
 import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import { useSnapshotClassification } from '@/markets/useSnapshotClassification'
 import { sheetMenu } from '@/utils/marketMenu'
+import SnapshotPublishControls from '@/markets/SnapshotPublishControls'
+import { isAdminSession } from '@/utils/adminAccess'
 import SectorTable from '@/components/SectorTable'
 import { useSession } from '@/hooks/useSession'
 import { snapshotMarketInfo } from '@/utils/markets'
@@ -56,7 +58,7 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
       canEdit={canEdit}
       editItems={[]}
       readOnlyNote={null}
-      publishControls={null}
+      publishControls={isAdminSession(session) && taxonomy === 'MINE' ? <SnapshotPublishControls market={market} /> : null}
       isCaptureReady={!isLoading}
       isMineEmpty={taxonomy === 'MINE' && !isLoading && !isError && sectors.length === 0}
       mineSetupPath={snapshotRoute('/sector', market)}
