@@ -39,11 +39,12 @@ const ICON_SHAPES: Record<Exclude<SettingsSectionIconName, 'dashboard' | 'megaph
       <path d="M12 4v16M5.5 8h4M5.5 11h4M5.5 14h4M5.5 17h4M14.5 8h4M14.5 11h4M14.5 14h4M14.5 17h4" />
     </>
   ),
+  // GRAPH의 가로 막대와 같은 방향이다(2026-12-24 사용자 결정, 전에는 세로 막대).
   'bar-chart': (
     <>
-      <rect x="3" y="12" width="4" height="8" rx="1" />
-      <rect x="10" y="4" width="4" height="16" rx="1" />
-      <rect x="17" y="8" width="4" height="12" rx="1" />
+      <rect x="3" y="3" width="12" height="4" rx="1" />
+      <rect x="3" y="10" width="18" height="4" rx="1" />
+      <rect x="3" y="17" width="8" height="4" rx="1" />
     </>
   ),
   // 종목 차트(CHART) 설정창 탭 — 세로·가로 축 위의 꺾은선(2026-12-06 사용자 선택, 후보 6번).

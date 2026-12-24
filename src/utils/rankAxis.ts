@@ -37,7 +37,7 @@ function compressTail(magnitude: number, breakAt: number): number {
   return Math.min((magnitude - breakAt) * EXTREME_RATE_COMPRESSION, breakAt * MAX_TAIL_RATIO)
 }
 
-// 세로 막대(RankColumns)와 가로 막대(RankBars)가 함께 쓰는 축. 막대 길이는 축 전체에 대한 비율(0~1)로 준다.
+// 가로 막대(RankBars·GraphRows)가 함께 쓰는 축. 막대 길이는 축 전체에 대한 비율(0~1)로 준다.
 export function buildRankAxis(items: readonly RankAxisItem[], applyBreak: boolean) {
   const breakAt = applyBreak ? rankAxisBreakAt(items) : 0
   const measure = (item: RankAxisItem) => {

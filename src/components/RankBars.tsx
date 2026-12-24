@@ -1,9 +1,11 @@
 import { useRef } from 'react'
 import EmptyMessage, { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
 import { useElementSize } from '@/hooks/useElementSize'
-import type { RankColumnsChart } from '@/components/RankColumns'
-import { resolveHeatmapColor, resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
-import { RANK_AXIS_BREAK_CUT_PX, RANK_AXIS_BREAK_BRIDGE_PX, RANK_AXIS_BREAK_GAP_PX, buildRankAxis } from '@/utils/rankAxis'
+import type { RankColumnsChart } from '@/utils/rankItems'
+import RankBarTrack from '@/components/RankBarTrack'
+import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
+import { toValueLabel } from '@/utils/rankValueLabel'
+import { RANK_AXIS_BREAK_GAP_PX, buildRankAxis } from '@/utils/rankAxis'
 
 // 자리가 있으면 글자·막대를 키우고, 자리가 모자랄 때만 줄인다. 줄 높이(틀 높이 ÷ 항목 수)와 틀 폭에 맞춰 정한다.
 const FONT_HEIGHT_RATIO = 0.38 // 줄 높이에 대한 글자 크기 비율
@@ -15,12 +17,7 @@ const VALUE_WIDTH_EM = 4 // 숫자 칸 폭(글자 크기의 배수)
 const BAR_HEIGHT_RATIO = 0.6 // 줄 높이에 대한 막대 높이 비율
 const BAR_MAX_FONT_RATIO = 1.6 // 막대 높이 상한(글자 크기의 배수)
 
-function toValueLabel(value: number, decimalPlaces: number): string {
-  const sign = value > 0 ? '+' : ''
-  return `${sign}${value.toFixed(decimalPlaces)}`
-}
-
-// 모바일 폭용 가로 막대 — RankColumns와 같은 자료를 쓴다. 항목명은 왼쪽, 막대는 오른쪽으로 절댓값만큼 뻗고, 부호는 색과 숫자로 구분한다.
+// SUMMARY·MOBILE의 가로 막대. 항목명은 왼쪽, 막대는 오른쪽으로 절댓값만큼 뻗고, 부호는 색과 숫자로 구분한다.
 export default function RankBars({
   chart,
   highlightColor,
@@ -70,7 +67,6 @@ export default function RankBars({
           : undefined
         const selectable = !isEllipsis && (indexMarket ? onSelectIndex !== undefined : !item.isReference && onSelectSector !== undefined)
         const bar = axis.barOf(item)
-        const axisPosition = `calc((100% - ${reservedWidth}px) * ${bar.totalRatio}${bar.hasBreak ? ` + ${RANK_AXIS_BREAK_GAP_PX}px` : ''})`
         const nameClassName = 'max-w-full truncate px-1 whitespace-nowrap text-right font-bold'
         const nameColor = item.isReference ? highlightColor : isEllipsis ? 'var(--ui-muted)' : 'var(--ui-white)'
         return (
@@ -101,46 +97,7 @@ export default function RankBars({
               {isEllipsis ? (
                 <span aria-hidden="true" className="absolute left-0 top-1/2 -translate-y-1/2 leading-none text-ui-muted">⋯</span>
               ) : (
-                <>
-                  <div
-                    className={`absolute left-0 top-0 h-full border border-ui-control ${bar.hasBreak ? 'rounded-l-sm' : 'rounded-sm'}`}
-                    style={{
-                      width: `calc((100% - ${reservedWidth}px) * ${bar.primaryRatio})`,
-                      backgroundColor: item.isReference ? highlightColor : resolveHeatmapColor(item.value, colorScale),
-                    }}
-                  />
-                  {bar.hasBreak && (
-                    <>
-                      <div
-                        aria-hidden="true"
-                        className="absolute top-0 h-full border border-ui-control"
-                        style={{
-                          left: `calc((100% - ${reservedWidth}px) * ${bar.primaryRatio} + ${RANK_AXIS_BREAK_CUT_PX}px)`,
-                          width: RANK_AXIS_BREAK_BRIDGE_PX,
-                          backgroundColor: item.isReference ? highlightColor : resolveHeatmapColor(item.value, colorScale),
-                        }}
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="absolute top-0 h-full rounded-r-sm border border-ui-control"
-                        style={{
-                          left: `calc((100% - ${reservedWidth}px) * ${bar.primaryRatio} + ${RANK_AXIS_BREAK_GAP_PX}px)`,
-                          width: `calc((100% - ${reservedWidth}px) * ${bar.tailRatio})`,
-                          backgroundColor: item.isReference ? highlightColor : resolveHeatmapColor(item.value, colorScale),
-                        }}
-                      />
-                    </>
-                  )}
-                  <span
-                    className="absolute top-1/2 -translate-y-1/2 whitespace-nowrap pl-1.5 font-bold tabular-nums"
-                    style={{
-                      left: axisPosition,
-                      color: item.isReference && referenceValueColor ? referenceValueColor : resolveHeatmapExtremeColor(item.value, colorScale),
-                    }}
-                  >
-                    {toValueLabel(item.value, decimalPlaces)}
-                  </span>
-                </>
+                <RankBarTrack item={item} bar={bar} reservedWidth={reservedWidth} highlightColor={highlightColor} referenceValueColor={referenceValueColor} colorScale={colorScale} decimalPlaces={decimalPlaces} />
               )}
             </div>
           </div>

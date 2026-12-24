@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ChangeRateBar from '@/components/ChangeRateBar'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
@@ -6,7 +6,10 @@ import EmptyMessage, { MineSetupBadgeLink, EmptyLogoMessage, EMPTY_DATA_MESSAGE,
 import { MainLoadError, MainLoading } from '@/components/LoadState'
 import MarketToolbar from '@/components/MarketToolbar'
 import PcPageShell from '@/components/PcPageShell'
-import RankColumns, { type RankColumnItem, type RankIndexMarket } from '@/components/RankColumns'
+import GraphFlowButton from '@/components/GraphFlowButton'
+import GraphRows, { type GraphRow } from '@/components/GraphRows'
+import GroupFlowPopup from '@/components/GroupFlowPopup'
+import { INDEX_MARKET_BY_KEY, type RankColumnItem, type RankIndexMarket } from '@/utils/rankItems'
 import ScrollArea from '@/components/ScrollArea'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import { SettingsAverageModeSection, SettingsBeforeMinutesSection, SettingsGraphDepthSection } from '@/components/settings/GraphSections'
@@ -15,18 +18,33 @@ import { SettingsExcludeSection, SettingsMarketValueSection } from '@/components
 import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import Toolbar from '@/components/Toolbar'
+import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
+import { useDayFlow } from '@/markets/useDayFlow'
+import type { HeatmapItem, HeatmapSectorNode } from '@/types/api'
+import { groupFlow } from '@/utils/dayFlow'
+import { toPctSigned } from '@/utils/format'
+import { resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
+import { frameBadgeStyle } from '@/utils/frameBadge'
+import { isMarketValueExcluded } from '@/utils/marketValueTier'
 import type { MarketColors, MarketFilters, MarketGraph, MarketIndexBar, MarketPanel, MarketScreenData } from '@/markets/marketContract'
 import { settingsPanelPropsOf } from '@/markets/marketPanel'
 import { CAPTURE_ID } from '@/utils/captureIds'
 import type { marketMenu } from '@/utils/marketMenu'
 import { buildRankChart } from '@/utils/rankChart'
-import { computeSectorAverage } from '@/utils/sectorAverage'
+import { collectItems, computeSectorAverage } from '@/utils/sectorAverage'
 import { collectAtDepth } from '@/utils/sectorDepth'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
 
-const DEPTH_NAMES = ['대분류', '중분류', '소분류']
 const SECTION_ORDER: SettingsPanelSectionId[] = ['graph', 'composition', 'special']
 const noop = () => {}
+
+// 제외한 하위 그룹과 시가총액 구간을 뺀, 화면에 보이는 종목.
+function visibleItems(node: HeatmapSectorNode, excludedSectorIds: ReadonlySet<number>, excludedTiers: Set<string>): HeatmapItem[] {
+  return [
+    ...node.items.filter(item => !isMarketValueExcluded(item, excludedTiers)),
+    ...node.children.filter(child => !excludedSectorIds.has(child.sectorId)).flatMap(child => visibleItems(child, excludedSectorIds, excludedTiers)),
+  ]
+}
 
 // 모든 시장의 PC GRAPH. 시장 이름을 보고 갈라지지 않고 넘겨받은 값만 그린다.
 export default function GraphScreen({ market, graph, menu, taxonomy, filters, colors, mapPath, onSelectIndex, isCaptureReady, panel, stockCountLabel }: {
@@ -54,7 +72,20 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const excludedSectorIds = sectorExclusion.excludedIds as Set<number>
   const excludedTiers = valueRange.excluded
 
-  const chart = useMemo(() => {
+  // 선은 전일 종가 대비 등락률이라, 화면 숫자의 기준이 같은 하루 보기에서만 쓴다. 종가만 저장하는 시장은 재생 시각이 없어 빠진다.
+  const replay = period.replay
+  const canShowFlow = !showDelta && !isRange && graph.isDailyBasis && replay !== null && !replay.isOpen
+  const [prefersFlow, setPrefersFlow] = useLocalPersistedState('graph.flowView', false)
+  const isFlowView = canShowFlow && prefersFlow
+  const [leadDirection, setLeadDirection] = useState<'up' | 'down'>('up')
+  const leadTitle = leadDirection === 'up' ? '그룹 내 상위종목' : '그룹 내 하위종목'
+  const [openMenu, setMenu] = useState<{ rowKey: string; stockCode: string | null; point: { x: number; y: number } } | null>(null)
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null)
+  const closeMenu = useCallback(() => setMenu(null), [])
+  const dayFlow = useDayFlow(market.id, replay?.times ?? null, canShowFlow && (isFlowView || openMenu !== null))
+
+  const { chart, nodeByKey } = useMemo(() => {
+    const nodeByKey = new Map<string, HeatmapSectorNode>()
     // 가장 깊은 단계가 아니면, 하위 분류가 없는 업종도 그 자리에 남긴다.
     const keepShallower = depth < selectableDepth
     const valueOf = (node: Parameters<typeof computeSectorAverage>[0]) => {
@@ -67,6 +98,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
       const now = valueOf(node)
       // 종목이 하나도 없는 업종은 평균이 null이라 뺀다.
       if (now === null) continue
+      nodeByKey.set(`sector:${pathKey}`, node)
       if (!showDelta) {
         entries.push({ key: `sector:${pathKey}`, sectorName: node.sectorName, value: now })
         continue
@@ -77,8 +109,73 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
     }
     const bars: readonly MarketIndexBar[] = showDelta ? deltaIndexBars : indexBars
     for (const bar of bars) if (bar.value !== null) entries.push({ key: bar.key, sectorName: bar.name, value: bar.value, isReference: true })
-    return buildRankChart(entries)
+    return { chart: buildRankChart(entries), nodeByKey }
   }, [tree, beforeNodes, showDelta, depth, selectableDepth, useSimpleAverage, excludedSectorIds, excludedTiers, indexBars, deltaIndexBars])
+
+  // 종목 하나의 값 — N분 전 대비를 보는 중이면 그 사이의 변화다. 비교할 값이 없으면 null이다.
+  const beforeRates = useMemo(
+    () => (showDelta ? new Map(beforeNodes.flatMap(collectItems).map(item => [item.stockCode, item.changeRate])) : null),
+    [showDelta, beforeNodes],
+  )
+  const stockValueOf = useCallback((item: HeatmapItem): number | null => {
+    if (beforeRates === null) return item.changeRate
+    const before = beforeRates.get(item.stockCode)
+    return before === undefined ? null : item.changeRate - before
+  }, [beforeRates])
+  const itemsByKey = useMemo(
+    () => new Map(Array.from(nodeByKey, ([key, node]) => [key, visibleItems(node, excludedSectorIds, excludedTiers)])),
+    [nodeByKey, excludedSectorIds, excludedTiers],
+  )
+  // 그룹마다 가장 많이 오른(내린) 종목.
+  const leadByKey = useMemo(() => {
+    const sign = leadDirection === 'up' ? 1 : -1
+    const leads = new Map<string, { item: HeatmapItem; value: number }>()
+    for (const [key, items] of itemsByKey) {
+      for (const item of items) {
+        const value = stockValueOf(item)
+        const lead = leads.get(key)
+        if (value !== null && (!lead || (value - lead.value) * sign > 0)) leads.set(key, { item, value })
+      }
+    }
+    return leads
+  }, [itemsByKey, stockValueOf, leadDirection])
+  const flow = dayFlow.data?.flow ?? null
+  const flowByKey = useMemo(() => {
+    if (!flow) return new Map(dayFlow.data?.indexFlows)
+    const flows = new Map(dayFlow.data?.indexFlows)
+    // 그룹 평균은 막대와 같은 규칙이라 제외한 하위 그룹의 종목도 넣고 시가총액 구간만 뺀다(computeSectorAverage).
+    for (const [key, node] of nodeByKey) flows.set(key, groupFlow(collectItems(node).filter(item => !isMarketValueExcluded(item, excludedTiers)), flow, useSimpleAverage))
+    return flows
+  }, [flow, dayFlow.data, nodeByKey, excludedTiers, useSimpleAverage])
+
+  const groupRows: GraphRow[] = chart.rankedItems.map(item => {
+    const indexMarket = item.isReference ? INDEX_MARKET_BY_KEY[item.key] : undefined
+    return {
+      key: item.key,
+      item,
+      series: flowByKey.get(item.key),
+      onSelect: item.isReference ? indexMarket && (() => onSelectIndex(indexMarket)) : () => navigate(`${mapPath}?sector=${encodeURIComponent(item.sectorName)}`),
+      onOpenMenu: nodeByKey.has(item.key) ? point => setMenu({ rowKey: item.key, stockCode: null, point }) : undefined,
+    }
+  })
+  const leadRows: GraphRow[] = groupRows.map(groupRow => {
+    // 지수 줄은 왼쪽과 똑같이 넣어 빈칸 없이 종목과 지수를 견주게 한다(2026-12-24 사용자 결정).
+    if (groupRow.item?.isReference) return groupRow
+    const { key } = groupRow
+    const lead = leadByKey.get(key)
+    if (!lead) return { key, item: null }
+    return {
+      key,
+      item: { key, sectorName: lead.item.alias ?? lead.item.stockName, value: lead.value },
+      series: flow?.changeRates[lead.item.stockCode],
+      onOpenMenu: point => setMenu({ rowKey: key, stockCode: lead.item.stockCode, point }),
+    }
+  })
+  const menuNode = openMenu && nodeByKey.get(openMenu.rowKey)
+  const menuValue = openMenu && chart.rankedItems.find(item => item.key === openMenu.rowKey)?.value
+  const slotCount = replay?.slotCount ?? 0
+  const unit = showDelta ? '%p' : '%'
+  const rowProps = { badge: frameBadgeStyle(taxonomy, strongIndustryColor), pinnedKey: menuNode ? openMenu.rowKey : null, hoveredKey, onHover: setHoveredKey, view: isFlowView ? 'flow' as const : 'bar' as const, slotCount, colorScale, highlightColor: strongIndustryColor, applyAxisBreak: !isRange }
 
   const mineGuide = <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}><MineSetupBadgeLink to={market.mineSetupPath} /></EmptyLogoMessage>
 
@@ -104,10 +201,10 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
         </SettingsPanel>
       )}
     >
-      <Toolbar><MarketToolbar page="GRAPH" market={market} menu={menu} right={<TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />} /></Toolbar>
-      <div className="relative flex min-h-0 flex-1">
+      <Toolbar><MarketToolbar page="GRAPH" market={market} menu={menu} leadingIcon={canShowFlow ? <GraphFlowButton isOn={isFlowView} onToggle={() => setPrefersFlow(!isFlowView)} /> : null} right={<TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />} /></Toolbar>
+      <div data-graph-area className="relative flex min-h-0 flex-1">
         {features.timeWindowNotice}
-        <div className="flex min-h-0 w-full flex-1 flex-col pt-4 pb-[19.5px]">
+        <div className="flex min-h-0 w-full flex-1 flex-col pb-[19.5px]">
           {state.status === 'loading' ? (
             <MainLoading />
           ) : state.status === 'error' ? (
@@ -117,30 +214,51 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
           ) : isMineEmpty ? mineGuide : chart.rankedItems.every(item => item.isReference) ? (
             // 설정으로 업종이 전부 가려졌다 — 지수 막대만 덩그러니 남지 않게 안내 문구를 보여 준다.
             <div className="relative flex-1"><EmptyMessage message={tree.length === 0 || (showDelta && beforeNodes.length === 0) ? EMPTY_DATA_MESSAGE : EMPTY_FILTER_MESSAGE} topClass="top-0" /></div>
+          ) : isFlowView && dayFlow.isError && !flow ? (
+            <MainLoadError onRetry={() => void dayFlow.refetch()} />
+          ) : isFlowView && !flow ? (
+            <MainLoading />
           ) : (
             <ScrollArea overlay scrollLabel="그래프 본문" className="-mb-[19.5px] min-h-0 flex-1" contentClassName="flex min-h-full flex-col pb-[19.5px]">
-              <div className="mt-[25px] flex w-full shrink-0 items-center justify-center font-bold whitespace-nowrap" style={{ fontSize: 22, color: 'var(--ui-white)' }}>
-                <span className="inline-flex items-center leading-none font-bold">
-                  <span>
-                    {showDelta ? `${beforeMinutes}분 전 대비` : useSimpleAverage ? '동일 가중 등락률' : '시총 가중 등락률'}{' '}
-                    <span className="font-light">({showDelta ? '%p' : '%'})</span>
-                  </span>
-                  {/* 지금 보는 업종 분류 단계는 제목 옆 배지로 따로 보여 준다. */}
-                  <span className="ml-2.5 rounded bg-[var(--brand-surface)] px-2 py-1 text-sm leading-none font-semibold text-ui-white">{DEPTH_NAMES[depth - 1]}</span>
-                </span>
-              </div>
-              <p className="mt-1.5 mb-[19.5px] flex w-full shrink-0 items-center justify-center gap-1.5 text-[13px] font-medium leading-5 whitespace-nowrap text-ui-muted">
-                <span aria-hidden="true">-</span>
-                그룹에 포함된 종목이 적을수록 왜곡이 커질 수 있습니다.
-              </p>
-              <div className="flex min-h-[260px] min-w-0 w-full flex-1 pl-[1%] pr-[2%]">
-                <RankColumns chart={chart} highlightColor={strongIndustryColor} colorScale={colorScale} onSelectSector={name => navigate(`${mapPath}?sector=${encodeURIComponent(name)}`)} onSelectIndex={onSelectIndex} applyAxisBreak={!isRange} />
+              <div className="flex min-w-0 flex-1">
+                <GraphRows title={isFlowView ? '그룹 흐름' : showDelta ? `그룹 ${beforeMinutes}분 전 대비 (${unit})` : `그룹 등락률 (${unit})`} rows={groupRows} hasNext {...rowProps} />
+                <GraphRows title={isFlowView ? leadTitle : `${leadTitle} (${unit})`} rows={leadRows} action={<LeadDirectionButtons direction={leadDirection} onChange={setLeadDirection} colorScale={colorScale} />} {...rowProps} />
               </div>
             </ScrollArea>
           )}
         </div>
       </div>
+      {openMenu && menuNode && menuValue != null && (
+        <GroupFlowPopup
+          target={{ rowKey: openMenu.rowKey, sectorId: menuNode.sectorId, name: menuNode.sectorName, level: openMenu.rowKey.split('>').length, value: menuValue, items: itemsByKey.get(openMenu.rowKey) ?? [], stockCode: openMenu.stockCode, point: openMenu.point }}
+          series={flowByKey.get(openMenu.rowKey)}
+          flow={flow}
+          flowState={!canShowFlow ? 'none' : flow ? 'ready' : dayFlow.isError ? 'error' : 'loading'}
+          onRetry={() => void dayFlow.refetch()}
+          startLabel={replay?.times[0].slice(11, 16) ?? ''}
+          endLabel={replay && replay.times.length >= replay.slotCount ? replay.lastShownTime.slice(11, 16) : ''}
+          slotCount={slotCount}
+          valueText={value => `${toPctSigned(value, 1)}${showDelta ? 'p' : ''}`}
+          valueOf={stockValueOf}
+          colorScale={colorScale}
+          onExclude={() => sectorExclusion.exclude(menuNode.sectorId, menuNode.sectorName)}
+          onClose={closeMenu}
+        />
+      )}
       <DisclaimerFooter rightContent={<ChangeRateBar swatches={legendSwatches} />} />
     </PcPageShell>
+  )
+}
+
+// 그룹 내 상위·하위종목 칸의 상승·하락 고르기.
+function LeadDirectionButtons({ direction, onChange, colorScale }: { direction: 'up' | 'down'; onChange: (direction: 'up' | 'down') => void; colorScale: ColorScaleConfig }) {
+  return (
+    <div role="group" aria-label="종목 방향" className="mr-1 flex gap-3 text-sm">
+      {([['up', '▲', '상승', 1], ['down', '▼', '하락', -1]] as const).map(([id, mark, label, sign]) => (
+        <button key={id} type="button" aria-pressed={direction === id} onClick={() => onChange(id)} className="flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-ui-muted hover:text-ui-white focus-visible:outline focus-visible:outline-ui-white" style={direction === id ? { color: resolveHeatmapExtremeColor(sign, colorScale), fontWeight: 700 } : undefined}>
+          <span aria-hidden="true" className="text-[11px]">{mark}</span>{label}
+        </button>
+      ))}
+    </div>
   )
 }

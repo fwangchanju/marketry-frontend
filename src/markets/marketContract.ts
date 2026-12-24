@@ -105,6 +105,8 @@ export interface MarketGraph {
   deltaIndexBars: MarketIndexBar[]
   // "N분 전 대비"를 아예 쓸 수 없는 시장의 이유. 쓸 수 있으면 null이다.
   deltaLock: { average: ReactNode; before: ReactNode } | null
+  // 화면의 등락률이 전일 종가 대비인지. 시간외처럼 기준이 다르면 하루 흐름 선과 숫자가 맞지 않아 선을 쓰지 않는다.
+  isDailyBasis: boolean
 }
 
 type HeatmapProps = ComponentProps<typeof Heatmap>

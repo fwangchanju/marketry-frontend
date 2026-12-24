@@ -1,4 +1,4 @@
-import type { RankColumnItem, RankColumnsChart } from '@/components/RankColumns'
+import type { RankColumnItem, RankColumnsChart } from '@/utils/rankItems'
 
 const SHOW_ALL_LIMIT = 27
 const EDGE_COUNT = 15
