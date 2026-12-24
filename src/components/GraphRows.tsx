@@ -1,6 +1,7 @@
 import { GRAPH_NAME_CELL_CLASS, GRAPH_NAME_TEXT_CLASS } from '@/components/graphNameStyle'
 import type { ReactNode } from 'react'
 import { ChevronRightIcon } from '@/components/icons/AppIcons'
+import FlowCursor from '@/components/FlowCursor'
 import FlowLine from '@/components/FlowLine'
 import FlowValue from '@/components/FlowValue'
 import type { RankColumnItem } from '@/utils/rankItems'
@@ -54,7 +55,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
         <h2 className={badge.badgeClassName ?? FRAME_BADGE_CLASS} style={badge.badgeStyle}>{title}</h2>
         {action}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col" onMouseLeave={() => onHover(null)}>
+      <div data-flow-list className="relative flex min-h-0 flex-1 flex-col" onMouseLeave={() => onHover(null)}>
         {rows.map(row => {
           const { item } = row
           const rowClass = `relative flex max-h-[46px] min-h-[26px] flex-1 items-center gap-3 border-t border-ui-white/10 text-base ${hasNext ? 'pr-6' : ''}`
@@ -86,7 +87,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
                 </div>
               ) : (
                 <>
-                  <div className="h-full min-w-0 flex-1">
+                  <div data-flow-line className="h-full min-w-0 flex-1">
                     <FlowLine
                       series={row.series}
                       slotCount={slotCount}
@@ -101,6 +102,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
             </div>
           )
         })}
+        {view === 'flow' && <FlowCursor />}
       </div>
     </section>
   )

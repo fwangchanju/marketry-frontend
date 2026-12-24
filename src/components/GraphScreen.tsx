@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ChangeRateBar from '@/components/ChangeRateBar'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
@@ -21,7 +21,10 @@ import Toolbar from '@/components/Toolbar'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { useDayFlow } from '@/markets/useDayFlow'
 import type { HeatmapItem, HeatmapSectorNode } from '@/types/api'
+import { CHART_MARKET_OF, useOpenStockChart } from '@/utils/chartRoute'
 import { groupFlow } from '@/utils/dayFlow'
+import { graphFlowRange } from '@/utils/flowRange'
+import { flowSlotAt, hideFlowCursor, placeFlowCursor } from '@/utils/flowCursor'
 import { toPctSigned } from '@/utils/format'
 import { resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { frameBadgeStyle } from '@/utils/frameBadge'
@@ -67,6 +70,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   stockCountLabel: string
 }) {
   const navigate = useNavigate()
+  const openStockChart = useOpenStockChart()
   const { tree, indexBars, state, period, isMineEmpty, features } = market
   const { valueRange, sectorExclusion } = filters
   const { depth, selectableDepth, useSimpleAverage, showDelta, beforeNodes, deltaIndexBars, deltaLock, beforeMinutes, toggleDelta } = graph
@@ -85,7 +89,14 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const [openMenu, setMenu] = useState<{ rowKey: string; stockCode: string | null; point: { x: number; y: number } } | null>(null)
   const [hoveredKey, setHoveredKey] = useState<string | null>(null)
   const closeMenu = useCallback(() => setMenu(null), [])
-  const dayFlow = useDayFlow(market.id, replay?.times ?? null, canShowFlow && (isFlowView || openMenu !== null))
+  const replayTimes = replay?.times
+  const replaySlotCount = replay?.slotCount ?? 0
+  const lastShownTime = replay?.lastShownTime
+  const flowRange = useMemo(
+    () => graphFlowRange(replayTimes && lastShownTime !== undefined ? { times: replayTimes, slotCount: replaySlotCount, lastShownTime } : null, period.snapshotTime, market.id),
+    [replayTimes, replaySlotCount, lastShownTime, period.snapshotTime, market.id],
+  )
+  const dayFlow = useDayFlow(market.id, flowRange?.times ?? null, canShowFlow && (isFlowView || openMenu !== null))
 
   const { chart, nodeByKey } = useMemo(() => {
     const nodeByKey = new Map<string, HeatmapSectorNode>()
@@ -145,12 +156,13 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   }, [itemsByKey, stockValueOf, leadPick])
   const flow = dayFlow.data?.flow ?? null
   const flowByKey = useMemo(() => {
-    if (!flow) return new Map(dayFlow.data?.indexFlows)
-    const flows = new Map(dayFlow.data?.indexFlows)
+    // 지수는 애프터마켓이 없어 정규장에서 멈춘다(서버는 그 뒤에도 같은 값을 저장한다).
+    const flows = new Map(Array.from(dayFlow.data?.indexFlows ?? [], ([key, series]) => [key, series.slice(0, replayTimes?.length)]))
+    if (!flow) return flows
     // 그룹 평균은 막대와 같은 규칙이라 제외한 하위 그룹의 종목도 넣고 시가총액 구간만 뺀다(computeSectorAverage).
     for (const [key, node] of nodeByKey) flows.set(key, groupFlow(collectItems(node).filter(item => !isMarketValueExcluded(item, excludedTiers)), flow, useSimpleAverage))
     return flows
-  }, [flow, dayFlow.data, nodeByKey, excludedTiers, useSimpleAverage])
+  }, [flow, dayFlow.data, nodeByKey, excludedTiers, useSimpleAverage, replayTimes])
 
   const groupRows: GraphRow[] = chart.rankedItems.map(item => {
     const indexMarket = item.isReference ? INDEX_MARKET_BY_KEY[item.key] : undefined
@@ -172,12 +184,15 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
       key,
       item: { key, sectorName: lead.item.stockName, value: lead.value },
       series: flow?.changeRates[lead.item.stockCode],
+      // 그룹이 지도로 이어지듯 종목은 차트로 이어진다(2026-12-24 사용자 결정). 줄 값의 앞부분이 분류 경로다.
+      onSelect: () => openStockChart(CHART_MARKET_OF[market.id], { code: lead.item.stockCode, name: lead.item.stockName }, { sectorPath: key.replace(/^sector:/, '').split('>'), marketLabel: market.label }),
       onOpenMenu: point => setMenu({ rowKey: key, stockCode: lead.item.stockCode, point }),
     }
   })
   const menuNode = openMenu && nodeByKey.get(openMenu.rowKey)
   const menuValue = openMenu && chart.rankedItems.find(item => item.key === openMenu.rowKey)?.value
-  const slotCount = replay?.slotCount ?? 0
+  const slotCount = flowRange?.slotCount ?? 0
+  const slotLabels = flowRange?.labels ?? []
   const unit = showDelta ? '%p' : '%'
   const rowProps = { badge: frameBadgeStyle(taxonomy, strongIndustryColor), pinnedKey: menuNode ? openMenu.rowKey : null, hoveredKey, onHover: setHoveredKey, view: isFlowView ? 'flow' as const : 'bar' as const, slotCount, colorScale, highlightColor: strongIndustryColor, applyAxisBreak: !isRange }
 
@@ -224,7 +239,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
             <MainLoading />
           ) : (
             <ScrollArea overlay scrollLabel="그래프 본문" className="-mb-[19.5px] min-h-0 flex-1" contentClassName="flex min-h-full flex-col pb-[19.5px]">
-              <div className="flex min-w-0 flex-1">
+              <div className="flex min-w-0 flex-1" onMouseMove={isFlowView ? event => moveFlowCursors(event, slotCount, slotLabels) : undefined} onMouseLeave={hideFlowCursors}>
                 <GraphRows title={isFlowView ? '그룹 흐름' : showDelta ? `그룹 ${beforeMinutes}분 전 대비` : '그룹 등락률'} rows={groupRows} unit={unit} hasNext {...rowProps} />
                 <GraphRows title={leadTitle} rows={leadRows} unit={unit} action={<LeadPickButtons pick={leadPick} onChange={setLeadPick} colorScale={colorScale} />} {...rowProps} />
               </div>
@@ -239,8 +254,8 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
           flow={flow}
           flowState={!canShowFlow ? 'none' : flow ? 'ready' : dayFlow.isError ? 'error' : 'loading'}
           onRetry={() => void dayFlow.refetch()}
-          startLabel={replay?.times[0].slice(11, 16) ?? ''}
-          endLabel={replay && replay.times.length >= replay.slotCount ? replay.lastShownTime.slice(11, 16) : ''}
+          startLabel={slotLabels[0] ?? ''}
+          endLabel={slotLabels.length >= slotCount ? slotLabels.at(-1) ?? '' : ''}
           slotCount={slotCount}
           valueText={value => `${toPctSigned(value, 1)}${showDelta ? 'p' : ''}`}
           valueOf={stockValueOf}
@@ -252,6 +267,24 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
       <DisclaimerFooter rightContent={<ChangeRateBar swatches={legendSwatches} />} />
     </PcPageShell>
   )
+}
+
+// 선 위에 마우스를 올리면 두 칸 모두 같은 시각에 세로 점선을 세운다. 두 칸은 같은 시장이라 시각이 같다.
+function moveFlowCursors(event: MouseEvent<HTMLElement>, slotCount: number, slotLabels: readonly string[]) {
+  const lists = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-flow-list]')].flatMap(list => {
+    const line = list.querySelector<HTMLElement>('[data-flow-cursor]')
+    const chart = list.querySelector('[data-flow-line] svg')?.getBoundingClientRect()
+    const rows = list.querySelectorAll('[data-graph-row]')
+    return line && chart && rows.length > 0 ? [{ line, chart, area: list.getBoundingClientRect(), top: rows[0].getBoundingClientRect().top, bottom: rows[rows.length - 1].getBoundingClientRect().bottom }] : []
+  })
+  const slot = lists.reduce<number | null>((found, { chart, top, bottom }) => found ?? (event.clientY >= top && event.clientY <= bottom ? flowSlotAt(event.clientX, chart, slotCount) : null), null)
+  const label = slot === null ? undefined : slotLabels[slot]
+  if (slot === null || label === undefined) hideFlowCursors(event)
+  else for (const list of lists) placeFlowCursor(list.line, { ...list, slot, slotCount, label, mouseY: event.clientX >= list.chart.left && event.clientX <= list.chart.right ? event.clientY : null })
+}
+
+function hideFlowCursors(event: MouseEvent<HTMLElement>) {
+  event.currentTarget.querySelectorAll<HTMLElement>('[data-flow-cursor]').forEach(hideFlowCursor)
 }
 
 // 오른쪽 칸 종목 고르기. 시가총액은 오르내림이 아니라서 고르면 빨강·파랑 대신 청록이다(2026-12-24 사용자 결정). ■는 보합 종목 표시라 ●를 쓴다.

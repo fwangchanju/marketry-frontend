@@ -22,3 +22,9 @@ test('전일 종가를 늘 범위에 넣고 장중에는 지금 시각까지만 
   assert.deepEqual(shape.end, { x: 50, y: 0 })
   assert.equal(flowShape([null, 1, null], 3), null)
 })
+
+test('한 시각만 종목이 빠진 칸은 비우고, 장 초반처럼 처음부터 적은 칸은 그대로 쓴다', () => {
+  const items = [{ stockCode: 'A', totalMarketValue: 1 }, { stockCode: 'B', totalMarketValue: 1 }]
+  const gap = { times: ['a', 'b', 'c', 'd'], changeRates: { A: [4, 2, 9, 2], B: [null, 0, null, 0] } }
+  assert.deepEqual(groupFlow(items, gap, false), [4, 1, null, 1])
+})
