@@ -4,7 +4,7 @@ import type { Ref } from 'react'
 export default function FlowCursor({ ref }: { ref?: Ref<HTMLDivElement> }) {
   return (
     <div ref={ref} data-flow-cursor aria-hidden="true" className="pointer-events-none absolute z-[1] hidden w-px bg-[repeating-linear-gradient(to_bottom,var(--ui-control-hover)_0_2px,transparent_2px_4px)]">
-      <span className="absolute flex h-[18px] w-[46px] items-center justify-center bg-ui-control text-[12px] leading-none tabular-nums text-ui-white" />
+      <span className="absolute flex h-[18px] w-[46px] items-center justify-center bg-ui-control/70 text-[12px] leading-none tabular-nums text-ui-white" />
     </div>
   )
 }
