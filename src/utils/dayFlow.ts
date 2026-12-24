@@ -6,6 +6,9 @@ export interface DayFlow {
   changeRates: Record<string, (number | null)[]>
 }
 
+// 앞뒤 시각에 모두 있던 비중의 이만큼은 있어야 그 시각의 그룹 평균을 쓴다.
+const MIN_SLOT_COVERAGE = 0.9
+
 export type FlowSeries = (number | null)[]
 
 // 서버가 준 시각 중 화면에 그릴 시각(하루 재생과 같은 정규장 시각)만 그 순서대로 고른다. 저장되지 않은 시각은 비워 둔다.
@@ -21,6 +24,7 @@ export function alignDayFlow(flow: DayFlow, times: readonly string[]): DayFlow {
 }
 
 // 그룹 하나의 하루 등락률. 막대와 같은 규칙(전일 시가총액 가중 또는 단순 평균)으로 시각마다 계산하고, 그 시각에 값이 있는 종목만 넣는다.
+// 한 시각만 종목 시세가 덜 들어온 칸은 남은 종목의 평균이라 선이 튀므로 비운다(2026-12-23 19:05, 2750개 중 1841개 빠짐). 앞뒤 칸이 이어진다.
 export function groupFlow(items: readonly Pick<HeatmapItem, 'stockCode' | 'totalMarketValue'>[], flow: DayFlow, useSimpleAverage: boolean): FlowSeries {
   const sums = new Array<number>(flow.times.length).fill(0)
   const weights = new Array<number>(flow.times.length).fill(0)
@@ -34,7 +38,11 @@ export function groupFlow(items: readonly Pick<HeatmapItem, 'stockCode' | 'total
       weights[index] += weight
     })
   }
-  return sums.map((sum, index) => (weights[index] > 0 ? sum / weights[index] : null))
+  const fullBefore: number[] = []
+  weights.reduce((max, weight, index) => (fullBefore[index] = Math.max(max, weight)), 0)
+  const fullAfter: number[] = []
+  weights.reduceRight((max, weight, index) => (fullAfter[index] = Math.max(max, weight)), 0)
+  return sums.map((sum, index) => (weights[index] > 0 && weights[index] >= Math.min(fullBefore[index], fullAfter[index]) * MIN_SLOT_COVERAGE ? sum / weights[index] : null))
 }
 
 export interface FlowShape {
