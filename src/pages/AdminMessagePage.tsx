@@ -30,6 +30,7 @@ import { useSession } from '@/hooks/useSession'
 import { HistoryIcon, SaveIcon } from '@/components/icons/AppIcons'
 import { appAlert, appConfirm, appWarnConfirm } from '@/utils/appDialogBus'
 import { isAdminSession } from '@/utils/adminAccess'
+import { SettingButton, SettingItem } from '@/components/settings/SettingItemParts'
 
 const SAMPLE_TIME = '15:40'
 // 발송 테스트 버튼과 미리보기는 왼쪽 메뉴의 나라 순서(한국 → 일본 → 대만 → 미국)로 두 개씩 두 줄이다(2026-12-16 사용자 결정).
@@ -254,76 +255,60 @@ export default function AdminMessagePage() {
             <div className="settings-plain-content">
               {saved && draft && (
                 <>
-                  <div className="settings-ops-item h-[180px] text-sm">
-                    <div className="settings-form-control">
-                      <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">발송 테스트</h2>
-                      <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">현재 지도를 테스트로 발송</p>
-                      <div className="mt-auto mb-auto grid max-w-full grid-cols-2 gap-[6px] settings-control-inset">
-                        {SEND_MARKETS.map(market => (
-                          <button
+                  <SettingItem title="발송 테스트" description="현재 지도를 테스트로 발송">
+                    <div className="mt-auto mb-auto grid max-w-full grid-cols-2 gap-[6px] settings-control-inset">
+                      {SEND_MARKETS.map(market => (
+                        <SettingButton
+                          key={market.key}
+                          disabled={sendOnce.isPending}
+                          aria-busy={sendingKey === market.key}
+                          onClick={() => void handleSendOnce(market)}
+                          tone="brand"
+                        >
+                          {sendingKey === market.key ? <Spinner className="h-4 w-4" /> : market.label}
+                        </SettingButton>
+                      ))}
+                    </div>
+                  </SettingItem>
+                  {/* 제목 오른쪽 스위치가 전체를 켜고 끄고, 아래 배지로 나라를 고른다. 전체를 꺼도 고른 나라는 남는다(2026-12-16 사용자 결정). */}
+                  <SettingItem
+                    title="정기발송"
+                    description="정기 리포트를 보낼 국가"
+                    dimmed={!draft.enabled}
+                    titleRight={<ToggleSwitch checked={draft.enabled} onChange={() => updateDraft({ enabled: !draft.enabled })} label="정기발송" hideLabel />}
+                  >
+                    <div role="group" aria-label="정기발송 국가" className="mt-auto mb-auto grid max-w-full grid-cols-2 gap-[6px] settings-control-inset">
+                      {SEND_MARKETS.map(market => {
+                        const isOn = draft.countries.includes(market.country)
+                        return (
+                          <SettingButton
                             key={market.key}
-                            type="button"
-                            disabled={sendOnce.isPending}
-                            aria-busy={sendingKey === market.key}
-                            onClick={() => void handleSendOnce(market)}
-                            className="flex h-[25px] items-center justify-center settings-chip-hover rounded-[4px] border-0 bg-brand-surface text-[13px] leading-[1.3] font-medium text-ui-white focus-visible:bg-brand-surface-hover disabled:cursor-not-allowed disabled:opacity-35"
+                            aria-pressed={isOn}
+                            disabled={!draft.enabled}
+                            onClick={() => toggleCountry(market.country)}
+                            tone={isOn ? 'brand' : 'plain'}
                           >
-                            {sendingKey === market.key ? <Spinner className="h-4 w-4" /> : market.label}
-                          </button>
-                        ))}
-                      </div>
+                            {market.label}
+                          </SettingButton>
+                        )
+                      })}
                     </div>
-                  </div>
-                  <div className="settings-ops-item h-[180px] text-sm">
-                    <div className="settings-form-control">
-                      {/* 제목 오른쪽 스위치가 전체를 켜고 끄고, 아래 배지로 나라를 고른다. 전체를 꺼도 고른 나라는 남는다(2026-12-16 사용자 결정). */}
-                      <div className="flex max-w-full items-center justify-between">
-                        <h2 className={`settings-plain-title m-0 text-[15px] font-medium leading-[22px] ${draft.enabled ? 'text-ui-white' : 'text-ui-muted'}`}>정기발송</h2>
-                        <ToggleSwitch checked={draft.enabled} onChange={() => updateDraft({ enabled: !draft.enabled })} label="정기발송" hideLabel />
-                      </div>
-                      <p className={`settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted ${draft.enabled ? '' : 'opacity-35'}`}>정기 리포트를 보낼 국가</p>
-                      <div role="group" aria-label="정기발송 국가" className="mt-auto mb-auto grid max-w-full grid-cols-2 gap-[6px] settings-control-inset">
-                        {SEND_MARKETS.map(market => {
-                          const isOn = draft.countries.includes(market.country)
-                          return (
-                            <button
-                              key={market.key}
-                              type="button"
-                              aria-pressed={isOn}
-                              disabled={!draft.enabled}
-                              onClick={() => toggleCountry(market.country)}
-                              className={`flex h-[25px] items-center justify-center settings-chip-hover rounded-[4px] border-0 text-[13px] leading-[1.3] font-medium text-ui-white disabled:cursor-not-allowed disabled:opacity-35 ${isOn ? 'bg-brand-surface focus-visible:bg-brand-surface-hover' : 'bg-ui-control focus-visible:bg-ui-control-hover'}`}
-                            >
-                              {market.label}
-                            </button>
-                          )
-                        })}
-                      </div>
+                  </SettingItem>
+                  <SettingItem title="정기발송 시작" description="정기 리포트 첫 발송 시각">
+                    <div className="mt-auto mb-auto flex max-w-full settings-control-inset justify-center">
+                      <DigitalClockPicker label="정기발송 시작" hour={saved.startHour} minute={draft.sectorSendMinute} step={saved.collectIntervalMinutes} onChange={value => updateDraft({ sectorSendMinute: value })} />
                     </div>
-                  </div>
-                  <div className="settings-ops-item h-[180px] text-sm">
-                    <div className="settings-form-control">
-                      <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">정기발송 시작</h2>
-                      <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">정기 리포트 첫 발송 시각</p>
-                      <div className="mt-auto mb-auto flex max-w-full settings-control-inset justify-center">
-                        <DigitalClockPicker label="정기발송 시작" hour={saved.startHour} minute={draft.sectorSendMinute} step={saved.collectIntervalMinutes} onChange={value => updateDraft({ sectorSendMinute: value })} />
+                  </SettingItem>
+                  <SettingItem title="정기발송 간격" description="정기 리포트 발송 간격">
+                    <div className="mt-auto mb-auto grid max-w-full grid-cols-[minmax(0,1fr)_100px_minmax(0,1fr)] items-center settings-control-inset">
+                      <div className="col-start-2">
+                        <IntervalDial label="정기발송 간격" unit="분" size={100} value={draft.sectorSendIntervalMinutes} step={saved.collectIntervalMinutes} onChange={value => updateDraft({ sectorSendIntervalMinutes: value })} />
                       </div>
+                      <span className="col-start-3 ml-3 inline-flex h-5 w-[42px] shrink-0 items-center justify-center rounded-[4px] bg-ui-control px-1.5 text-xs font-semibold leading-none tabular-nums text-ui-white" aria-live="polite">
+                        {draft.sectorSendIntervalMinutes}분
+                      </span>
                     </div>
-                  </div>
-                  <div className="settings-ops-item h-[180px] text-sm">
-                    <div className="settings-form-control">
-                      <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">정기발송 간격</h2>
-                      <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">정기 리포트 발송 간격</p>
-                      <div className="mt-auto mb-auto grid max-w-full grid-cols-[minmax(0,1fr)_100px_minmax(0,1fr)] items-center settings-control-inset">
-                        <div className="col-start-2">
-                          <IntervalDial label="정기발송 간격" unit="분" size={100} value={draft.sectorSendIntervalMinutes} step={saved.collectIntervalMinutes} onChange={value => updateDraft({ sectorSendIntervalMinutes: value })} />
-                        </div>
-                        <span className="col-start-3 ml-3 inline-flex h-5 w-[42px] shrink-0 items-center justify-center rounded-[4px] bg-ui-control px-1.5 text-xs font-semibold leading-none tabular-nums text-ui-white" aria-live="polite">
-                          {draft.sectorSendIntervalMinutes}분
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                  </SettingItem>
                 </>
               )}
             </div>

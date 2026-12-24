@@ -15,16 +15,13 @@ import { useMainAreaRect } from '@/hooks/useMainAreaRect'
 import { appAlert, appWarnConfirm, appWarnConfirmWithInput } from '@/utils/appDialogBus'
 import { CloudUploadIcon, HistoryIcon } from '@/components/icons/AppIcons'
 import { DROPDOWN_PANEL_CLASS, DROPDOWN_ROW_PX, DROPDOWN_SCROLL_CLASS, DROPDOWN_SNAP_ITEM_CLASS, dropdownListMaxHeight } from '@/components/dropdownStyle'
+import { SettingButton } from '@/components/settings/SettingItemParts'
 
 // 업데이트할 때 적는 메모의 최대 글자 수 — 롤백 목록 한 줄에 들어가는 길이다. 서버의 버전 이름 칸(50자)보다 짧다.
 const MEMO_MAX_LENGTH = 20
 
 // 롤백 목록에는 최근에 올린 버전만 이 개수까지 보인다(서버에는 더 오래된 버전도 남아 있다).
 const ROLLBACK_VERSION_COUNT = 5
-
-// SECTOR·STOCK 설정창의 다운로드·업로드 버튼과 같은 회색 칩(마우스를 올리면 강조색이 은은하게 비친다). 위험 작업이라는 표시는 설정창 헤더의 ADMIN 경고가 맡는다.
-const BUTTON_CLASS =
-  'settings-chip-hover flex h-[25px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-[5px] border-0 bg-[var(--ui-control)] px-2 text-[13px] leading-[1.3] font-medium text-ui-white disabled:cursor-not-allowed disabled:opacity-35'
 
 // "MARKETRY 2026-10-08 14:30"에서 앞의 이름을 뺀 날짜·시간만 — 안내 문구에서 이름이 겹쳐 보이지 않게 한다.
 function toDateTimeLabel(label: string) {
@@ -136,14 +133,14 @@ export default function MarketryPublishControls({ market, onChanged }: {
 
   return (
     <div ref={rootRef} className="relative grid w-full grid-cols-2 gap-[6px]">
-      <button type="button" onClick={handlePublish} disabled={isBusy} className={BUTTON_CLASS}>
+      <SettingButton onClick={handlePublish} disabled={isBusy}>
         <CloudUploadIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-ui-text" />
         업데이트
-      </button>
-      <button type="button" onClick={handleToggleVersions} disabled={isBusy} className={BUTTON_CLASS}>
+      </SettingButton>
+      <SettingButton onClick={handleToggleVersions} disabled={isBusy}>
         <HistoryIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-ui-text" />
         롤백
-      </button>
+      </SettingButton>
       {/* 올리거나 되돌리는 동안 화면 전체를 가리고 큰 로딩을 보여준다 — 오래 걸려도 "진행 중"임을 알 수 있고, 그 사이 다른 곳을 누르지 못한다. */}
       {isBusy && createPortal(
         // 설정창(겹침 순서·잘림 영역) 밖, 문서 맨 위에 그려서 설정창으로 옮겨도 화면 전체를 가린다.

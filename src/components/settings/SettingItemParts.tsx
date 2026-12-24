@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode, type Ref } from 'react'
 import { createPortal } from 'react-dom'
 import { HINT_BUBBLE_CLASS } from '@/components/hintBubbleStyle'
 import { NotSavedIcon } from '@/components/icons/AppIcons'
@@ -138,6 +138,61 @@ export function SettingChangeDot({ draftKeys }: { draftKeys: readonly string[] }
       <span className="sr-only">, 저장하지 않은 변경 있음</span>
     </>
   )
+}
+
+// 관리자·SECTOR·STOCK·GRAPH·공통 설정 탭 항목의 제목. 번호는 CSS(settings-plain-title)가 붙인다. dimmed: 제목 줄의 스위치가 꺼져 있을 때.
+export function SettingPlainTitle({ children, dimmed = false, draftKeys }: { children: string; dimmed?: boolean; draftKeys?: readonly string[] }) {
+  return <h2 className={`settings-plain-title m-0 text-[15px] font-medium leading-[22px] ${dimmed ? 'text-ui-muted' : 'text-ui-white'}`}>{children}{draftKeys && <SettingChangeDot draftKeys={draftKeys} />}</h2>
+}
+
+// 항목 하나의 180px 자리. 내용을 표가 넣어 주는 화면(STOCK·SECTOR·MEMBER)은 이 자리만 먼저 만들고 SettingItemBody를 옮겨 그린다.
+export function SettingItemFrame({ ref, children }: { ref?: Ref<HTMLDivElement>; children?: ReactNode }) {
+  return <div ref={ref} className="settings-ops-item text-sm">{children}</div>
+}
+
+interface SettingItemProps {
+  title: string
+  description: string
+  // 제목 바로 옆에 붙는 표시(저장 안 됨 표시, 도움말).
+  titleMark?: ReactNode
+  // 제목 줄 오른쪽 끝의 스위치.
+  titleRight?: ReactNode
+  dimmed?: boolean
+  // 조작부 묶음. settings-control-inset을 가진 요소여야 남은 공간의 세로 중간에 놓인다.
+  children: ReactNode
+}
+
+// 제목 → 설명 → 조작부. 제목·설명의 글자와 간격은 여기서만 정하고 화면마다 따로 적지 않는다(2026-12-24 사용자 결정).
+export function SettingItemBody({ title, description, titleMark, titleRight, dimmed = false, children }: SettingItemProps) {
+  return (
+    <div className="settings-form-control">
+      <div className="flex max-w-full items-center justify-between">
+        <div className="flex min-w-0 items-center">
+          <SettingPlainTitle dimmed={dimmed}>{title}</SettingPlainTitle>
+          {titleMark}
+        </div>
+        {titleRight}
+      </div>
+      <SettingDescription dimmed={dimmed}>{description}</SettingDescription>
+      {children}
+    </div>
+  )
+}
+
+export function SettingItem(props: SettingItemProps) {
+  return <SettingItemFrame><SettingItemBody {...props} /></SettingItemFrame>
+}
+
+const BUTTON_TONE_CLASS = {
+  plain: 'settings-chip-hover bg-ui-control disabled:opacity-35',
+  brand: 'settings-chip-hover bg-brand-surface focus-visible:bg-brand-surface-hover disabled:opacity-35',
+  danger: 'bg-[#BC2F2F] transition-[filter,opacity] hover:brightness-125 disabled:opacity-70',
+} as const
+
+// 설정 항목의 실행 버튼(높이 25px, 글자 13px, 모서리 4px). 눌림은 받되 지금 쓸 수 없는 버튼은 aria-disabled로 준다. 하나를 고르는 버튼 묶음은 SettingsSegmentedControl을 쓴다.
+export function SettingButton({ tone = 'plain', className = '', 'aria-disabled': ariaDisabled, ...rest }: Omit<ComponentProps<'button'>, 'type'> & { tone?: keyof typeof BUTTON_TONE_CLASS }) {
+  const toneClass = ariaDisabled ? 'cursor-not-allowed bg-ui-control opacity-35' : BUTTON_TONE_CLASS[tone]
+  return <button type="button" aria-disabled={ariaDisabled} className={`flex h-[25px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-[4px] border-0 px-1.5 text-[13px] leading-[1.3] font-medium text-ui-white disabled:cursor-not-allowed ${toneClass} ${className}`} {...rest} />
 }
 
 // 항목 제목. 번호는 CSS 자동 카운터(settings-section-num)가 그린다.

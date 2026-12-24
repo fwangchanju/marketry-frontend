@@ -18,6 +18,7 @@ import type { ClassificationMarket } from '@/utils/markets'
 import type { StockHistoryAction, StockRow } from '@/components/StockTable'
 import type { ExportLine } from '@/markets/stockFileLines'
 import { createPortal } from 'react-dom'
+import { SettingButton, SettingItemBody } from '@/components/settings/SettingItemParts'
 
 // 엑셀 파일 이름 끝에 붙는 시장 이름 — 시장마다 받은 파일이 구분되도록 한다.
 const EXCEL_MARKET_NAME: Record<ClassificationMarket, string> = { KOREA: '한국', JAPAN: '일본', USA: '미국', TAIWAN: '대만' }
@@ -169,30 +170,24 @@ export default function StockFiles({ market, sectorIdByCode, exportLine, sectors
         </div>
       )}
       {excelContainer && createPortal(
-        <div className="settings-form-control">
-          <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">간편 그룹 분류</h2>
-          <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">다운받아서 AI로 간편 분류 추천</p>
+        <SettingItemBody title="간편 그룹 분류" description="다운받아서 AI로 간편 분류 추천">
           <div className="grid max-w-full settings-control-inset grid-cols-2 gap-[6px]">
-            <button
-              type="button"
+            <SettingButton
               onClick={() => void handleExportExcel()}
               disabled={isExporting || isUploading || resetMineClassificationMutation.isPending}
-              className="flex h-[25px] items-center justify-center gap-1 settings-chip-hover rounded-[4px] border-0 bg-[var(--ui-control)] text-[13px] leading-[1.3] font-medium text-ui-white disabled:cursor-not-allowed disabled:opacity-35"
               aria-label="엑셀 다운로드"
             >
               <DownloadIcon className="h-4 w-4 text-ui-text" />
               {isExporting ? '생성 중…' : '다운로드'}
-            </button>
-            <button
-              type="button"
+            </SettingButton>
+            <SettingButton
               onClick={() => uploadInputRef.current?.click()}
               disabled={isUploading || isExporting || resetMineClassificationMutation.isPending}
-              className="flex h-[25px] items-center justify-center gap-1 settings-chip-hover rounded-[4px] border-0 bg-[var(--ui-control)] text-[13px] leading-[1.3] font-medium text-ui-white disabled:cursor-not-allowed disabled:opacity-35"
               aria-label="엑셀 업로드"
             >
               <UploadIcon className="h-4 w-4 text-ui-text" />
               업로드
-            </button>
+            </SettingButton>
             <input
               ref={uploadInputRef}
               type="file"
@@ -205,25 +200,22 @@ export default function StockFiles({ market, sectorIdByCode, exportLine, sectors
               }}
             />
           </div>
-        </div>,
+        </SettingItemBody>,
         excelContainer,
       )}
       {resetContainer && createPortal(
-        <div className="settings-form-control">
-          <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">초기화</h2>
-          <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">그룹 목록과 종목 분류를 초기화</p>
+        <SettingItemBody title="초기화" description="그룹 목록과 종목 분류를 초기화">
           <div className="settings-control-inset flex items-center justify-center">
-            <button
-              type="button"
+            <SettingButton
+              tone="danger"
               onClick={() => void handleResetMineClassification()}
               disabled={resetMineClassificationMutation.isPending || isUploading || isExporting || !hasMineClassification}
-              className="flex h-[25px] w-full items-center justify-center gap-1 rounded-[4px] border-0 bg-[#BC2F2F] px-3 text-[13px] leading-[1.3] font-medium text-ui-white transition-[filter,opacity] hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-70"
               aria-label="그룹과 종목 분류 초기화"
             >
               초기화
-            </button>
+            </SettingButton>
           </div>
-        </div>,
+        </SettingItemBody>,
         resetContainer,
       )}
     </>

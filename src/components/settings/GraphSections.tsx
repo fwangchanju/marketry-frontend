@@ -1,7 +1,7 @@
 import { SlidingHighlight } from '@/components/SlidingHighlight'
 import type { ReactNode } from 'react'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
-import { SettingChangeDot, SettingDescription, SettingNotSavedMark } from '@/components/settings/SettingItemParts'
+import { SettingDescription, SettingNotSavedMark, SettingPlainTitle } from '@/components/settings/SettingItemParts'
 import { DepthStairSelect } from '@/components/settings/DepthStairs'
 import { DEPTH_LABELS } from '@/components/settings/settingLabels'
 import { ToggleSwitch } from '@/components/settings/ToggleSwitch'
@@ -22,9 +22,7 @@ export function SettingsGraphDepthSection({
   return (
     <div className="settings-first-depth-level settings-auto-item text-sm">
       <div className="flex max-w-full items-center justify-between">
-        <span className="flex items-center text-left text-ui-white">
-          <span className="settings-plain-title text-[15px] font-medium leading-[22px]">그룹 분류 단계<SettingChangeDot draftKeys={['heatmap.graphDepth']} /></span>
-        </span>
+        <SettingPlainTitle draftKeys={['heatmap.graphDepth']}>그룹 분류 단계</SettingPlainTitle>
       </div>
       <SettingDescription>그래프 막대가 가리킬 단계 하나 선택</SettingDescription>
       <div className="settings-control-inset">
@@ -64,7 +62,7 @@ export function SettingsAverageModeSection({
   return (
     <div className="settings-first-depth-level settings-graph-item text-sm">
       <div className="flex max-w-full items-center justify-between text-left text-[15px] font-medium leading-[22px]">
-        <span className={`settings-plain-title ${enabled ? 'text-ui-white' : 'text-ui-muted'}`}>등락률 기준<SettingChangeDot draftKeys={['heatmap.avgChangeRateUseSimple']} /></span>
+        <SettingPlainTitle dimmed={!enabled} draftKeys={['heatmap.avgChangeRateUseSimple']}>등락률 기준</SettingPlainTitle>
         <span className="relative inline-flex">
           <ToggleSwitch checked={enabled} onChange={onToggle} label="등락률 그래프" hideLabel disabled={toggleDisabled} />
           {toggleDisabled && <BlockedClickHint className="-inset-1">{toggleDisabledHint}</BlockedClickHint>}
@@ -138,10 +136,10 @@ export function SettingsBeforeMinutesSection({
     <div className="settings-second-depth-metric settings-graph-item relative mt-6 text-sm">
       {(disabled || locked) && <BlockedClickHint className="inset-0" showOnHover={locked}>{lockedReason ?? <>기간 등락률을 보는 동안에는<br />N분 전 대비를 사용할 수 없습니다.</>}</BlockedClickHint>}
       <div className="flex max-w-full items-center justify-between text-left text-[15px] font-medium leading-[22px]">
-        <span className={`flex items-center gap-1 ${enabled ? 'text-ui-white' : 'text-ui-muted'} ${locked ? 'opacity-35' : ''}`}>
-          <span className="settings-plain-title">비교 시점<SettingChangeDot draftKeys={['heatmap.graphMode']} /></span>
+        <div className={`flex items-center gap-1 ${locked ? 'opacity-35' : ''}`}>
+          <SettingPlainTitle dimmed={!enabled} draftKeys={['heatmap.graphMode']}>비교 시점</SettingPlainTitle>
           <SettingNotSavedMark />
-        </span>
+        </div>
         <ToggleSwitch checked={enabled} onChange={onToggle} label="비교 그래프" hideLabel disabled={disabled || locked} />
       </div>
       <div className={`settings-before-minutes-control ${enabled ? '' : 'opacity-35'}`}>

@@ -8,7 +8,7 @@ import SettingsDropdown from '@/components/SettingsDropdown'
 import { ReturnArrowIcon } from '@/components/icons/AppIcons'
 import type { MarketValueTierItem } from '@/types/api'
 import { appConfirm } from '@/utils/appDialogBus'
-import { SettingTitle, SettingDescription, SettingChangeDot, SettingNotSavedMark } from '@/components/settings/SettingItemParts'
+import { SettingPlainTitle, SettingTitle, SettingDescription, SettingChangeDot, SettingNotSavedMark } from '@/components/settings/SettingItemParts'
 import { RangeSlider } from '@/components/settings/SettingsSliders'
 import { ToggleSwitch } from '@/components/settings/ToggleSwitch'
 
@@ -123,10 +123,10 @@ export function SettingsStockChangeSection({
   return (
     <div className="settings-third-stock-change settings-admin-item h-[180px] text-sm text-ui-white">
       <div className="flex max-w-full items-center justify-between text-[15px] leading-[22px]">
-        <span className={`flex items-center gap-1 ${enabled ? 'text-ui-white' : 'text-ui-muted'}`}>
-          <span className="settings-plain-title">등락 방향<SettingChangeDot draftKeys={['heatmap.stockChangeBasis', 'heatmap.stockChangeDirection']} /></span>
+        <div className="flex items-center gap-1">
+          <SettingPlainTitle dimmed={!enabled} draftKeys={['heatmap.stockChangeBasis', 'heatmap.stockChangeDirection']}>등락 방향</SettingPlainTitle>
           <SettingNotSavedMark hint="새로고침하면 토글이 꺼집니다." />
-        </span>
+        </div>
         <ToggleSwitch checked={enabled} onChange={onToggle} label="종목 등락 방향" hideLabel />
       </div>
       <SettingDescription dimmed={!enabled}>기준보다 오르거나 내린 종목만 표시</SettingDescription>

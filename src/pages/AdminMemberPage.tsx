@@ -3,6 +3,7 @@ import AdminPageFrame from '@/components/AdminPageFrame'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import AdminMembers from '@/components/AdminMembers'
 import { useSession } from '@/hooks/useSession'
+import { SettingItemFrame } from '@/components/settings/SettingItemParts'
 
 // 관리자 MEMBER 화면(/admin/member) — 메인 영역에서 회원 정보를 조회한다.
 export default function AdminMemberPage() {
@@ -30,8 +31,8 @@ export default function AdminMemberPage() {
         >
           <SettingsPanelGroup section="adminManage">
             <div className="settings-plain-content">
-              <div ref={setSpecialTarget} className="settings-ops-item h-[180px] text-sm" />
-              <div ref={setNicknameTarget} className="settings-ops-item h-[180px] text-sm" />
+              <SettingItemFrame ref={setSpecialTarget} />
+              <SettingItemFrame ref={setNicknameTarget} />
             </div>
           </SettingsPanelGroup>
         </SettingsPanel>

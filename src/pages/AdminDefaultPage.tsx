@@ -275,7 +275,7 @@ export default function AdminDefaultPage() {
       label="DEFAULT"
       settingsPanel={panel => (
         <SettingsPanel pageLabel="Default" showPreferenceActions={false} {...panel} sectionOrder={['adminManage']} sectionLabelOverrides={{ adminManage: '기본값' }}>
-          <SettingsPanelGroup section="adminManage"><div className="settings-plain-content"><div className="settings-ops-item flex h-[180px] items-center justify-center text-center text-sm text-ui-muted">기본값은 메인 영역에서 설정합니다.</div></div></SettingsPanelGroup>
+          <SettingsPanelGroup section="adminManage"><div className="settings-empty-message">기본값은 메인 영역에서 설정합니다.</div></SettingsPanelGroup>
         </SettingsPanel>
       )}
     >

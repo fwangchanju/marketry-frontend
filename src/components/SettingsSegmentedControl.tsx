@@ -10,7 +10,8 @@ export default function SettingsSegmentedControl<T extends string | number | boo
   disabled = false,
 }: {
   label: string
-  options: readonly { value: T; label: string }[]
+  // disabled·hint: 그 칸만 고를 수 없을 때와 그 이유.
+  options: readonly { value: T; label: string; disabled?: boolean; hint?: string }[]
   value: T
   onChange: (value: T) => void
   disabled?: boolean
@@ -28,11 +29,12 @@ export default function SettingsSegmentedControl<T extends string | number | boo
         <button
           key={String(option.value)}
           type="button"
-          disabled={disabled}
+          disabled={disabled || option.disabled}
+          data-hint={option.hint}
           role="radio"
           aria-checked={value === option.value}
           onClick={() => onChange(option.value)}
-          className="settings-choice-hover relative z-10 min-h-[25px] justify-center rounded-[4px] border-0 bg-transparent px-1 py-1 text-[13px]/4 font-medium text-ui-white transition-colors duration-[500ms] disabled:cursor-not-allowed"
+          className={`settings-choice-hover relative z-10 min-h-[25px] justify-center rounded-[4px] border-0 bg-transparent px-1 py-1 text-[13px]/4 font-medium text-ui-white transition-colors duration-[500ms] disabled:cursor-not-allowed ${option.disabled ? 'opacity-35' : ''}`}
         >
           {option.label}
         </button>

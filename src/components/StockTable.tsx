@@ -30,6 +30,7 @@ import { readSettingStorage, writeSettingStorage } from '@/utils/settingsStorage
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
 import { STOCK_SEARCH_MAX_LENGTH, createStockMatcher } from '@/utils/stockSearch'
 import { STOCK_HEADER_ROW_PX, STOCK_ROW_PX, pinnedStockColumns, stockColumnWidthsTotal, type StockColumnKey, type StockColumnWidths } from '@/utils/stockTableColumns'
+import { SettingItemBody } from '@/components/settings/SettingItemParts'
 
 // 표의 한 종목. 시장마다 다른 값은 cells에 열 이름으로 담는다.
 export interface StockRow {
@@ -395,20 +396,15 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
         slots.toolbar,
       )}
       {editor && slots.history && createPortal(
-        <div className="settings-form-control">
-          <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">변경 내역</h2>
-          <ChangeHistoryControls undoStack={undoStack} redoStack={redoStack} describe={describe} onUndo={() => void runHistory('undo')} onRedo={() => void runHistory('redo')} onUndoItem={id => void runHistory('undo', id)} onRedoItem={id => void runHistory('redo', id)} />
-        </div>,
+        <ChangeHistoryControls undoStack={undoStack} redoStack={redoStack} describe={describe} onUndo={() => void runHistory('undo')} onRedo={() => void runHistory('redo')} onUndoItem={id => void runHistory('undo', id)} onRedoItem={id => void runHistory('redo', id)} />,
         slots.history,
       )}
       {editor && slots.bulk && createPortal(
-        <div className="settings-form-control">
-          <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">일괄 변경</h2>
-          <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">{selected.size > 0 ? `선택한 종목 ${selected.size}개의 분류를 한 번에 바꿉니다` : '표에서 종목을 먼저 선택해 주세요'}</p>
+        <SettingItemBody title="일괄 변경" description={selected.size > 0 ? `선택한 종목 ${selected.size}개의 분류를 한 번에 바꿉니다` : '표에서 종목을 먼저 선택해 주세요'}>
           <div className="grid max-w-full settings-control-inset grid-cols-3 gap-[6px]">
             {bulkButtons.map(button => <BulkAssignButton key={button.label} count={selected.size} options={button.options} onAssign={button.onAssign} label={button.label} title="일괄 변경" orderMode={orderControl} currentSectorId={button.current} disabled={button.disabled} disabledHint={button.hint} />)}
           </div>
-        </div>,
+        </SettingItemBody>,
         slots.bulk,
       )}
       {extras?.({ rows: sorted, pushHistory, clearHistory })}

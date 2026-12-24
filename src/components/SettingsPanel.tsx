@@ -27,7 +27,7 @@ import { exchangeNameOf } from '@/utils/markets'
 import { SETTINGS_TAB_PREFIX } from '@/utils/storageKeys'
 import { type SettingsPanelSectionId, SETTINGS_SECTIONS, ADMIN_ONLY_SECTIONS, SPECIAL_SECTIONS } from '@/components/settings/settingsSections'
 import { BlockedClickHint } from '@/components/settings/CursorHintBubble'
-import { SettingHelpBubble, SettingDescription, SettingTabDot } from '@/components/settings/SettingItemParts'
+import { SettingButton, SettingHelpBubble, SettingItem, SettingTabDot } from '@/components/settings/SettingItemParts'
 import { SettingsFeedbackContext, SettingsProfileContext, SettingsDraftDotsContext, SettingsDraftKeyMapContext } from '@/components/settings/settingsContexts'
 
 interface SettingsPanelGroupProps {
@@ -159,15 +159,11 @@ function SettingsTaxonomySelector({
 // 공통 설정 탭의 마지막 항목 — 지금 Mode의 설정을 기본값으로 초기화한다(로그인한 회원).
 function SettingsResetSection({ disabled, onReset }: { disabled: boolean; onReset: () => void }) {
   return (
-    <div className="settings-plain-button-item h-[180px] text-sm text-ui-white">
-      <span className="flex max-w-full items-center text-left text-[15px] text-ui-white">
-        <span className="settings-plain-title">초기화</span>
-      </span>
-      <SettingDescription>현재 Mode의 설정을 기본값으로 변경</SettingDescription>
-      <div className="settings-button-area max-w-full settings-control-inset">
-        <button type="button" disabled={disabled} onClick={onReset} className="min-h-[25px] w-full rounded-[4px] border-0 bg-ui-control px-1 py-1 text-[13px]/4 font-medium text-ui-white transition-colors hover:bg-ui-control-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-35">초기화</button>
+    <SettingItem title="초기화" description="현재 Mode의 설정을 기본값으로 변경">
+      <div className="max-w-full settings-control-inset">
+        <SettingButton disabled={disabled} onClick={onReset}>초기화</SettingButton>
       </div>
-    </div>
+    </SettingItem>
   )
 }
 

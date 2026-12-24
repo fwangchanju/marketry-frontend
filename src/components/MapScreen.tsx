@@ -1,5 +1,6 @@
 import { revealMobileCapture } from '@/utils/revealMobileCapture'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { usePcPageShell } from '@/hooks/usePcPageShell'
 import { useSettled } from '@/hooks/useSettled'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 import { LoadErrorLogo, MainLoadError, MainLoading } from '@/components/LoadState'
@@ -7,7 +8,6 @@ import MobileSectorMapFrame from '@/components/MobileSectorMapFrame'
 import MobileMapShell from '@/components/MobileMapShell'
 import { useCarriedBoxSize } from '@/hooks/useCarriedBoxSize'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
-import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
 import { calculateSectorLayoutWeights, normalizeMobileBoxSizeRatio } from '@/utils/sectorLayoutWeights'
 import MobileSectorMap, { type MobileSectorMapItem } from '@/components/MobileSectorMap'
 import MobileGraphBars, { type MobileGraphItem } from '@/components/MobileGraphBars'
@@ -16,15 +16,13 @@ import PathBar, { type PathCrumb } from '@/components/PathBar'
 import { applyStockMoves, type StockMoves } from '@/utils/stockMoves'
 import type { StockDrop } from '@/hooks/useStockDrag'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import NavBar from '@/components/NavBar'
-import NavSubBar from '@/components/NavSubBar'
+import PcPageShell from '@/components/PcPageShell'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import { SettingsMarketValueSection, SettingsExcludeSection } from '@/components/settings/StockCompositionSections'
 import { SettingsSectorLevelSection, SettingsTopPickSection } from '@/components/settings/SectorSections'
 import { SettingsColorSection, SettingsStrongIndustryColorSection } from '@/components/settings/CommonSections'
 import { SettingsStockSizeSelector } from '@/components/settings/StockBoxSections'
 import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
-import ScreenshotModal from '@/components/ScreenshotModal'
 import Heatmap from '@/components/Heatmap'
 import MobileMapHeatmapFrame from '@/components/MobileMapHeatmapFrame'
 import { toDisplayGroup } from '@/utils/mobileMapHeatmap'
@@ -36,12 +34,9 @@ import EmptyMessage, { MineSetupBadgeLink, EmptyLogoMessage, EMPTY_DATA_MESSAGE,
 import Spinner, { MOBILE_LOADING_SIZE_CLASS } from '@/components/Spinner'
 import { MapChangeFilterSections, MapExperimentSections } from '@/components/MapSettingsSections'
 import { useMapStockChart } from '@/hooks/useStockChart'
-import NavBarPageActions from '@/components/NavBarPageActions'
 import { useHeatmapDrilldown } from '@/hooks/useHeatmapDrilldown'
-import { useSettingsPanelSide } from '@/hooks/useSettingsPanelSide'
 import type { DisplayGroup } from '@/hooks/useHeatmapLayout'
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
-import { useScreenshotShare } from '@/hooks/useScreenshotShare'
 import { CAPTURE_ID } from '@/utils/captureIds'
 import { SUMMARY_CAPTURE_FRAME_WIDTH, MAP_MOBILE_CAPTURE_FRAME_HEIGHT, screenshotElementToDataUrl } from '@/utils/screenshotToPreview'
 import { captureEdgePadding } from '@/utils/screenshotScale'
@@ -159,7 +154,6 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const [storedMobileBoxSizeRatio, onChangeMobileBoxSizeRatio] = useLocalPersistedState<number>('mobile.boxSizeMarketCapRatio', 100)
   const mobileBoxSizeRatio = normalizeMobileBoxSizeRatio(storedMobileBoxSizeRatio)
   useCarriedBoxSize(onChangeMobileBoxSizeRatio)
-  const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
   const isMobileFrameVisible = isMobileCaptureMode || isMobileMapFrame
   const mobileFrameScale = window.innerWidth / SUMMARY_CAPTURE_FRAME_WIDTH
   // 텔레그램 캡션은 지도 첫 화면 업종 헤더에 실제로 보이는 등락률을 읽는다. 동일 가중만 보이면 동일 가중, 그 밖에는 시총 가중이다.
@@ -167,12 +161,12 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     ? 'simpleAvgChangeRate'
     : 'weightedAvgChangeRate'
   const [isMobileCaptureReady, setIsMobileCaptureReady] = useState(false)
-  const { isOnLeft: isSettingsOnLeft, toggleSide: toggleSettingsSide, rowRef: settingsRowRef } = useSettingsPanelSide()
   // null이 아니면 Heatmap이 해당 뎁스로 줄어드는 줌아웃 애니메이션을 재생하고, 끝나면
   // handleZoomOutComplete를 불러서 실제 이동을 한다 — 애니메이션 도중엔 path/groups를 먼저 바꾸지 않는다.
   const [zoomOutRequestDepth, setZoomOutRequestDepth] = useState<number | null>(null)
-  const screenshotRef = useRef<HTMLDivElement>(null)
-  const { target: screenshotTarget, isOpen: isShareOpen, open: openScreenshot, close: closeScreenshot, copy: handleCopy, copyLabel, isCopying } = useScreenshotShare()
+  const shell = usePcPageShell()
+  const { mainRef } = shell
+  const isShareOpen = shell.share.isOpen
   const { path, setPath, currentNode, currentSiblings, enterSector, goToDepth, reset } = useHeatmapDrilldown(filteredRootNodes)
   // "업종 단계" 뎁스 제한은 진짜 루트(대분류) 기준 절대값이다 — 설정이 중분류까지면 어디로 드릴다운해도 중분류까지만 보인다.
   // 드릴다운해서 대분류 하나로 들어가면(path.length = 1) 이미 한 단계를 내려온 것이라, 그 안에서는 남은 단계(설정값 - path.length)만 보인다.
@@ -319,7 +313,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   useEffect(() => {
     if (!isMobileCaptureMode || !isMobileCaptureReady) return
     const capture = () => {
-      const root = screenshotRef.current
+      const root = mainRef.current
       if (!root) throw new Error('캡처할 지도 영역이 없습니다.')
       // 이 함수는 텔레그램 지도 캡처(렌더러)만 부른다 — 여기서 찍은 것만 MAP_MOBILE_CAPTURE로 센다.
       const startedAt = performance.now()
@@ -330,16 +324,16 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     }
     window.marketryCaptureMap = capture
     return () => { delete window.marketryCaptureMap }
-  }, [isMobileCaptureMode, isMobileCaptureReady])
+  }, [isMobileCaptureMode, isMobileCaptureReady, mainRef])
   // 지도가 그려지고 1초 뒤 스크린샷용 글꼴을 미리 받아 둔다(2026-12-19 3초→1초, 지도 뜨자마자 누르는 경우). 텔레그램 렌더러는 자기 저장소를 쓰므로 하지 않는다.
   const canPreloadCaptureFonts = !isMobileCaptureMode && !isLoading && !isError && visibleItems.length > 0
   useEffect(() => {
     if (!canPreloadCaptureFonts) return
     const timeoutId = window.setTimeout(() => {
-      if (screenshotRef.current) preloadCaptureFonts(screenshotRef.current)
+      if (mainRef.current) preloadCaptureFonts(mainRef.current)
     }, 1000)
     return () => window.clearTimeout(timeoutId)
-  }, [canPreloadCaptureFonts, routeMarket])
+  }, [canPreloadCaptureFonts, routeMarket, mainRef])
   // PC 툴바. 화면에서는 이 자리에, MOBILE 판에서는 캡처와 같은 방식으로 복제할 원본으로 쓴다.
   const mapToolbarNode = <Toolbar><MarketToolbar page="MAP" market={market} menu={menu} leadingIcon={isMobileMapFrame || isMobileCaptureMode ? null : <SectorLinkToolbarButton {...linkButtonProps} />} right={isMobileMapFrame ? null : (
     // 캡처는 화면의 폭을 그대로 옮기고 돋보기만 뺀다. 오른쪽에 붙여야 빈 돋보기 자리 때문에 분류 배지가 밀리지 않는다.
@@ -474,183 +468,152 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     )
   }
   return (
-    <div className="flex h-screen select-none flex-col overflow-hidden bg-ui-background">
-      <NavBar actions={<NavBarPageActions onToggleSettings={() => setIsSettingsOpen(open => !open)} isSettingsOpen={isSettingsOpen} onOpenShare={() => openScreenshot(screenshotRef.current)} isScreenshotOpen={isShareOpen} isSettingsOnLeft={isSettingsOnLeft} onToggleSettingsSide={toggleSettingsSide} />} />
-      <div className="flex min-h-0 flex-1">
-        {/* 메뉴 줄을 화면 왼쪽 세로 줄로 뺀다. 오른쪽 버튼 묶음은 위쪽 상단 영역에 둔다. */}
-        <NavSubBar
-          vertical
-          // 지금 보는 시장을 메뉴 목록에서 다시 고르면 처음 단계(드릴다운 맨 위)로 돌아간다.
-          onReselectCurrent={() => handleGoToDepth(0)}
-        />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1">
-        {/* 공유·텔레그램 모두 [세 번째 바+본문] 열만 스크린샷으로 찍어 설정창을 제외한다. */}
-        <div
-          ref={settingsRowRef}
-          className="main-settings-row relative z-10 flex min-h-0 min-w-0 flex-1 bg-ui-background"
-        >
-          {/* min-w-0: 이 컬럼의 자동 최소 폭을 0으로 눌러서(overflow: visible이면 내부 콘텐츠의
-              min-content 폭을 그대로 강제해서 사이드바 쪽을 밀어냄) 창을 좁혀도 사이드바(w-80)가
-              항상 같은 폭을 유지하게 한다 — 내부 콘텐츠(히트맵)가 넘치면 이 컬럼 안에서만 처리된다. */}
-          <div ref={screenshotRef} data-main-area data-captureid={CAPTURE_ID.MAP} data-capture-ready={!isLoading} className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">
-            {/* 왼쪽은 마켓·기간·시계·시간대 묶음, 오른쪽 끝은 프로필(사진 + 거래소·MARKETRY). 두 묶음이 같은 줄에서 서로 밀어내므로
-                창이 좁아져도 겹치지 않고, 부족하면 오른쪽 글자가 먼저 줄어든다. */}
-            {mapToolbarNode}
-            <div className="flex min-h-0 flex-1">
-              <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">
-              {features.timeWindowNotice}
-              {stockSearchNode}
-              {linkEditorNode}
-              {path.length > 0 && (
-                // 이름마다 "그 단계로만" 이동하는 링크다 — 줄 전체를 눌러 전체로 가던 동작은 없앴다. 지금 보고 있는 마지막 이름은 현재 위치 표시다.
-                <PathBar
-                  currentAria="page"
-                  accentColor={strongIndustryColor}
-                  crumbs={[
-                    { key: 'market', label: label, onClick: () => handleGoToDepth(0), hint: '전체로 돌아가기' },
-                    ...path.map((name, index): PathCrumb => index === path.length - 1
-                      ? { key: `path-${index}`, label: name, current: true }
-                      : { key: `path-${index}`, label: name, onClick: () => handleGoToDepth(index + 1), hint: `${LEVEL_LABELS[index]}로 돌아가기` }),
-                  ]}
-                />
-              )}
-              {/* 로딩·오류 원은 모든 페이지 공통 자리(MainAreaLoading, 메인 영역 기준)에 둔다. */}
-              {isLoading ? (
-                <MainLoading />
-              ) : isError ? (
-                <MainLoadError onRetry={retry} />
-              ) : visibleItems.length === 0 ? (
-                isMineEmpty ? (
-                  <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}>
-                    <MineSetupBadgeLink to={market.mineSetupPath} />
-                  </EmptyLogoMessage>
-                ) : (
-                  <div className="relative flex-1">
-                    <EmptyMessage
-                      message={totalItemCount === 0 ? EMPTY_DATA_MESSAGE : EMPTY_FILTER_MESSAGE}
-                      topClass="-top-1"
-                    />
-                  </div>
-                )
-              ) : (
-                <div className="flex min-h-0 flex-1 flex-col">
-                  {/* 바깥 main-settings-row에서 양옆·설정창 사이 여백을 관리한다. */}
-                  <Heatmap
-                    groups={groups}
-                    selfSectorName={isFullyFlattened ? FLAT_GROUP_NAME : (currentNode?.sectorName ?? null)}
-                    depth={path.length}
-                    onSelectSector={enterSector}
-                    onExcludeSector={sectorExclusion.exclude}
-                    stockChartTrigger={stockChartTrigger}
-                    onOpenStockChart={openStockChart}
-                    heightClassName="min-h-0 flex-1"
-                    marketValueDepthRange={marketValueDepthRange}
-                    weightedAvgDepthRange={weightedAvgDepthRange}
-                    simpleAvgDepthRange={simpleAvgDepthRange}
-                    upDownCountDepthRange={upDownCountDepthRange}
-                    boxSizeMarketCapRatio={boxSizeRatio}
-                    currencyUnit={currencyUnit}
-                    stretch={stretch ?? undefined}
-                    tile={tile}
-                    canExclude={canExclude}
-                    colorScale={colorScale}
-                    labelMinAreaPercent={labelMinAreaPercent}
-                    stockLabelMode={stockLabelMode}
-                    stockPopupOnHover={stockPopupOnHover}
-                    decimalPlaces={decimalPlaces}
-                    topPickSectorKeys={topPickSectorKeys}
-                    strongIndustryColor={strongIndustryColor}
-                    sectorTags={tagById}
-                    animateTagChange={isLinkOpen}
-                    showSectorLinkIcon={map.sectorLinkIconEnabled}
-                    zoomOutRequestDepth={zoomOutRequestDepth}
-                    stockMoveEnabled={stockMoveEnabled && !isMobileCaptureMode}
-                    onMoveStock={handleMoveStock}
-                    onZoomOutComplete={handleZoomOutComplete}
-                    // PC도 휠로 지도 자체를 확대한다(2026-12-06 사용자 결정, MOBILE과 같은 부품). 종목 이동을 켜 둔 동안은 끌기가 겹치므로 끈다.
-                    focus={searchFocus}
-                    zoomKey={stockMoveEnabled ? undefined : `${routeMarket}|${path.join('/')}`}
-                  />
-                </div>
-              )}
-              {/* 등락률 색상 범례 — 지도 우하단에 오른쪽 끝에 붙여 둔다. 이 줄만큼 지도 아래쪽이 올라온다. 로딩·오류·빈 화면에서도 면책 문구와 함께 맨 아래에 그대로 둔다. */}
-              <DisclaimerFooter rightContent={<ChangeRateBar swatches={legendSwatches} />} />
-              </div>
-            </div>
-          {/* PC 캡처에서는 모바일용 히트맵을 만들지 않아 화면 렌더링과 DOM 복제 비용을 줄인다. */}
-          {mobileFrameNode}
-          </div>
-          {/* 설정창 둘레 구분선은 본문 줄(main-settings-row)이 만든다. */}
-          <div className={`flex shrink-0 ${isSettingsOnLeft ? 'order-first' : ''}`}>
-            <SettingsPanel
-              {...settingsPanelPropsOf(panel)}
-              taxonomy={taxonomy}
-              strongIndustryColor={strongIndustryColor}
-              isOpen={isSettingsOpen}
-              onOpenChange={setIsSettingsOpen}
-              isOnLeft={isSettingsOnLeft}
-              pageLabel="Map"
-              sectionOrder={SECTION_ORDER}
-              taxonomyAtBottom
-              stockCountLabel={formatStockCountLabel(visibleItems.length, totalItemCount)}
-              onSelectTaxonomy={next => {
-                panel.selectTaxonomy(next)
-                reset()
-              }}
-            >
-              <SettingsPanelGroup section="composition">
-                <SettingsMarketValueSection isMine={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} showDivider={false} currencyUnit={currencyUnit} />
-                <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
-                <MapChangeFilterSections {...map.changeFilters} onAfterChange={reset} />
-              </SettingsPanelGroup>
-              <SettingsPanelGroup section="industry">
-                <SettingsSectorLevelSection {...map.sectorLevel} showStockDisplay={false} />
-                <SettingsTopPickSection {...map.topPick} />
-              </SettingsPanelGroup>
-              <SettingsPanelGroup section="stockDisplay">
-                <SettingsStockSizeSelector marketCapRatio={boxSizeRatio} onChangeMarketCapRatio={map.setBoxSizeRatio} />
-                <SettingsSectorLevelSection {...map.sectorLevel} showTaxonomy={false} showDecimalPlaces />
-              </SettingsPanelGroup>
-              {/* 공통 설정 = 한국·일본·미국이 같이 쓰는 값. 색상 두 개를 맨 앞에 둬서 GRAPH·SUMMARY와 번호가 같다(2026-12-09 사용자 결정). */}
-              <SettingsPanelGroup section="special">
-                <SettingsColorSection {...colors.scaleSection} />
-                <SettingsStrongIndustryColorSection {...colors.strongSection} />
-                <MapExperimentSections
-                  stockPopupOnHover={stockPopupOnHover}
-                  onChangeStockPopupOnHover={map.setStockPopupOnHover}
-                  stockChartTrigger={stockChartTrigger}
-                  onChangeStockChartTrigger={setStockChartTrigger}
-                  stockMoveEnabled={stockMoveEnabled}
-                  onChangeStockMoveEnabled={setStockMoveEnabled}
-                />
-              </SettingsPanelGroup>
-            </SettingsPanel>
-          </div>
-        </div>
-      </div>
-      {isShareOpen && (
-        <ScreenshotModal
-          onClose={() => {
-            closeScreenshot()
-            setIsMobileScreenshotSelected(false)
+    <PcPageShell
+      shell={shell}
+      capture={{ id: CAPTURE_ID.MAP, isReady: !isLoading }}
+      // 지금 보는 시장을 메뉴 목록에서 다시 고르면 처음 단계(드릴다운 맨 위)로 돌아간다.
+      onReselectCurrent={() => handleGoToDepth(0)}
+      onCloseScreenshot={() => setIsMobileScreenshotSelected(false)}
+      screenshot={{
+        captureReady: !isLoading,
+        emptyPreview: isMineEmpty && !isLoading && !isError ? (
+          <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}>
+            <MineSetupBadgeLink to={market.mineSetupPath} />
+          </EmptyLogoMessage>
+        ) : undefined,
+        mobileRegionOption: { label: 'MOBILE', selector: '[data-map-mobile-capture-frame]', mode: 'element', onCloneNode: revealMobileCapture },
+        onMobileSelectionChange: setIsMobileScreenshotSelected,
+      }}
+      panel={panelState => (
+        <SettingsPanel
+          {...settingsPanelPropsOf(panel)}
+          taxonomy={taxonomy}
+          strongIndustryColor={strongIndustryColor}
+          {...panelState}
+          pageLabel="Map"
+          sectionOrder={SECTION_ORDER}
+          taxonomyAtBottom
+          stockCountLabel={formatStockCountLabel(visibleItems.length, totalItemCount)}
+          onSelectTaxonomy={next => {
+            panel.selectTaxonomy(next)
+            reset()
           }}
-          onCopy={handleCopy}
-          copyLabel={copyLabel}
-          isCopying={isCopying}
-          screenshotTarget={screenshotTarget}
-          captureReady={!isLoading}
-          emptyPreview={isMineEmpty && !isLoading && !isError ? (
+        >
+          <SettingsPanelGroup section="composition">
+            <SettingsMarketValueSection isMine={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} showDivider={false} currencyUnit={currencyUnit} />
+            <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
+            <MapChangeFilterSections {...map.changeFilters} onAfterChange={reset} />
+          </SettingsPanelGroup>
+          <SettingsPanelGroup section="industry">
+            <SettingsSectorLevelSection {...map.sectorLevel} showStockDisplay={false} />
+            <SettingsTopPickSection {...map.topPick} />
+          </SettingsPanelGroup>
+          <SettingsPanelGroup section="stockDisplay">
+            <SettingsStockSizeSelector marketCapRatio={boxSizeRatio} onChangeMarketCapRatio={map.setBoxSizeRatio} />
+            <SettingsSectorLevelSection {...map.sectorLevel} showTaxonomy={false} showDecimalPlaces />
+          </SettingsPanelGroup>
+          {/* 공통 설정 = 한국·일본·미국이 같이 쓰는 값. 색상 두 개를 맨 앞에 둬서 GRAPH·SUMMARY와 번호가 같다(2026-12-09 사용자 결정). */}
+          <SettingsPanelGroup section="special">
+            <SettingsColorSection {...colors.scaleSection} />
+            <SettingsStrongIndustryColorSection {...colors.strongSection} />
+            <MapExperimentSections
+              stockPopupOnHover={stockPopupOnHover}
+              onChangeStockPopupOnHover={map.setStockPopupOnHover}
+              stockChartTrigger={stockChartTrigger}
+              onChangeStockChartTrigger={setStockChartTrigger}
+              stockMoveEnabled={stockMoveEnabled}
+              onChangeStockMoveEnabled={setStockMoveEnabled}
+            />
+          </SettingsPanelGroup>
+        </SettingsPanel>
+      )}
+    >
+      {/* 왼쪽은 마켓·기간·시계·시간대 묶음, 오른쪽 끝은 프로필(사진 + 거래소·MARKETRY). 두 묶음이 같은 줄에서 서로 밀어내므로
+          창이 좁아져도 겹치지 않고, 부족하면 오른쪽 글자가 먼저 줄어든다. */}
+      {mapToolbarNode}
+      <div className="flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">
+        {features.timeWindowNotice}
+        {stockSearchNode}
+        {linkEditorNode}
+        {path.length > 0 && (
+          // 이름마다 "그 단계로만" 이동하는 링크다 — 줄 전체를 눌러 전체로 가던 동작은 없앴다. 지금 보고 있는 마지막 이름은 현재 위치 표시다.
+          <PathBar
+            currentAria="page"
+            accentColor={strongIndustryColor}
+            crumbs={[
+              { key: 'market', label: label, onClick: () => handleGoToDepth(0), hint: '전체로 돌아가기' },
+              ...path.map((name, index): PathCrumb => index === path.length - 1
+                ? { key: `path-${index}`, label: name, current: true }
+                : { key: `path-${index}`, label: name, onClick: () => handleGoToDepth(index + 1), hint: `${LEVEL_LABELS[index]}로 돌아가기` }),
+            ]}
+          />
+        )}
+        {/* 로딩·오류 원은 모든 페이지 공통 자리(MainAreaLoading, 메인 영역 기준)에 둔다. */}
+        {isLoading ? (
+          <MainLoading />
+        ) : isError ? (
+          <MainLoadError onRetry={retry} />
+        ) : visibleItems.length === 0 ? (
+          isMineEmpty ? (
             <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}>
               <MineSetupBadgeLink to={market.mineSetupPath} />
             </EmptyLogoMessage>
-          ) : undefined}
-          mobileRegionOption={{ label: 'MOBILE', selector: '[data-map-mobile-capture-frame]', mode: 'element', onCloneNode: revealMobileCapture }}
-          onMobileSelectionChange={setIsMobileScreenshotSelected}
-        />
-      )}
+          ) : (
+            <div className="relative flex-1">
+              <EmptyMessage
+                message={totalItemCount === 0 ? EMPTY_DATA_MESSAGE : EMPTY_FILTER_MESSAGE}
+                topClass="-top-1"
+              />
+            </div>
+          )
+        ) : (
+          <div className="flex min-h-0 flex-1 flex-col">
+            {/* 바깥 main-settings-row에서 양옆·설정창 사이 여백을 관리한다. */}
+            <Heatmap
+              groups={groups}
+              selfSectorName={isFullyFlattened ? FLAT_GROUP_NAME : (currentNode?.sectorName ?? null)}
+              depth={path.length}
+              onSelectSector={enterSector}
+              onExcludeSector={sectorExclusion.exclude}
+              stockChartTrigger={stockChartTrigger}
+              onOpenStockChart={openStockChart}
+              heightClassName="min-h-0 flex-1"
+              marketValueDepthRange={marketValueDepthRange}
+              weightedAvgDepthRange={weightedAvgDepthRange}
+              simpleAvgDepthRange={simpleAvgDepthRange}
+              upDownCountDepthRange={upDownCountDepthRange}
+              boxSizeMarketCapRatio={boxSizeRatio}
+              currencyUnit={currencyUnit}
+              stretch={stretch ?? undefined}
+              tile={tile}
+              canExclude={canExclude}
+              colorScale={colorScale}
+              labelMinAreaPercent={labelMinAreaPercent}
+              stockLabelMode={stockLabelMode}
+              stockPopupOnHover={stockPopupOnHover}
+              decimalPlaces={decimalPlaces}
+              topPickSectorKeys={topPickSectorKeys}
+              strongIndustryColor={strongIndustryColor}
+              sectorTags={tagById}
+              animateTagChange={isLinkOpen}
+              showSectorLinkIcon={map.sectorLinkIconEnabled}
+              zoomOutRequestDepth={zoomOutRequestDepth}
+              stockMoveEnabled={stockMoveEnabled && !isMobileCaptureMode}
+              onMoveStock={handleMoveStock}
+              onZoomOutComplete={handleZoomOutComplete}
+              // PC도 휠로 지도 자체를 확대한다(2026-12-06 사용자 결정, MOBILE과 같은 부품). 종목 이동을 켜 둔 동안은 끌기가 겹치므로 끈다.
+              focus={searchFocus}
+              zoomKey={stockMoveEnabled ? undefined : `${routeMarket}|${path.join('/')}`}
+            />
+          </div>
+        )}
+        {/* 등락률 색상 범례 — 지도 우하단에 오른쪽 끝에 붙여 둔다. 이 줄만큼 지도 아래쪽이 올라온다. 로딩·오류·빈 화면에서도 면책 문구와 함께 맨 아래에 그대로 둔다. */}
+        <DisclaimerFooter rightContent={<ChangeRateBar swatches={legendSwatches} />} />
         </div>
       </div>
-    </div>
+    {/* PC 캡처에서는 모바일용 히트맵을 만들지 않아 화면 렌더링과 DOM 복제 비용을 줄인다. */}
+    {mobileFrameNode}
+    </PcPageShell>
   )
 }

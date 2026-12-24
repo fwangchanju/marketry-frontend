@@ -918,8 +918,6 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
     </DndContext>
     {/* 업종 추가는 표 머리글의 대분류·중분류·소분류 + 버튼이 맡는다. 설정창에는 변경 내역만 둔다. */}
     {settingsActionsTarget && createPortal(
-      <section aria-label="변경 내역" className="settings-item settings-form-control">
-        <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">변경 내역</h2>
         <ChangeHistoryControls
           undoStack={undoStack}
           redoStack={redoStack}
@@ -928,8 +926,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
           onRedo={handleRedo}
           onUndoItem={id => undoUntil(undoStack.findIndex(action => action.id === id))}
           onRedoItem={id => redoUntil(redoStack.findIndex(action => action.id === id))}
-        />
-      </section>,
+        />,
       settingsActionsTarget,
     )}
     </>

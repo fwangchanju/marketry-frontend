@@ -20,6 +20,7 @@ import { approveBanner, adminBannerImageUrl, cancelBannerSchedule, deleteBannerC
 import { CloseIcon, EditIcon, HistoryIcon, PlusIcon, SaveIcon, UploadIcon } from '@/components/icons/AppIcons'
 import BannerDatePicker from '@/components/BannerDatePicker'
 import BannerTimePicker from '@/components/BannerTimePicker'
+import { SettingItem } from '@/components/settings/SettingItemParts'
 
 const INPUT_CLASS = 'h-[25px] w-full min-w-0 rounded-[4px] border border-transparent bg-[var(--ui-control)] px-2 text-[13px]/4 font-medium text-ui-white outline-none focus:border-brand placeholder:text-ui-muted disabled:opacity-35'
 const EDITOR_ACTION_CLASS = 'flex h-[25px] w-[90px] shrink-0 items-center justify-center gap-1.5 rounded-[4px] border-0 px-1.5 text-[13px]/4 font-semibold text-ui-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-35'
@@ -676,48 +677,40 @@ export default function AdminBannerPage() {
                 { title: '대기', description: '예약되었거나 게시할 수 있는 배너', items: pendingCampaigns },
                 { title: '종료', description: '게시가 끝난 배너', items: endedCampaigns },
               ] as const).map(section => (
-                <div key={section.title} className="settings-ops-item h-[180px] text-sm">
-                  <div className="settings-form-control">
-                    <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">{section.title}</h2>
-                    <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">{section.description}</p>
-                    <ScrollArea className="settings-control-inset h-[92px] max-h-[92px] flex-shrink-0">
-                      {campaigns.isPending ? <LoadNote state="loading" className="text-ui-muted" />
-                        : isCampaignListFailed ? <LoadNote state="error" className="text-ui-muted" />
-                          : section.items.length ? section.items.map(item => (
-                            <button key={item.id} type="button" onClick={() => { void selectCampaign(item) }} className="flex h-5 w-full min-w-0 shrink-0 items-center justify-start gap-1.5 border-0 bg-transparent pl-2 pr-1.5 text-left text-[13px] font-medium text-ui-white transition-colors hover:bg-[var(--accent)]/35 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
-                              <BannerTypeBadge type={item.type} />
-                              <span className="min-w-0 flex-1 truncate">{item.title}</span>
-                              {item.status === 'SCHEDULED' && <span className="shrink-0 text-[11px] text-ui-muted">{formatStartCountdown(item.startsAt)}</span>}
-                              {item.status === 'DRAFT' && <span className="shrink-0 text-[11px] text-ui-muted">미예약</span>}
-                            </button>
-                          )) : null}
-                    </ScrollArea>
-                  </div>
-                </div>
+                <SettingItem key={section.title} title={section.title} description={section.description}>
+                  <ScrollArea className="settings-control-inset h-[92px] max-h-[92px] flex-shrink-0">
+                    {campaigns.isPending ? <LoadNote state="loading" className="text-ui-muted" />
+                      : isCampaignListFailed ? <LoadNote state="error" className="text-ui-muted" />
+                        : section.items.length ? section.items.map(item => (
+                          <button key={item.id} type="button" onClick={() => { void selectCampaign(item) }} className="flex h-5 w-full min-w-0 shrink-0 items-center justify-start gap-1.5 border-0 bg-transparent pl-2 pr-1.5 text-left text-[13px] font-medium text-ui-white transition-colors hover:bg-[var(--accent)]/35 focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand">
+                            <BannerTypeBadge type={item.type} />
+                            <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                            {item.status === 'SCHEDULED' && <span className="shrink-0 text-[11px] text-ui-muted">{formatStartCountdown(item.startsAt)}</span>}
+                            {item.status === 'DRAFT' && <span className="shrink-0 text-[11px] text-ui-muted">미예약</span>}
+                          </button>
+                        )) : null}
+                  </ScrollArea>
+                </SettingItem>
               ))}
-              <div className="settings-ops-item h-[180px] text-sm">
-                <div className="settings-form-control">
-                  <h2 className="settings-plain-title m-0 text-[15px] font-medium leading-[22px] text-ui-white">배너 전환 간격</h2>
-                  <p className="settings-description m-0 mt-1 max-w-full text-xs font-medium text-ui-muted">공개 배너가 순서대로 바뀌는 간격</p>
-                  <div className="mt-auto mb-auto grid max-w-full grid-cols-[minmax(0,1fr)_100px_minmax(0,1fr)] items-center settings-control-inset">
-                    <div className="col-start-2">
-                      <IntervalDial
-                        label="배너 전환 간격"
-                        unit="초"
-                        size={100}
-                        value={rotationInterval}
-                        step={5}
-                        disabled={rotationSetting.isPending || saveRotationSettingMutation.isPending}
-                        onChange={setRotationDraft}
-                      />
-                    </div>
-                    <span className="col-start-3 ml-3 inline-flex h-5 w-[42px] shrink-0 items-center justify-center rounded-[4px] bg-ui-control px-1.5 text-xs font-semibold leading-none tabular-nums text-ui-white" aria-live="polite">
-                      {rotationInterval}초
-                    </span>
+              <SettingItem title="배너 전환 간격" description="공개 배너가 순서대로 바뀌는 간격">
+                <div className="mt-auto mb-auto grid max-w-full grid-cols-[minmax(0,1fr)_100px_minmax(0,1fr)] items-center settings-control-inset">
+                  <div className="col-start-2">
+                    <IntervalDial
+                      label="배너 전환 간격"
+                      unit="초"
+                      size={100}
+                      value={rotationInterval}
+                      step={5}
+                      disabled={rotationSetting.isPending || saveRotationSettingMutation.isPending}
+                      onChange={setRotationDraft}
+                    />
                   </div>
-                  {rotationSetting.isError && <LoadNote state="error" hint="간격을 선택해 다시 저장해 주세요." className="settings-description mt-1 block max-w-full text-xs font-medium text-ui-muted" />}
+                  <span className="col-start-3 ml-3 inline-flex h-5 w-[42px] shrink-0 items-center justify-center rounded-[4px] bg-ui-control px-1.5 text-xs font-semibold leading-none tabular-nums text-ui-white" aria-live="polite">
+                    {rotationInterval}초
+                  </span>
                 </div>
-              </div>
+                {rotationSetting.isError && <LoadNote state="error" hint="간격을 선택해 다시 저장해 주세요." className="settings-description mt-1 block max-w-full text-xs font-medium text-ui-muted" />}
+              </SettingItem>
             </div>
           </SettingsPanelGroup>
         </SettingsPanel>
