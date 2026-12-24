@@ -68,6 +68,8 @@ interface Props {
   animateTagChange?: boolean
   // 그룹명 앞에 링크 색 아이콘을 그린다(링크 팝업의 스위치, 지도 첫 화면 대분류만).
   showSectorLinkIcon?: boolean
+  // MAP 그룹 보기 — 종목 대신 맨 안쪽 그룹을 한 칸씩 그린다. 배치는 종목 지도와 같다.
+  groupView?: boolean
   // 넘기면 지도 자체 확대(휠·두 손가락)를 켠다. 값이 바뀌면(시장·경로 이동) 처음 크기로 돌아간다.
   zoomKey?: string
   // 종목 검색에서 고른 종목 — 지도 자체 확대가 켜진 지도에서만 그 종목을 가운데로 확대한다.
@@ -154,6 +156,7 @@ export default function Heatmap({
   sectorTags,
   animateTagChange = false,
   showSectorLinkIcon = false,
+  groupView = false,
   zoomKey,
   focus,
 }: Props) {
@@ -466,6 +469,7 @@ export default function Heatmap({
               topPickSectorKeys={topPickSectorKeys}
               strongIndustryColor={strongIndustryColor}
               captureRowMetric={undefined}
+              groupView={groupView}
             />
           ))}
         </div>
@@ -499,6 +503,7 @@ export default function Heatmap({
             topPickSectorKeys={topPickSectorKeys}
             strongIndustryColor={strongIndustryColor}
             captureRowMetric={depth === 0 ? captureRowMetric : undefined}
+            groupView={groupView}
             linkColor={depth === 0 && showSectorLinkIcon ? sectorLinkColor(sectorTags, sector.sectorId) : undefined}
           />
         ))}
