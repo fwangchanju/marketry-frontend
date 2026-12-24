@@ -1,3 +1,4 @@
+import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { getSettingsStorageGateVersion, readSettingStorage, subscribeSettingsStorageGate } from '@/utils/settingsStorageGate'
 import { createPortal } from 'react-dom'
@@ -150,14 +151,7 @@ export default function NavSubBar({ actions, onReselectCurrent, staticMode = fal
   const currentFlag = flagForPath(location.pathname)
   const [openTo, setOpenTo] = useState<string | null>(null)
   // 목록은 누르면 열려 그대로 있고, 메뉴 밖을 누르면 닫는다. 메뉴 사이 빈 곳도 메뉴 밖이다.
-  useEffect(() => {
-    if (openTo === null) return
-    const handlePointerDown = (event: PointerEvent) => {
-      if (!(event.target as Element).closest?.('[data-nav-menu-item]')) setOpenTo(null)
-    }
-    document.addEventListener('pointerdown', handlePointerDown)
-    return () => document.removeEventListener('pointerdown', handlePointerDown)
-  }, [openTo])
+  useCloseOnOutside(openTo !== null, () => setOpenTo(null), ['[data-nav-menu-item]'])
 
   const isLinkActive = (to: string) => {
     if (to === marketRoute('/map', 'ALL_STOCK')) return location.pathname.startsWith('/map/')

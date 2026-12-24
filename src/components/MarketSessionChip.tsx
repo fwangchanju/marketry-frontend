@@ -38,7 +38,7 @@ export default function MarketSessionChip({ market, session }: { market: Snapsho
   const [isOpen, setIsOpen] = useState(false)
   const rootRef = useRef<HTMLSpanElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
-  useCloseOnOutside(isOpen, setIsOpen, rootRef, popupRef)
+  useCloseOnOutside(isOpen, () => setIsOpen(false), [rootRef, popupRef])
   return (
     <span ref={rootRef} className="relative z-40 flex shrink-0">
       <ToolbarChip bare>

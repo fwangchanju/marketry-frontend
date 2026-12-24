@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'
 import ProfileAvatar from '@/components/ProfileAvatar'
@@ -12,7 +13,6 @@ import PopupHeader, { PopupListDot } from '@/components/PopupHeader'
 import { popupBadgeClass } from '@/components/popupBadgeStyle'
 import { POPUP_ROW_IDLE_CLASS } from '@/components/popupHeaderStyle'
 import { useTouchSlideSelect } from '@/hooks/useTouchSlideSelect'
-import { swallowNextClick } from '@/utils/swallowNextClick'
 import { MOBILE_BALANCED_BOX_SIZE_RATIO, normalizeMobileBoxSizeRatio } from '@/utils/sectorLayoutWeights'
 
 // MOBILE 지도 상단 줄 오른쪽 아이콘 하나 — 누르면 설정 판(SETTINGS)이 열리고, 그 안에 로그인·박스 크기·사용 방법을 둔다.
@@ -93,17 +93,7 @@ function SettingsPopup({ boxSize, onChangeBoxSize, boxSizeDisabled, onOpenGuide,
     popup.style.top = `${mobilePopupTopBelowHeader(triggerRef.current)}px`
     popup.style.visibility = 'visible'
   })
-  useEffect(() => {
-    const onDown = (event: PointerEvent) => {
-      const target = event.target as Node
-      if (popupRef.current?.contains(target) || triggerRef.current?.contains(target)) return
-      // 바깥 누름은 창만 닫고 아래 화면은 누르지 않는다.
-      swallowNextClick()
-      onClose()
-    }
-    document.addEventListener('pointerdown', onDown, true)
-    return () => document.removeEventListener('pointerdown', onDown, true)
-  }, [onClose, triggerRef])
+  useCloseOnOutside(true, onClose, [popupRef, triggerRef], { swallowTap: true })
   const normalized = normalizeMobileBoxSizeRatio(boxSize)
   const slideSelect = useTouchSlideSelect()
   const modeSlideSelect = useTouchSlideSelect()

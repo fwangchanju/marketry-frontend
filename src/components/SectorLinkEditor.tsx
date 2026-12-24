@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useRef, useState, type RefObject } from 'react'
+import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
-import { CheckIcon, CloseIcon, LinkIcon } from '@/components/icons/AppIcons'
+import { CloseIcon, LinkIcon } from '@/components/icons/AppIcons'
 import { SECTOR_TAG_COLORS } from '@/utils/sectorTags'
 import NewBadge from '@/components/NewBadge'
 
@@ -32,8 +33,8 @@ export function SectorLinkToolbarButton({ isOpen, onToggle, buttonRef }: ButtonP
   )
 }
 
-const COLOR_BUTTON_CLASS = 'flex w-[62px] shrink-0 items-center gap-1.5 rounded-md border-0 bg-transparent px-1 py-0.5 text-left text-[14px] font-bold text-ui-background outline-none enabled:cursor-pointer enabled:hover:bg-black/[.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ui-background)] disabled:cursor-default'
-const CHIP_CLASS = 'inline-flex h-6 cursor-pointer items-center gap-[3px] rounded-full border-[1.5px] px-2 text-[13px] text-ui-background outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ui-background)]'
+const COLOR_BUTTON_CLASS = 'flex w-[62px] shrink-0 items-center gap-1.5 rounded-md border-0 bg-transparent px-1 py-0.5 text-left text-[14px] font-bold text-ui-white outline-none enabled:cursor-pointer enabled:hover:bg-ui-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default'
+const CHIP_CLASS = 'inline-flex h-6 cursor-pointer items-center rounded-full border-0 px-[9.5px] text-[13px] text-ui-white outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand'
 
 export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, onToggleIcon, onClose, triggerRef }: {
   // 지도 첫 화면의 대분류(시가총액 큰 순).
@@ -49,15 +50,11 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
   const popupRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<number | null>(null)
 
-  useEffect(() => {
-    const onDown = (event: PointerEvent) => {
-      const target = event.target as Node
-      if (popupRef.current?.contains(target) || triggerRef.current?.contains(target)) return
-      onClose()
-    }
-    document.addEventListener('pointerdown', onDown, true)
-    return () => document.removeEventListener('pointerdown', onDown, true)
-  }, [onClose, triggerRef])
+  const closeAndFocus = () => {
+    onClose()
+    triggerRef.current?.focus()
+  }
+  useCloseOnOutside(true, onClose, [popupRef, triggerRef], { onEscape: closeAndFocus })
 
   const move = (tag: number | null) => {
     if (selected === null) return
@@ -76,19 +73,13 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
       role="dialog"
       aria-label="링크"
       data-capture-ignore
-      onKeyDown={event => {
-        if (event.key !== 'Escape') return
-        event.stopPropagation()
-        onClose()
-        triggerRef.current?.focus()
-      }}
-      className="pointer-events-auto w-[380px] max-w-[calc(100%-16px)] select-none rounded-[9px] bg-ui-popup px-2.5 pb-2.5 pt-2 text-ui-background shadow-2xl"
+      className="pointer-events-auto w-[380px] max-w-[calc(100%-16px)] select-none rounded-md border border-ui-border bg-ui-panel px-2.5 pb-2.5 pt-2 text-ui-white shadow-2xl"
     >
-      <div className="flex items-center gap-2 border-b border-[var(--ui-popup-border)] px-0.5 pb-1.5">
+      <div className="flex items-center gap-2 border-b border-ui-border px-0.5 pb-1.5">
         <LinkIcon strokeWidth={2} className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="text-base font-bold">링크</span>
-        <span className="min-w-0 flex-1 truncate text-xs text-[var(--ui-popup-muted)]">컬러가 비슷한 그룹을 가까이 모으기</span>
-        <button type="button" aria-label="닫기" onClick={() => { onClose(); triggerRef.current?.focus() }} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ui-background hover:bg-black/[.08]">
+        <span className="min-w-0 flex-1 truncate text-xs text-ui-muted">컬러가 비슷한 그룹을 가까이 모으기</span>
+        <button type="button" aria-label="닫기" onClick={closeAndFocus} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ui-white hover:bg-ui-control">
           <CloseIcon className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
@@ -96,18 +87,17 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
         const members = groups.filter(group => tagOf(group.id) === row.tag)
         const canMove = selected !== null && selectedTag !== row.tag
         return (
-          <div key={row.name} className="flex items-start gap-2 border-b border-black/[.08] px-0.5 py-1.5">
+          <div key={row.name} className="flex items-start gap-2 border-b border-ui-white/10 px-0.5 py-1.5">
             <button type="button" disabled={!canMove} onClick={() => move(row.tag)} aria-label={selected === null ? row.name : `${groups.find(group => group.id === selected)?.name ?? ''} ${row.name}(으)로 옮기기`} className={COLOR_BUTTON_CLASS}>
               <span aria-hidden="true" className="h-3.5 w-3.5 shrink-0 rounded-full" style={row.color ? { backgroundColor: row.color } : { boxShadow: 'inset 0 0 0 1px var(--ui-muted)' }} />
               {row.name}
             </button>
             <div className="flex min-h-6 min-w-0 flex-1 flex-wrap items-center gap-1">
-              {members.length === 0 && <span className="text-[13px] text-[var(--ui-popup-muted)]">비어 있음</span>}
+              {members.length === 0 && <span className="text-[13px] text-ui-muted">비어 있음</span>}
               {members.map(group => {
                 const isSelected = selected === group.id
                 return (
-                  <button key={group.id} type="button" aria-pressed={isSelected} onClick={() => setSelected(isSelected ? null : group.id)} className={`${CHIP_CLASS} ${isSelected ? 'border-ui-background bg-white font-bold' : 'border-transparent bg-black/[.07] hover:bg-black/[.12]'}`}>
-                    {isSelected && <CheckIcon aria-hidden="true" className="h-[11px] w-[11px]" strokeWidth={3.5} />}
+                  <button key={group.id} type="button" aria-pressed={isSelected} onClick={() => setSelected(isSelected ? null : group.id)} className={`${CHIP_CLASS} ${isSelected ? 'bg-brand-surface font-bold' : 'bg-ui-control hover:bg-ui-control-hover'}`}>
                     {group.name}
                   </button>
                 )
@@ -117,10 +107,10 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
         )
       })}
       <div className="mt-2 flex items-center justify-between gap-2 px-1">
-        <span className="min-w-0 text-xs text-[var(--ui-popup-muted)]">먼저, 그룹을 선택한 뒤 컬러를 선택하세요.</span>
+        <span className="min-w-0 text-xs text-ui-muted">먼저, 그룹을 선택한 뒤 컬러를 선택하세요.</span>
         <span className="flex shrink-0 items-center gap-1.5 text-xs font-bold">
-          그룹명 앞 아이콘
-          <button type="button" role="switch" aria-checked={showIcon} aria-label="그룹명 앞 아이콘" onClick={onToggleIcon} className={`relative h-3.5 w-[26px] shrink-0 appearance-none rounded-full border-0 p-0 ${showIcon ? 'bg-brand-surface' : 'bg-ui-control'}`}>
+          아이콘 표시
+          <button type="button" role="switch" aria-checked={showIcon} aria-label="아이콘 표시" onClick={onToggleIcon} className={`relative h-3.5 w-[26px] shrink-0 appearance-none rounded-full border-0 p-0 ${showIcon ? 'bg-brand-surface' : 'bg-ui-control'}`}>
             <span className={`absolute top-1/2 left-[2px] h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-ui-white ${showIcon ? 'translate-x-3' : 'opacity-70'}`} />
           </button>
         </span>

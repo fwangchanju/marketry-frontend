@@ -49,7 +49,7 @@ export default function ToolbarModeText({ label, showChevron = false, menu: allM
   const rootRef = useRef<HTMLDivElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
   // 누르면 열고, 목록 밖을 누르면 닫는다. 키보드 포커스가 목록 밖으로 나가도 닫는다.
-  useCloseOnOutside(isOpen, setIsOpen, rootRef, popupRef)
+  useCloseOnOutside(isOpen, () => setIsOpen(false), [rootRef, popupRef])
 
   // 관리자 전용 시장(공개 전)은 관리자의 목록에만 보인다.
   const { data: session } = useSession()

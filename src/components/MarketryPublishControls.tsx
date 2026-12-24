@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom'
-import { useEffect, useRef, useState } from 'react'
+import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
+import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   getMarketryPublications,
@@ -69,14 +70,7 @@ export default function MarketryPublishControls({ market, onChanged }: {
   const [versions, setVersions] = useState<MarketryPublication[] | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    if (!isVersionsOpen) return
-    const close = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setIsVersionsOpen(false)
-    }
-    window.addEventListener('mousedown', close)
-    return () => window.removeEventListener('mousedown', close)
-  }, [isVersionsOpen])
+  useCloseOnOutside(isVersionsOpen, () => setIsVersionsOpen(false), [rootRef])
 
   const refreshMaps = () => (onChanged ? onChanged() : queryClient.invalidateQueries({ queryKey: heatmapKeys.all }))
 
