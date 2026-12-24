@@ -8,7 +8,7 @@ import type { IntradayIndexQuote } from '@/utils/indexChange'
 
 type IndexQuotes = Record<string, IntradayIndexQuote[]>
 
-// 시장마다 하루치 등락률을 받는 주소와 장중 지수. 장중 지수를 저장하지 않는 시장(미국)은 지수 선이 없고, 종가만 저장하는 시장(대만)은 선 자체가 없다.
+// 시장마다 하루치 등락률을 받는 주소와 장중 지수. 종가만 저장하는 시장(대만)은 선 자체가 없다.
 const SOURCES: Record<MarketId, { path: string; indexes: (date: string) => Promise<IndexQuotes> } | null> = {
   KOREA: {
     path: '/map/day-flow',
@@ -21,7 +21,10 @@ const SOURCES: Record<MarketId, { path: string; indexes: (date: string) => Promi
     path: '/japan/quotes/day-flow',
     indexes: async date => ({ 'market-index:NIKKEI225': (await client.get<IntradayIndexQuote[]>('/japan/index-quotes', { params: { date } })).data }),
   },
-  USA: { path: '/usa/quotes/day-flow', indexes: async () => ({}) },
+  USA: {
+    path: '/usa/quotes/day-flow',
+    indexes: async date => ({ 'market-index:SP500': (await client.get<IntradayIndexQuote[]>('/usa/index-quotes', { params: { date } })).data }),
+  },
   TAIWAN: null,
 }
 
