@@ -19,11 +19,11 @@ export function koreaReplayTimes(date: string, until: string | null): string[] {
 }
 
 // 일본·미국 하루 재생의 정규장 구간(그 나라 시각, 서버가 저장하는 시각과 같다). 대만은 하루에 종가 한 줄만 저장해 재생이 없다.
-// 일본은 점심 휴장(11:30~12:30)을 건너뛴다. 저장은 늦게 도착한 값 때문에 09:10~11:35, 12:35~15:35로 쌓인다(2026-12-16 운영 기준).
+// 일본은 점심 휴장(11:30~12:30)을 건너뛴다. 저장은 늦게 도착한 값 때문에 09:10~11:35, 12:35~15:25와 종가 15:30으로 쌓인다.
 // 미국은 정규장 09:30~16:00만 재생한다(프리·애프터 제외, 2026-12-17 사용자 결정).
 type ReplaySession = { open: string; close: string; windows: readonly (readonly [string, string])[] }
 const SNAPSHOT_REPLAY_SESSIONS: Record<'JAPAN' | 'USA', ReplaySession> = {
-  JAPAN: { open: '09:00', close: '15:35', windows: [['09:10', '11:35'], ['12:35', '15:35']] },
+  JAPAN: { open: '09:00', close: '15:30', windows: [['09:10', '11:35'], ['12:35', '15:30']] },
   USA: { open: '09:30', close: '16:00', windows: [['09:30', '16:00']] },
 }
 
