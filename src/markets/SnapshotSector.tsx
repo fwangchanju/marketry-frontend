@@ -32,20 +32,20 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
   const quotes = useMarketQuotes(market)
   const stocks = useMarketStocks(market)
   const stockCodes = stocks.codes
-  const { categories, classifications } = useSnapshotClassification(market, taxonomy)
+  const { sectors: sectorInfos, classifications } = useSnapshotClassification(market, taxonomy)
   // 편집은 한국과 같은 훅에 시장만 넘긴다. 삭제도 한국처럼 서버가 옮길 종목 수를 세어 확인한다.
   const create = useCreateSector({ market })
   const rename = useRenameSector(market)
   const reparent = useReparentSector(market)
   const { remove } = useSectorDeleteFlow(market)
-  const { sectors, sectorStats: stats } = useSnapshotSectors(categories.data, stockCodes, classifications.data, quotes.data?.quotes)
+  const { sectors, sectorStats: stats } = useSnapshotSectors(sectorInfos.data, stockCodes, classifications.data, quotes.data?.quotes)
   const isExchange = taxonomy === 'KRX'
   // 거래소 모드에서는 종목이 없는 그룹(새 종목용 미분류 등)을 보이지 않는다.
   const shownSectors = isExchange ? sectors.filter(sector => (stats.get(sector.id)?.stockCount ?? 0) > 0) : sectors
-  const isLoading = categories.isLoading || classifications.isLoading || quotes.isLoading || stocks.isLoading
-  const isError = categories.isError || classifications.isError || quotes.isError || stocks.isError
-  const { withFirstGroupGuide } = useMineSetupGuide({ market, sectors: categories.data, isActive: canEdit && !isLoading && !isError, stockPath: snapshotRoute('/stock', market), mapPath: snapshotRoute('/map', market) })
-  const retry = () => { void categories.refetch(); void classifications.refetch(); void quotes.refetch(); void stocks.refetch() }
+  const isLoading = sectorInfos.isLoading || classifications.isLoading || quotes.isLoading || stocks.isLoading
+  const isError = sectorInfos.isError || classifications.isError || quotes.isError || stocks.isError
+  const { withFirstGroupGuide } = useMineSetupGuide({ market, sectors: sectorInfos.data, isActive: canEdit && !isLoading && !isError, stockPath: snapshotRoute('/stock', market), mapPath: snapshotRoute('/map', market) })
+  const retry = () => { void sectorInfos.refetch(); void classifications.refetch(); void quotes.refetch(); void stocks.refetch() }
   return (
     <SheetScreen
       page="SECTOR"

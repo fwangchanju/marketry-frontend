@@ -4,10 +4,12 @@ import { isMarketValueExcluded, type MarketValueExclusions } from './marketValue
 import { compareKoreanText } from './koreanSort.ts'
 
 // 설정창 "업종 제외" 목록의 한 줄(SettingsExcludeSection이 받는 모양).
-export interface ExcludedSectorRow {
+export interface ExcludedSector {
   sectorId: number
   sectorName: string
+  // 이 업종(하위 업종 포함)에 속한 종목 수.
   stockCount: number | null
+  // 상위 업종도 제외돼 있어 이 업종의 종목은 상위 업종 줄의 종목 수에 이미 들어 있다.
   coveredByParent: boolean
 }
 
@@ -43,7 +45,7 @@ export function excludedNamesForIds(tree: HeatmapSectorNode[], ids: readonly num
 }
 
 // 제외 목록 줄 — 이름순. 자료를 기다리는 동안에는 종목 수를 비워 둔다.
-export function buildExcludedSectorRows(tree: HeatmapSectorNode[], names: ReadonlyMap<number, string>, exclusions: MarketValueExclusions, countsReady: boolean): ExcludedSectorRow[] {
+export function buildExcludedSectorRows(tree: HeatmapSectorNode[], names: ReadonlyMap<number, string>, exclusions: MarketValueExclusions, countsReady: boolean): ExcludedSector[] {
   if (names.size === 0) return []
   const counts = collectExcludedSectorCounts(tree, exclusions)
   const covered = collectCoveredExcludedIds(tree, new Set(names.keys()))

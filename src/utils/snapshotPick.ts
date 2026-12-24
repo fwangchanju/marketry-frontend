@@ -1,7 +1,8 @@
 // 다른 시장에서 고른 날짜를 이 시장의 종가 시각으로 옮긴다.
 // 같은 날짜가 없으면(휴장일이 시장마다 다르다) 그 날짜 이전의 가장 가까운 거래일 종가를 쓴다. 이전 거래일이 없으면 undefined.
 
-export interface SnapshotDayLike {
+// 거래일 하나와 그날 종가의 시각.
+export interface CloseDay {
   date: string
   snapshotTime: string
 }
@@ -13,8 +14,8 @@ export function previousMonthKey(month: string): string {
   return `${previous.getFullYear()}-${String(previous.getMonth() + 1).padStart(2, '0')}`
 }
 
-export function resolveSnapshotOnOrBefore(days: readonly SnapshotDayLike[], date: string): string | undefined {
-  let best: SnapshotDayLike | undefined
+export function resolveSnapshotOnOrBefore(days: readonly CloseDay[], date: string): string | undefined {
+  let best: CloseDay | undefined
   for (const day of days) {
     if (day.date > date) continue
     if (best === undefined || day.date > best.date) best = day
@@ -26,10 +27,10 @@ export function resolveSnapshotOnOrBefore(days: readonly SnapshotDayLike[], date
 // 한국 YTD(1월 2일)를 일본으로 옮기면 1월 5일이 되고 등락률은 전년 마지막 종가에서 출발한다. 이전 거래일로 옮기면 전년 12월 30일이 되어 기간이 전년으로 넘어갔다.
 // 그 날짜 이전에 이 시장 데이터가 없으면(데이터가 늦게 시작한 대만 등) 첫 거래일로 간다. 기간이 통째로 풀려 종료일 하루만 보이는 것보다 낫고, 툴바에 실제 시작일이 보인다.
 // 이후 거래일이 종료일(endDate)보다 뒤면(그 기간이 이 시장에서 모두 휴장) 이전 거래일을 쓴다 — 시작일이 종료일을 넘지 않게 한다.
-export function resolveRangeStartSnapshot(days: readonly SnapshotDayLike[], date: string, endDate: string | null): string | undefined {
+export function resolveRangeStartSnapshot(days: readonly CloseDay[], date: string, endDate: string | null): string | undefined {
   const before = resolveSnapshotOnOrBefore(days, date)
   if (before !== undefined && before.slice(0, 10) === date) return before
-  let after: SnapshotDayLike | undefined
+  let after: CloseDay | undefined
   for (const day of days) {
     if (day.date < date) continue
     if (after === undefined || day.date < after.date) after = day
@@ -45,7 +46,7 @@ export function nextMonthKey(month: string): string {
 }
 
 // 일본·미국은 스냅샷 시각 목록(시각 문자열)만 받으므로 날짜 기준 항목으로 바꿔 같은 규칙을 쓴다.
-export function snapshotTimesAsDays(times: readonly string[]): SnapshotDayLike[] {
+export function snapshotTimesAsDays(times: readonly string[]): CloseDay[] {
   return times.map(time => ({ date: time.slice(0, 10), snapshotTime: time }))
 }
 

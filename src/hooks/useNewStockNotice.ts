@@ -1,9 +1,8 @@
 import { useEffect } from 'react'
 import { useSession } from '@/hooks/useSession'
+import type { SectorInfo } from '@/types/sector'
 import { appAlert } from '@/utils/appDialogBus'
 import { NEW_INCLUSION_SECTOR_NAME, NEW_LISTING_SECTOR_NAME } from '@/utils/protectedSector'
-
-type NoticeSector = { id: number; parentId: number | null; name: string }
 
 // 이번 방문에서 이미 확인한 시장. 같은 방문 중 화면을 다시 그려도 두 번 띄우지 않는다.
 const checkedThisVisit = new Set<string>()
@@ -32,7 +31,7 @@ function writeSeen(key: string, codes: readonly string[]): void {
 // market: 시장 구분 값. sectors: 내 기준 업종 목록. sectorIdByCode: 종목마다 담긴 업종 번호. 아직 모르면 undefined. isActive: 내 기준이고 자료가 다 온 상태.
 export function useNewStockNotice({ market, sectors, sectorIdByCode, isActive }: {
   market: string
-  sectors: readonly NoticeSector[] | undefined
+  sectors: readonly SectorInfo[] | undefined
   sectorIdByCode: ReadonlyMap<string, number | null> | undefined
   isActive: boolean
 }) {

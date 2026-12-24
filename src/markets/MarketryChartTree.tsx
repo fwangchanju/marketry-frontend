@@ -29,13 +29,13 @@ function KoreaTree({ children }: { children: (tree: ChartTree) => ReactNode }) {
 
 function SnapshotTree({ market, children }: { market: SnapshotMarket; children: (tree: ChartTree) => ReactNode }) {
   const { routeSegment } = snapshotMarketInfo(market)
-  const { categories, classifications } = useSnapshotClassification(market, 'MARKETRY')
+  const { sectors, classifications } = useSnapshotClassification(market, 'MARKETRY')
   const names = useQuery({ queryKey: [routeSegment, 'names'], queryFn: async () => (await client.get<Record<string, string>>(`/${routeSegment}/stock-names`)).data, ...INFREQUENT_DATA_CACHE })
   const listed = useMarketStocks(market)
   const quotes = useMarketQuotes(market)
   const nodes = useMemo(() => {
-    if (!categories.data || !classifications.data || !names.data || !listed.stocks || !quotes.data?.snapshotTime) return undefined
-    return buildSnapshotTree(listed.stocks, categories.data, classifications.data, names.data, quotes.data.quotes, quotes.data.snapshotTime)
-  }, [categories.data, classifications.data, names.data, listed.stocks, quotes.data])
-  return children({ nodes, isError: categories.isError || classifications.isError || names.isError || listed.isError || quotes.isError })
+    if (!sectors.data || !classifications.data || !names.data || !listed.stocks || !quotes.data?.snapshotTime) return undefined
+    return buildSnapshotTree(listed.stocks, sectors.data, classifications.data, names.data, quotes.data.quotes, quotes.data.snapshotTime)
+  }, [sectors.data, classifications.data, names.data, listed.stocks, quotes.data])
+  return children({ nodes, isError: sectors.isError || classifications.isError || names.isError || listed.isError || quotes.isError })
 }

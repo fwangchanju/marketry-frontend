@@ -1,7 +1,7 @@
 import { useMarketStocks } from '@/markets/useMarketStocks'
 import StockTable, { type StockColumn, type StockRow, type StockTableEditor } from '@/components/StockTable'
 import { useSnapshotSectors } from '@/markets/snapshotSectors'
-import type { SnapshotCategory } from '@/markets/useSnapshotClassification'
+import type { SectorInfo } from '@/types/sector'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
 import { snapshotModeLimit } from '@/markets/marketPanel'
 import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
@@ -47,14 +47,14 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
   const { krwRate, rateNote } = krwRateOf(stockSheet.unit, useExchangeRates().data?.[market])
   const namesQuery = useQuery({ queryKey: [routeSegment, 'names'], queryFn: async () => (await client.get<Record<string, string>>(`/${routeSegment}/stock-names`)).data })
   const data = useSnapshotClassification(market, taxonomy)
-  const { categories, classifications } = data
+  const { sectors: sectorInfos, classifications } = data
   const stocks = useMarketStocks(market)
-  const queries = [stocks, namesQuery, classifications, categories, quotesQuery]
+  const queries = [stocks, namesQuery, classifications, sectorInfos, quotesQuery]
   const isLoading = queries.some(query => query.isLoading)
   const isError = queries.some(query => query.isError)
-  useMineSetupGuide({ market, sectors: categories.data, isActive: canEdit && !isLoading && !isError, stockPath: snapshotRoute('/stock', market), mapPath: snapshotRoute('/map', market), assignedSectorIds: data.sectorIdByCode ? Object.values(data.sectorIdByCode) : undefined })
+  useMineSetupGuide({ market, sectors: sectorInfos.data, isActive: canEdit && !isLoading && !isError, stockPath: snapshotRoute('/stock', market), mapPath: snapshotRoute('/map', market), assignedSectorIds: data.sectorIdByCode ? Object.values(data.sectorIdByCode) : undefined })
   const mineSectorIdByCode = useMemo(() => (data.sectorIdByCode ? new Map(Object.entries(data.sectorIdByCode)) : undefined), [data.sectorIdByCode])
-  useNewStockNotice({ market, sectors: categories.data, sectorIdByCode: mineSectorIdByCode, isActive: canEdit && !isLoading && !isError })
+  useNewStockNotice({ market, sectors: sectorInfos.data, sectorIdByCode: mineSectorIdByCode, isActive: canEdit && !isLoading && !isError })
   return (
     <SheetScreen
       page="STOCK"
@@ -68,20 +68,20 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
       // MARKETRY 업데이트·롤백은 한국과 같은 부품이다. 올리거나 되돌리면 이 시장의 MARKETRY 자료와 설정창 시각을 다시 받는다.
       publishControls={taxonomy === 'MINE' ? <MarketryPublishControls market={market} onChanged={() => Promise.all([queryClient.invalidateQueries({ queryKey: [routeSegment] }), queryClient.invalidateQueries({ queryKey: ['edited-time', market] })])} /> : null}
       isCaptureReady={!isLoading}
-      isMineEmpty={taxonomy === 'MINE' && !isLoading && !isError && (categories.data ?? []).length === 0}
+      isMineEmpty={taxonomy === 'MINE' && !isLoading && !isError && (sectorInfos.data ?? []).length === 0}
       mineSetupPath={snapshotRoute('/sector', market)}
       panel={{ onlyTaxonomy: modeLimit.only, snapshotTime: publishedAt, alsoTaxonomies: modeLimit.also, withoutMiddle: modeLimit.withoutMiddle, onSelectTaxonomy: next => selectTaxonomy(next === 'NXT' ? 'KRX' : next) }}
     >
       {/* 모드를 바꾸면 선택·검색·필터·변경 내역을 새로 시작한다(모든 시장이 같다). */}
-      {slots => <SnapshotStockTable key={taxonomy} market={market} stockCodes={stocks.codes} otcCodes={stocks.otcCodes} listedNameByCode={stocks.listedNameByCode} categories={categories.data} classifications={classifications.data} sectorIdByCode={data.sectorIdByCode} names={namesQuery.data} quotes={quotesQuery.data?.quotes} quotesTime={quotesQuery.data?.snapshotTime ?? null} krwRate={krwRate} rateNote={rateNote} canEdit={canEdit} slots={slots} />}
+      {slots => <SnapshotStockTable key={taxonomy} market={market} stockCodes={stocks.codes} otcCodes={stocks.otcCodes} listedNameByCode={stocks.listedNameByCode} sectorInfos={sectorInfos.data} classifications={classifications.data} sectorIdByCode={data.sectorIdByCode} names={namesQuery.data} quotes={quotesQuery.data?.quotes} quotesTime={quotesQuery.data?.snapshotTime ?? null} krwRate={krwRate} rateNote={rateNote} canEdit={canEdit} slots={slots} />}
     </SheetScreen>
   )
 }
 
-function SnapshotStockTable({ market, stockCodes, otcCodes, listedNameByCode, categories, classifications, sectorIdByCode, names, quotes, quotesTime, krwRate, rateNote, canEdit, slots }: {
+function SnapshotStockTable({ market, stockCodes, otcCodes, listedNameByCode, sectorInfos, classifications, sectorIdByCode, names, quotes, quotesTime, krwRate, rateNote, canEdit, slots }: {
   market: SnapshotMarket
   stockCodes: readonly string[]
-  categories: readonly SnapshotCategory[] | undefined
+  sectorInfos: readonly SectorInfo[] | undefined
   classifications: SheetQueries['classifications']['data']
   // 내 기준의 종목별 업종 번호(MARKETRY 모드는 없다).
   sectorIdByCode: Readonly<Record<string, number>> | undefined
@@ -108,7 +108,7 @@ function SnapshotStockTable({ market, stockCodes, otcCodes, listedNameByCode, ca
   // 종목 배정은 한국과 같은 훅에 시장만 넘긴다.
   const assignStock = useAssignStockSector(market)
   const assignStocks = useBulkAssignStockSector({ market })
-  const { sectors, sectorStats } = useSnapshotSectors(categories, stockCodes, classifications, quotes)
+  const { sectors, sectorStats } = useSnapshotSectors(sectorInfos, stockCodes, classifications, quotes)
   const rows = useMemo(() => {
     const marketValueByCode = new Map((quotes ?? []).map(quote => [quote.stockCode, quote.totalMarketValue]))
     // 분류 이름은 시장 안에서 하나뿐이라 가장 깊은 이름으로 업종을 찾는다.

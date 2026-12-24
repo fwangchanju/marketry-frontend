@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { HeatmapSectorNode } from '@/types/api'
 
-// 섹터 이름은 DB에서 전체 유일(uk_market_map_category_name)이 보장되므로, 트리 전체를 뒤져서
+// 섹터 이름은 DB에서 전체 유일(uk_mine_sector_user_market_name)이 보장되므로, 트리 전체를 뒤져서
 // 루트부터 해당 이름까지의 전체 경로를 찾을 수 있다. "전체" 화면에서는 세부 섹터 헤더가 이미
 // 중첩 렌더링돼있어 부모를 거치지 않고 바로 클릭할 수 있는데, 그 경우에도 조상 이름이 빠지지 않게
 // 클릭한 이름 하나만 쌓는 대신 이 전체 경로로 교체해야 한다.

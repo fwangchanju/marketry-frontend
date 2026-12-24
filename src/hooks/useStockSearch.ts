@@ -1,6 +1,6 @@
 import { useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
 import type { HeatmapSectorNode } from '@/types/api'
-import type { ChartTreeStock } from '@/utils/chartTreeLookup'
+import type { ChartStock } from '@/utils/chartTreeLookup'
 import { createStockMatcher } from '@/utils/stockSearch'
 
 // 검색어 없이 열기만 했을 때 보여 주는 종목 수 — 시가총액 상위(2026-12-09 사용자 요청).
@@ -8,7 +8,7 @@ const DEFAULT_ROWS = 30
 // 검색어 길이 한도 — 종목 하나를 찾는 칸이라 쉼표로 여러 개를 잇지 않는다.
 export const STOCK_SEARCH_QUERY_MAX_LENGTH = 30
 
-export type StockSearchRow = ChartTreeStock & { alias: string | null; marketValue: number }
+export type StockSearchRow = ChartStock & { alias: string | null; marketValue: number }
 
 function collectRows(nodes: readonly HeatmapSectorNode[], parents: string[] = [], rows: StockSearchRow[] = []): StockSearchRow[] {
   for (const node of nodes) {

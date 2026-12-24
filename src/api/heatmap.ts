@@ -86,7 +86,7 @@ export const getMarketValueTiers = () =>
 export const getHeatmapScale = () =>
   client.get('/map/scale').then(r => HeatmapScaleResponseSchema.parse(r.data))
 
-// 종목 단위 대신 섹터 단위로 제외한다 — 상태(is_excluded)는 market_map_category에 저장되고,
+// 종목 단위 대신 섹터 단위로 제외한다 — 상태(is_excluded)는 mine_sector에 저장되고,
 // 히트맵 응답의 각 섹터 노드에 isExcluded로 같이 내려온다.
 export const registerExcludedSector = (sectorId: number, market: ClassificationMarket) =>
   client.post(`/map/excluded-sectors/${sectorId}`, undefined, { params: marketParams(market) })
