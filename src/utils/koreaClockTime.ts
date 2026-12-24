@@ -7,6 +7,7 @@ import type { MarketTradingSchedule } from '../types/api'
 // - 정규장: 15:30에 끝나지만 마감 가격은 15:35 저장분에야 모두 들어온다(12/23 15:30 저장분은 2,750종목 중 341종목이 달랐다) → 15:30
 // 저장 시각은 바꾸지 않는다. 서버의 종가·애프터마켓 등락률·지난 시세 정리가 15:30~15:40의 마지막 저장분(15:35)을 종가로 쓴다.
 // 그래서 조회·비교에는 늘 snapshotTime을 쓰고, 이 함수의 값은 화면에 보일 때만 쓴다.
+// 일본은 서버가 처음부터 15:30으로 저장하므로 여기서 다루지 않는다.
 const CLOSING_MINUTES = 10
 const DEFAULT_PRE_MARKET_END = '08:50'
 const DEFAULT_REGULAR_START = '09:00'
