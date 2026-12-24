@@ -10,6 +10,14 @@ export function regularSessionTimes(date: string, until: string | null, open = '
   return times
 }
 
+// 한국 하루 재생의 시각. 마지막 칸은 마감 가격이 모두 들어온 15:35 저장분을 쓴다(15:30 저장분은 일부 종목이 마감 전 가격이다).
+// 시계에는 15:30으로 보인다(koreaClockTime). 오늘 15:35 저장분이 아직 없으면 15:30까지만 넣는다.
+export function koreaReplayTimes(date: string, until: string | null): string[] {
+  const times = regularSessionTimes(date, until)
+  const isCloseSaved = until === null || until.slice(11, 16) >= '15:35'
+  return isCloseSaved ? [...times.slice(0, -1), `${date}T15:35:00`] : times
+}
+
 // 일본·미국 하루 재생의 정규장 구간(그 나라 시각, 서버가 저장하는 시각과 같다). 대만은 하루에 종가 한 줄만 저장해 재생이 없다.
 // 일본은 점심 휴장(11:30~12:30)을 건너뛴다. 저장은 늦게 도착한 값 때문에 09:10~11:35, 12:35~15:35로 쌓인다(2026-12-16 운영 기준).
 // 미국은 정규장 09:30~16:00만 재생한다(프리·애프터 제외, 2026-12-17 사용자 결정).

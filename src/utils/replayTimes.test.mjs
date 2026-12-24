@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { hasSnapshotReplay, regularSessionTimes, snapshotReplaySlotCount, snapshotReplayTimes } from './replayTimes.ts'
+import { hasSnapshotReplay, koreaReplayTimes, regularSessionTimes, snapshotReplaySlotCount, snapshotReplayTimes } from './replayTimes.ts'
 
 test('지난 날짜는 정규장 09:00~15:30을 5분마다 넣는다', () => {
   const times = regularSessionTimes('2026-12-16', null)
@@ -15,6 +15,15 @@ test('오늘은 지금 시각까지만 넣는다', () => {
 
 test('장 마감 뒤(애프터마켓)여도 15:30까지만 넣는다', () => {
   assert.equal(regularSessionTimes('2026-12-17', '2026-12-17T18:40:00').at(-1), '2026-12-17T15:30:00')
+})
+
+test('한국 재생의 마지막 칸은 마감 가격이 모두 들어온 15:35 저장분이다', () => {
+  const past = koreaReplayTimes('2026-12-16', null)
+  assert.equal(past.length, 79)
+  assert.deepEqual(past.slice(-2), ['2026-12-16T15:25:00', '2026-12-16T15:35:00'])
+  assert.equal(koreaReplayTimes('2026-12-17', '2026-12-17T15:30:00').at(-1), '2026-12-17T15:30:00')
+  assert.equal(koreaReplayTimes('2026-12-17', '2026-12-17T18:40:00').at(-1), '2026-12-17T15:35:00')
+  assert.equal(koreaReplayTimes('2026-12-17', '2026-12-17T10:00:00').at(-1), '2026-12-17T10:00:00')
 })
 
 test('정규장 전이면 목록이 비어 재생 버튼이 나오지 않는다', () => {

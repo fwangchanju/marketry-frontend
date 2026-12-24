@@ -32,6 +32,8 @@ export type MarketDataState =
 
 export interface MarketPeriod {
   snapshotTime: string | null
+  // 시계에 보일 시각. 저장된 시각과 다르게 보이는 시장(한국)만 넘기고, 없으면 snapshotTime을 보인다.
+  clockTime?: string | null
   liveSnapshotTime: string | null
   // 지난 날짜나 기간을 보는 중인지.
   isPast: boolean

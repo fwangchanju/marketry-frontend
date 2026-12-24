@@ -56,7 +56,7 @@ export function MapReplayBar({ replay }: { replay: MapReplay }) {
           value={replay.index}
           onChange={event => replay.seek(Number(event.target.value))}
           aria-label="재생 시각"
-          aria-valuetext={timeLabel(replay.times[replay.index])}
+          aria-valuetext={timeLabel(replay.shownTime)}
           style={trackStyle}
           className="h-1 min-w-0 flex-1 cursor-pointer appearance-none rounded-full outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--brand)] [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-ui-white [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-ui-white"
         />
