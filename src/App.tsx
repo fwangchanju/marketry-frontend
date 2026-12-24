@@ -1,5 +1,6 @@
 import SnapshotMobile from './markets/SnapshotMobile'
 import { lazy, Suspense, useEffect, useLayoutEffect, type ReactNode } from 'react'
+import MobileSummaryRedirect from '@/components/MobileSummaryRedirect'
 import ResponsiveSnapshotSummary from '@/markets/ResponsiveSnapshotSummary'
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import KoreaMobile from './markets/KoreaMobile'
@@ -118,18 +119,17 @@ function AdminOnlyMarketGate({ children }: { children: ReactNode }) {
 
 function ResponsiveKoreaSummary() {
   const isNarrow = useIsNarrowScreen()
-  // 일본·미국 SUMMARY와 같게, MOBILE의 SUMMARY 주소는 자기 화면(그룹 지도)을 연다. MOBILE 첫 화면은 / 따로 있다.
-  if (isNarrow) return <KoreaMobile mode="sector" />
+  if (isNarrow) return <MobileSummaryRedirect />
   return <KoreaSummary />
 }
 
 function ResponsiveKoreaGraph() {
   const isNarrow = useIsNarrowScreen()
-  return isNarrow ? <KoreaMobile mode="graph" /> : <KoreaGraph />
+  return isNarrow ? <KoreaMobile /> : <KoreaGraph />
 }
 
 function ResponsiveSnapshotGraph({ market }: { market: SnapshotMarket }) {
-  return useIsNarrowScreen() ? <SnapshotMobile key={market} market={market} mode="graph" /> : <SnapshotGraph key={market} market={market} />
+  return useIsNarrowScreen() ? <SnapshotMobile key={market} market={market} /> : <SnapshotGraph key={market} market={market} />
 }
 
 // 모바일(폭 768px 이하, 769px 미만)에서는 SUMMARY·지도(모바일 요약 화면)와 글 페이지만 열고, 그 밖의 PC 전용 화면은 안내만 보여 준다.

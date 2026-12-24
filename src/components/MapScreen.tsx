@@ -4,12 +4,11 @@ import { usePcPageShell } from '@/hooks/usePcPageShell'
 import { useSettled } from '@/hooks/useSettled'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 import { LoadErrorLogo, MainLoadError, MainLoading } from '@/components/LoadState'
-import MobileSectorMapFrame from '@/components/MobileSectorMapFrame'
 import MobileMapShell from '@/components/MobileMapShell'
 import { useCarriedBoxSize } from '@/hooks/useCarriedBoxSize'
+import { useMobileGroupView } from '@/hooks/useMobileGroupView'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
-import { calculateSectorLayoutWeights, normalizeMobileBoxSizeRatio } from '@/utils/sectorLayoutWeights'
-import MobileSectorMap, { type MobileSectorMapItem } from '@/components/MobileSectorMap'
+import { normalizeMobileBoxSizeRatio } from '@/utils/sectorLayoutWeights'
 import MobileGraphBars, { type MobileGraphItem } from '@/components/MobileGraphBars'
 import { MOBILE_PATH_CANVAS_ZOOM, mobilePathBarLeftShift } from '@/utils/mobilePathBar'
 import PathBar, { type PathCrumb } from '@/components/PathBar'
@@ -44,7 +43,7 @@ import { reportClientMetric } from '@/utils/clientMetrics'
 import { preloadCaptureFonts } from '@/utils/captureFonts'
 import { collectHiddenReasons } from '@/utils/hiddenStockReason'
 import MapStockSearch, { MapStockSearchChip, MapStockSearchMobileButton } from '@/components/MapStockSearch'
-import MapGroupViewButton from '@/components/MapGroupViewButton'
+import MapGroupViewButton, { MapGroupViewMobileButton } from '@/components/MapGroupViewButton'
 import { toGroupViewGroups } from '@/utils/mapGroupView'
 import SectorLinkEditor, { SectorLinkToolbarButton } from '@/components/SectorLinkEditor'
 import type { HeatmapFocus } from '@/utils/heatmapFocus'
@@ -125,7 +124,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   taxonomy: TaxonomyKey
   filters: MarketFilters
   colors: MarketColors
-  routes: { summary: string; graph: string }
+  routes: { graph: string }
   routeMarket: RouteMarket
   // 설정창의 MODE 칸·저장 동작. 강조색·종목 수·탭 배치는 이 화면이 직접 넣는다.
   panel: MarketPanel
@@ -160,9 +159,11 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const captureRowMetric = isInDepthRange(simpleAvgDepthRange, 0) && !isInDepthRange(weightedAvgDepthRange, 0)
     ? 'simpleAvgChangeRate'
     : 'weightedAvgChangeRate'
-  // 그룹 보기(툴바 아이콘) — PC MAP에서만 쓰는 이 브라우저의 화면 취향이다. MOBILE 화면과 텔레그램 지도는 늘 종목 지도다(2026-12-24 사용자 결정).
-  const [storedGroupView, setGroupView] = useLocalPersistedState('map.groupView', false)
-  const isGroupView = storedGroupView === true && !isMobileFrameVisible
+  // 그룹 보기(PC는 툴바, MOBILE은 상단 줄 아이콘) — 이 브라우저의 화면 취향이고 PC와 MOBILE이 따로 기억한다. 텔레그램 지도는 늘 종목 지도다(2026-12-24 사용자 결정).
+  const [pcGroupView, setPcGroupView] = useLocalPersistedState('map.groupView', false)
+  const [mobileGroupView, setMobileGroupView] = useMobileGroupView()
+  const setGroupView = isMobileMapFrame ? setMobileGroupView : setPcGroupView
+  const isGroupView = !isMobileCaptureMode && (isMobileMapFrame ? mobileGroupView : pcGroupView) === true
   const [isMobileCaptureReady, setIsMobileCaptureReady] = useState(false)
   // null이 아니면 Heatmap이 해당 뎁스로 줄어드는 줌아웃 애니메이션을 재생하고, 끝나면
   // handleZoomOutComplete를 불러서 실제 이동을 한다 — 애니메이션 도중엔 path/groups를 먼저 바꾸지 않는다.
@@ -213,17 +214,6 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const closeLink = useCallback(() => setIsLinkOpen(false), [])
   const linkGroups = useMemo(() => [...filteredRootNodes].sort((a, b) => b.totalMarketValue - a.totalMarketValue).map(node => ({ id: node.sectorId, name: node.sectorName })), [filteredRootNodes])
   const linkButtonProps = { isOpen: isLinkOpen, onToggle: () => setIsLinkOpen(open => !open), buttonRef: linkButtonRef }
-  // 종목 지도에서 그룹 지도로 스와이프할 때 따라올 미리보기. 그룹 지도 화면과 같은 크기·박스 비율로 그린다.
-  const sectorPreviewItems = useMemo(() => {
-    const source: MobileSectorMapItem[] = groups.map(group => ({
-      key: String(group.sectorId),
-      name: group.sectorName,
-      marketValue: group.totalMarketValue,
-      changeRate: group.weightedAvgChangeRate ?? group.simpleAvgChangeRate ?? 0,
-    }))
-    const weights = calculateSectorLayoutWeights(source, mobileBoxSizeRatio)
-    return source.map((item, index) => ({ ...item, layoutValue: weights[index] }))
-  }, [groups, mobileBoxSizeRatio])
   // 지금 뎁스(path) 기준으로, 섹터 제외/시가총액 구간 필터를 적용하기 전 원본 트리에 있는 전체 종목 수.
   const rawCurrentNode = findRawNodeByPath(rootNodes, path)
   const totalItemCount = rawCurrentNode ? collectRawItems([rawCurrentNode]).length : map.totalStockCount
@@ -429,13 +419,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           : <p className="text-[28px] text-ui-muted">{isMineEmpty ? EMPTY_MINE_MESSAGE : totalItemCount === 0 ? EMPTY_DATA_MESSAGE : EMPTY_FILTER_MESSAGE}</p>}
     </div>
   )
-  const sectorPreview = (
-    <MobileSectorMapFrame scale={mobileFrameScale} crumbs={[{ key: 'market', label, current: true }]}>
-      <MobileSectorMap items={sectorPreviewItems} colorScale={colorScale} onSelect={() => {}} decimalPlaces={decimalPlaces} />
-    </MobileSectorMapFrame>
-  )
-  // 종목 지도에서 그룹 등락률 쪽(오른쪽 스와이프)으로 갈 때 왼쪽에서 따라올 미리보기. 도착 화면과 같은 막대·경로 줄·지수를 그린다.
-  const graphPreviewItems: MobileGraphItem[] = sectorPreviewItems.map(item => ({ key: item.key, name: item.name, value: item.changeRate }))
+  // 종목 지도에서 그룹 등락률로 갈 때 어느 쪽으로 밀어도 따라올 미리보기. 도착 화면과 같은 막대·경로 줄·지수를 그린다.
+  const graphPreviewItems: MobileGraphItem[] = groups.map(group => ({ key: String(group.sectorId), name: group.sectorName, value: group.weightedAvgChangeRate ?? group.simpleAvgChangeRate ?? 0 }))
   for (const bar of indexBars) if (bar.value !== null) graphPreviewItems.push({ key: bar.key, name: bar.name, value: bar.value, reference: true })
   // 지수는 히트맵과 다른 조회에서 오므로, 지수까지 준비된 뒤 막대와 함께 그린다.
   const isGraphPreviewLoading = isLoading || map.isIndexPending
@@ -458,15 +443,15 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     return (
       <>
         <MobileMapShell
-          // 브라우저 화면 확대 대신 지도 자체 확대를 쓴다(2026-12-06 사용자 결정, finviz 방식). 그룹 지도와 같이 화면 확대는 막는다.
+          // 브라우저 화면 확대 대신 지도 자체 확대를 쓴다(2026-12-06 사용자 결정, finviz 방식). GRAPH와 같이 화면 확대는 막는다.
           zoomMode="blocked"
-          onSwipe={direction => navigate(direction === 'next' ? routes.summary : routes.graph)}
+          onSwipe={() => navigate(routes.graph)}
           toolbar={mapToolbarNode}
           pageTitle="MAP"
-          topAction={<MapStockSearchMobileButton {...searchButtonProps} />}
+          topAction={<><MapGroupViewMobileButton isOn={isGroupView} onToggle={() => setGroupView(!isGroupView)} /><MapStockSearchMobileButton {...searchButtonProps} /></>}
           frameHeight={MAP_MOBILE_CAPTURE_FRAME_HEIGHT * mobileFrameScale}
           frame={mobileFrameNode || mobileStatusFrame}
-          nextPreview={sectorPreview}
+          nextPreview={graphPreview}
           previousPreview={graphPreview}
           current={routeMarket}
           boxSize={mobileBoxSizeRatio}

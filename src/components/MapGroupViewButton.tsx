@@ -9,3 +9,12 @@ export default function MapGroupViewButton({ isOn, onToggle }: { isOn: boolean; 
     </button>
   )
 }
+
+// MOBILE 상단 줄의 같은 버튼 — 돋보기 왼쪽에 같은 크기로 둔다.
+export function MapGroupViewMobileButton({ isOn, onToggle }: { isOn: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" aria-label="그룹 보기" aria-pressed={isOn} onClick={onToggle} className={`flex h-[44px] w-[40px] items-center justify-center border-0 bg-transparent p-0 ${isOn ? 'text-[var(--brand)]' : 'text-ui-text'}`}>
+      <GroupViewIcon strokeWidth={1.4} className="h-[22px] w-[22px]" aria-hidden="true" />
+    </button>
+  )
+}

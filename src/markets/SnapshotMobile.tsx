@@ -21,8 +21,8 @@ import { snapshotRouteFrom, type SnapshotMarket } from '@/utils/markets'
 const FILTERS = { stockChange: null }
 const NO_TOP_PICKS = new Set<string>()
 
-// 스냅샷 시장의 MOBILE 그룹 지도·그룹 등락률 데이터를 공통 화면에 넘긴다.
-export default function SnapshotMobile({ market, mode }: { market: SnapshotMarket; mode: 'sector' | 'graph' }) {
+// 스냅샷 시장의 MOBILE 그룹 등락률 데이터를 공통 화면에 넘긴다.
+export default function SnapshotMobile({ market }: { market: SnapshotMarket }) {
   // MOBILE은 PC와 모드 선택이 섞이지 않게 자기 저장 이름을 쓴다(한국과 같다).
   const { pathname } = useLocation()
   const { taxonomy } = useSnapshotTaxonomy(market, 'mobile.modeSelection')
@@ -37,7 +37,6 @@ export default function SnapshotMobile({ market, mode }: { market: SnapshotMarke
   const tagById = useMemo(() => sectorTagsById(tree, sectorTags), [tree, sectorTags])
   return (
     <MobileScreen
-      mode={mode}
       data={{
         market: snapshotMarketData(source, taxonomy, resolveHeatmapColor(8, colorScale), isLoading),
         scope: market,
@@ -47,8 +46,8 @@ export default function SnapshotMobile({ market, mode }: { market: SnapshotMarke
         isIndexPending: isIndexLoading || isIndexFetching,
         colors: { colorScale, strongIndustryColor },
         mapPreview: { groups, marketValueDepthRange: null, weightedAvgDepthRange: null, simpleAvgDepthRange: null, upDownCountDepthRange: null, tile: mapTileMethod(), colorScale, labelMinAreaPercent: 2, stockLabelMode: 'both', decimalPlaces: 1, topPickSectorKeys: NO_TOP_PICKS, strongIndustryColor, currencyUnit, sectorTags: tagById, showSectorLinkIcon: false },
-        routes: { summary: snapshotRouteFrom(pathname, '/summary', market), graph: snapshotRouteFrom(pathname, '/graph', market), map: snapshotRouteFrom(pathname, '/map', market) },
-        menus: { summary: marketMenu('/summary', market, true), graph: marketMenu('/graph', market, true) },
+        routes: { map: snapshotRouteFrom(pathname, '/map', market) },
+        menu: marketMenu('/graph', market, true),
         routeMarket: SNAPSHOT_MARKETS[market].routeMarket,
         chartMarket: SNAPSHOT_MARKETS[market].routeMarket,
         onSelectIndex: null,

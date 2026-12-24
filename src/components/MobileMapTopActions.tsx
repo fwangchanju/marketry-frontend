@@ -161,7 +161,7 @@ function SettingsPopup({ boxSize, onChangeBoxSize, boxSizeDisabled, onOpenGuide,
 const GUIDE_ROWS: { title: string; text: string; icon: React.ReactNode }[] = [
   {
     title: '왼쪽·오른쪽으로 밀기',
-    text: 'MAP · SECTOR · GRAPH 페이지 이동',
+    text: 'MAP · GRAPH 페이지 이동',
     icon: <svg viewBox="0 0 40 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 12h32M10 6l-6 6 6 6M30 6l6 6-6 6" /></svg>,
   },
   {

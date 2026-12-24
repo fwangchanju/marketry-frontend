@@ -1,10 +1,9 @@
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useState, type ReactNode } from 'react'
 import { MobileToolbarContext } from '@/components/MobileToolbarContext'
 import MobileTopBar from '@/components/MobileTopBar'
 import MobileMapTopActions from '@/components/MobileMapTopActions'
 import { useDisableScreenZoom, useMobilePageSwipe } from '@/hooks/useMobilePageSwipe'
-import Popup, { type PopupState } from '@/components/Popup'
 import { TOOLBAR_SIDE_GUTTER } from '@/utils/mobilePathBar'
 import { mobileFrameTop, TOOLBAR_BASE_HEIGHT, TOOLBAR_BOTTOM_GAP, TOOLBAR_FIXED_SCALE, toolbarScale } from '@/utils/mobileFrameLayout'
 import { useSession } from '@/hooks/useSession'
@@ -14,10 +13,10 @@ import MarketFlagIcon from '@/components/MarketFlagIcon'
 import { holdCountrySwipeArrival } from '@/utils/mobileSwipeArrivalOverlay'
 
 // MOBILE 지도 공통 화면: 상단 줄(가운데 페이지 이름, 오른쪽 박스 크기·사용 방법) · 가운데 판 · 맨 아래 툴바 줄.
-// 종목·업종·그래프 화면이 같은 틀을 쓴다. 툴바는 판 밖에 두고, 화면 폭에 맞춰 판 가로폭까지 키운다.
+// MAP·GRAPH 화면이 같은 틀을 쓴다. 툴바는 판 밖에 두고, 화면 폭에 맞춰 판 가로폭까지 키운다.
 // 하단 설정 줄은 없앴다(2026-11-27 사용자 결정) — 페이지·나라는 밀어서 바꾸고 박스 크기는 상단 줄로 옮겼다.
 
-export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled = false, frameHeight, frame, toolbar, current, boxSize, onChangeBoxSize, onSwipe, onBeforeSwipeNavigate, nextPreview, previousPreview, zoomMode, infoPopup, onCloseInfoPopup, navigationKey }: {
+export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled = false, frameHeight, frame, toolbar, current, boxSize, onChangeBoxSize, onSwipe, onBeforeSwipeNavigate, nextPreview, previousPreview, zoomMode }: {
   // 상단 줄 가운데에 보이는 지금 페이지 이름(누르기 기능 없음).
   pageTitle: string
   // 설정 아이콘 왼쪽에 두는 그 페이지만의 아이콘(MAP의 종목 검색).
@@ -25,8 +24,6 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
   // 그룹 등락률처럼 박스가 없는 페이지는 박스 크기 아이콘을 흐리게 막는다.
   boxSizeDisabled?: boolean
   onSwipe?: (direction: 'next' | 'previous') => void
-  // 화면 위치(시장·업종 경로·보기 모드)가 바뀌면 팝업을 여기서 닫는다. 스와이프와 상단 이동은 셸이 시작 시점을 직접 안다. 페이지마다 닫기 호출을 넣지 않는다.
-  navigationKey?: string
   // 주소가 바뀌기 직전에 해당 방향의 미리보기 판을 덮개로 남길지 정한다(종목 지도 도착 번쩍임 방지).
   onBeforeSwipeNavigate?: (direction: 'next' | 'previous') => void
   frameHeight: number
@@ -43,21 +40,10 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
   // 지금은 모든 MOBILE 지도가 화면 확대를 막고 지도 자체 확대만 쓴다(종목 지도도 2026-12-06부터). 문서와 안쪽 판 설정을 여기서 함께 정한다.
   // 기본값을 두지 않아 새 화면이 정책을 빠뜨리면 컴파일에서 막힌다.
   zoomMode: 'pinch' | 'blocked'
-  // 그룹 지도 MOBILE 팝업 — 공통 훅이 만든 상태를 받아 여기서 한 번만 렌더한다.
-  infoPopup?: PopupState | null
-  onCloseInfoPopup?: () => void
 }) {
   const [scale, setScale] = useState(TOOLBAR_FIXED_SCALE)
   const zoomBlocked = zoomMode === 'blocked'
   useDisableScreenZoom(zoomBlocked)
-
-  // 하위 업종 진입처럼 주소가 그대로인 이동도 여기서 팝업을 닫는다. 그리기 전에 닫아 이전 팝업이 비치지 않는다.
-  const lastNavigationKeyRef = useRef(navigationKey)
-  useLayoutEffect(() => {
-    if (lastNavigationKeyRef.current === navigationKey) return
-    lastNavigationKeyRef.current = navigationKey
-    onCloseInfoPopup?.()
-  }, [navigationKey, onCloseInfoPopup])
 
   // 위아래 밀기는 나라 이동이다(위로 밀면 한국 → 일본 → 대만 → 미국 → 한국). 보던 페이지 종류와 박스 크기는 그대로 가져간다.
   const navigate = useNavigate()
@@ -70,8 +56,7 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
     () => onSwipe?.('previous'),
     onBeforeSwipeNavigate,
     !zoomBlocked,
-    // 팝업은 판과 함께 움직이지 않으므로 넘어간 뒤가 아니라 밀기 시작할 때 닫는다.
-    onCloseInfoPopup,
+    undefined,
     {
       element: swipeFrame,
       // 아래로 밀기는 쓰지 않는다 — 브라우저 새로고침을 쓴다(2026-11-27 사용자 결정, 직접 만든 새로고침 판은 뺌).
@@ -140,7 +125,6 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
           </div>
         </div>
       </div>
-      {infoPopup && <Popup popup={infoPopup} onExcludeSector={() => {}} onClose={onCloseInfoPopup ?? (() => {})} mobileEnlarged />}
     </div>
   )
 }
