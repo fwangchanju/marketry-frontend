@@ -32,6 +32,7 @@ export function snapshotMarketData(source: SnapshotSource, taxonomy: SnapshotTax
       excludedStocks: rangeExcludedStocks,
       clear: () => select(null),
       replay: source.replay,
+      isReplayPending: source.isReplayPending,
       picker: <MarketDatePicker market={market} snapshotTime={snapshotTime} liveTime={liveSnapshotTime} rangeStart={rangeStart} holidayColor={holidayColor} onSelect={select} onSelectRange={selectRange} />,
     },
     isMineEmpty: taxonomy === 'MINE' && tree.every(node => collectItems(node).length === 0),

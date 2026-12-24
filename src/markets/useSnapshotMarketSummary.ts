@@ -126,6 +126,7 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
     rangeStart,
     isPinned: selectedTime !== null,
     replay,
+    isReplayPending: replayMarket !== null && rangeStart === null && replay === null && (isResolving || times.isLoading || liveQuotes.isLoading),
     select,
     selectRange,
     rangeExcludedStocks: periodQuotes.excluded.map(stock => ({ stockCode: stock.stockCode, stockName: names.data?.[stock.stockCode] ?? stock.stockCode })),
