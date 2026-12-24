@@ -98,3 +98,11 @@ test('대만 종목명은 taiwanLabelBreaks 목록의 자리에서 나누고 한
   assert.deepEqual(lines('노바텍', { width: 45 }), ['노바텍'])
   assert.equal(lines('노바텍', { width: 35 })?.length, 2)
 })
+
+test('그룹 이름은 낱말 가운데를 끊지 않고 띄어쓰기와 가운뎃점에서만 나눈다', () => {
+  const linesAt = (name, width) => fitStockLabel({ name, rateText: '+1.0%', width, height: 90, baseFont: 16, wantName: true, wantRate: true, market: 'group' }).nameLines
+  assert.deepEqual(linesAt('배터리 소재', 60), ['배터리', '소재'])
+  assert.equal(linesAt('양극재·전구체', 64)?.[0], '양극재·')
+  const narrow = linesAt('광통신', 42)
+  assert.ok(narrow === null || narrow.length === 1)
+})

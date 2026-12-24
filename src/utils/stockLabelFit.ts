@@ -111,7 +111,8 @@ const DESCRIPTOR_WORDS = [
 
 // 일본 종목명(일본어 이름을 한글로 읽어 쓴 사명) 전용 규칙 — 한국 종목에는 쓰지 않는다. 앞쪽 그룹·지역 이름 뒤와 끝쪽 업종 단어 앞에서 줄을 나눈다(미쓰비시/상사, 도쿄/일렉트론, 신에츠/화학).
 // 한국 목록과 섞지 않는 이유는 한국 종목의 줄 나눔이 달라지지 않게 하려는 것이다.
-export type LabelMarket = 'korea' | 'japan' | 'usa' | 'taiwan'
+// 'group'은 종목이 아니라 그룹 이름(MAP 그룹 보기)이다.
+export type LabelMarket = 'korea' | 'japan' | 'usa' | 'taiwan' | 'group'
 const JAPAN_GROUP_PREFIXES = [
   '미쓰비시', '미쓰이', '스미토모', '도쿄', '동일본', '서일본', '일본', '도카이', '간사이', '주부', '후지', '닛산', '닛폰', '다이이치', '다이이찌', '다이와', '다이닛폰',
   '시즈오카', '후쿠오카', '요코하마', '도큐', '가와사키', '이세탄', '세키스이', '재팬', '도요타', '마루', '오사카', '신에츠', '요코가와', '야스카와',
@@ -242,6 +243,11 @@ const MAX_WORD_SPLIT_DIFF = 3
 // atSpaces: 공백. atMeaning: 영문·한글 경계(영어/한글, 한글/영어: LG/이노텍, BNK/금융)와 그룹명 뒤(한화/비전). 공백과 그룹명 뒤는 두 줄의 글자 수 차이가 MAX_WORD_SPLIT_DIFF 이하인 자리만 두고, 영문·한글 경계는 차이와 상관없이 둔다.
 // atSuffix: 우선주·지주사 접미어 앞. all: 아무 자리.
 function splitCandidates(chars: string[], market: LabelMarket = 'korea') {
+  // 그룹 이름은 낱말 가운데를 끊지 않고 공백과 가운뎃점 뒤에서만 나눈다(광통/신이 아니라 글자를 줄인다).
+  if (market === 'group') {
+    const positions = Array.from({ length: Math.max(0, chars.length - 1) }, (_, k) => k + 1).filter(i => chars[i] === ' ' || chars[i - 1] === ' ' || chars[i - 1] === '·')
+    return { all: positions, atSpaces: positions, atMeaning: [], atSuffix: [] }
+  }
   if (market === 'japan') {
     const fullName = chars.join('')
     if (JAPAN_NO_SPLIT.has(fullName)) return { all: [], atSpaces: [], atMeaning: [], atSuffix: [] }

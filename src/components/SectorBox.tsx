@@ -1,4 +1,5 @@
 import { memo, useRef, type CSSProperties } from 'react'
+import GroupBox from './GroupBox'
 import StockBox from './StockBox'
 import { LinkIcon } from '@/components/icons/AppIcons'
 import type { PopupContent } from './Popup'
@@ -7,6 +8,7 @@ import { TAB_GAP, toJoEokDecimal, toPctSignedGrouped } from '@/utils/format'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import type { StockLabelMode } from '@/utils/heatmapTypes'
 import { isInDepthRange } from '@/utils/sectorDepth'
+import { REST_GROUP_ID } from '@/utils/mapGroupView'
 import { currencySuffix, type CurrencyUnit } from '@/utils/currencyUnit'
 
 interface Props {
@@ -54,6 +56,8 @@ interface Props {
   captureRowMetric?: 'weightedAvgChangeRate' | 'simpleAvgChangeRate'
   // 그룹명 앞 링크 아이콘의 색(지도 첫 화면 대분류에 링크가 있고 스위치가 켜져 있을 때만, 2026-12-23).
   linkColor?: string
+  // MAP 그룹 보기 — 맨 안쪽 그룹을 종목 대신 그룹 색 한 칸으로 그린다(2026-12-24 사용자 결정).
+  groupView?: boolean
 }
 
 // 절대 depth(트리 기준 실제 단계) → 배경/글자색. 배열 끝을 넘으면 마지막 값을 반복한다.
@@ -96,11 +100,15 @@ function SectorBox({
   depth = 0,
   captureRowMetric,
   linkColor,
+  groupView = false,
 }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   // 이 섹터까지의 전체 경로(루트부터) — 하이라이트 키와 하위로 넘길 ancestorPath에 그대로 쓴다.
   const sectorPath = `${ancestorPath}\u0000${sector.sectorName}`
   const sectorKey = `sector:${sectorPath}`
+  const isRestGroup = sector.sectorId === REST_GROUP_ID
+  // 그룹 보기의 한 칸. 맨 안쪽 그룹으로 들어가면(isSelf) 더 나눌 그룹이 없어 종목을 보여 준다.
+  const isGroupBox = groupView && !sector.isSelf && sector.subSectors.length === 0
   // 팝업이 이 섹터를 대상으로 떠 있는 동안 호버 오버레이를 고정해서 보여준다(index.css의 .is-pinned).
   const isPinned = highlightedKey === sectorKey
   // 업종 정보는 제외 버튼을 사용할 수 있도록 우클릭으로만 연다.
@@ -114,9 +122,9 @@ function SectorBox({
         `그룹 시총: ${toJoEokDecimal(sector.currentMarketValue / 100_000_000)}${currencySuffix(currencyUnit)}`,
       ],
       // 위 숫자는 제외한 업종·시가총액 구간을 뺀 종목만으로 계산한 값이다(업종 화면 표는 그룹 안 전체 종목). 안내 줄은 2026-12-09 사용자 요청으로 뺐다.
-      excludeSector: canExclude ? { id: sector.sectorId, name: sector.sectorName } : undefined,
+      excludeSector: canExclude && !isRestGroup ? { id: sector.sectorId, name: sector.sectorName } : undefined,
       // 드릴다운으로 들어온 자기 자신(isSelf)은 이미 들어와 있으니 들어가기 아이콘을 두지 않는다.
-      enterSector: sector.isSelf ? undefined : sector.sectorName,
+      enterSector: sector.isSelf || isRestGroup ? undefined : sector.sectorName,
       // 드릴다운으로 들어온 자기 자신은 한 단계 위다.
       sectorLevel: sector.isSelf ? absoluteDepth - 1 : absoluteDepth,
       targetKey: sectorKey,
@@ -199,7 +207,22 @@ function SectorBox({
           이 섹터 몫의 헤더 공간을 아예 안 비워둔다). 그 대신 실제 하위 섹터들이 이 자리를 이어받아
           맨 위(depth 0) 취급을 받는다(아래 subSectors map의 depth 전달 참고). isSelf는 헤더가 아예
           없어 우클릭도 못 받으므로(팝업 대상이 될 수 없음) hover 오버레이도 같이 생략한다. */}
-      {!sector.isSelf && sector.height >= sectorHeaderHeight(depth) && (
+      {isGroupBox && (
+        <GroupBox
+          name={sector.sectorName}
+          // 그룹명 옆에 동일 가중만 보이는 단계는 동일 가중, 그 밖에는 시총 가중 등락률을 쓴다(텔레그램 지도 문구와 같은 기준).
+          changeRate={isInDepthRange(simpleAvgDepthRange, depth) && !isInDepthRange(weightedAvgDepthRange, depth) ? sector.simpleAvgChangeRate : sector.weightedAvgChangeRate}
+          width={sector.width}
+          height={sector.height}
+          decimalPlaces={decimalPlaces}
+          colorScale={colorScale}
+          isPinned={isPinned}
+          linkColor={linkColor}
+          onSelect={isRestGroup ? undefined : () => { if (boxRef.current) onSelectSector(sector.sectorName, boxRef.current.getBoundingClientRect()) }}
+          onOpenPopup={() => { if (boxRef.current) openSectorPopup(boxRef.current) }}
+        />
+      )}
+      {!isGroupBox && !sector.isSelf && sector.height >= sectorHeaderHeight(depth) && (
         <>
           {/* 헤더를 hover(또는 팝업이 뜬 채 고정)했을 때 섹터 박스 전체를 옅게 덮는 오버레이. 표시
               여부는 순수 CSS(:has())로 판정한다(index.css) — 헤더 :hover/:focus-visible 자체를
@@ -296,9 +319,10 @@ function SectorBox({
           strongIndustryColor={strongIndustryColor}
           depthOffset={depthOffset}
           depth={sector.isSelf ? depth : depth + 1}
+          groupView={groupView}
         />
       ))}
-      {sector.boxes.map(box => (
+      {!isGroupBox && sector.boxes.map(box => (
         <StockBox
           key={box.item.stockCode}
           item={box.item}

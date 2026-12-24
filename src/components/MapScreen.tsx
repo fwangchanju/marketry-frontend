@@ -44,6 +44,8 @@ import { reportClientMetric } from '@/utils/clientMetrics'
 import { preloadCaptureFonts } from '@/utils/captureFonts'
 import { collectHiddenReasons } from '@/utils/hiddenStockReason'
 import MapStockSearch, { MapStockSearchChip, MapStockSearchMobileButton } from '@/components/MapStockSearch'
+import MapGroupViewButton from '@/components/MapGroupViewButton'
+import { toGroupViewGroups } from '@/utils/mapGroupView'
 import SectorLinkEditor, { SectorLinkToolbarButton } from '@/components/SectorLinkEditor'
 import type { HeatmapFocus } from '@/utils/heatmapFocus'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
@@ -158,6 +160,9 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const captureRowMetric = isInDepthRange(simpleAvgDepthRange, 0) && !isInDepthRange(weightedAvgDepthRange, 0)
     ? 'simpleAvgChangeRate'
     : 'weightedAvgChangeRate'
+  // 그룹 보기(툴바 아이콘) — PC MAP에서만 쓰는 이 브라우저의 화면 취향이다. MOBILE 화면과 텔레그램 지도는 늘 종목 지도다(2026-12-24 사용자 결정).
+  const [storedGroupView, setGroupView] = useLocalPersistedState('map.groupView', false)
+  const isGroupView = storedGroupView === true && !isMobileFrameVisible
   const [isMobileCaptureReady, setIsMobileCaptureReady] = useState(false)
   // null이 아니면 Heatmap이 해당 뎁스로 줄어드는 줌아웃 애니메이션을 재생하고, 끝나면
   // handleZoomOutComplete를 불러서 실제 이동을 한다 — 애니메이션 도중엔 path/groups를 먼저 바꾸지 않는다.
@@ -170,7 +175,9 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   // 드릴다운해서 대분류 하나로 들어가면(path.length = 1) 이미 한 단계를 내려온 것이라, 그 안에서는 남은 단계(설정값 - path.length)만 보인다.
   // 다만 들어간 업종의 바로 아래 한 단계는 항상 보여야 하므로 최소 1단계다. 드릴다운 상태에서는 헤더를 그리지 않는 자기 자신은
   // 단계로 세지 않고 그 자식부터 1단계로 센다. 설정(3-1)이 꺼져 있으면 제한이 없다. 거래소 분류는 시장 어댑터가 대분류(1단계)로 제한한다.
-  const effectiveMaxDepth = maxDepth != null && maxDepth > 0 ? Math.max(1, maxDepth - path.length) : maxDepth
+  const limitedMaxDepth = maxDepth != null && maxDepth > 0 ? Math.max(1, maxDepth - path.length) : maxDepth
+  // 분류 깊이가 '끄기'면 그릴 그룹이 없으므로 그룹 보기에서는 한 단계를 보여 준다.
+  const effectiveMaxDepth = isGroupView && limitedMaxDepth === 0 ? 1 : limitedMaxDepth
   // 뎁스 0("끄기")은 limitDepth로 표현할 수 없다(그 함수는 항상 최소 1뎁스 = 대분류 박스 하나는
   // 남긴다) — 완전 평탄화는 별도로 처리한다: 지금 보이는 위치 아래 종목을 전부 하나로 모아
   // isSelf 처리되는 합성 섹터 하나로 만들어서, 대분류 헤더까지 포함해 아무 섹터 박스도
@@ -193,6 +200,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const stockMoves = stockMoveEnabled && stockMoveState.scope === stockMoveScope ? stockMoveState.moves : NO_STOCK_MOVES
   const groups = applyStockMoves(baseGroups, stockMoves)
   const visibleItems = collectItems(groups)
+  // 그룹 보기에서 맨 안쪽 그룹에 들어가면 나눌 그룹이 없어 그 그룹의 종목을 그대로 보여 준다.
+  const shownGroups = isGroupView ? toGroupViewGroups(groups) : groups
   const tagById = useMemo(() => sectorTagsById(rootNodes, map.sectorTags), [rootNodes, map.sectorTags])
   const handleChangeSectorTag = (sectorId: number, tag: number | null) => {
     const sector = rootNodes.find(node => node.sectorId === sectorId)
@@ -268,6 +277,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const handleSearchSelect = (stockCode: string) => {
     setIsSearchOpen(false)
     if (path.length > 0 && !visibleItems.some(item => item.stockCode === stockCode)) reset()
+    // 그룹 보기에는 종목이 없으므로 종목 지도로 바꿔서 찾아 준다.
+    if (isGroupView) setGroupView(false)
     setSearchFocus({ stockCode })
   }
   const searchButtonProps = { isOpen: canSearch, disabled: isSearchDisabled, onToggle: () => setIsSearchOpen(open => !open), buttonRef: searchButtonRef }
@@ -333,7 +344,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     return () => window.clearTimeout(timeoutId)
   }, [canPreloadCaptureFonts, routeMarket, mainRef])
   // PC 툴바. 화면에서는 이 자리에, MOBILE 판에서는 캡처와 같은 방식으로 복제할 원본으로 쓴다.
-  const mapToolbarNode = <Toolbar><MarketToolbar page="MAP" market={market} menu={menu} leadingIcon={isMobileMapFrame || isMobileCaptureMode ? null : <SectorLinkToolbarButton {...linkButtonProps} />} right={isMobileMapFrame ? null : (
+  const mapToolbarNode = <Toolbar><MarketToolbar page="MAP" market={market} menu={menu} leadingIcon={isMobileMapFrame || isMobileCaptureMode ? null : <><SectorLinkToolbarButton {...linkButtonProps} /><MapGroupViewButton isOn={isGroupView} onToggle={() => setGroupView(!isGroupView)} /></>} right={isMobileMapFrame ? null : (
     // 캡처는 화면의 폭을 그대로 옮기고 돋보기만 뺀다. 오른쪽에 붙여야 빈 돋보기 자리 때문에 분류 배지가 밀리지 않는다.
     <span data-capture-fit className="flex min-w-0 items-center justify-end gap-1">
       {!isMobileCaptureMode && <MapStockSearchChip {...searchButtonProps} />}
@@ -365,7 +376,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                 path={path}
                 marketLabel={label}
                 heatmapProps={{
-                  groups,
+                  groups: shownGroups,
+                  groupView: isGroupView,
                   selfSectorName: isFullyFlattened ? FLAT_GROUP_NAME : (currentNode?.sectorName ?? null),
                   depth: path.length,
                   // 실제 MOBILE 화면은 그룹 팝업의 › 아이콘으로 그룹에 들어가고, 경로 줄 이름·뒤로가기로 올라온다(2026-12-09 사용자 결정). 캡처는 그대로 움직이지 않는다.
@@ -565,7 +577,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           <div className="flex min-h-0 flex-1 flex-col">
             {/* 바깥 main-settings-row에서 양옆·설정창 사이 여백을 관리한다. */}
             <Heatmap
-              groups={groups}
+              groups={shownGroups}
+              groupView={isGroupView}
               selfSectorName={isFullyFlattened ? FLAT_GROUP_NAME : (currentNode?.sectorName ?? null)}
               depth={path.length}
               onSelectSector={enterSector}
