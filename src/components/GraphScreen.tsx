@@ -334,26 +334,28 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   )
 }
 
-// 선 위에 마우스를 올리면 두 칸 모두 같은 시각에 세로 점선을 세운다. 두 칸은 같은 시장이라 시각이 같다. 자세히 칸의 큰 그래프도 같은 시각을 가리킨다.
+// 두 칸짜리 선 그래프는 선 위에 마우스를 올리면 두 칸 모두 같은 시각에 세로 점선을 세운다. 두 칸은 같은 시장이라 시각이 같다.
+// 큰 그래프가 있으면 그 위에서만 점선을 세우고, 두 목록에는 점선과 시각을 두지 않는다(2026-12-25 사용자 결정).
 function moveFlowCursors(event: MouseEvent<HTMLElement>, slotCount: number, slotLabels: readonly string[], slots: FlowSlotStore) {
+  const plot = event.currentTarget.querySelector('[data-flow-plot]')?.getBoundingClientRect()
+  if (plot) {
+    const plotSlot = event.clientY >= plot.top && event.clientY <= plot.bottom ? flowSlotAt(event.clientX, plot, slotCount) : null
+    slots.set(plotSlot !== null && slotLabels[plotSlot] !== undefined ? plotSlot : null)
+    return
+  }
   const lists = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-flow-list]')].flatMap(list => {
     const line = list.querySelector<HTMLElement>('[data-flow-cursor]')
     const chart = list.querySelector('[data-flow-line] svg')?.getBoundingClientRect()
     const rows = list.querySelectorAll('[data-graph-row]')
     if (!line || !chart || rows.length === 0) return []
-    // 스크롤로 가려진 줄에는 점선을 세우지 않는다(목록 아래에 다른 목록이 있다).
-    const view = list.closest('.scroll-area-viewport')?.getBoundingClientRect()
-    return [{ line, chart, area: list.getBoundingClientRect(), top: Math.max(rows[0].getBoundingClientRect().top, view?.top ?? -Infinity), bottom: Math.min(rows[rows.length - 1].getBoundingClientRect().bottom, view?.bottom ?? Infinity) }]
+    return [{ line, chart, area: list.getBoundingClientRect(), top: rows[0].getBoundingClientRect().top, bottom: rows[rows.length - 1].getBoundingClientRect().bottom }]
   })
-  const plot = event.currentTarget.querySelector('[data-flow-plot]')?.getBoundingClientRect()
-  const plotSlot = plot && event.clientY >= plot.top && event.clientY <= plot.bottom ? flowSlotAt(event.clientX, plot, slotCount) : null
-  const slot = plotSlot ?? lists.reduce<number | null>((found, { chart, top, bottom }) => found ?? (event.clientY >= top && event.clientY <= bottom ? flowSlotAt(event.clientX, chart, slotCount) : null), null)
+  const slot = lists.reduce<number | null>((found, { chart, top, bottom }) => found ?? (event.clientY >= top && event.clientY <= bottom ? flowSlotAt(event.clientX, chart, slotCount) : null), null)
   const label = slot === null ? undefined : slotLabels[slot]
   if (slot === null || label === undefined) {
     hideFlowCursors(event, slots)
     return
   }
-  slots.set(slot)
   for (const list of lists) placeFlowCursor(list.line, { ...list, slot, slotCount, label, mouseY: event.clientX >= list.chart.left && event.clientX <= list.chart.right ? event.clientY : null })
 }
 

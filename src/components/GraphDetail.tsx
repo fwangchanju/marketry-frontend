@@ -26,11 +26,11 @@ interface DetailRow {
   onOpen: () => void
 }
 
-// PC GRAPH 선 그래프의 화면 — 왼쪽 위아래에 그룹 흐름과 그룹 내 종목 목록을 반씩 두고, 오른쪽 전체에 고른 그룹의 큰 선 그래프를 둔다(2026-12-25 사용자 결정, 모든 그룹은 막대 화면에서 한눈에 본다).
+// PC GRAPH 선 그래프의 화면 — 왼쪽에 고른 그룹의 큰 선 그래프를 두고, 오른쪽 위아래에 그룹 흐름과 그룹 내 종목 목록을 반씩 둔다(2026-12-25 사용자 결정, 모든 그룹은 막대 화면에서 한눈에 본다).
 // 그룹·종목·지수의 선을 늘 겹쳐 보인다. 비교하는 선은 눌러서 고른 줄이고, 고르기 전에는 종목 맨 윗줄이다. 마우스를 올리는 것만으로는 바뀌지 않는다.
 export default function GraphDetail({ root, renderGroups, rowCount, badge, indexes, slotCount, slotLabels, slots, colorScale, order, action, groupValueOf, groupSeriesOf, itemsOf, stockValueOf, stockSeriesOf, onOpenStock }: {
   root: HeatmapSectorNode
-  // 왼쪽 위의 그룹 목록. 줄 높이와 목록 높이는 이 화면이 정한다.
+  // 오른쪽 위의 그룹 목록. 줄 높이와 목록 높이는 이 화면이 정한다.
   renderGroups: (rowHeight: number, listHeight: number) => ReactNode
   // 그룹 줄 수. 그룹이 많으면 줄을 낮춘다.
   rowCount: number
@@ -81,8 +81,8 @@ export default function GraphDetail({ root, renderGroups, rowCount, badge, index
   const groupListRows = Math.ceil(listRows / 2)
   return (
     <section ref={ref} aria-label={`${root.sectorName} 자세히`} data-graph-detail className="relative min-h-[320px] min-w-0 flex-1">
-      {/* 두 목록의 길이가 화면 높이를 늘리지 않게 띄워 둔다. */}
-      <div className="absolute inset-0 flex gap-4">
+      {/* 두 목록의 길이가 화면 높이를 늘리지 않게 띄워 둔다. 큰 그래프가 왼쪽, 목록이 오른쪽이다(2026-12-25 사용자 결정). 키보드 순서는 고르는 목록이 먼저다. */}
+      <div className="absolute inset-0 flex flex-row-reverse gap-4">
         <div className="flex min-w-[440px] shrink-0 basis-[36%] flex-col">
           {height > 0 && renderGroups(rowHeight, groupListRows * rowHeight)}
           <DetailList key={root.sectorId} rows={stocks} listHeight={(listRows - groupListRows) * rowHeight} {...{ action, rowHeight, slotCount, colorScale, badge }} selectedKey={compared?.key ?? null} onPin={key => setPin({ rootId: root.sectorId, key })} />
