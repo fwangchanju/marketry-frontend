@@ -73,7 +73,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
             <div
               key={row.key}
               data-graph-row={row.key}
-              className={`${rowClass} ${pinnedKey === row.key || hoveredKey === row.key || pickedKey === row.key ? 'bg-ui-white/10' : ''} ${row.onPick ? 'cursor-pointer' : ''}`}
+              className={`${rowClass} ${pickedKey === row.key ? 'bg-[var(--brand)]/20' : pinnedKey === row.key || hoveredKey === row.key ? 'bg-ui-white/10' : ''} ${row.onPick ? 'cursor-pointer' : ''}`}
               onMouseEnter={() => onHover(row.key)}
               onClick={row.onPick}
               onContextMenu={row.onOpenMenu && (event => {
