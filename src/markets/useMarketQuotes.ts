@@ -9,7 +9,7 @@ import { INFREQUENT_DATA_CACHE, MARKET_DATA_CACHE } from '@/hooks/cacheConfig'
 export type MarketQuote = { stockCode: string; currentPrice: number; lastPrice: number; changeRate: number; totalMarketValue: number; closeVerified?: boolean | null }
 export type MarketQuoteSnapshot = { snapshotTime: string | null; quotes: MarketQuote[] }
 // listing: 대만의 상장(TWSE)·장외(TPEx). STOCK 표가 장외 종목명을 다른 색으로 쓰는 데 쓴다.
-export type ListedStock = { symbol: string; name: string; listing?: 'TWSE' | 'TPEX'; industry?: string }
+export type ListedStock = { symbol: string; name: string; listing?: 'TWSE' | 'TPEX'; industry?: string; adr?: boolean }
 
 const segmentOf = (market: SnapshotMarket) => snapshotMarketInfo(market).routeSegment
 

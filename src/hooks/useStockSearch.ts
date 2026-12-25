@@ -1,6 +1,7 @@
 import { useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
 import type { HeatmapSectorNode } from '@/types/api'
 import type { ChartStock } from '@/utils/chartTreeLookup'
+import { withAdrLabel } from '@/utils/adrLabel'
 import { createStockMatcher } from '@/utils/stockSearch'
 
 // 검색어 없이 열기만 했을 때 보여 주는 종목 수 — 시가총액 상위(2026-12-09 사용자 요청).
@@ -8,12 +9,12 @@ const DEFAULT_ROWS = 30
 // 검색어 길이 한도 — 종목 하나를 찾는 칸이라 쉼표로 여러 개를 잇지 않는다.
 export const STOCK_SEARCH_QUERY_MAX_LENGTH = 30
 
-export type StockSearchRow = ChartStock & { alias: string | null; marketValue: number }
+export type StockSearchRow = ChartStock & { alias: string | null; marketValue: number; isAdr?: boolean }
 
 function collectRows(nodes: readonly HeatmapSectorNode[], parents: string[] = [], rows: StockSearchRow[] = []): StockSearchRow[] {
   for (const node of nodes) {
     const path = [...parents, node.sectorName]
-    for (const item of node.items) rows.push({ code: item.stockCode, name: item.stockName, alias: item.alias, sectorPath: path, marketValue: item.totalMarketValue })
+    for (const item of node.items) rows.push({ code: item.stockCode, name: item.stockName, alias: item.alias, sectorPath: path, marketValue: item.totalMarketValue, isAdr: item.isAdr })
     collectRows(node.children, path, rows)
   }
   return rows
@@ -29,7 +30,7 @@ export function useStockSearch(nodes: readonly HeatmapSectorNode[] | undefined, 
   const results = useMemo(() => {
     if (query.trim() === '') return rows.slice(0, DEFAULT_ROWS)
     // 분류 이름(대·중·소분류)으로도 찾는다 — '삼성 그룹'을 치면 그 그룹 종목이 모두 나온다(STOCK 표 검색과 같다).
-    const matches = createStockMatcher<StockSearchRow>(query, row => ({ name: row.name, code: row.code, alias: row.alias, labels: row.sectorPath }))
+    const matches = createStockMatcher<StockSearchRow>(query, row => ({ name: withAdrLabel(row.name, row.isAdr), code: row.code, alias: row.alias, labels: row.sectorPath }))
     return rows.filter(matches)
   }, [rows, query])
 

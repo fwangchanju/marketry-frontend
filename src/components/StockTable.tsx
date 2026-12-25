@@ -28,6 +28,7 @@ import { buildSectorParentHints } from '@/utils/sectorFilterHints'
 import { sectorNamesByDepth, sortByMarketValue, type SectorStats } from '@/utils/sectorOrder'
 import { readSettingStorage, writeSettingStorage } from '@/utils/settingsStorageGate'
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
+import { withAdrLabel } from '@/utils/adrLabel'
 import { STOCK_SEARCH_MAX_LENGTH, createStockMatcher } from '@/utils/stockSearch'
 import { STOCK_HEADER_ROW_PX, STOCK_ROW_PX, pinnedStockColumns, stockColumnWidthsTotal, type StockColumnKey, type StockColumnWidths } from '@/utils/stockTableColumns'
 import { SettingItemBody } from '@/components/settings/SettingItemParts'
@@ -45,6 +46,8 @@ export interface StockRow {
   path: readonly [string, string, string]
   // 마켓을 색으로 구분하는 종목인지.
   accent: boolean
+  // 미국 예탁증서(ADR)인지. 이름 뒤에 표시가 붙고 그 글자로도 검색된다. 고치는 이름에는 들어가지 않는다.
+  isAdr?: boolean
   cells: Partial<Record<StockColumnKey, string>>
   // 열에 보이지 않지만 검색에 걸리는 이름.
   searchLabel?: string
@@ -144,7 +147,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
   // 검색 — 이름·코드·둘째 이름·분류명을 대소문자·공백 무시와 초성으로 찾는다.
   const trimmed = query.trim()
   const searched = useMemo(() => (trimmed ? rows.filter(createStockMatcher<StockRow>(trimmed, row => ({
-    name: row.name, code: row.code, alias: row.alias, labels: [...row.path, row.searchLabel ?? null],
+    name: withAdrLabel(row.name, row.isAdr), code: row.code, alias: row.alias === null ? null : withAdrLabel(row.alias, row.isAdr), labels: [...row.path, row.searchLabel ?? null],
   }))) : rows), [rows, trimmed])
   const filterValueOf = useCallback((row: StockRow, key: StockFilterKey): string => {
     const level = LEVELS.findIndex(item => item.key === key)
@@ -490,7 +493,7 @@ function StockTableRow({ row, columns, colSpanOf, isSelected, rowProps, editor, 
     <tr {...rowProps} className={rowProps ? 'cursor-pointer' : undefined} onMouseEnter={() => setIsRowHovered(true)} onMouseLeave={() => setIsRowHovered(false)}>
       <SheetSelectCell label={`${row.name} 선택`} checked={isSelected} disabled={!editor} className={plainClass} />
       {columns.map(column => column.isNameEdit && editor?.nameEdit ? (
-        <NameCell key={column.key} value={row.alias} label={editor.nameEdit.label(row)} maxLength={editor.nameEdit.maxLength} onSubmit={value => editor.nameEdit?.submit(row, value)} {...cellProps('name')} />
+        <NameCell key={column.key} value={row.alias} shownValue={column.text(row)} label={editor.nameEdit.label(row)} maxLength={editor.nameEdit.maxLength} onSubmit={value => editor.nameEdit?.submit(row, value)} {...cellProps('name')} />
       ) : (
         <td key={column.key} colSpan={colSpanOf(column)} className={`${ALIGN_CLASS[column.align]} ${column.accent && row.accent ? 'text-[var(--brand)]' : 'text-ui-muted'} ${plainClass}`}>{column.text(row)}</td>
       ))}
@@ -502,8 +505,10 @@ function StockTableRow({ row, columns, colSpanOf, isSelected, rowProps, editor, 
 }
 
 // 고칠 수 있는 이름 칸. 누르면 입력창이 되고 Enter로 저장, Escape로 취소한다.
-function NameCell({ value, label, maxLength, onSubmit, isHighlighted, rowHoverClass, onHoverStart, onHoverEnd, onEditingChange }: {
+function NameCell({ value, shownValue, label, maxLength, onSubmit, isHighlighted, rowHoverClass, onHoverStart, onHoverEnd, onEditingChange }: {
   value: string | null
+  // 고치지 않을 때 보이는 글자(ADR 표시가 붙을 수 있다).
+  shownValue: string
   label: string
   maxLength: number
   onSubmit: (value: string | null) => void
@@ -551,7 +556,7 @@ function NameCell({ value, label, maxLength, onSubmit, isHighlighted, rowHoverCl
       onMouseLeave={onHoverEnd}
       onClick={event => { event.stopPropagation(); setDraft(value ?? ''); onEditingChange(true); onHoverEnd() }}
     >
-      {value ?? '-'}
+      {shownValue}
     </td>
   )
 }

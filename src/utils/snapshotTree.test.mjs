@@ -93,3 +93,10 @@ test('그 시각에 시세가 없는 종목은 그리지 않는다', () => {
   const tree = buildSnapshotTree([stock('1111'), stock('2222')], sectors, {}, {}, [quote('1111')], TIME)
   assert.deepEqual(tree.find(node => node.sectorName === '미분류').items.map(item => item.stockCode), ['1111'])
 })
+
+test('미국 예탁증서 종목은 이름을 그대로 두고 표시용 값만 붙인다', () => {
+  const tree = buildSnapshotTree([{ ...stock('TSM'), isAdr: true }, stock('AAPL')], sectors, {}, { TSM: 'TSMC' }, [quote('TSM'), quote('AAPL')], TIME)
+  const [tsm, aapl] = tree.find(node => node.sectorName === '미분류').items
+  assert.deepEqual([tsm.stockName, tsm.isAdr], ['TSMC', true])
+  assert.equal(aapl.isAdr, undefined)
+})
