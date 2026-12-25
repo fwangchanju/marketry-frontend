@@ -18,6 +18,8 @@ const ROW_MIN = 26
 const ROW_MAX = 46
 // 위쪽 큰 그래프가 차지하는 높이 비율. 줄 높이의 배수로 맞춰 아래 목록이 왼쪽 그룹 줄과 나란하다.
 const CHART_RATIO = 0.44
+// 이 칸이 이보다 넓으면 종목 목록을 오른쪽에 위아래로 길게 세운다. 좁으면 하위 그룹 옆에 둔다.
+const TALL_STOCKS_MIN_WIDTH = 700
 
 interface DetailRow {
   key: string
@@ -58,7 +60,7 @@ export default function GraphDetail({ root, path, onChangePath, rowCount, showSu
   onOpenStock: (item: HeatmapItem, sectorPath: string[]) => void
 }) {
   const ref = useRef<HTMLElement>(null)
-  const { height } = useElementSize(ref)
+  const { width, height } = useElementSize(ref)
   const nodes = useMemo(() => detailNodes(root, path), [root, path])
   const node = nodes[nodes.length - 1]
   const [hovered, setHovered] = useState<string | null>(null)
@@ -85,7 +87,10 @@ export default function GraphDetail({ root, path, onChangePath, rowCount, showSu
   const rowOf = (key: string | null) => (key === null ? undefined : groups.find(row => row.key === key) ?? stocks.find(row => row.key === key))
   const currentKey = `group:${node.sectorId}`
   // 지금 보는 그룹 자신과는 비교하지 않는다.
-  const compared = [rowOf(hovered), rowOf(pinned)].find(row => row && row.key !== currentKey) ?? stocks[0]
+  const otherRowOf = (key: string | null) => (key === currentKey ? undefined : rowOf(key))
+  // 골라 둔 줄은 다른 줄에 마우스를 올려도 선택 색이 남는다.
+  const selected = otherRowOf(pinned) ?? stocks[0]
+  const compared = otherRowOf(hovered) ?? selected
   const group = useMemo(() => ({ key: `group:${node.sectorId}`, name: node.sectorName, value: groupValueOf(node) ?? 0, series: groupSeriesOf(node) }), [node, groupValueOf, groupSeriesOf])
   const others = useMemo<FlowCompareLine[]>(() => [
     ...(index ? [index] : []),
@@ -98,11 +103,17 @@ export default function GraphDetail({ root, path, onChangePath, rowCount, showSu
   const totalRows = Math.max(1, Math.floor(rowsHeight / rowHeight + 0.01))
   const chartRows = Math.max(3, Math.round(totalRows * CHART_RATIO))
   const listHeight = Math.max(rowHeight * 2, (totalRows - chartRows - 1) * rowHeight)
-  const listProps = { rowHeight, listHeight, slotCount, colorScale, badge, currentKey, comparedKey: compared?.key ?? null, onHover: setHovered, onPin: setPinned }
+  const isTall = width >= TALL_STOCKS_MIN_WIDTH
+  // 종목을 세우면 하위 그룹이 없을 때 큰 그래프가 아래까지 쓴다. 종목 칸의 자리는 그대로다.
+  const hasGroupList = isTall ? groups.length > 0 : showSubgroups
+  const chartHeight = (isTall && !hasGroupList ? totalRows : chartRows) * rowHeight
+  const listProps = { rowHeight, listHeight, slotCount, colorScale, badge, currentKey, selectedKey: selected?.key ?? null, comparedKey: compared?.key ?? null, onHover: setHovered, onPin: setPinned }
+  const stockList = <DetailList title="그룹 내 종목" rows={stocks} action={action} isTall={isTall} {...listProps} listHeight={isTall ? totalRows * rowHeight : listHeight} />
   return (
     <section ref={ref} aria-label={`${node.sectorName} 자세히`} data-graph-detail className="relative min-w-0 flex-1 pl-4">
       {/* 이 칸의 높이가 왼쪽 칸을 늘리지 않게 띄워 둔다. */}
-      <div className="absolute inset-0 left-4 flex flex-col">
+      <div className="absolute inset-0 left-4 flex gap-4">
+        <div className="flex min-w-0 flex-[3] flex-col">
         <div className="mb-1 flex h-7 min-w-0 shrink-0 items-center">
           {/* 배지는 다른 칸처럼 칸의 내용을 말하고, 고른 그룹의 이름은 배지 옆에 둔다(2026-12-25 사용자 결정). */}
           <h2 className={`mr-1.5 ${badge.badgeClassName ?? FRAME_BADGE_CLASS}`} style={badge.badgeStyle}>흐름 비교</h2>
@@ -114,13 +125,17 @@ export default function GraphDetail({ root, path, onChangePath, rowCount, showSu
           ))}
           <span className="min-w-0 truncate px-1 text-[15px] font-bold text-ui-white">{node.sectorName}</span>
         </div>
-        <div className="shrink-0" style={{ height: chartRows * rowHeight }}>
-          <FlowCompareChart group={group} others={others} upColor={resolveHeatmapExtremeColor(1, colorScale)} downColor={resolveHeatmapExtremeColor(-1, colorScale)} slotCount={slotCount} slotLabels={slotLabels} slots={slots} />
+          <div className="shrink-0" style={{ height: chartHeight }}>
+            <FlowCompareChart group={group} others={others} upColor={resolveHeatmapExtremeColor(1, colorScale)} downColor={resolveHeatmapExtremeColor(-1, colorScale)} slotCount={slotCount} slotLabels={slotLabels} slots={slots} />
+          </div>
+          {(hasGroupList || !isTall) && (
+            <div className="flex gap-4">
+              {hasGroupList && <DetailList title="하위 그룹" rows={groups} emptyMessage="하위 그룹이 없습니다." {...listProps} />}
+              {!isTall && stockList}
+            </div>
+          )}
         </div>
-        <div className="flex gap-4" onMouseLeave={() => setHovered(null)}>
-          {showSubgroups && <DetailList title="하위 그룹" rows={groups} emptyMessage="하위 그룹이 없습니다." {...listProps} />}
-          <DetailList title="그룹 내 종목" rows={stocks} action={action} {...listProps} />
-        </div>
+        {isTall && <div className="flex min-w-0 flex-[2]">{stockList}</div>}
       </div>
     </section>
   )
@@ -131,6 +146,8 @@ interface ListProps {
   action?: ReactNode
   rows: DetailRow[]
   emptyMessage?: string
+  // 제목이 이 칸의 맨 위 제목 줄에 놓이는지.
+  isTall?: boolean
   rowHeight: number
   listHeight: number
   slotCount: number
@@ -138,15 +155,17 @@ interface ListProps {
   badge: ReturnType<typeof frameBadgeStyle>
   // 하위 그룹 목록에서 지금 보는 그룹.
   currentKey: string
+  // 눌러 고정한 줄. 없으면 종목 맨 윗줄.
+  selectedKey: string | null
   comparedKey: string | null
   onHover: (key: string | null) => void
   onPin: (key: string) => void
 }
 
-function DetailList({ title, action, rows, emptyMessage, rowHeight, listHeight, badge, currentKey, comparedKey, ...rowProps }: ListProps) {
+function DetailList({ title, action, rows, emptyMessage, isTall = false, rowHeight, listHeight, badge, currentKey, selectedKey, comparedKey, ...rowProps }: ListProps) {
   return (
-    <div className="@container min-w-0 flex-1">
-      <div className="flex items-center gap-2 border-t border-ui-white/10" style={{ height: rowHeight }}>
+    <div className="@container min-w-0 flex-1" onMouseLeave={() => rowProps.onHover(null)}>
+      <div className={`flex items-center gap-2 ${isTall ? 'mb-1 h-7' : 'border-t border-ui-white/10'}`} style={isTall ? undefined : { height: rowHeight }}>
         <h3 className={badge.badgeClassName ?? FRAME_BADGE_CLASS} style={badge.badgeStyle}>{title}</h3>
         <span className="text-[13px] text-ui-muted tabular-nums">{rows.length}</span>
         {action && <div className="ml-auto">{action}</div>}
@@ -154,7 +173,7 @@ function DetailList({ title, action, rows, emptyMessage, rowHeight, listHeight, 
       <div className="relative" style={{ height: listHeight }}>
         {rows.length === 0 && emptyMessage && <EmptyMessage message={emptyMessage} topClass="top-0" />}
         <ScrollArea overlay scrollLabel={`${title} 목록`} className="h-full" contentClassName="min-h-full">
-          {rows.map(row => <DetailListRow key={row.key} row={row} rowHeight={rowHeight} isCurrent={row.key === currentKey} isCompared={row.key === comparedKey} {...rowProps} />)}
+          {rows.map(row => <DetailListRow key={row.key} row={row} rowHeight={rowHeight} isCurrent={row.key === currentKey} isSelected={row.key === selectedKey} isCompared={row.key === comparedKey} {...rowProps} />)}
         </ScrollArea>
       </div>
     </div>
@@ -162,13 +181,13 @@ function DetailList({ title, action, rows, emptyMessage, rowHeight, listHeight, 
 }
 
 // 칸이 250px보다 좁으면 선을 빼고 이름과 등락률만 보인다.
-const DetailListRow = memo(function DetailListRow({ row, rowHeight, isCurrent, isCompared, slotCount, colorScale, onHover, onPin }: Pick<ListProps, 'rowHeight' | 'slotCount' | 'colorScale' | 'onHover' | 'onPin'> & { row: DetailRow; isCurrent: boolean; isCompared: boolean }) {
+const DetailListRow = memo(function DetailListRow({ row, rowHeight, isCurrent, isSelected, isCompared, slotCount, colorScale, onHover, onPin }: Pick<ListProps, 'rowHeight' | 'slotCount' | 'colorScale' | 'onHover' | 'onPin'> & { row: DetailRow; isCurrent: boolean; isSelected: boolean; isCompared: boolean }) {
   return (
-    <div data-detail-row={row.key} aria-current={isCurrent || undefined} className={`flex cursor-pointer items-center gap-2 border-t border-ui-white/10 text-[15px] ${isCurrent || isCompared ? 'bg-ui-white/10' : ''}`} style={{ height: rowHeight }} onMouseEnter={() => onHover(row.key)} onClick={() => onPin(row.key)}>
+    <div data-detail-row={row.key} aria-current={isCurrent || undefined} className={`flex cursor-pointer items-center gap-2 border-t border-ui-white/10 text-[15px] ${isCurrent || isSelected ? 'bg-[var(--brand)]/20' : isCompared ? 'bg-ui-white/10' : ''}`} style={{ height: rowHeight }} onMouseEnter={() => onHover(row.key)} onClick={() => onPin(row.key)}>
       <div className={`flex w-[116px] shrink-0 @max-[250px]:w-auto @max-[250px]:min-w-0 @max-[250px]:flex-1 ${GRAPH_NAME_CELL_CLASS}`}>
         <button type="button" onClick={event => { event.stopPropagation(); row.onOpen() }} className={`min-w-0 max-w-full cursor-pointer truncate border-0 bg-transparent px-1 py-0 font-bold text-ui-white hover:bg-ui-white/35 focus-visible:outline focus-visible:outline-ui-white ${GRAPH_NAME_TEXT_CLASS}`}>{row.name}</button>
       </div>
-      <button type="button" aria-label={`${row.name} 비교`} aria-pressed={isCompared} className="block @max-[250px]:hidden h-full min-w-0 flex-1 cursor-pointer border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-ui-white">
+      <button type="button" aria-label={`${row.name} 비교`} aria-pressed={isSelected} className="block @max-[250px]:hidden h-full min-w-0 flex-1 cursor-pointer border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-ui-white">
         <FlowLine series={row.series} slotCount={slotCount} upColor={resolveHeatmapExtremeColor(1, colorScale)} downColor={resolveHeatmapExtremeColor(-1, colorScale)} />
       </button>
       <FlowValue value={row.value} colorScale={colorScale} decimalPlaces={1} className="w-[60px] text-[15px]" />
