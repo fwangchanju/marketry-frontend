@@ -43,31 +43,35 @@ export function SettingsMemberInfoPopover({ onClose }: { onClose: () => void }) 
       <table className="w-full border-collapse text-[13px]">
         <thead>
           <tr className="border-b border-ui-border text-ui-muted">
-            <th className="py-1.5 text-left font-semibold">항목</th>
-            <th className="w-16 py-1.5 text-center font-semibold">비회원</th>
-            <th className="w-16 py-1.5 text-center font-semibold">회원</th>
+            <th className="pt-1.5 pb-3 text-left font-semibold">항목</th>
+            <th className="w-16 pt-1.5 pb-3 text-center font-semibold">비회원</th>
+            <th className="w-16 pt-1.5 pb-3 text-center font-semibold">회원</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map(row => [
+          {rows.map((row, index) => [
+            // 구분선은 묶음 사이에만 두고 위아래를 12px로 맞춘다(2026-12-25 사용자 결정). 항목 줄의 아래 여백 3px에 9px을 더한다. 항목 줄 간격은 25px이다.
+            row.group && index > 0 && <tr key={`${row.group}-gap`} aria-hidden="true"><td colSpan={3} className="h-[9px] p-0" /></tr>,
             row.group && (
-              <tr key={`${row.group}-group`}>
-                <td colSpan={3} className="pt-3 pb-1 text-[12px] font-bold text-brand">{row.group}</td>
+              <tr key={`${row.group}-group`} className={index > 0 ? 'border-t border-ui-border' : undefined}>
+                <td colSpan={3} className="pt-3 pb-1 text-[13px] font-bold text-brand">{row.group}</td>
               </tr>
             ),
-            <tr key={row.label} className="border-b border-ui-border/60 last:border-b-0">
-              <td className="py-1.5">{row.label}</td>
-              <td className="py-1.5 text-center">{row.guest ? CHECK : NONE}</td>
-              <td className="py-1.5 text-center">{CHECK}</td>
+            <tr key={row.label}>
+              <td className="py-[3px] leading-[19px]">{row.label}</td>
+              <td className="py-[3px] text-center leading-[19px]">{row.guest ? CHECK : NONE}</td>
+              <td className="py-[3px] text-center leading-[19px]">{CHECK}</td>
             </tr>,
           ])}
         </tbody>
       </table>
+      {/* 저장하는 때가 다른 것만 알린다. 기준은 settingsSchema.ts의 settingSaveTiming(2026-12-25 사용자 결정). */}
+      <div className="pt-1 pb-3 text-[12px] whitespace-nowrap text-ui-muted">(내 기준의 설정은 저장 버튼을 눌러야 저장됩니다.)</div>
       {/* 국가마다 따로 저장하는 항목(2026-12-25 사용자 결정). 항목이 바뀌면 settingsSchema.ts의 SHARED_ITEMS와 함께 고친다. */}
       <div className="border-t border-ui-border pt-3 text-[13px]">
-        <div className="pb-1 text-[12px] font-bold text-brand">국가별 설정</div>
+        <div className="pb-1 text-[13px] font-bold text-brand">국가별 설정</div>
         <div>시가총액 범위 · 그룹 제외 · 그룹 링크</div>
-        <div className="pt-1 text-[12px] whitespace-nowrap text-ui-muted">(그 외 항목은 국가 간 연동됩니다.)</div>
+        <div className="pt-1.5 text-[12px] whitespace-nowrap text-ui-muted">(그 외 항목은 국가 간 연동됩니다.)</div>
       </div>
     </div>
   )
