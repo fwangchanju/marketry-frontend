@@ -4,6 +4,7 @@ import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import AdminMembers from '@/components/AdminMembers'
 import { useSession } from '@/hooks/useSession'
 import { SettingItemFrame } from '@/components/settings/SettingItemParts'
+import ToolbarSearchSlot from '@/components/ToolbarSearchSlot'
 
 // 관리자 MEMBER 화면(/admin/member) — 메인 영역에서 회원 정보를 조회한다.
 export default function AdminMemberPage() {
@@ -18,7 +19,7 @@ export default function AdminMemberPage() {
     <AdminPageFrame
       label="MEMBER"
       // 검색창과 쪽 번호는 회원 표가 이 자리로 넣는다.
-      toolbarExtra={<div ref={setToolbarSearchTarget} className="ml-1 flex min-w-0 flex-1 items-center" />}
+      toolbarExtra={<ToolbarSearchSlot ref={setToolbarSearchTarget} />}
       footerRight={<div ref={setPaginationTarget} className="flex h-full shrink-0 items-end justify-end" />}
       settingsPanel={panel => (
         <SettingsPanel
