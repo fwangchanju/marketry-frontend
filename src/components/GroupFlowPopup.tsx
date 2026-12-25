@@ -1,6 +1,7 @@
 import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
 import FlowLine from '@/components/FlowLine'
 import { DROPDOWN_SCROLL_CLASS, DROPDOWN_SNAP_ITEM_CLASS } from '@/components/dropdownStyle'
 import KindBadge, { type BadgeKind } from '@/components/KindBadge'
@@ -37,8 +38,8 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   target: GroupFlowTarget
   series: FlowSeries | undefined
   flow: DayFlow | null
-  // 선을 쓸 수 없는 보기(기간·대만 등)는 none이고 종목 목록만 보여 준다.
-  flowState: 'none' | 'loading' | 'error' | 'ready'
+  // 그날 하루 시세가 없으면 empty다. 선 자리와 시각은 그대로 두고 안내 문구를 적는다(2026-12-26 사용자 결정).
+  flowState: 'empty' | 'loading' | 'error' | 'ready'
   onRetry: () => void
   startLabel: string
   // 장중에는 오른쪽 끝이 아직 오지 않은 시각이라 비워 둔다.
@@ -99,27 +100,29 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
         </button>}
       </div>
       {summary && <p className="m-0 mt-1 flex flex-wrap justify-between gap-x-2 pl-1 text-xs tabular-nums text-ui-muted">{summary.map(text => <span key={text} className="whitespace-nowrap">{text}</span>)}</p>}
-      {flowState !== 'none' && (
-        <>
-          <div className="mt-2 flex h-[124px] items-center justify-center">
-            {flowState === 'ready' ? <FlowLine series={series} slotCount={slotCount} upColor={upInk} downColor={downInk} /> : (
-              <span className="flex items-center gap-2 text-sm text-ui-muted">
-                <LoadNote state={flowState} />
-                {flowState === 'error' && <button type="button" onClick={onRetry} className="cursor-pointer border-0 bg-transparent p-0 font-bold underline">다시 불러오기</button>}
-              </span>
-            )}
-          </div>
-          <div className="mt-1 flex justify-between text-xs text-ui-muted">
-            <span>{startLabel}</span><span>{endLabel}</span>
-          </div>
-        </>
-      )}
+      <div className="relative mt-2 flex h-[124px] items-center justify-center">
+        {flowState === 'empty' ? (
+          <>
+            <span className="text-sm text-ui-muted">{EMPTY_DATA_MESSAGE}</span>
+            {/* 전일 종가 점선. FlowLine과 같은 모양이고 끝점 자리 6px을 비운다. */}
+            <svg aria-hidden="true" viewBox="0 0 100 1" preserveAspectRatio="none" className="absolute bottom-[5px] left-0 h-px w-[calc(100%-6px)] overflow-visible"><path d="M0 0.5H100" stroke="var(--ui-muted)" strokeWidth={1} strokeDasharray="2 3" vectorEffect="non-scaling-stroke" /></svg>
+          </>
+        ) : flowState === 'ready' ? <FlowLine series={series} slotCount={slotCount} upColor={upInk} downColor={downInk} /> : (
+          <span className="flex items-center gap-2 text-sm text-ui-muted">
+            <LoadNote state={flowState} />
+            {flowState === 'error' && <button type="button" onClick={onRetry} className="cursor-pointer border-0 bg-transparent p-0 font-bold underline">다시 불러오기</button>}
+          </span>
+        )}
+      </div>
+      <div className="mt-1 flex justify-between text-xs text-ui-muted">
+        <span>{startLabel}</span><span>{endLabel}</span>
+      </div>
       {/* 한 줄 36px × 8 = 288px. 드롭다운처럼 줄 단위로 멈춰 마지막 줄이 잘리지 않는다. */}
       {target.level !== 'stock' && <ul className={`m-0 mt-1.5 max-h-[288px] list-none p-0 text-sm ${DROPDOWN_SCROLL_CLASS}`}>
         {stocks.map(({ item, value }) => (
           <li key={item.stockCode} className={`${DROPDOWN_SNAP_ITEM_CLASS} flex h-[36px] items-center gap-2 border-t border-ui-border pr-1`}>
             <span className="min-w-0 flex-1 truncate pl-1">{item.stockName}</span>
-            {flowState !== 'none' && <span className="h-full w-[140px] shrink-0"><FlowLine series={flow?.changeRates[item.stockCode]} slotCount={slotCount} upColor={upInk} downColor={downInk} /></span>}
+            {flowState !== 'empty' && <span className="h-full w-[140px] shrink-0"><FlowLine series={flow?.changeRates[item.stockCode]} slotCount={slotCount} upColor={upInk} downColor={downInk} /></span>}
             <span className="w-[84px] shrink-0 text-right tabular-nums">{toVolume(item.currentPrice)}</span>
             <span className="w-[58px] shrink-0 text-right font-bold tabular-nums" style={{ color: inkOf(value) }}>{toPctSigned(value, 1)}</span>
           </li>

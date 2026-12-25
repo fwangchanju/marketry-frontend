@@ -41,7 +41,7 @@ export default function MapFlowPopup({ popup, node, market, range, excludedSecto
     if (node) return groupFlow(collectItems(node).filter(item => !isMarketValueExcluded(item, excludedTiers)), flow, useSimpleAverage)
     return stockCode === undefined ? undefined : flow.changeRates[stockCode]
   }, [flow, node, stockCode, excludedTiers, useSimpleAverage])
-  // 그날 시세가 없는 종목은 빈 그림 대신 숫자만 보여 준다.
+  // 그날 시세가 없는 종목은 선 자리에 안내 문구를 적는다.
   const isEmpty = flow !== null && (series?.filter(value => value !== null).length ?? 0) < 2
   const target = useMemo<GroupFlowTarget>(() => {
     const { anchorRect: box, mapBounds: map } = popup
@@ -64,7 +64,7 @@ export default function MapFlowPopup({ popup, node, market, range, excludedSecto
       target={target}
       series={series}
       flow={flow}
-      flowState={isEmpty ? 'none' : flow ? 'ready' : dayFlow.isError ? 'error' : 'loading'}
+      flowState={isEmpty ? 'empty' : flow ? 'ready' : dayFlow.isError ? 'error' : 'loading'}
       onRetry={() => void dayFlow.refetch()}
       startLabel={range.labels[0] ?? ''}
       endLabel={range.labels.length >= range.slotCount ? range.labels.at(-1) ?? '' : ''}
