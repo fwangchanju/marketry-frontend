@@ -1,9 +1,9 @@
-import { useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
-import { CloseIcon, LinkIcon, TranslucentIcon, UnlinkIcon } from '@/components/icons/AppIcons'
+import { CloseIcon, LinkIcon, UnlinkIcon } from '@/components/icons/AppIcons'
 import { SECTOR_TAG_COLORS } from '@/utils/sectorTags'
 import NewBadge from '@/components/NewBadge'
 
@@ -67,8 +67,47 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
 }) {
   const popupRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<number | null>(null)
-  // 팝업이 비쳐 뒤 지도가 보인다(2026-12-24 사용자 결정). 흐린 채로도 그룹을 옮길 수 있고, 다시 열면 선명하다.
-  const [isTranslucent, setIsTranslucent] = useState(false)
+  // 머리 줄을 끌어 팝업을 옮겨 가려진 지도를 본다(2026-12-25 사용자 결정, 흐리게 버튼 대신). 지도 밖으로는 나가지 않고, 다시 열면 가운데다.
+  const areaRef = useRef<HTMLDivElement>(null)
+  const moveStartRef = useRef<{ x: number; y: number } | null>(null)
+  const [offset, setOffset] = useState({ x: 0, y: 0 })
+  const [isMoving, setIsMoving] = useState(false)
+
+  // 팝업은 지도 가운데가 기준이라 남는 폭·높이의 절반까지만 움직일 수 있다.
+  const clampOffset = ({ x, y }: { x: number; y: number }) => {
+    const area = areaRef.current
+    const popup = popupRef.current
+    if (!area || !popup) return { x, y }
+    const maxX = Math.max(0, (area.clientWidth - popup.offsetWidth) / 2)
+    const maxY = Math.max(0, (area.clientHeight - popup.offsetHeight) / 2)
+    return { x: Math.min(Math.max(x, -maxX), maxX), y: Math.min(Math.max(y, -maxY), maxY) }
+  }
+
+  // 창 크기나 팝업 높이가 바뀌어도 지도 안에 남는다.
+  useEffect(() => {
+    const observer = new ResizeObserver(() => setOffset(current => {
+      const next = clampOffset(current)
+      return next.x === current.x && next.y === current.y ? current : next
+    }))
+    if (areaRef.current) observer.observe(areaRef.current)
+    if (popupRef.current) observer.observe(popupRef.current)
+    return () => observer.disconnect()
+  }, [])
+
+  const startMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || (event.target as HTMLElement).closest('button')) return
+    moveStartRef.current = { x: event.clientX - offset.x, y: event.clientY - offset.y }
+    setIsMoving(true)
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+  const continueMove = (event: PointerEvent<HTMLDivElement>) => {
+    const start = moveStartRef.current
+    if (start) setOffset(clampOffset({ x: event.clientX - start.x, y: event.clientY - start.y }))
+  }
+  const endMove = () => {
+    moveStartRef.current = null
+    setIsMoving(false)
+  }
 
   const closeAndFocus = () => {
     onClose()
@@ -105,19 +144,18 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
       role="dialog"
       aria-label="링크"
       data-capture-ignore
-      className={`pointer-events-auto w-[380px] max-w-[calc(100%-16px)] select-none rounded-md border border-ui-border bg-ui-panel px-2.5 pb-2.5 pt-2 text-ui-white shadow-2xl ${isTranslucent ? 'opacity-65' : ''}`}
+      style={{ left: offset.x, top: offset.y }}
+      className="pointer-events-auto relative w-[380px] max-w-[calc(100%-16px)] select-none rounded-md border border-ui-border bg-ui-panel px-2.5 pb-2.5 pt-2 text-ui-white shadow-2xl"
     >
-      <div className="flex items-center gap-2 border-b border-ui-border px-0.5 pb-1.5">
+      <div onPointerDown={startMove} onPointerMove={continueMove} onPointerUp={endMove} onPointerCancel={endMove} onLostPointerCapture={endMove} className={`-mx-2.5 -mt-2 flex touch-none items-center gap-2 px-3 pb-1.5 pt-2 ${isMoving ? 'cursor-grabbing' : 'cursor-grab'}`}>
         <LinkIcon strokeWidth={2} className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="text-base font-bold">링크</span>
         <span className="min-w-0 flex-1 truncate text-xs text-ui-muted">컬러가 비슷한 그룹을 가까이 모으기</span>
-        <button type="button" aria-label="흐리게" aria-pressed={isTranslucent} onClick={() => setIsTranslucent(value => !value)} className={`-mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 hover:bg-ui-control ${isTranslucent ? 'text-[var(--brand)]' : 'text-ui-white'}`}>
-          <TranslucentIcon className="h-4 w-4" aria-hidden="true" />
-        </button>
         <button type="button" aria-label="닫기" onClick={closeAndFocus} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ui-white hover:bg-ui-control">
           <CloseIcon className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
+      <div className="border-t border-ui-border" />
       {rows.map(row => {
         const members = groups.filter(group => tagOf(group.id) === row.tag)
         const canMove = selected !== null && selectedTag !== row.tag
@@ -149,7 +187,7 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
   )
   // 종목 검색 창과 같은 지도 가운데(2026-12-24 사용자 결정). 링크를 바꾸면 뒤 지도가 바로 움직이는 것을 보도록 어두운 막은 깔지 않는다.
   return (
-    <div data-capture-ignore className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
+    <div ref={areaRef} data-capture-ignore className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
       <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={({ active }) => { setSelected(null); setDraggedId(Number(active.id)) }} onDragEnd={drop} onDragCancel={() => setDraggedId(null)}>
         {panel}
         {createPortal(
