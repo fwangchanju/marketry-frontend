@@ -24,6 +24,14 @@ test('일본·미국 시장 화면은 각자의 국기다', () => {
   }
 })
 
+test('내 기준 표시가 붙은 목록 주소도 각자의 국기다', () => {
+  for (const kind of ['sector', 'stock']) {
+    for (const [current, flag] of [['korea', 'KR'], ['japan', 'JP'], ['taiwan', 'TW'], ['usa', 'US']]) {
+      assert.equal(flagForPath(`/${kind}/${current}?mode=MINE`), flag, `${kind} ${current}`)
+    }
+  }
+})
+
 test('시장 화면이 아니면 국기가 없다', () => {
   for (const path of ['/', '/home', '/admin/member', '/admin/message', '/info/terms', '/profile', '/login']) {
     assert.equal(flagForPath(path), null, path)

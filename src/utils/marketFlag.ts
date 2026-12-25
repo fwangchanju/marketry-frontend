@@ -15,7 +15,9 @@ const MARKET_PAGE_PATTERN = /^\/(map|graph|summary|chart|sector|stock)(\/|$)/
 const SNAPSHOT_SEGMENT = new RegExp(`/(${SNAPSHOT_SEGMENT_PATTERN})(/|$)`)
 
 // 지금 보는 화면의 시장 국기. 시장 화면(지도·그래프·SUMMARY·차트·섹터·종목)에서만 있고, 어드민·정보·프로필 같은 화면에는 없다(null).
-export function flagForPath(pathname: string): MarketFlag | null {
+// 시장 목록은 내 기준 표시(?mode=MINE)가 붙은 주소를 넘기므로 물음표 뒤는 떼고 본다.
+export function flagForPath(path: string): MarketFlag | null {
+  const pathname = path.split(/[?#]/, 1)[0]
   if (MARKET_PAGE_PATTERN.test(pathname) === false) return null
   const snapshot = snapshotMarketBySegment(SNAPSHOT_SEGMENT.exec(pathname)?.[1] ?? null)
   return snapshot ? flagOfSnapshotMarket(snapshot.id) : KOREA_FLAG
