@@ -46,8 +46,8 @@ function MarketMenuFlag({ path }: { path: string }) {
 }
 
 // 툴바 맨 왼쪽에 지금 보는 화면을 페이지 제목처럼 보여 준다 — 서브 청록색 박스 안에 큰 제목(KOREA·JAPAN·STATS 등)을 둔다.
-// 박스 너비는 110px로 고정해서 어느 페이지든 같다(2026-11-15 105px에서 5px 키움).
-// 제목 글자는 박스 전체가 아니라 꺽쇠 자리를 뺀 왼쪽 칸의 가운데에 둔다. showChevron을 주면(시장·글 페이지를 고르는 배지) 오른쪽 끝에 아래 꺽쇠를 고정하고, 주지 않아도(PROFILE) 같은 자리를 비워 글자 위치가 모든 배지에서 같다. menu를 주면 배지를 누르면 그 아래에 시장 목록이 열리고, 다시 누르거나 목록 밖을 누르면 닫힌다. 툴바의 다른 배지 팝업과 같게 2026-12-09에 클릭으로 되돌렸다(11/18부터는 마우스를 올리면 열렸다). 키보드는 Enter·Space로 열고 Esc로 닫는다.
+// 박스 너비는 100px로 고정해서 어느 페이지든 같다(2026-12-26 사용자 결정, 가장 긴 이름이 NIKKEI 225에서 COMPARE로 짧아져 110px에서 줄임).
+// showChevron을 주면(시장·글 페이지를 고르는 배지) 오른쪽 끝에 아래 꺽쇠를 고정하고, 제목 글자는 꺽쇠를 뺀 왼쪽 칸의 가운데에 둔다. 주지 않으면(COMPARE·PROFILE) 꺽쇠 자리를 비우지 않고 박스 전체의 가운데에 둔다(2026-12-26 사용자 결정). menu를 주면 배지를 누르면 그 아래에 시장 목록이 열리고, 다시 누르거나 목록 밖을 누르면 닫힌다. 툴바의 다른 배지 팝업과 같게 2026-12-09에 클릭으로 되돌렸다(11/18부터는 마우스를 올리면 열렸다). 키보드는 Enter·Space로 열고 Esc로 닫는다.
 // 배지 위로 튀어나오던 페이지 이름(MAP 등) 글자는 2026-12-19 사용자 결정으로 뺐다. page는 부르는 쪽 호환을 위해 받기만 한다.
 // 그 자리(배지 윗변)에는 지금 보는 시장의 작은 국기를 걸친다(2026-12-24 사용자 결정, 왼쪽 메뉴 맨 위에서 옮김). 상단 영역은 침범하지 않게 구분선(4px)만큼만 올린다.
 // PC 화면과 공유 이미지·텔레그램 이미지에 있다(이미지 둘레 여백도 4px라 잘리지 않는다). 실제 MOBILE 화면에는 두지 않는다.
@@ -84,10 +84,10 @@ export default function ToolbarModeText({ label, showChevron = false, menu: allM
         aria-expanded={isMenu ? isOpen : undefined}
         onClick={isMenu ? () => setIsOpen(open => !open) : undefined}
         onKeyDown={isMenu ? event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setIsOpen(open => !open) } } : undefined}
-        className={`toolbar-badge toolbar-mode-badge flex h-6 w-[110px] items-center justify-start border border-transparent pl-0 pr-1 text-[15px] leading-none font-bold whitespace-nowrap tabular-nums text-ui-white ${isMenu ? `cursor-pointer transition-colors hover:bg-brand-surface-hover focus-visible:bg-brand-surface-hover ${isOpen ? 'bg-brand-surface-hover' : 'bg-[var(--brand-surface)]'}` : 'bg-[var(--brand-surface)]'}`}
+        className={`toolbar-badge toolbar-mode-badge flex h-6 w-[100px] items-center justify-start border border-transparent pl-0 ${showChevron ? 'pr-1' : 'pr-0'} text-[15px] leading-none font-bold whitespace-nowrap tabular-nums text-ui-white ${isMenu ? `cursor-pointer transition-colors hover:bg-brand-surface-hover focus-visible:bg-brand-surface-hover ${isOpen ? 'bg-brand-surface-hover' : 'bg-[var(--brand-surface)]'}` : 'bg-[var(--brand-surface)]'}`}
       >
         <span className="min-w-0 flex-1 justify-center text-center tracking-[0.04em]">{label}</span>
-        {showChevron ? <ChevronDownIcon className="ml-auto h-3 w-3 shrink-0" aria-hidden /> : <span aria-hidden className="ml-auto h-3 w-3 shrink-0" />}
+        {showChevron && <ChevronDownIcon className="ml-auto h-3 w-3 shrink-0" aria-hidden />}
       </div>
       {flag && (
         <span data-market-flag className="pointer-events-none absolute left-1.5 -top-(--divider) z-10 flex">
@@ -100,7 +100,7 @@ export default function ToolbarModeText({ label, showChevron = false, menu: allM
         triggerRef={rootRef}
         popupRef={popupRef}
         ariaLabel="시장 목록"
-        className={isMobile ? 'w-max' : 'w-[110px]'}
+        className={isMobile ? 'w-max' : 'w-[100px]'}
         gapPx={6}
       >
         {isMobile ? (
@@ -129,7 +129,7 @@ export default function ToolbarModeText({ label, showChevron = false, menu: allM
         <div
           role="listbox"
           aria-label="시장 목록"
-          className={`w-[110px] overflow-hidden text-sm font-normal tracking-normal ${DROPDOWN_PANEL_CLASS}`}
+          className={`w-[100px] overflow-hidden text-sm font-normal tracking-normal ${DROPDOWN_PANEL_CLASS}`}
           {...slideSelect}
         >
           {menu.map(item => (

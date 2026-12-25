@@ -544,7 +544,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
             <SettingsStockSizeSelector marketCapRatio={boxSizeRatio} onChangeMarketCapRatio={map.setBoxSizeRatio} />
             <SettingsSectorLevelSection {...map.sectorLevel} showTaxonomy={false} showDecimalPlaces />
           </SettingsPanelGroup>
-          {/* 공통 설정 = 한국·일본·미국이 같이 쓰는 값. 색상 두 개를 맨 앞에 둬서 GRAPH·SUMMARY와 번호가 같다(2026-12-09 사용자 결정). */}
+          {/* 공통 설정 = 한국·일본·미국이 같이 쓰는 값. 색상 두 개가 맨 앞이다(2026-12-09 사용자 결정). 이 탭은 MAP에만 있다(2026-12-26 사용자 결정). */}
           <SettingsPanelGroup section="special">
             <SettingsColorSection {...colors.scaleSection} />
             <SettingsStrongIndustryColorSection {...colors.strongSection} />

@@ -12,7 +12,6 @@ import MarketFlagIcon from '@/components/MarketFlagIcon'
 import PcPageShell from '@/components/PcPageShell'
 import ScrollArea from '@/components/ScrollArea'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
-import { SettingsColorSection, SettingsStrongIndustryColorSection } from '@/components/settings/CommonSections'
 import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
 import Toolbar from '@/components/Toolbar'
 import ToolbarChip from '@/components/ToolbarChip'
@@ -37,7 +36,8 @@ export interface CompareColumn {
   slotLabels: readonly string[]
 }
 
-const SECTION_ORDER: SettingsPanelSectionId[] = ['special']
+// 바꿀 수 있는 설정이 없어 SECTOR·STOCK의 읽기 전용 양식으로 비워 둔다(2026-12-26 사용자 결정, 채울 내용은 정하는 중).
+const SECTION_ORDER: SettingsPanelSectionId[] = ['sheet']
 const COUNTRY_NAMES: Record<MarketId, string> = { KOREA: '한국', JAPAN: '일본', TAIWAN: '대만', USA: '미국' }
 const BRAND = 'var(--brand)'
 // 아직 장중 시세를 받지 않는 국가. 그룹 선 자료가 하나도 없는 동안만 선 자리에 문구를 흐리게 둔다(2026-12-24 사용자 결정).
@@ -98,10 +98,9 @@ export default function CompareScreen({ columns, lead, onToggleLead, state, colo
     <PcPageShell
       screenshot={{ captureReady: isReady }}
       panel={panelState => (
-        <SettingsPanel pageLabel="Compare" sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" onlyTaxonomy="MARKETRY" hidesModeHint onSelectTaxonomy={noop} snapshotTime={taxonomyUpdatedAt} strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
-          <SettingsPanelGroup section="special">
-            <SettingsColorSection {...colors.scaleSection} />
-            <SettingsStrongIndustryColorSection {...colors.strongSection} />
+        <SettingsPanel pageLabel="Compare" sheetTabLabel="비교" sheetTabIcon="compare" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" onlyTaxonomy="MARKETRY" hidesModeHint onSelectTaxonomy={noop} snapshotTime={taxonomyUpdatedAt} strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
+          <SettingsPanelGroup section="sheet">
+            <div className="settings-empty-message"><span className="text-center">읽기 전용</span></div>
           </SettingsPanelGroup>
         </SettingsPanel>
       )}

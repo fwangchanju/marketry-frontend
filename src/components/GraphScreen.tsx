@@ -9,12 +9,10 @@ import PcPageShell from '@/components/PcPageShell'
 import GraphFlowButton from '@/components/GraphFlowButton'
 import GraphDetail from '@/components/GraphDetail'
 import GraphRows, { type GraphRow } from '@/components/GraphRows'
-import GroupFlowPopup from '@/components/GroupFlowPopup'
 import { INDEX_MARKET_BY_KEY, type RankColumnItem, type RankIndexMarket } from '@/utils/rankItems'
 import ScrollArea from '@/components/ScrollArea'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import { SettingsAverageModeSection, SettingsBeforeMinutesSection, SettingsGraphDepthSection } from '@/components/settings/GraphSections'
-import { SettingsColorSection, SettingsStrongIndustryColorSection } from '@/components/settings/CommonSections'
 import { SettingsExcludeSection, SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
 import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
@@ -28,7 +26,6 @@ import { groupFlow } from '@/utils/dayFlow'
 import { createFlowSlotStore, type FlowSlotStore } from '@/utils/flowCompare'
 import { graphFlowRange } from '@/utils/flowRange'
 import { flowSlotAt, hideFlowCursor, placeFlowCursor } from '@/utils/flowCursor'
-import { toPctSigned } from '@/utils/format'
 import { resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { frameBadgeStyle } from '@/utils/frameBadge'
 import { isMarketValueExcluded } from '@/utils/marketValueTier'
@@ -41,7 +38,8 @@ import { collectItems, computeSectorAverage, visibleItems } from '@/utils/sector
 import { collectAtDepth } from '@/utils/sectorDepth'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
 
-const SECTION_ORDER: SettingsPanelSectionId[] = ['graph', 'composition', 'special']
+// 공통 설정 탭은 MAP에만 둔다. 색과 초기화가 MAP과 같은 값이라 여기서는 뺐다(2026-12-26 사용자 결정).
+const SECTION_ORDER: SettingsPanelSectionId[] = ['graph', 'composition']
 const noop = () => {}
 
 type LeadPick = 'up' | 'down' | 'cap'
@@ -87,7 +85,6 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const isFlowView = canShowFlow && prefersFlow
   const [leadPick, setLeadPick] = useLocalPersistedState<LeadPick>('graph.leadPick', 'up')
   const leadTitle = LEAD_TITLES[leadPick]
-  const [openMenu, setMenu] = useState<{ rowKey: string; stockCode: string | null; point: { x: number; y: number } } | null>(null)
   const [detailPicks, setDetailPicks] = useState(() => lastPicks)
   const detailPick = detailPicks[market.id]
   const setDetailPick = useCallback((pick: string) => {
@@ -98,7 +95,6 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const areaRef = useRef<HTMLDivElement>(null)
   const { width: areaWidth } = useElementSize(areaRef)
   const [hoveredKey, setHoveredKey] = useState<string | null>(null)
-  const closeMenu = useCallback(() => setMenu(null), [])
   const replayTimes = replay?.times
   const replaySlotCount = replay?.slotCount ?? 0
   const lastShownTime = replay?.lastShownTime
@@ -106,7 +102,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
     () => graphFlowRange(replayTimes && lastShownTime !== undefined ? { times: replayTimes, slotCount: replaySlotCount, lastShownTime } : null, period.snapshotTime, market.id),
     [replayTimes, replaySlotCount, lastShownTime, period.snapshotTime, market.id],
   )
-  const dayFlow = useDayFlow(market.id, flowRange?.times ?? null, canShowFlow && (isFlowView || openMenu !== null))
+  const dayFlow = useDayFlow(market.id, flowRange?.times ?? null, isFlowView)
 
   const valueOf = useCallback((node: HeatmapSectorNode) => {
     const average = computeSectorAverage(node, excludedTiers)
@@ -206,7 +202,6 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
       series: flowByKey.get(item.key),
       onSelect: item.isReference ? indexMarket && (() => onSelectIndex(indexMarket)) : () => navigate(`${mapPath}?sector=${encodeURIComponent(item.sectorName)}`),
       onPick: hasDetail && nodeByKey.has(item.key) ? () => setDetailPick(item.key) : undefined,
-      onOpenMenu: nodeByKey.has(item.key) ? point => setMenu({ rowKey: item.key, stockCode: null, point }) : undefined,
     }
   })
   const leadRows: GraphRow[] = groupRows.map(groupRow => {
@@ -221,15 +216,12 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
       series: flow?.changeRates[lead.item.stockCode],
       // 그룹이 지도로 이어지듯 종목은 차트로 이어진다(2026-12-24 사용자 결정). 줄 값의 앞부분이 분류 경로다.
       onSelect: () => openStockChart(CHART_MARKET_OF[market.id], { code: lead.item.stockCode, name: lead.item.stockName }, { sectorPath: key.replace(/^sector:/, '').split('>'), marketLabel: market.label }),
-      onOpenMenu: point => setMenu({ rowKey: key, stockCode: lead.item.stockCode, point }),
     }
   })
-  const menuNode = openMenu && nodeByKey.get(openMenu.rowKey)
-  const menuValue = openMenu && chart.rankedItems.find(item => item.key === openMenu.rowKey)?.value
   const slotCount = flowRange?.slotCount ?? 0
   const slotLabels = flowRange?.labels ?? []
   const unit = showDelta ? '%p' : '%'
-  const rowProps = { pickedKey, badge: frameBadgeStyle(taxonomy, strongIndustryColor), pinnedKey: menuNode ? openMenu.rowKey : null, hoveredKey, onHover: setHoveredKey, view: isFlowView ? 'flow' as const : 'bar' as const, slotCount, colorScale, highlightColor: strongIndustryColor, applyAxisBreak: !isRange }
+  const rowProps = { pickedKey, badge: frameBadgeStyle(taxonomy, strongIndustryColor), hoveredKey, onHover: setHoveredKey, view: isFlowView ? 'flow' as const : 'bar' as const, slotCount, colorScale, highlightColor: strongIndustryColor, applyAxisBreak: !isRange }
 
   const leadPickButtons = <LeadPickButtons pick={leadPick} onChange={setLeadPick} colorScale={colorScale} />
   const mineGuide = <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}><MineSetupBadgeLink to={market.mineSetupPath} /></EmptyLogoMessage>
@@ -244,10 +236,6 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
             <SettingsMarketValueSection isMine={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} countLabel={valueRange.countLabel} showDivider={false} currencyUnit={market.currencyUnit} />
             <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
           </SettingsPanelGroup>
-          <SettingsPanelGroup section="special">
-            <SettingsColorSection {...colors.scaleSection} />
-            <SettingsStrongIndustryColorSection {...colors.strongSection} />
-          </SettingsPanelGroup>
           <SettingsPanelGroup section="graph">
             <SettingsGraphDepthSection depth={graph.depth} onChange={graph.setDepth} selectableDepth={selectableDepth} />
             <SettingsAverageModeSection avgChangeRateUseSimple={useSimpleAverage} onChange={graph.setUseSimpleAverage} enabled={!showDelta} onToggle={deltaLock ? noop : toggleDelta} toggleDisabled={deltaLock !== null || isRange} toggleDisabledHint={deltaLock?.average} />
@@ -257,7 +245,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
       )}
     >
       <Toolbar><MarketToolbar page="GRAPH" market={market} menu={menu} leadingIcon={canShowFlow ? <GraphFlowButton isOn={isFlowView} onToggle={() => setPrefersFlow(!isFlowView)} /> : null} right={<TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />} /></Toolbar>
-      <div ref={areaRef} data-graph-area className="relative flex min-h-0 flex-1">
+      <div ref={areaRef} className="relative flex min-h-0 flex-1">
         {features.timeWindowNotice}
         <div className="flex min-h-0 w-full flex-1 flex-col pb-[19.5px]">
           {state.status === 'loading' ? (
@@ -304,23 +292,6 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
           )}
         </div>
       </div>
-      {openMenu && menuNode && menuValue != null && (
-        <GroupFlowPopup
-          target={{ name: menuNode.sectorName, level: openMenu.rowKey.split('>').length, value: menuValue, items: itemsByKey.get(openMenu.rowKey) ?? [], stockCode: openMenu.stockCode, point: openMenu.point }}
-          series={flowByKey.get(openMenu.rowKey)}
-          flow={flow}
-          flowState={!canShowFlow ? 'none' : flow ? 'ready' : dayFlow.isError ? 'error' : 'loading'}
-          onRetry={() => void dayFlow.refetch()}
-          startLabel={slotLabels[0] ?? ''}
-          endLabel={slotLabels.length >= slotCount ? slotLabels.at(-1) ?? '' : ''}
-          slotCount={slotCount}
-          valueText={value => `${toPctSigned(value, 1)}${showDelta ? 'p' : ''}`}
-          valueOf={stockValueOf}
-          colorScale={colorScale}
-          onExclude={() => sectorExclusion.exclude(menuNode.sectorId, menuNode.sectorName)}
-          onClose={closeMenu}
-        />
-      )}
       <DisclaimerFooter rightContent={<ChangeRateBar swatches={legendSwatches} />} />
     </PcPageShell>
   )

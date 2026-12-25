@@ -362,7 +362,7 @@
 
   --ui-cream: #fff8e7; /* 크림 — 팝업 바탕과 배너 바탕의 원색 */
 
-  /* ── 팝업 색 ── 뜨는 창 전체(팝업·드롭다운·달력·말풍선·스크린샷 창, PC·MOBILE)의 색은 이 묶음만 고친다(2026-12-25 사용자 결정).
+  /* ── 팝업 색 ── 뜨는 창 전체(팝업·드롭다운·달력·말풍선, PC·MOBILE. 스크린샷 창은 제외)의 색은 이 묶음만 고친다(2026-12-25 사용자 결정).
      바탕을 어둡게 바꾸면 글자·보충 글자·입력칸·강조색도 함께 밝게 바꾼다. 선·호버·스크롤바는 글자색에서 저절로 나온다. */
   --ui-popup: var(--ui-cream); /* 바탕 */
   --ui-popup-ink: #1a1a1a; /* 글자 */
@@ -504,10 +504,10 @@ html[data-settings-left='true'] .main-settings-row:has([data-settings-panel-shel
   text-overflow: clip;
 }
 
-/* 화면 이름 배지는 모든 페이지에서 110px로 고정한다. 캡처 글꼴 폭에 따라 다음 날짜 배지가 밀리지 않게 한다. */
+/* 화면 이름 배지는 모든 페이지에서 100px로 고정한다. 캡처 글꼴 폭에 따라 다음 날짜 배지가 밀리지 않게 한다. */
 .summary-capture-toolbar .toolbar-mode-badge {
-  min-width: 110px;
-  max-width: 110px;
+  min-width: 100px;
+  max-width: 100px;
 }
 
 /* 스크린샷 선택 범위: 2px 선과 2px 간격으로 촘촘하게 표시한다. */

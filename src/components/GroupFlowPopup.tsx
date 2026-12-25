@@ -26,15 +26,14 @@ export interface GroupFlowTarget {
   level: number | 'stock'
   value: number
   items: HeatmapItem[]
-  // 종목에서 열었으면 그 종목 줄을 진하게 보여 준다.
-  stockCode: string | null
   point: { x: number; y: number }
-  // 창이 넘지 않을 화면 영역. 없으면 GRAPH 본문이다.
-  bounds?: { right: number; bottom: number }
+  // 창이 넘지 않을 화면 영역(지도).
+  bounds: { right: number; bottom: number }
 }
 
-// GRAPH의 그룹·종목과 MAP의 그룹을 우클릭하면 뜨는 창 — 그룹의 하루 선과 그룹 안 모든 종목의 선·가격·등락률. MAP의 종목은 같은 창에서 목록만 뺀다.
-export default function GroupFlowPopup({ target, series, flow, flowState, onRetry, startLabel, endLabel, slotCount, valueText, valueOf, colorScale, summary, screenName = '그래프', onExclude, onOpenChart, onClose }: {
+// MAP의 그룹·종목을 우클릭하면 뜨는 창 — 그룹의 하루 선과 그룹 안 모든 종목의 선·가격·등락률. 종목은 같은 창에서 목록만 뺀다.
+// GRAPH에서는 선 위에 또 선이 겹쳐 정신없어서 뺐다(2026-12-26 사용자 결정).
+export default function GroupFlowPopup({ target, series, flow, flowState, onRetry, startLabel, endLabel, slotCount, valueText, valueOf, colorScale, summary, onExclude, onOpenChart, onClose }: {
   target: GroupFlowTarget
   series: FlowSeries | undefined
   flow: DayFlow | null
@@ -50,8 +49,6 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   colorScale: ColorScaleConfig
   // 제목 아래에 작게 적는 숫자(MAP — 그룹은 가중 등락률·등락 종목·시총, 종목은 현재가·전일종가·시가총액).
   summary?: readonly string[]
-  // 제외 확인 창에 적는 화면 이름.
-  screenName?: '그래프' | '지도'
   // 제외할 수 없는 그룹이면 넘기지 않는다.
   onExclude?: () => void
   // 있으면 제목 줄 오른쪽에 차트 아이콘을 둔다(종목 창).
@@ -59,7 +56,6 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   onClose: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const pickedRef = useRef<HTMLLIElement>(null)
   useCloseOnOutside(true, onClose, [ref])
   const { x, y } = target.point
   const { bounds } = target
@@ -68,14 +64,12 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
     if (!el) return
     const { width, height } = el.getBoundingClientRect()
     // 지도 팝업처럼 메인 영역 안에만 띄워 설정창을 덮지 않는다.
-    const area = bounds ?? document.querySelector('[data-graph-area]')?.getBoundingClientRect()
-    const right = Math.min(window.innerWidth, area?.right ?? window.innerWidth)
-    const bottom = Math.min(window.innerHeight, area?.bottom ?? window.innerHeight)
+    const right = Math.min(window.innerWidth, bounds.right)
+    const bottom = Math.min(window.innerHeight, bounds.bottom)
     el.style.left = `${Math.max(MARGIN, Math.min(x, right - width - MARGIN))}px`
     el.style.top = `${Math.max(MARGIN, Math.min(y, bottom - height - MARGIN))}px`
     el.style.visibility = 'visible'
   }, [x, y, bounds, flowState])
-  useLayoutEffect(() => { pickedRef.current?.scrollIntoView({ block: 'nearest' }) }, [target])
   const stocks = useMemo(
     () => target.items.flatMap(item => {
       const value = valueOf(item)
@@ -89,7 +83,7 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   const exclude = async () => {
     // 확인 창과 겹쳐 보이지 않게 먼저 닫는다(지도 팝업과 같다).
     onClose()
-    if (await appConfirm(`[${target.name}]\n${screenName}에서 제외하시겠습니까?`, { title: '그룹 제외' })) onExclude?.()
+    if (await appConfirm(`[${target.name}]\n지도에서 제외하시겠습니까?`, { title: '그룹 제외' })) onExclude?.()
   }
   return createPortal(
     <div ref={ref} role="dialog" aria-label={`${target.name} 그래프`} data-heatmap-popup onContextMenu={event => event.preventDefault()} className={`invisible fixed z-[9999] max-w-[calc(100vw-16px)] select-none ${POPUP_FRAME_CLASS} px-2.5 pb-2.5 pt-2`} style={{ width: GROUP_FLOW_POPUP_WIDTH }}>
@@ -123,7 +117,7 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
       {/* 한 줄 36px × 8 = 288px. 드롭다운처럼 줄 단위로 멈춰 마지막 줄이 잘리지 않는다. */}
       {target.level !== 'stock' && <ul className={`m-0 mt-1.5 max-h-[288px] list-none p-0 text-sm ${DROPDOWN_SCROLL_CLASS}`}>
         {stocks.map(({ item, value }) => (
-          <li key={item.stockCode} ref={item.stockCode === target.stockCode ? pickedRef : undefined} aria-current={item.stockCode === target.stockCode || undefined} className={`${DROPDOWN_SNAP_ITEM_CLASS} flex h-[36px] items-center gap-2 border-t border-ui-border pr-1 ${item.stockCode === target.stockCode ? 'bg-ui-white/10 font-bold' : ''}`}>
+          <li key={item.stockCode} className={`${DROPDOWN_SNAP_ITEM_CLASS} flex h-[36px] items-center gap-2 border-t border-ui-border pr-1`}>
             <span className="min-w-0 flex-1 truncate pl-1">{item.stockName}</span>
             {flowState !== 'none' && <span className="h-full w-[140px] shrink-0"><FlowLine series={flow?.changeRates[item.stockCode]} slotCount={slotCount} upColor={upInk} downColor={downInk} /></span>}
             <span className="w-[84px] shrink-0 text-right tabular-nums">{toVolume(item.currentPrice)}</span>

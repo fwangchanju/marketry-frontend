@@ -1,4 +1,3 @@
-import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import { readSettingStorage, writeSettingStorage } from '@/utils/settingsStorageGate'
 import { SCREENSHOT_PREFIX } from '@/utils/storageKeys'
 import { BUTTON_ACCENT_CLASS, BUTTON_BASE_CLASS } from '@/components/buttonStyles'
@@ -268,8 +267,9 @@ export default function ScreenshotModal({
       {/* 팝업은 미리보기 이미지 크기에 딱 맞게 줄어든다(w-fit) — 이미지 주변에 빈 여백(레터박스)이 생기지
           않는다. 이미지는 화면(폭 95vw, 높이 85dvh에서 버튼 줄을 뺀 만큼) 안에서 비율을 유지한 채 최대한
           크게 그린다. 스크린샷 전(스피너)에는 임시 크기 칸으로 자리를 잡는다. */}
+      {/* 이 창만 크림색 팝업 틀을 쓰지 않고 원래의 어두운 색을 쓴다(2026-12-26 사용자 결정). */}
       <div
-        className={`flex max-w-[calc(100vw-2rem)] select-none flex-col ${POPUP_FRAME_CLASS}`}
+        className="flex max-w-[calc(100vw-2rem)] select-none flex-col rounded-md border border-ui-border bg-[var(--ui-panel)]"
         onClick={e => e.stopPropagation()}
         onDragStart={e => e.preventDefault()}
       >
