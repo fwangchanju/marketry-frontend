@@ -18,6 +18,8 @@ const ROW_MIN = 26
 const ROW_MAX = 46
 // 위쪽 큰 그래프가 차지하는 높이 비율. 줄 높이의 배수로 맞춰 아래 목록이 왼쪽 그룹 줄과 나란하다.
 const CHART_RATIO = 0.44
+// 종목 목록을 오른쪽에 세우면 아래에는 하위 그룹(대부분 2~7개)만 남아 큰 그래프를 더 키운다(2026-12-25 사용자 결정, 18줄이면 10줄).
+const TALL_CHART_RATIO = 0.55
 // 이 칸이 이보다 넓으면 종목 목록을 오른쪽에 위아래로 길게 세운다. 좁으면 하위 그룹 옆에 둔다.
 const TALL_STOCKS_MIN_WIDTH = 700
 
@@ -97,13 +99,13 @@ export default function GraphDetail({ root, path, onChangePath, rowCount, badge,
     ...(compared?.series ? [{ key: compared.key, name: compared.name, value: compared.value, series: compared.series, color: 'var(--ui-white)' }] : []),
   ], [index, compared])
 
+  const isTall = width >= TALL_STOCKS_MIN_WIDTH
   const rowsHeight = Math.max(0, height - TITLE_HEIGHT)
   const rowHeight = Math.min(ROW_MAX, Math.max(ROW_MIN, rowsHeight / Math.max(1, rowCount)))
   // 그룹이 적어 왼쪽 줄이 화면을 다 채우지 못해도 이 칸은 아래까지 쓴다.
   const totalRows = Math.max(1, Math.floor(rowsHeight / rowHeight + 0.01))
-  const chartRows = Math.max(3, Math.round(totalRows * CHART_RATIO))
+  const chartRows = Math.max(3, Math.round(totalRows * (isTall ? TALL_CHART_RATIO : CHART_RATIO)))
   const listHeight = Math.max(rowHeight * 2, (totalRows - chartRows - 1) * rowHeight)
-  const isTall = width >= TALL_STOCKS_MIN_WIDTH
   const listProps = { rowHeight, listHeight, slotCount, colorScale, badge, currentKey, selectedKey: selected?.key ?? null, comparedKey: compared?.key ?? null, onHover: setHovered, onPin: (key: string) => setPin({ rootId: root.sectorId, key }) }
   const stockList = <DetailList key={currentKey} title="그룹 내 종목" rows={stocks} action={action} isTall={isTall} {...listProps} listHeight={isTall ? totalRows * rowHeight : listHeight} />
   return (
