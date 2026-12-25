@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { withAdrLabel } from './adrLabel.ts'
 import { createStockMatcher } from './stockSearch.ts'
 
 const row = (name, code, alias = null, labels = []) => ({ name, code, alias, labels })
@@ -62,4 +63,12 @@ test('쉼표만 있거나 비어 있으면 전체를 보여 주고, 쉼표가 �
 
 test('쉼표로 이은 검색어도 초성으로 찾는다', () => {
   assert.deepEqual(find('ㅅㅅㅈㅈ,ㅎㅇㄴㅅ', rows), ['삼성전자', 'SK하이닉스'])
+})
+
+test('ADR로 치면 예탁증서 종목만 나온다', () => {
+  const stocks = [{ name: 'Toyota', code: 'TM', isAdr: true }, { name: 'ASML', code: 'ASML', isAdr: false }]
+  const names = query => stocks.filter(createStockMatcher(query, r => ({ name: withAdrLabel(r.name, r.isAdr), code: r.code }))).map(r => r.name)
+  assert.deepEqual(names('adr'), ['Toyota'])
+  assert.deepEqual(names('Toyota (ADR)'), ['Toyota'])
+  assert.deepEqual(names('asml'), ['ASML'])
 })

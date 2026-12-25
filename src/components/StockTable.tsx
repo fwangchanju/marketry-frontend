@@ -28,6 +28,7 @@ import { buildSectorParentHints } from '@/utils/sectorFilterHints'
 import { sectorNamesByDepth, sortByMarketValue, type SectorStats } from '@/utils/sectorOrder'
 import { readSettingStorage, writeSettingStorage } from '@/utils/settingsStorageGate'
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
+import { withAdrLabel } from '@/utils/adrLabel'
 import { STOCK_SEARCH_MAX_LENGTH, createStockMatcher } from '@/utils/stockSearch'
 import { STOCK_HEADER_ROW_PX, STOCK_ROW_PX, pinnedStockColumns, stockColumnWidthsTotal, type StockColumnKey, type StockColumnWidths } from '@/utils/stockTableColumns'
 import { SettingItemBody } from '@/components/settings/SettingItemParts'
@@ -45,7 +46,7 @@ export interface StockRow {
   path: readonly [string, string, string]
   // 마켓을 색으로 구분하는 종목인지.
   accent: boolean
-  // 미국 예탁증서(ADR)인지. 이름 뒤에 표시만 붙고 고치는 이름·검색에는 들어가지 않는다.
+  // 미국 예탁증서(ADR)인지. 이름 뒤에 표시가 붙고 그 글자로도 검색된다. 고치는 이름에는 들어가지 않는다.
   isAdr?: boolean
   cells: Partial<Record<StockColumnKey, string>>
   // 열에 보이지 않지만 검색에 걸리는 이름.
@@ -146,7 +147,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
   // 검색 — 이름·코드·둘째 이름·분류명을 대소문자·공백 무시와 초성으로 찾는다.
   const trimmed = query.trim()
   const searched = useMemo(() => (trimmed ? rows.filter(createStockMatcher<StockRow>(trimmed, row => ({
-    name: row.name, code: row.code, alias: row.alias, labels: [...row.path, row.searchLabel ?? null],
+    name: withAdrLabel(row.name, row.isAdr), code: row.code, alias: row.alias === null ? null : withAdrLabel(row.alias, row.isAdr), labels: [...row.path, row.searchLabel ?? null],
   }))) : rows), [rows, trimmed])
   const filterValueOf = useCallback((row: StockRow, key: StockFilterKey): string => {
     const level = LEVELS.findIndex(item => item.key === key)
