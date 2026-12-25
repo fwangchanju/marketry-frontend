@@ -196,7 +196,6 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const detailPath = detailPick && detailPick.key === pickedKey ? detailPick.path : NO_PATH
   const changeDetailPath = useCallback((path: number[]) => { if (pickedKey !== null) setDetailPick({ key: pickedKey, path }) }, [pickedKey, setDetailPick])
   const childrenOf = useCallback((node: HeatmapSectorNode) => node.children.filter(child => !excludedSectorIds.has(child.sectorId) && visibleItems(child, excludedSectorIds, excludedTiers).length > 0), [excludedSectorIds, excludedTiers])
-  const hasSubgroups = Array.from(nodeByKey.values()).some(node => childrenOf(node).length > 0)
   const itemsOf = useCallback((node: HeatmapSectorNode) => visibleItems(node, excludedSectorIds, excludedTiers), [excludedSectorIds, excludedTiers])
   const stockSeriesOf = useCallback((item: HeatmapItem) => flow?.changeRates[item.stockCode], [flow])
   const openDetailStock = useCallback((item: HeatmapItem, names: string[]) => {
@@ -288,16 +287,14 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
           ) : (
             <ScrollArea overlay scrollLabel="그래프 본문" className="-mb-[19.5px] min-h-0 flex-1" contentClassName="flex min-h-full flex-col pb-[19.5px]">
               <div className="flex min-w-0 flex-1" onMouseMove={isFlowView ? event => moveFlowCursors(event, slotCount, slotLabels, flowSlots) : undefined} onMouseLeave={event => hideFlowCursors(event, flowSlots)}>
-                <GraphRows title={isFlowView ? '그룹 흐름' : showDelta ? `그룹 ${beforeMinutes}분 전 대비` : '그룹 등락률'} rows={groupRows} unit={unit} hasNext className={hasDetail ? 'min-w-[440px] shrink-0 basis-[36%]' : undefined} {...rowProps} />
+                <GraphRows title={isFlowView ? '그룹 흐름' : showDelta ? `그룹 ${beforeMinutes}분 전 대비` : '그룹 등락률'} rows={groupRows} unit={unit} hasNext={!pickedNode} className={hasDetail ? 'min-w-[440px] shrink-0 basis-[36%]' : undefined} {...rowProps} />
                 {!pickedNode && <GraphRows title={leadTitle} rows={leadRows} unit={unit} action={leadPickButtons} {...rowProps} />}
                 {pickedNode && (
                   <GraphDetail
-                    key={pickedKey}
                     root={pickedNode}
                     path={detailPath}
                     onChangePath={changeDetailPath}
                     rowCount={groupRows.length}
-                    showSubgroups={hasSubgroups}
                     badge={rowProps.badge}
                     index={indexLine}
                     slotCount={slotCount}
