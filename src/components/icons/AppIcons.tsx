@@ -219,6 +219,15 @@ export function EditIcon(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+// 종목 우클릭 창의 차트 열기.
+export function CandleIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M7 4v3m0 8v3M7 7h0m-2 0h4v8H5zM17 4v5m0 7v4M15 9h4v7h-4z" />
+    </svg>
+  )
+}
+
 export function TrashIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>

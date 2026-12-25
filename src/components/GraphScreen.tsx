@@ -37,20 +37,12 @@ import { settingsPanelPropsOf } from '@/markets/marketPanel'
 import { CAPTURE_ID } from '@/utils/captureIds'
 import type { marketMenu } from '@/utils/marketMenu'
 import { buildRankChart } from '@/utils/rankChart'
-import { collectItems, computeSectorAverage } from '@/utils/sectorAverage'
+import { collectItems, computeSectorAverage, visibleItems } from '@/utils/sectorAverage'
 import { collectAtDepth } from '@/utils/sectorDepth'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
 
 const SECTION_ORDER: SettingsPanelSectionId[] = ['graph', 'composition', 'special']
 const noop = () => {}
-
-// 제외한 하위 그룹과 시가총액 구간을 뺀, 화면에 보이는 종목.
-function visibleItems(node: HeatmapSectorNode, excludedSectorIds: ReadonlySet<number>, excludedTiers: Set<string>): HeatmapItem[] {
-  return [
-    ...node.items.filter(item => !isMarketValueExcluded(item, excludedTiers)),
-    ...node.children.filter(child => !excludedSectorIds.has(child.sectorId)).flatMap(child => visibleItems(child, excludedSectorIds, excludedTiers)),
-  ]
-}
 
 type LeadPick = 'up' | 'down' | 'cap'
 const LEAD_TITLES: Record<LeadPick, string> = { up: '그룹 내 상위종목', down: '그룹 내 하위종목', cap: '그룹 내 대표종목' }
@@ -314,7 +306,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
       </div>
       {openMenu && menuNode && menuValue != null && (
         <GroupFlowPopup
-          target={{ rowKey: openMenu.rowKey, sectorId: menuNode.sectorId, name: menuNode.sectorName, level: openMenu.rowKey.split('>').length, value: menuValue, items: itemsByKey.get(openMenu.rowKey) ?? [], stockCode: openMenu.stockCode, point: openMenu.point }}
+          target={{ name: menuNode.sectorName, level: openMenu.rowKey.split('>').length, value: menuValue, items: itemsByKey.get(openMenu.rowKey) ?? [], stockCode: openMenu.stockCode, point: openMenu.point }}
           series={flowByKey.get(openMenu.rowKey)}
           flow={flow}
           flowState={!canShowFlow ? 'none' : flow ? 'ready' : dayFlow.isError ? 'error' : 'loading'}

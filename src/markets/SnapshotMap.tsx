@@ -118,6 +118,7 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
         sectorLinkIconEnabled, setSectorLinkIconEnabled,
         sectorLevel, topPick,
         suspended: null,
+        isDailyBasis: true,
         isIndexPending: isIndexLoading || isIndexFetching,
       }}
       menu={marketMenu('/map', market, true)}

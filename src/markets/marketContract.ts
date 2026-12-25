@@ -140,6 +140,8 @@ export interface MarketMap {
   topPick: ComponentProps<typeof SettingsTopPickSection>
   // 거래 정지로 지도 자료에서 빠진 종목. 종목 검색 창이 열려 있을 때만 받는다(setNeeded). 따로 빠지는 종목이 없는 시장은 null.
   suspended: { nodes: HeatmapSectorNode[]; setNeeded: (needed: boolean) => void } | null
+  // 화면의 등락률이 전일 종가 대비인지. 아니면 그룹 우클릭 창에 하루 흐름 선을 쓰지 않는다(MarketGraph와 같은 뜻).
+  isDailyBasis: boolean
   // 지수를 받거나 다시 받는 중(그룹 등락률 미리보기가 기다린다).
   isIndexPending: boolean
 }

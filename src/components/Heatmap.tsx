@@ -1,5 +1,5 @@
 import type { StockChartTrigger } from '@/hooks/useStockChart'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useDismissMapPopup } from '@/hooks/useDismissMapPopup'
 import { useHeatmapLayout, type DisplayGroup, type LaidOutSector } from '@/hooks/useHeatmapLayout'
 import SectorBox from './SectorBox'
@@ -72,6 +72,8 @@ interface Props {
   groupView?: boolean
   // 넘기면 지도 자체 확대(휠·두 손가락)를 켠다. 값이 바뀌면(시장·경로 이동) 처음 크기로 돌아간다.
   zoomKey?: string
+  // 그룹·종목 우클릭 창을 화면이 직접 그린다(PC MAP의 하루 흐름 창). null을 돌려주면 기본 팝업을 띄운다. 마우스를 따라다니는 팝업에는 쓰지 않는다.
+  renderPopup?: (popup: PopupState, onClose: () => void) => ReactNode
   // 종목 검색에서 고른 종목 — 지도 자체 확대가 켜진 지도에서만 그 종목을 가운데로 확대한다.
   focus?: HeatmapFocus | null
 }
@@ -159,6 +161,7 @@ export default function Heatmap({
   groupView = false,
   zoomKey,
   focus,
+  renderPopup,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   useStockDrag(containerRef, stockMoveEnabled && onMoveStock !== undefined, drop => onMoveStock?.(drop))
@@ -274,6 +277,8 @@ export default function Heatmap({
   const highlightedKey = popup?.targetKey ?? null
 
   useDismissMapPopup(popup, setPopup)
+  const closePopup = useCallback(() => setPopup(null), [])
+  const customPopup = popup && !popup.tooltip ? renderPopup?.(popup, closePopup) ?? null : null
 
   // 섹터 클릭 시점의 박스 위치를 잡아두고 실제 이동을 요청한다. 새 뎁스로 리렌더된 뒤
   // 아래 useLayoutEffect가 그 자리에서 새 화면을 확대한다.
@@ -514,7 +519,8 @@ export default function Heatmap({
       )}
       {/* MOBILE은 종목 박스 한 번 클릭으로 차트를 열지 않고, 우클릭·길게 누르기 팝업의 차트 아이콘으로만 연다.
           PC는 기존처럼 설정이 우클릭일 때만 아이콘을 보여 준다. */}
-      <Popup popup={popup} onExcludeSector={onExcludeSector} onOpenChart={stockChartTrigger === 'rightClick' || mobilePopupEnlarged ? onOpenStockChart : undefined} onEnterSector={mobilePopupEnlarged ? (name, anchor) => handleSelectSector(name, new DOMRect(anchor.left, anchor.top, anchor.right - anchor.left, anchor.bottom - anchor.top)) : undefined} onClose={() => setPopup(null)} mobileEnlarged={mobilePopupEnlarged} />
+      {customPopup}
+      <Popup popup={customPopup ? null : popup} onExcludeSector={onExcludeSector} onOpenChart={stockChartTrigger === 'rightClick' || mobilePopupEnlarged ? onOpenStockChart : undefined} onEnterSector={mobilePopupEnlarged ? (name, anchor) => handleSelectSector(name, new DOMRect(anchor.left, anchor.top, anchor.right - anchor.left, anchor.bottom - anchor.top)) : undefined} onClose={closePopup} mobileEnlarged={mobilePopupEnlarged} />
     </div>
   )
 }

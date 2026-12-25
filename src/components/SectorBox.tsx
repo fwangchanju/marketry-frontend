@@ -125,6 +125,7 @@ function SectorBox({
       excludeSector: canExclude && !isRestGroup ? { id: sector.sectorId, name: sector.sectorName } : undefined,
       // 드릴다운으로 들어온 자기 자신(isSelf)은 이미 들어와 있으니 들어가기 아이콘을 두지 않는다.
       enterSector: sector.isSelf || isRestGroup ? undefined : sector.sectorName,
+      sectorId: isRestGroup ? undefined : sector.sectorId,
       // 드릴다운으로 들어온 자기 자신은 한 단계 위다.
       sectorLevel: sector.isSelf ? absoluteDepth - 1 : absoluteDepth,
       targetKey: sectorKey,

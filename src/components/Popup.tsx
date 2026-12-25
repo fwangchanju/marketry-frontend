@@ -1,6 +1,6 @@
 import KindBadge, { type BadgeKind } from '@/components/KindBadge'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
-import { ChevronRightIcon } from '@/components/icons/AppIcons'
+import { CandleIcon, ChevronRightIcon } from '@/components/icons/AppIcons'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { appConfirm } from '@/utils/appDialogBus'
@@ -17,6 +17,10 @@ export interface PopupContent {
   chartStock?: { code: string; name: string }
   // 그룹 팝업이 가리키는 그룹 이름 — Popup에 onEnterSector가 있을 때만(MOBILE 종목 지도) 제목 줄 오른쪽에 들어가기(›) 아이콘을 둔다.
   enterSector?: string
+  // 종목 팝업이 가리키는 종목의 등락률(하루 흐름 창의 제목 옆 숫자).
+  changeRate?: number
+  // 그룹 팝업이 가리키는 그룹 번호.
+  sectorId?: number
   // 그룹 팝업의 단계(0 대분류·1 중분류·2 소분류) — 제목 앞 배지에 쓴다.
   sectorLevel?: number
   // 우클릭한 섹터/종목 박스를 식별하는 키('sector-<id>' | 'stock-<code>') — 팝업이 떠 있는 동안
@@ -330,9 +334,7 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
                 onOpenChart?.(chartStock)
               }}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
-                <path d="M7 4v3m0 8v3M7 7h0m-2 0h4v8H5zM17 4v5m0 7v4M15 9h4v7h-4z" />
-              </svg>
+              <CandleIcon className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
         </div>
