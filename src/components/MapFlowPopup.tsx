@@ -67,7 +67,7 @@ export default function MapFlowPopup({ popup, node, market, range, excludedSecto
       flowState={isEmpty ? 'empty' : flow ? 'ready' : dayFlow.isError ? 'error' : 'loading'}
       onRetry={() => void dayFlow.refetch()}
       startLabel={range.labels[0] ?? ''}
-      endLabel={range.labels.length >= range.slotCount ? range.labels.at(-1) ?? '' : ''}
+      endLabel={range.endLabel}
       slotCount={range.slotCount}
       valueText={valueText}
       valueOf={stockValueOf}

@@ -42,7 +42,6 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   flowState: 'empty' | 'loading' | 'error' | 'ready'
   onRetry: () => void
   startLabel: string
-  // 장중에는 오른쪽 끝이 아직 오지 않은 시각이라 비워 둔다.
   endLabel: string
   slotCount: number
   valueText: (value: number) => string
