@@ -1,8 +1,9 @@
 import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react'
+import { useRef, useState, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
+import { usePopupBelowTrigger } from '@/hooks/usePopupBelowTrigger'
 import { useOffHoverMute } from '@/hooks/useOffHoverMute'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
 import { CloseIcon, LinkIcon, UnlinkIcon } from '@/components/icons/AppIcons'
@@ -68,32 +69,13 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
 }) {
   const popupRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<number | null>(null)
-  // 머리 줄을 끌어 팝업을 옮겨 가려진 지도를 본다(2026-12-25 사용자 결정, 흐리게 버튼 대신). 지도 밖으로는 나가지 않고, 다시 열면 가운데다.
+  // 머리 줄을 끌어 팝업을 옮겨 가려진 지도를 본다(2026-12-25 사용자 결정, 흐리게 버튼 대신). 지도 밖으로는 나가지 않고, 다시 열면 링크 아이콘 아래다.
   const areaRef = useRef<HTMLDivElement>(null)
   const moveStartRef = useRef<{ x: number; y: number } | null>(null)
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const [isMoving, setIsMoving] = useState(false)
 
-  // 팝업은 지도 가운데가 기준이라 남는 폭·높이의 절반까지만 움직일 수 있다.
-  const clampOffset = ({ x, y }: { x: number; y: number }) => {
-    const area = areaRef.current
-    const popup = popupRef.current
-    if (!area || !popup) return { x, y }
-    const maxX = Math.max(0, (area.clientWidth - popup.offsetWidth) / 2)
-    const maxY = Math.max(0, (area.clientHeight - popup.offsetHeight) / 2)
-    return { x: Math.min(Math.max(x, -maxX), maxX), y: Math.min(Math.max(y, -maxY), maxY) }
-  }
-
-  // 창 크기나 팝업 높이가 바뀌어도 지도 안에 남는다.
-  useEffect(() => {
-    const observer = new ResizeObserver(() => setOffset(current => {
-      const next = clampOffset(current)
-      return next.x === current.x && next.y === current.y ? current : next
-    }))
-    if (areaRef.current) observer.observe(areaRef.current)
-    if (popupRef.current) observer.observe(popupRef.current)
-    return () => observer.disconnect()
-  }, [])
+  const { left, top, clampOffset } = usePopupBelowTrigger({ areaRef, popupRef, triggerRef, offset })
 
   const startMove = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || (event.target as HTMLElement).closest('button')) return
@@ -145,8 +127,8 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
       role="dialog"
       aria-label="링크"
       data-capture-ignore
-      style={{ left: offset.x, top: offset.y }}
-      className={`pointer-events-auto relative w-[380px] max-w-[calc(100%-16px)] select-none ${POPUP_FRAME_CLASS} px-2.5 pb-2.5 pt-2`}
+      style={{ left, top }}
+      className={`pointer-events-auto absolute w-[380px] max-w-[calc(100%-16px)] select-none ${POPUP_FRAME_CLASS} px-2.5 pb-2.5 pt-2`}
     >
       <div onPointerDown={startMove} onPointerMove={continueMove} onPointerUp={endMove} onPointerCancel={endMove} onLostPointerCapture={endMove} className={`-mx-2.5 -mt-2 flex touch-none items-center gap-2 px-3 pb-1.5 pt-2 ${isMoving ? 'cursor-grabbing' : 'cursor-grab'}`}>
         <LinkIcon strokeWidth={2} className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -186,9 +168,9 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
       </div>
     </div>
   )
-  // 종목 검색 창과 같은 지도 가운데(2026-12-24 사용자 결정). 링크를 바꾸면 뒤 지도가 바로 움직이는 것을 보도록 어두운 막은 깔지 않는다.
+  // 종목 검색 창처럼 아이콘 바로 아래다(2026-12-25 사용자 결정). 링크를 바꾸면 뒤 지도가 바로 움직이는 것을 보도록 어두운 막은 깔지 않는다.
   return (
-    <div ref={areaRef} data-capture-ignore className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
+    <div ref={areaRef} data-capture-ignore className="pointer-events-none absolute inset-0 z-40">
       <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragStart={({ active }) => { setSelected(null); setDraggedId(Number(active.id)) }} onDragEnd={drop} onDragCancel={() => setDraggedId(null)}>
         {panel}
         {createPortal(

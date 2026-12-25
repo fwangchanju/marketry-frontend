@@ -1,6 +1,7 @@
 import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useOffHoverMute } from '@/hooks/useOffHoverMute'
+import { usePopupBelowTrigger } from '@/hooks/usePopupBelowTrigger'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { createPortal } from 'react-dom'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
@@ -43,7 +44,7 @@ export function MapStockSearchMobileButton({ isOpen, disabled, onToggle, buttonR
 
 const NO_HIDDEN_REASONS: ReadonlyMap<string, string> = new Map()
 
-// MAP·CHART 종목 검색 창(2026-12-16 사용자 결정) — PC는 지도·차트 가운데, MOBILE은 글자판에 가리지 않게 상단 줄 바로 아래에 뜬다.
+// MAP·CHART 종목 검색 창(2026-12-16 사용자 결정) — PC는 돋보기 바로 아래(2026-12-25 사용자 결정), MOBILE은 글자판에 가리지 않게 상단 줄 바로 아래에 뜬다.
 // 고른 뒤의 일(MAP은 그 종목으로 확대, CHART는 그 종목 차트로 이동)은 화면이 정한다. MAP에서 시가총액 범위·그룹 제외 등으로 지금 지도에 없는 종목은 흐리게 이유와 함께 보이고 고를 수 없다.
 export default function MapStockSearch({ nodes, hiddenReasons = NO_HIDDEN_REASONS, isMobile, onSelect, onClose, triggerRef }: {
   nodes: readonly HeatmapSectorNode[]
@@ -56,6 +57,8 @@ export default function MapStockSearch({ nodes, hiddenReasons = NO_HIDDEN_REASON
 }) {
   const popupRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const areaRef = useRef<HTMLDivElement>(null)
+  const place = usePopupBelowTrigger({ areaRef, popupRef, triggerRef })
   const { query, setQuery, results, activeIndex, setActiveIndex, handleListKeyDown } = useStockSearch(nodes, listRef)
 
   // 누른 버튼이 든 상단 줄 바로 아래에 둔다(MOBILE 팝업 규칙 4번).
@@ -64,7 +67,7 @@ export default function MapStockSearch({ nodes, hiddenReasons = NO_HIDDEN_REASON
     if (isMobile) setTop(mobilePopupTopBelowHeader(triggerRef.current))
   }, [isMobile, triggerRef])
 
-  // MOBILE은 바깥 누름이 창만 닫고, PC는 지도 위 어두운 막이 누름을 받는다. Esc는 차트 화면까지 닫지 않게 아래 창 안에서 처리한다.
+  // MOBILE은 바깥 누름이 창만 닫고, PC는 지도를 덮은 투명한 칸이 누름을 받는다. Esc는 차트 화면까지 닫지 않게 아래 창 안에서 처리한다.
   useCloseOnOutside(true, onClose, [popupRef, triggerRef], { onEscape: null, swallowTap: isMobile })
 
   const select = (row: StockSearchRow) => {
@@ -80,8 +83,8 @@ export default function MapStockSearch({ nodes, hiddenReasons = NO_HIDDEN_REASON
         if (event.key === 'Escape') { event.stopPropagation(); onClose(); triggerRef.current?.focus(); return }
         handleListKeyDown(event, select)
       }}
-      className={`overflow-hidden text-sm font-normal ${POPUP_FRAME_CLASS} ${isMobile ? `fixed inset-x-3 ${MOBILE_POPUP_Z_CLASS}` : `relative ${STOCK_SEARCH_LIST_WIDTH_CLASS} max-w-[calc(100%-16px)]`}`}
-      style={isMobile ? { top } : undefined}
+      className={`overflow-hidden text-sm font-normal ${POPUP_FRAME_CLASS} ${isMobile ? `fixed inset-x-3 ${MOBILE_POPUP_Z_CLASS}` : `absolute ${STOCK_SEARCH_LIST_WIDTH_CLASS} max-w-[calc(100%-16px)]`}`}
+      style={isMobile ? { top } : { left: place.left, top: place.top }}
     >
       <label className={`flex items-center gap-2 border-b border-ui-border px-3 ${isMobile ? 'h-[46px]' : 'h-10'}`}>
         <SearchIcon strokeWidth={1.8} className="h-[17px] w-[17px] shrink-0 text-ui-muted" aria-hidden="true" />
@@ -104,7 +107,7 @@ export default function MapStockSearch({ nodes, hiddenReasons = NO_HIDDEN_REASON
   )
   if (!isMobile) {
     return (
-      <div data-capture-ignore className="absolute inset-0 z-40 flex items-center justify-center bg-ui-background/50">
+      <div ref={areaRef} data-capture-ignore className="absolute inset-0 z-40">
         {panel}
       </div>
     )
