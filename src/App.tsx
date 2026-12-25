@@ -10,7 +10,7 @@ import AppDialogHost from './components/AppDialogHost'
 import HoverHintLayer from './components/HoverHintLayer'
 import SearchMetadata from './components/SearchMetadata'
 import { marketRoute } from '@/utils/marketRoute'
-import { SNAPSHOT_MARKET_LIST, TAIWAN_LISTINGS, isAdminOnlyMarketPath, snapshotRoute, type SnapshotMarket } from '@/utils/markets'
+import { SNAPSHOT_MARKET_LIST, isAdminOnlyMarketPath, snapshotRoute, type SnapshotMarket } from '@/utils/markets'
 import { SECTOR_KOREA, STOCK_KOREA, isSheetPagePath, legacyCustomTarget } from '@/utils/sheetRoutes'
 import { useIsNarrowScreen } from './hooks/useIsNarrowScreen'
 import { useSession } from './hooks/useSession'
@@ -231,10 +231,8 @@ export default function App() {
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={`map-${market.id}`} path={snapshotRoute('/map', market.id)} element={<SnapshotMap key={market.id} market={market.id} />} />)}
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={`graph-${market.id}`} path={snapshotRoute('/graph', market.id)} element={<ResponsiveSnapshotGraph market={market.id} />} />)}
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={market.id} path={snapshotRoute('/summary', market.id)} element={<ResponsiveSnapshotSummary market={market.id} />} />)}
-            {/* 대만 상장·장외 — 한국의 코스피·코스닥처럼 대만 주소 아래에 둔다. */}
-            {TAIWAN_LISTINGS.map(listing => <Route key={`map-${listing.id}`} path={`${snapshotRoute('/map', 'TAIWAN')}/${listing.routeSegment}`} element={<SnapshotMap key={listing.id} market="TAIWAN" />} />)}
-            {TAIWAN_LISTINGS.map(listing => <Route key={`graph-${listing.id}`} path={`${snapshotRoute('/graph', 'TAIWAN')}/${listing.routeSegment}`} element={<ResponsiveSnapshotGraph key={listing.id} market="TAIWAN" />} />)}
-            {TAIWAN_LISTINGS.map(listing => <Route key={`summary-${listing.id}`} path={`${snapshotRoute('/summary', 'TAIWAN')}/${listing.routeSegment}`} element={<ResponsiveSnapshotSummary key={listing.id} market="TAIWAN" />} />)}
+            {/* 대만 상장·장외 화면은 없앴다(2026-12-25 사용자 결정). 그 주소는 대만 전체로 보낸다. */}
+            {(['/map', '/graph', '/summary'] as const).flatMap(base => ['twse', 'tpex'].map(listing => <Route key={`${base}-${listing}`} path={`${snapshotRoute(base, 'TAIWAN')}/${listing}`} element={<RedirectKeepingQuery to={snapshotRoute(base, 'TAIWAN')} />} />))}
           </Route>
           {/* Google OAuth 동의 화면에 등록하는 공개 페이지 — 로그인 여부와 무관하게 누구나 볼 수 있다. */}
           {/* 종목 차트 화면(/chart/korea/005930 등) — 지도·제외 종목 팝업에서 종목 차트를 열면 이 화면으로 온다. 누구나 볼 수 있다. */}

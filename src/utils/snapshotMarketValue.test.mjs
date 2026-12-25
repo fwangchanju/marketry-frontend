@@ -25,9 +25,9 @@ test('금액으로 저장한 옛 값은 처음 값(상위 200개)으로 본다',
 
 test('범위 이름', () => {
   assert.equal(snapshotCountRangeLabel(200, null), '상위 200개')
-  assert.equal(snapshotCountRangeLabel(500, null), '전체 종목')
+  assert.equal(snapshotCountRangeLabel(500, null), '상위 500개')
   assert.equal(snapshotCountRangeLabel(300, 50), '51위 ~ 300위')
-  assert.equal(snapshotCountRangeLabel(500, 100), '101위부터 전체')
+  assert.equal(snapshotCountRangeLabel(500, 100), '101위 ~ 500위')
 })
 
 test('시가총액 범위 변경 점 이름은 시장별 범위(japan·usa)로 센다', () => {

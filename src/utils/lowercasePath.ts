@@ -1,4 +1,4 @@
-// 주소는 모두 소문자다. 직접 친 주소에 대문자가 섞여도(/map/taiwan/TPEX) 같은 화면이 열리게 소문자로 바꾼다(2026-12-12 사용자 결정).
+// 주소는 모두 소문자다. 직접 친 주소에 대문자가 섞여도(/map/korea/KOSPI) 같은 화면이 열리게 소문자로 바꾼다(2026-12-12 사용자 결정).
 // 차트 주소의 종목 코드(/chart/usa/AAPL)만 친 그대로 둔다.
 export function lowercasePath(pathname: string): string {
   const chart = /^(\/chart\/[^/]+)(\/.*)$/i.exec(pathname)

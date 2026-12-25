@@ -2,7 +2,6 @@ import { useCallback, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMapReplay } from '@/hooks/useMapReplay'
 import { hasSnapshotReplay, snapshotReplaySlotCount, snapshotReplayTimes } from '@/utils/replayTimes'
-import { useLocation } from 'react-router-dom'
 import client from '@/api/client'
 import { useCrossMarketPeriod } from '@/hooks/useCrossMarketPeriod'
 import { useSnapshotClassification } from '@/markets/useSnapshotClassification'
@@ -13,7 +12,7 @@ import { SNAPSHOT_MARKETS } from '@/markets/snapshotMarkets'
 import { useMarketStocks } from '@/markets/useMarketStocks'
 import { marketQuotesQuery, useMarketPeriodQuotes, useMarketPreviousTradingDay, useMarketQuotes, useMarketSnapshotTimes, type MarketQuoteSnapshot } from '@/markets/useMarketQuotes'
 import { buildSnapshotTree, excludePreviousCloseQuotes, findCloseSnapshotTime, staleQuoteQueryState, shouldFilterStaleQuotes } from '@/utils/snapshotTree'
-import { snapshotMarketInfo, taiwanListingOf, type SnapshotMarket } from '@/utils/markets'
+import { snapshotMarketInfo, type SnapshotMarket } from '@/utils/markets'
 import { snapshotSettingKey } from '@/utils/snapshotSettingKey'
 import { latestCloseTime } from '@/utils/snapshotPick'
 import { afterHoursCloseTime, applyAfterHoursBasis, latestSnapshotTime } from '@/utils/afterHoursBasis'
@@ -34,7 +33,6 @@ export interface SnapshotFixedDay { time: string | null; isResolving: boolean }
 export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: SnapshotTaxonomy, hideStaleQuotes = false, allowReplay = false, fixedDay: SnapshotFixedDay | null = null): SnapshotSource {
   const { hidesStaleQuotes, currencyUnit, settingPrefix, intradayDelta, session, refreshHelp } = SNAPSHOT_MARKETS[market]
   const { routeSegment, badgeLabel } = snapshotMarketInfo(market)
-  const { pathname } = useLocation()
   // 내 기준 모드(관리자)는 MARKETRY에 올리기 전 사본 분류로 그린다.
   const { sectors, classifications } = useSnapshotClassification(market, taxonomy)
   const names = useQuery({ queryKey: [routeSegment, 'names'], queryFn: async () => (await client.get<Record<string, string>>(`/${routeSegment}/stock-names`)).data, ...INFREQUENT_DATA_CACHE })
@@ -122,7 +120,7 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
   const required = [quotes, sectors, classifications, names, listed, ...(needsClosePrices ? [closeQuotes] : [])]
   return {
     market,
-    label: taiwanListingOf(pathname)?.badgeLabel ?? badgeLabel,
+    label: badgeLabel,
     tree,
     treeOf,
     snapshotTimes: times.data,
