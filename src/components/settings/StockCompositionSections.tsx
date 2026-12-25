@@ -47,7 +47,7 @@ export function SettingsMarketValueSection({
   showDivider?: boolean
   // 제목에 한 번 적는 화폐 단위.
   currencyUnit?: CurrencyUnit
-  // 종목 수로 나누는 시장(일본·대만·미국)이 고른 범위의 이름. 있으면 금액 대신 이 이름을 보여 준다.
+  // 시가총액 순위로 나누는 시장(일본·대만·미국)이 고른 범위의 이름. 있으면 금액 대신 이 이름을 보여 주고 제목에 화폐 단위를 적지 않는다.
   countLabel?: string
 }) {
   // 저장 인덱스는 작은 금액부터, 화면은 큰 금액부터 표시한다.
@@ -67,7 +67,7 @@ export function SettingsMarketValueSection({
   return (
     <div className={`settings-market-value flex flex-col text-ui-white ${showDivider ? 'mt-6 pt-8' : 'pt-3'}`}>
       <p className="flex items-center text-[15px]">
-        <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue']}>{countLabel !== undefined ? '종목 수' : `시가총액 범위 (${currencyCode(currencyUnit)})`}</SettingTitle>
+        <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue']}>{countLabel !== undefined ? '시가총액 범위' : `시가총액 범위 (${currencyCode(currencyUnit)})`}</SettingTitle>
       </p>
       <SettingDescription>{countLabel !== undefined ? '전일 종가 시총이 큰 순서로 지도에 넣을 종목' : '지도를 구성할 종목의 전일 종가 시총'}</SettingDescription>
       <div className="flex min-h-[90px] flex-1 items-center pb-3 text-sm">
