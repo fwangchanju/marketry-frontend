@@ -1,12 +1,17 @@
+import NewBadge from '@/components/NewBadge'
 import { GroupViewIcon } from '@/components/icons/AppIcons'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
 
-// MAP 툴바의 그룹 보기 켜기·끄기. 켜져 있는 동안 청록이다. 링크 아이콘 왼쪽 위에 걸친 NEW 표시와 겹치지 않게 링크 오른쪽에 둔다.
+// MAP 툴바의 그룹 보기 켜기·끄기. 켜져 있는 동안 청록이다. 링크 아이콘 왼쪽에 둔다(2026-12-25 사용자 결정).
 export default function MapGroupViewButton({ isOn, onToggle }: { isOn: boolean; onToggle: () => void }) {
   return (
-    <button type="button" aria-label="그룹 보기" aria-pressed={isOn} onClick={onToggle} className={`${TOOLBAR_ICON_BUTTON_CLASS} ${isOn ? 'text-[var(--brand)]' : 'text-ui-text'}`}>
-      <GroupViewIcon strokeWidth={TOOLBAR_ICON_STROKE} className={TOOLBAR_ICON_CLASS} aria-hidden="true" />
-    </button>
+    <span data-capture-ignore className="relative flex shrink-0">
+      <button type="button" aria-label="그룹 보기" aria-pressed={isOn} onClick={onToggle} className={`${TOOLBAR_ICON_BUTTON_CLASS} ${isOn ? 'text-[var(--brand)]' : 'text-ui-text'}`}>
+        <GroupViewIcon strokeWidth={TOOLBAR_ICON_STROKE} className={TOOLBAR_ICON_CLASS} aria-hidden="true" />
+      </button>
+      {/* 새 기능 표시는 2주 동안만(2026-12-25 사용자 요청). 아이콘 왼쪽 위 모서리에 걸쳐 두고 누름은 막지 않는다. */}
+      <NewBadge lastDay="2027-01-08" size="small" className="pointer-events-none absolute -left-[10px] -top-[2px] z-[1]" />
+    </span>
   )
 }
 
