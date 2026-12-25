@@ -3526,5 +3526,1069 @@
     "englishName": "Zoetis",
     "sector": "Healthcare",
     "industry": "Drug Manufacturers - Specialty & Generic"
+  },
+  {
+    "code": "SPCX",
+    "name": "",
+    "englishName": "SpaceX",
+    "sector": "Industrials",
+    "industry": "Aerospace & Defense"
+  },
+  {
+    "code": "ANT",
+    "name": "",
+    "englishName": "Anthropic",
+    "sector": "Technology",
+    "industry": "Software - Application"
+  },
+  {
+    "code": "NET",
+    "name": "",
+    "englishName": "Cloudflare",
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
+  },
+  {
+    "code": "SCCO",
+    "name": "",
+    "englishName": "Southern Copper",
+    "sector": "Basic Materials",
+    "industry": "Copper"
+  },
+  {
+    "code": "SNOW",
+    "name": "",
+    "englishName": "Snowflake",
+    "sector": "Technology",
+    "industry": "Software - Application"
+  },
+  {
+    "code": "EPD",
+    "name": "",
+    "englishName": "Enterprise Products Partners",
+    "sector": "Energy",
+    "industry": "Oil & Gas Midstream"
+  },
+  {
+    "code": "ET",
+    "name": "",
+    "englishName": "Energy Transfer",
+    "sector": "Energy",
+    "industry": "Oil & Gas Midstream"
+  },
+  {
+    "code": "MPLX",
+    "name": "",
+    "englishName": "MPLX",
+    "sector": "Energy",
+    "industry": "Oil & Gas Midstream"
+  },
+  {
+    "code": "RBLX",
+    "name": "",
+    "englishName": "Roblox",
+    "sector": "Communication Services",
+    "industry": "Electronic Gaming & Multimedia"
+  },
+  {
+    "code": "MDLN",
+    "name": "",
+    "englishName": "Medline",
+    "sector": "Healthcare",
+    "industry": "Medical Instruments & Supplies"
+  },
+  {
+    "code": "UI",
+    "name": "",
+    "englishName": "Ubiquiti",
+    "sector": "Technology",
+    "industry": "Communication Equipment"
+  },
+  {
+    "code": "HEI",
+    "name": "",
+    "englishName": "HEICO",
+    "sector": "Industrials",
+    "industry": "Aerospace & Defense"
+  },
+  {
+    "code": "ZS",
+    "name": "",
+    "englishName": "Zscaler",
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
+  },
+  {
+    "code": "NTRA",
+    "name": "",
+    "englishName": "Natera",
+    "sector": "Healthcare",
+    "industry": "Diagnostics & Research"
+  },
+  {
+    "code": "WCN",
+    "name": "",
+    "englishName": "Waste Connections",
+    "sector": "Industrials",
+    "industry": "Waste Management"
+  },
+  {
+    "code": "RVMD",
+    "name": "",
+    "englishName": "Revolution Medicines",
+    "sector": "Healthcare",
+    "industry": "Biotechnology"
+  },
+  {
+    "code": "RKLB",
+    "name": "",
+    "englishName": "Rocket Lab",
+    "sector": "Industrials",
+    "industry": "Aerospace & Defense"
+  },
+  {
+    "code": "INSM",
+    "name": "",
+    "englishName": "Insmed",
+    "sector": "Healthcare",
+    "industry": "Biotechnology"
+  },
+  {
+    "code": "ALAB",
+    "name": "",
+    "englishName": "Astera Labs",
+    "sector": "Technology",
+    "industry": "Semiconductors"
+  },
+  {
+    "code": "SUNB",
+    "name": "",
+    "englishName": "Sunbelt Rentals",
+    "sector": "Industrials",
+    "industry": "Rental & Leasing Services"
+  },
+  {
+    "code": "CPNG",
+    "name": "",
+    "englishName": "Coupang",
+    "sector": "Consumer Cyclical",
+    "industry": "Internet Retail"
+  },
+  {
+    "code": "CRWV",
+    "name": "",
+    "englishName": "CoreWeave",
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
+  },
+  {
+    "code": "CBRS",
+    "name": "",
+    "englishName": "Cerebras Systems",
+    "sector": "Technology",
+    "industry": "Semiconductors"
+  },
+  {
+    "code": "ATI",
+    "name": "",
+    "englishName": "ATI",
+    "sector": "Industrials",
+    "industry": "Metal Fabrication"
+  },
+  {
+    "code": "CQP",
+    "name": "",
+    "englishName": "Cheniere Energy Partners",
+    "sector": "Energy",
+    "industry": "Oil & Gas Midstream"
+  },
+  {
+    "code": "RBRK",
+    "name": "",
+    "englishName": "Rubrik",
+    "sector": "Technology",
+    "industry": "Software - Infrastructure"
+  },
+  {
+    "code": "VG",
+    "name": "",
+    "englishName": "Venture Global",
+    "sector": "Energy",
+    "industry": "Oil & Gas Midstream"
+  },
+  {
+    "code": "MSTR",
+    "name": "",
+    "englishName": "Strategy",
+    "sector": "Technology",
+    "industry": "Software - Application"
+  },
+  {
+    "code": "FWONK",
+    "name": "",
+    "englishName": "Formula One Group",
+    "sector": "Communication Services",
+    "industry": "Entertainment"
+  },
+  {
+    "code": "TSM",
+    "name": "",
+    "englishName": "TSMC",
+    "sector": "Technology",
+    "industry": "Semiconductors"
+  },
+  {
+    "code": "ASML",
+    "name": "",
+    "englishName": "ASML",
+    "sector": "Technology",
+    "industry": "Semiconductor Equipment & Materials"
+  },
+  {
+    "code": "NVS",
+    "name": "",
+    "englishName": "Novartis",
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General"
+  },
+  {
+    "code": "AZN",
+    "name": "",
+    "englishName": "AstraZeneca",
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General"
+  },
+  {
+    "code": "SHEL",
+    "name": "",
+    "englishName": "Shell",
+    "sector": "Energy",
+    "industry": "Oil & Gas Integrated"
+  },
+  {
+    "code": "HSBC",
+    "name": "",
+    "englishName": "HSBC",
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
+  },
+  {
+    "code": "TM",
+    "name": "",
+    "englishName": "Toyota",
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Manufacturers"
+  },
+  {
+    "code": "RY",
+    "name": "",
+    "englishName": "Royal Bank Of Canada",
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
+  },
+  {
+    "code": "SAP",
+    "name": "",
+    "englishName": "SAP",
+    "sector": "Technology",
+    "industry": "Software - Application"
+  },
+  {
+    "code": "SHOP",
+    "name": "",
+    "englishName": "Shopify",
+    "sector": "Technology",
+    "industry": "Software - Application"
+  },
+  {
+    "code": "MUFG",
+    "name": "",
+    "englishName": "Mitsubishi UFJ Financial",
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
+  },
+  {
+    "code": "BABA",
+    "name": "",
+    "englishName": "Alibaba",
+    "sector": "Consumer Cyclical",
+    "industry": "Internet Retail"
+  },
+  {
+    "code": "ARM",
+    "name": "",
+    "englishName": "Arm Holdings",
+    "sector": "Technology",
+    "industry": "Semiconductors"
+  },
+  {
+    "code": "BHP",
+    "name": "",
+    "englishName": "BHP Group",
+    "sector": "Basic Materials",
+    "industry": "Other Industrial Metals & Mining"
+  },
+  {
+    "code": "TTE",
+    "name": "",
+    "englishName": "TotalEnergies",
+    "sector": "Energy",
+    "industry": "Oil & Gas Integrated"
+  },
+  {
+    "code": "TD",
+    "name": "",
+    "englishName": "Toronto Dominion Bank",
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
+  },
+  {
+    "code": "NVO",
+    "name": "",
+    "englishName": "Novo Nordisk",
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General"
+  },
+  {
+    "code": "SAN",
+    "name": "",
+    "englishName": "Santander",
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
+  },
+  {
+    "code": "SONY",
+    "name": "",
+    "englishName": "Sony",
+    "sector": "Technology",
+    "industry": "Consumer Electronics"
+  },
+  {
+    "code": "BUD",
+    "name": "",
+    "englishName": "Anheuser-Busch Inbev",
+    "sector": "Consumer Defensive",
+    "industry": "Beverages - Brewers"
+  },
+  {
+    "code": "HDB",
+    "name": "",
+    "englishName": "HDFC Bank",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
+  },
+  {
+    "code": "UL",
+    "name": "",
+    "englishName": "Unilever",
+    "sector": "Consumer Defensive",
+    "industry": "Household & Personal Products"
+  },
+  {
+    "code": "SMFG",
+    "name": "",
+    "englishName": "Sumitomo Mitsui Financial Group",
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
+  },
+  {
+    "code": "UBS",
+    "name": "",
+    "englishName": "UBS",
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
+  },
+  {
+    "code": "IBN",
+    "name": "",
+    "englishName": "ICICI Bank",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
+  },
+  {
+    "code": "SNY",
+    "name": "",
+    "englishName": "Sanofi",
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General"
+  },
+  {
+    "code": "PDD",
+    "name": "",
+    "englishName": "PDD Holdings",
+    "sector": "Consumer Cyclical",
+    "industry": "Internet Retail"
+  },
+  {
+    "code": "SPOT",
+    "name": "",
+    "englishName": "Spotify",
+    "sector": "Communication Services",
+    "industry": "Internet Content & Information"
+  },
+  {
+    "code": "RIO",
+    "name": "",
+    "englishName": "Rio Tinto",
+    "sector": "Basic Materials",
+    "industry": "Other Industrial Metals & Mining"
+  },
+  {
+    "code": "BBVA",
+    "name": "",
+    "englishName": "Banco Bilbao Vizcaya Argentaria",
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
+  },
+  {
+    "code": "BTI",
+    "name": "",
+    "englishName": "British American Tobacco",
+    "sector": "Consumer Defensive",
+    "industry": "Tobacco"
+  },
+  {
+    "code": "MFG",
+    "name": "",
+    "englishName": "Mizuho Financial Group",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
+  },
+  {
+    "code": "BP",
+    "name": "",
+    "englishName": "BP",
+    "sector": "Energy",
+    "industry": "Oil & Gas Integrated"
+  },
+  {
+    "code": "ENB",
+    "name": "",
+    "englishName": "Enbridge",
+    "sector": "Energy",
+    "industry": "Oil & Gas Midstream"
+  },
+  {
+    "code": "PBR",
+    "name": "",
+    "englishName": "Petrobras",
+    "sector": "Energy",
+    "industry": "Oil & Gas Integrated"
+  },
+  {
+    "code": "BMO",
+    "name": "",
+    "englishName": "Bank of Montreal",
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
+  },
+  {
+    "code": "GSK",
+    "name": "",
+    "englishName": "GSK plc",
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - General"
+  },
+  {
+    "code": "BNS",
+    "name": "",
+    "englishName": "Scotiabank",
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
+  },
+  {
+    "code": "BN",
+    "name": "",
+    "englishName": "Brookfield Corporation",
+    "sector": "Financial Services",
+    "industry": "Asset Management"
+  },
+  {
+    "code": "CM",
+    "name": "",
+    "englishName": "Canadian Imperial Bank of Commerce",
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
+  },
+  {
+    "code": "CNQ",
+    "name": "",
+    "englishName": "Canadian Natural Resources",
+    "sector": "Energy",
+    "industry": "Oil & Gas E&P"
+  },
+  {
+    "code": "EQNR",
+    "name": "",
+    "englishName": "Equinor",
+    "sector": "Energy",
+    "industry": "Oil & Gas Integrated"
+  },
+  {
+    "code": "AEM",
+    "name": "",
+    "englishName": "Agnico Eagle Mines",
+    "sector": "Basic Materials",
+    "industry": "Gold"
+  },
+  {
+    "code": "BAM",
+    "name": "",
+    "englishName": "Brookfield Asset Management",
+    "sector": "Financial Services",
+    "industry": "Asset Management"
+  },
+  {
+    "code": "ING",
+    "name": "",
+    "englishName": "ING",
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
+  },
+  {
+    "code": "NGG",
+    "name": "",
+    "englishName": "National Grid",
+    "sector": "Utilities",
+    "industry": "Utilities - Regulated Electric"
+  },
+  {
+    "code": "CP",
+    "name": "",
+    "englishName": "Canadian Pacific Kansas City",
+    "sector": "Industrials",
+    "industry": "Railroads"
+  },
+  {
+    "code": "SU",
+    "name": "",
+    "englishName": "Suncor Energy",
+    "sector": "Energy",
+    "industry": "Oil & Gas Integrated"
+  },
+  {
+    "code": "MELI",
+    "name": "",
+    "englishName": "MercadoLibre",
+    "sector": "Consumer Cyclical",
+    "industry": "Internet Retail"
+  },
+  {
+    "code": "ITUB",
+    "name": "",
+    "englishName": "Itau Unibanco",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
+  },
+  {
+    "code": "AMX",
+    "name": "",
+    "englishName": "America Movil",
+    "sector": "Communication Services",
+    "industry": "Telecom Services"
+  },
+  {
+    "code": "E",
+    "name": "",
+    "englishName": "ENI",
+    "sector": "Energy",
+    "industry": "Oil & Gas Integrated"
+  },
+  {
+    "code": "RELX",
+    "name": "",
+    "englishName": "RELX",
+    "sector": "Industrials",
+    "industry": "Specialty Business Services"
+  },
+  {
+    "code": "CNI",
+    "name": "",
+    "englishName": "Canadian National Railway",
+    "sector": "Industrials",
+    "industry": "Railroads"
+  },
+  {
+    "code": "RACE",
+    "name": "",
+    "englishName": "Ferrari",
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Manufacturers"
+  },
+  {
+    "code": "ARGX",
+    "name": "",
+    "englishName": "Argenx",
+    "sector": "Healthcare",
+    "industry": "Biotechnology"
+  },
+  {
+    "code": "NTES",
+    "name": "",
+    "englishName": "NetEase",
+    "sector": "Communication Services",
+    "industry": "Electronic Gaming & Multimedia"
+  },
+  {
+    "code": "TRP",
+    "name": "",
+    "englishName": "TC Energy",
+    "sector": "Energy",
+    "industry": "Oil & Gas Midstream"
+  },
+  {
+    "code": "BCS",
+    "name": "",
+    "englishName": "Barclays",
+    "sector": "Financial Services",
+    "industry": "Banks - Diversified"
+  },
+  {
+    "code": "TAK",
+    "name": "",
+    "englishName": "Takeda Pharmaceutical",
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic"
+  },
+  {
+    "code": "ASX",
+    "name": "",
+    "englishName": "ASE Group",
+    "sector": "Technology",
+    "industry": "Semiconductors"
+  },
+  {
+    "code": "LYG",
+    "name": "",
+    "englishName": "Lloyds Banking Group",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
+  },
+  {
+    "code": "MFC",
+    "name": "",
+    "englishName": "Manulife Financial",
+    "sector": "Financial Services",
+    "industry": "Insurance - Life"
+  },
+  {
+    "code": "NU",
+    "name": "",
+    "englishName": "Nu Holdings",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
+  },
+  {
+    "code": "WPM",
+    "name": "",
+    "englishName": "Wheaton Precious Metals",
+    "sector": "Basic Materials",
+    "industry": "Gold"
+  },
+  {
+    "code": "NWG",
+    "name": "",
+    "englishName": "NatWest Group",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
+  },
+  {
+    "code": "DB",
+    "name": "",
+    "englishName": "Deutsche Bank",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
+  },
+  {
+    "code": "B",
+    "name": "",
+    "englishName": "Barrick Gold",
+    "sector": "Basic Materials",
+    "industry": "Gold"
+  },
+  {
+    "code": "BIP",
+    "name": "",
+    "englishName": "Brookfield Infrastructure Partners",
+    "sector": "Utilities",
+    "industry": "Utilities - Diversified"
+  },
+  {
+    "code": "IMO",
+    "name": "",
+    "englishName": "Imperial Oil",
+    "sector": "Energy",
+    "industry": "Oil & Gas Integrated"
+  },
+  {
+    "code": "DEO",
+    "name": "",
+    "englishName": "Diageo",
+    "sector": "Consumer Defensive",
+    "industry": "Beverages - Wineries & Distilleries"
+  },
+  {
+    "code": "ONC",
+    "name": "",
+    "englishName": "BeOne Medicines",
+    "sector": "Healthcare",
+    "industry": "Biotechnology"
+  },
+  {
+    "code": "CCEP",
+    "name": "",
+    "englishName": "Coca-Cola European Partners",
+    "sector": "Consumer Defensive",
+    "industry": "Beverages - Non-Alcoholic"
+  },
+  {
+    "code": "FNV",
+    "name": "",
+    "englishName": "Franco-Nevada",
+    "sector": "Basic Materials",
+    "industry": "Gold"
+  },
+  {
+    "code": "CVE",
+    "name": "",
+    "englishName": "Cenovus Energy",
+    "sector": "Energy",
+    "industry": "Oil & Gas Integrated"
+  },
+  {
+    "code": "INFY",
+    "name": "",
+    "englishName": "Infosys",
+    "sector": "Technology",
+    "industry": "Information Technology Services"
+  },
+  {
+    "code": "TEVA",
+    "name": "",
+    "englishName": "Teva Pharmaceutical Industries",
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic"
+  },
+  {
+    "code": "SE",
+    "name": "",
+    "englishName": "Sea Limited",
+    "sector": "Consumer Cyclical",
+    "industry": "Internet Retail"
+  },
+  {
+    "code": "NOK",
+    "name": "",
+    "englishName": "Nokia",
+    "sector": "Technology",
+    "industry": "Communication Equipment"
+  },
+  {
+    "code": "MT",
+    "name": "",
+    "englishName": "ArcelorMittal",
+    "sector": "Basic Materials",
+    "industry": "Steel"
+  },
+  {
+    "code": "HMC",
+    "name": "",
+    "englishName": "Honda",
+    "sector": "Consumer Cyclical",
+    "industry": "Auto Manufacturers"
+  },
+  {
+    "code": "JBS",
+    "name": "",
+    "englishName": "JBS N.V.",
+    "sector": "Consumer Defensive",
+    "industry": "Packaged Foods"
+  },
+  {
+    "code": "TRI",
+    "name": "",
+    "englishName": "Thomson Reuters",
+    "sector": "Industrials",
+    "industry": "Specialty Business Services"
+  },
+  {
+    "code": "FMX",
+    "name": "",
+    "englishName": "Fomento Economico Mexicano",
+    "sector": "Consumer Defensive",
+    "industry": "Beverages - Brewers"
+  },
+  {
+    "code": "VIK",
+    "name": "",
+    "englishName": "Viking Holdings",
+    "sector": "Consumer Cyclical",
+    "industry": "Travel Services"
+  },
+  {
+    "code": "VALE",
+    "name": "",
+    "englishName": "Vale",
+    "sector": "Basic Materials",
+    "industry": "Other Industrial Metals & Mining"
+  },
+  {
+    "code": "HLN",
+    "name": "",
+    "englishName": "Haleon",
+    "sector": "Healthcare",
+    "industry": "Drug Manufacturers - Specialty & Generic"
+  },
+  {
+    "code": "WDS",
+    "name": "",
+    "englishName": "Woodside Energy",
+    "sector": "Energy",
+    "industry": "Oil & Gas E&P"
+  },
+  {
+    "code": "CHT",
+    "name": "",
+    "englishName": "Chunghwa Telecom",
+    "sector": "Communication Services",
+    "industry": "Telecom Services"
+  },
+  {
+    "code": "ABEV",
+    "name": "",
+    "englishName": "Ambev",
+    "sector": "Consumer Defensive",
+    "industry": "Beverages - Brewers"
+  },
+  {
+    "code": "STM",
+    "name": "",
+    "englishName": "STMicroelectronics",
+    "sector": "Technology",
+    "industry": "Semiconductors"
+  },
+  {
+    "code": "ESLT",
+    "name": "",
+    "englishName": "Elbit Systems",
+    "sector": "Industrials",
+    "industry": "Aerospace & Defense"
+  },
+  {
+    "code": "RPRX",
+    "name": "",
+    "englishName": "Royalty Pharma",
+    "sector": "Healthcare",
+    "industry": "Biotechnology"
+  },
+  {
+    "code": "AU",
+    "name": "",
+    "englishName": "AngloGold Ashanti",
+    "sector": "Basic Materials",
+    "industry": "Gold"
+  },
+  {
+    "code": "SLF",
+    "name": "",
+    "englishName": "Sun Life Financial",
+    "sector": "Financial Services",
+    "industry": "Insurance - Diversified"
+  },
+  {
+    "code": "VOD",
+    "name": "",
+    "englishName": "Vodafone",
+    "sector": "Communication Services",
+    "industry": "Telecom Services"
+  },
+  {
+    "code": "ALC",
+    "name": "",
+    "englishName": "Alcon",
+    "sector": "Healthcare",
+    "industry": "Medical Instruments & Supplies"
+  },
+  {
+    "code": "KB",
+    "name": "",
+    "englishName": "KB Financial Group",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
+  },
+  {
+    "code": "JD",
+    "name": "",
+    "englishName": "JD.com",
+    "sector": "Consumer Cyclical",
+    "industry": "Internet Retail"
+  },
+  {
+    "code": "QSR",
+    "name": "",
+    "englishName": "Restaurant Brands International",
+    "sector": "Consumer Cyclical",
+    "industry": "Restaurants"
+  },
+  {
+    "code": "BSBR",
+    "name": "",
+    "englishName": "Banco Santander Brasil",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
+  },
+  {
+    "code": "IX",
+    "name": "",
+    "englishName": "ORIX",
+    "sector": "Financial Services",
+    "industry": "Financial Conglomerates"
+  },
+  {
+    "code": "ERIC",
+    "name": "",
+    "englishName": "Ericsson",
+    "sector": "Technology",
+    "industry": "Communication Equipment"
+  },
+  {
+    "code": "GMAB",
+    "name": "",
+    "englishName": "Genmab",
+    "sector": "Healthcare",
+    "industry": "Biotechnology"
+  },
+  {
+    "code": "TEAM",
+    "name": "",
+    "englishName": "Atlassian",
+    "sector": "Technology",
+    "industry": "Software - Application"
+  },
+  {
+    "code": "GFI",
+    "name": "",
+    "englishName": "Gold Fields",
+    "sector": "Basic Materials",
+    "industry": "Gold"
+  },
+  {
+    "code": "NTR",
+    "name": "",
+    "englishName": "Nutrien",
+    "sector": "Basic Materials",
+    "industry": "Agricultural Inputs"
+  },
+  {
+    "code": "TS",
+    "name": "",
+    "englishName": "Tenaris",
+    "sector": "Energy",
+    "industry": "Oil & Gas Equipment & Services"
+  },
+  {
+    "code": "UMC",
+    "name": "",
+    "englishName": "United Microelectronics",
+    "sector": "Technology",
+    "industry": "Semiconductors"
+  },
+  {
+    "code": "RYAAY",
+    "name": "",
+    "englishName": "Ryanair",
+    "sector": "Industrials",
+    "industry": "Airlines"
+  },
+  {
+    "code": "FTS",
+    "name": "",
+    "englishName": "Fortis",
+    "sector": "Utilities",
+    "industry": "Utilities - Regulated Electric"
+  },
+  {
+    "code": "PBA",
+    "name": "",
+    "englishName": "Pembina Pipeline",
+    "sector": "Energy",
+    "industry": "Oil & Gas Midstream"
+  },
+  {
+    "code": "PUK",
+    "name": "",
+    "englishName": "Prudential",
+    "sector": "Financial Services",
+    "industry": "Insurance - Life"
+  },
+  {
+    "code": "SHG",
+    "name": "",
+    "englishName": "Shinhan Financial Group",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
+  },
+  {
+    "code": "CCJ",
+    "name": "",
+    "englishName": "Cameco",
+    "sector": "Energy",
+    "industry": "Uranium"
+  },
+  {
+    "code": "CLS",
+    "name": "",
+    "englishName": "Celestica",
+    "sector": "Technology",
+    "industry": "Electronic Components"
+  },
+  {
+    "code": "PHG",
+    "name": "",
+    "englishName": "Philips",
+    "sector": "Healthcare",
+    "industry": "Medical Devices"
+  },
+  {
+    "code": "BBD",
+    "name": "",
+    "englishName": "Banco Bradesco",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
+  },
+  {
+    "code": "NBIS",
+    "name": "",
+    "englishName": "Nebius Group",
+    "sector": "Communication Services",
+    "industry": "Internet Content & Information"
+  },
+  {
+    "code": "BAP",
+    "name": "",
+    "englishName": "Credicorp",
+    "sector": "Financial Services",
+    "industry": "Banks - Regional"
+  },
+  {
+    "code": "TCOM",
+    "name": "",
+    "englishName": "Trip.com",
+    "sector": "Consumer Cyclical",
+    "industry": "Travel Services"
+  },
+  {
+    "code": "BSP",
+    "name": "",
+    "englishName": "Bending Spoons",
+    "sector": "Technology",
+    "industry": "Software - Application"
+  },
+  {
+    "code": "TW",
+    "name": "",
+    "englishName": "Tradeweb",
+    "sector": "Financial Services",
+    "industry": "Capital Markets"
   }
 ]
