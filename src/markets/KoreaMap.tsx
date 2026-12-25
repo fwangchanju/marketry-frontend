@@ -80,6 +80,7 @@ export default function KoreaMap() {
         sectorLevel: settingsModalProps,
         topPick: settingsModalProps,
         suspended: { nodes: suspendedNodes, setNeeded: setIsSuspendedNeeded },
+        isDailyBasis: settings.changeRateMode === 'daily',
         isIndexPending: index.isLoading || index.isFetching,
       }}
       menu={marketMenu('/map', market, true)}

@@ -23,6 +23,9 @@ import { SettingsColorSection, SettingsStrongIndustryColorSection } from '@/comp
 import { SettingsStockSizeSelector } from '@/components/settings/StockBoxSections'
 import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
 import Heatmap from '@/components/Heatmap'
+import MapFlowPopup from '@/components/MapFlowPopup'
+import type { PopupState } from '@/components/Popup'
+import { graphFlowRange } from '@/utils/flowRange'
 import MobileMapHeatmapFrame from '@/components/MobileMapHeatmapFrame'
 import { toDisplayGroup } from '@/utils/mobileMapHeatmap'
 import { sectorTagKey, sectorTagsById, withSectorTag } from '@/utils/sectorTags'
@@ -116,6 +119,14 @@ function findRawNodeByPath(nodes: HeatmapSectorNode[], path: string[]): HeatmapS
   return node
 }
 
+function findNodeById(nodes: readonly HeatmapSectorNode[], sectorId: number): HeatmapSectorNode | null {
+  for (const node of nodes) {
+    const found = node.sectorId === sectorId ? node : findNodeById(node.children, sectorId)
+    if (found) return found
+  }
+  return null
+}
+
 // 모든 시장의 MAP — PC, MOBILE 종목 지도, 텔레그램 캡처. 시장 이름을 보고 갈라지지 않고 넘겨받은 값만 그린다.
 export default function MapScreen({ market, map, menu, taxonomy, filters, colors, routes, routeMarket, panel }: {
   market: MarketScreenData
@@ -134,6 +145,12 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const { valueRange, sectorExclusion } = filters
   const { colorScale, strongIndustryColor, legendSwatches } = colors
   const { marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch, tile, canExclude, labelMinAreaPercent, stockLabelMode, decimalPlaces, topPickSectorKeys } = heatmap
+  // 그룹·종목 우클릭 창의 하루 흐름. 선은 전일 종가 대비 하루 보기에서만 맞으므로 GRAPH와 같은 조건에서만 쓰고, 나머지(기간·재생 중·대만)는 기본 팝업을 띄운다.
+  const { replay } = market.period
+  const flowRange = useMemo(
+    () => (map.isDailyBasis && market.period.rangeStart === null && replay && !replay.isOpen ? graphFlowRange(replay, market.period.snapshotTime, market.id) : null),
+    [map.isDailyBasis, market.period.rangeStart, market.period.snapshotTime, market.id, replay],
+  )
   const isLoading = state.status === 'loading'
   const isError = state.status === 'error'
   const retry = state.status === 'error' ? state.retry : undefined
@@ -272,6 +289,29 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     setSearchFocus({ stockCode })
   }
   const searchButtonProps = { isOpen: canSearch, disabled: isSearchDisabled, onToggle: () => setIsSearchOpen(open => !open), buttonRef: searchButtonRef }
+  // 종목을 옮겨 그리는 동안에는 원본 그룹과 지도의 종목이 달라 기본 팝업을 쓴다.
+  const renderPopup = (popup: PopupState, onClose: () => void) => {
+    if (stockMoveEnabled || !flowRange) return null
+    const node = popup.sectorId === undefined ? null : findNodeById(rootNodes, popup.sectorId)
+    if (!node && !popup.chartStock) return null
+    return (
+      <MapFlowPopup
+        key={popup.targetKey}
+        popup={popup}
+        node={node}
+        market={market.id}
+        range={flowRange}
+        excludedSectorIds={sectorExclusion.excludedIds}
+        excludedTiers={valueRange.excluded}
+        useSimpleAverage={captureRowMetric === 'simpleAvgChangeRate'}
+        decimalPlaces={decimalPlaces}
+        colorScale={colorScale}
+        onExclude={sectorExclusion.exclude}
+        onOpenChart={stockChartTrigger === 'rightClick' ? openStockChart : undefined}
+        onClose={onClose}
+      />
+    )
+  }
   const linkEditorNode = isLinkOpen && !isMobileCaptureMode && (
     <SectorLinkEditor
       groups={linkGroups}
@@ -568,6 +608,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
               depth={path.length}
               onSelectSector={enterSector}
               onExcludeSector={sectorExclusion.exclude}
+              renderPopup={renderPopup}
               stockChartTrigger={stockChartTrigger}
               onOpenStockChart={openStockChart}
               heightClassName="min-h-0 flex-1"

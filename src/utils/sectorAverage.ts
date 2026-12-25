@@ -19,6 +19,14 @@ export function collectItems(node: HeatmapSectorNode): HeatmapItem[] {
   return items
 }
 
+// 제외한 하위 그룹과 시가총액 구간을 뺀, 화면에 보이는 종목.
+export function visibleItems(node: HeatmapSectorNode, excludedSectorIds: ReadonlySet<number>, excludedTiers: Set<string>): HeatmapItem[] {
+  return [
+    ...node.items.filter(item => !isMarketValueExcluded(item, excludedTiers)),
+    ...node.children.filter(child => !excludedSectorIds.has(child.sectorId)).flatMap(child => visibleItems(child, excludedSectorIds, excludedTiers)),
+  ]
+}
+
 // 섹터(하위 전체 포함)의 등락률 평균 — 백엔드 집계(SectorTierAggregationService.collectItems)와 같은 규칙으로
 // 계산한다. 거르는 건 marketValueTier가 excludedTierLabels에 있는
 // 것 하나뿐이다 — 하위 제외 섹터도, 시가총액 0인 종목도 전부 더한다. 지도 헤더·업종 톱픽·섹터
