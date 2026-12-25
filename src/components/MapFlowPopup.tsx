@@ -43,6 +43,8 @@ export default function MapFlowPopup({ popup, node, market, range, excludedSecto
   }, [flow, node, stockCode, excludedTiers, useSimpleAverage])
   // 그날 시세가 없는 종목은 선 자리에 안내 문구를 적는다.
   const isEmpty = flow !== null && (series?.filter(value => value !== null).length ?? 0) < 2
+  // 그래프가 있으면 현재가·전일종가는 그래프 위에 적고 제목 아래에는 시가총액만 남긴다(2026-12-26 사용자 결정).
+  const prices = node || isEmpty || dayFlow.isError ? undefined : popup.prices
   const target = useMemo<GroupFlowTarget>(() => {
     const { anchorRect: box, mapBounds: map } = popup
     // 지도 팝업처럼 박스 오른쪽에 붙이고, 자리가 없으면 왼쪽에 붙인다. 둘 다 모자라면 지도 안으로 밀어 넣는다.
@@ -73,7 +75,8 @@ export default function MapFlowPopup({ popup, node, market, range, excludedSecto
       valueOf={stockValueOf}
       colorScale={colorScale}
       // 종목의 첫 줄(등락률)은 제목 옆에 있다.
-      summary={node ? popup.rows : popup.rows.slice(1)}
+      summary={node ? popup.rows : popup.rows.slice(prices ? -1 : 1)}
+      prices={prices}
       onExclude={excludeSector && (() => onExclude(excludeSector.id, excludeSector.name))}
       onOpenChart={onOpenChart && chartStock && (() => onOpenChart(chartStock))}
       onClose={onClose}

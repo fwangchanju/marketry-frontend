@@ -98,6 +98,7 @@ export default function StockBox({
         `시가총액: ${toJoEok((item.currentMarketValue ?? item.totalMarketValue) / 100_000_000)}${currencySuffix(currencyUnit)}`,
       ],
       chartStock: { code: item.stockCode, name: item.stockName },
+      prices: { current: item.currentPrice, last: item.lastPrice },
       changeRate: item.changeRate,
       targetKey: stockKey,
       tooltip,

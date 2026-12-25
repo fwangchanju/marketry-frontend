@@ -16,6 +16,8 @@ export interface PopupContent {
   excludeSector?: { id: number; name: string }
   // 종목 팝업이 가리키는 종목 — Popup에 onOpenChart가 있을 때만 제목 줄 오른쪽에 차트 아이콘을 둔다(업종의 휴지통 자리와 같은 방식).
   chartStock?: { code: string; name: string }
+  // 종목의 현재가·전일종가. 하루 흐름 창이 그래프 위에 적는다.
+  prices?: { current: number; last: number }
   // 그룹 팝업이 가리키는 그룹 이름 — Popup에 onEnterSector가 있을 때만(MOBILE 종목 지도) 제목 줄 오른쪽에 들어가기(›) 아이콘을 둔다.
   enterSector?: string
   // 종목 팝업이 가리키는 종목의 등락률(하루 흐름 창의 제목 옆 숫자).
