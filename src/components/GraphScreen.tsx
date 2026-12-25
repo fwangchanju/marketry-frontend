@@ -43,7 +43,6 @@ import type { TaxonomyKey } from '@/utils/taxonomyNames'
 
 const SECTION_ORDER: SettingsPanelSectionId[] = ['graph', 'composition', 'special']
 const noop = () => {}
-const NO_PATH: number[] = []
 
 // 제외한 하위 그룹과 시가총액 구간을 뺀, 화면에 보이는 종목.
 function visibleItems(node: HeatmapSectorNode, excludedSectorIds: ReadonlySet<number>, excludedTiers: Set<string>): HeatmapItem[] {
@@ -60,8 +59,7 @@ const LEAD_TITLES: Record<LeadPick, string> = { up: '그룹 내 상위종목', d
 const DETAIL_MIN_WIDTH = 1000
 
 // 차트·지도에 다녀와도 보던 그룹이 그대로 열리게 이 창이 떠 있는 동안만 기억한다.
-let lastPicks: Partial<Record<string, DetailPick>> = {}
-interface DetailPick { key: string; path: number[] }
+let lastPicks: Partial<Record<string, string>> = {}
 
 // 모든 시장의 PC GRAPH. 시장 이름을 보고 갈라지지 않고 넘겨받은 값만 그린다.
 export default function GraphScreen({ market, graph, menu, taxonomy, filters, colors, mapPath, onSelectIndex, isCaptureReady, panel, stockCountLabel }: {
@@ -100,7 +98,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const [openMenu, setMenu] = useState<{ rowKey: string; stockCode: string | null; point: { x: number; y: number } } | null>(null)
   const [detailPicks, setDetailPicks] = useState(() => lastPicks)
   const detailPick = detailPicks[market.id]
-  const setDetailPick = useCallback((pick: DetailPick) => {
+  const setDetailPick = useCallback((pick: string) => {
     lastPicks = { ...lastPicks, [market.id]: pick }
     setDetailPicks(lastPicks)
   }, [market.id])
@@ -191,22 +189,21 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   // 자세히 칸은 선 그래프에서만, 그룹 내 상위종목 칸 자리에 둔다(2026-12-25 사용자 결정). 고른 그룹이 줄에 없으면(단계·필터를 바꿈) 맨 위 그룹을 보인다.
   const shownGroupKeys = chart.rankedItems.filter(item => nodeByKey.has(item.key)).map(item => item.key)
   const hasDetail = isFlowView && flow !== null && areaWidth >= DETAIL_MIN_WIDTH && shownGroupKeys.length > 0
-  const pickedKey = !hasDetail ? null : detailPick && shownGroupKeys.includes(detailPick.key) ? detailPick.key : shownGroupKeys[0]
+  const pickedKey = !hasDetail ? null : detailPick && shownGroupKeys.includes(detailPick) ? detailPick : shownGroupKeys[0]
   const pickedNode = pickedKey === null ? undefined : nodeByKey.get(pickedKey)
-  const detailPath = detailPick && detailPick.key === pickedKey ? detailPick.path : NO_PATH
-  const changeDetailPath = useCallback((path: number[]) => { if (pickedKey !== null) setDetailPick({ key: pickedKey, path }) }, [pickedKey, setDetailPick])
-  const childrenOf = useCallback((node: HeatmapSectorNode) => node.children.filter(child => !excludedSectorIds.has(child.sectorId) && visibleItems(child, excludedSectorIds, excludedTiers).length > 0), [excludedSectorIds, excludedTiers])
   const itemsOf = useCallback((node: HeatmapSectorNode) => visibleItems(node, excludedSectorIds, excludedTiers), [excludedSectorIds, excludedTiers])
   const stockSeriesOf = useCallback((item: HeatmapItem) => flow?.changeRates[item.stockCode], [flow])
-  const openDetailStock = useCallback((item: HeatmapItem, names: string[]) => {
-    // 줄 값은 분류 경로 전체이고 names의 첫 이름은 그 마지막 단계와 같다.
-    const parents = (pickedKey ?? '').replace(/^sector:/, '').split('>').slice(0, -1)
-    openStockChart(CHART_MARKET_OF[market.id], { code: item.stockCode, name: item.stockName }, { sectorPath: [...parents, ...names], marketLabel: market.label })
+  const openDetailStock = useCallback((item: HeatmapItem) => {
+    // 줄 값은 분류 경로 전체다.
+    openStockChart(CHART_MARKET_OF[market.id], { code: item.stockCode, name: item.stockName }, { sectorPath: (pickedKey ?? '').replace(/^sector:/, '').split('>'), marketLabel: market.label })
   }, [pickedKey, openStockChart, market.id, market.label])
-  const indexBar = indexBars.find(bar => bar.value !== null && flowByKey.has(bar.key))
-  const indexLine = useMemo(
-    () => (indexBar && indexBar.value !== null ? { key: indexBar.key, name: indexBar.name, value: indexBar.value, series: flowByKey.get(indexBar.key) ?? [], color: strongIndustryColor } : null),
-    [indexBar, flowByKey, strongIndustryColor],
+  // 한국은 코스피와 코스닥을 모두 그린다(2026-12-25 사용자 결정). 색이 같아서 두 번째 지수는 끊은 선으로 구분한다.
+  const indexLines = useMemo(
+    () => indexBars.flatMap(bar => {
+      const series = flowByKey.get(bar.key)
+      return bar.value === null || !series ? [] : [{ key: bar.key, name: bar.name, value: bar.value, series, color: strongIndustryColor }]
+    }).map((line, position) => ({ ...line, isDashed: position > 0 })),
+    [indexBars, flowByKey, strongIndustryColor],
   )
 
   const groupRows: GraphRow[] = chart.rankedItems.map(item => {
@@ -216,7 +213,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
       item,
       series: flowByKey.get(item.key),
       onSelect: item.isReference ? indexMarket && (() => onSelectIndex(indexMarket)) : () => navigate(`${mapPath}?sector=${encodeURIComponent(item.sectorName)}`),
-      onPick: hasDetail && nodeByKey.has(item.key) ? () => setDetailPick({ key: item.key, path: [] }) : undefined,
+      onPick: hasDetail && nodeByKey.has(item.key) ? () => setDetailPick(item.key) : undefined,
       onOpenMenu: nodeByKey.has(item.key) ? point => setMenu({ rowKey: item.key, stockCode: null, point }) : undefined,
     }
   })
@@ -287,16 +284,15 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
           ) : (
             <ScrollArea overlay scrollLabel="그래프 본문" className="-mb-[19.5px] min-h-0 flex-1" contentClassName="flex min-h-full flex-col pb-[19.5px]">
               <div className="flex min-w-0 flex-1" onMouseMove={isFlowView ? event => moveFlowCursors(event, slotCount, slotLabels, flowSlots) : undefined} onMouseLeave={event => hideFlowCursors(event, flowSlots)}>
-                <GraphRows title={isFlowView ? '그룹 흐름' : showDelta ? `그룹 ${beforeMinutes}분 전 대비` : '그룹 등락률'} rows={groupRows} unit={unit} hasNext={!pickedNode} className={hasDetail ? 'min-w-[440px] shrink-0 basis-[36%]' : undefined} {...rowProps} />
+                {!pickedNode && <GraphRows title={isFlowView ? '그룹 흐름' : showDelta ? `그룹 ${beforeMinutes}분 전 대비` : '그룹 등락률'} rows={groupRows} unit={unit} hasNext {...rowProps} />}
                 {!pickedNode && <GraphRows title={leadTitle} rows={leadRows} unit={unit} action={leadPickButtons} {...rowProps} />}
                 {pickedNode && (
                   <GraphDetail
                     root={pickedNode}
-                    path={detailPath}
-                    onChangePath={changeDetailPath}
+                    renderGroups={(rowHeight, listHeight) => <GraphRows title="그룹 흐름" rows={groupRows} unit={unit} className="shrink-0" scroll={{ rowHeight, listHeight }} {...rowProps} />}
                     rowCount={groupRows.length}
                     badge={rowProps.badge}
-                    index={indexLine}
+                    indexes={indexLines}
                     slotCount={slotCount}
                     slotLabels={slotLabels}
                     slots={flowSlots}
@@ -305,7 +301,6 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
                     action={leadPickButtons}
                     groupValueOf={valueOf}
                     groupSeriesOf={seriesOf}
-                    childrenOf={childrenOf}
                     itemsOf={itemsOf}
                     stockValueOf={stockValueOf}
                     stockSeriesOf={stockSeriesOf}
@@ -345,7 +340,10 @@ function moveFlowCursors(event: MouseEvent<HTMLElement>, slotCount: number, slot
     const line = list.querySelector<HTMLElement>('[data-flow-cursor]')
     const chart = list.querySelector('[data-flow-line] svg')?.getBoundingClientRect()
     const rows = list.querySelectorAll('[data-graph-row]')
-    return line && chart && rows.length > 0 ? [{ line, chart, area: list.getBoundingClientRect(), top: rows[0].getBoundingClientRect().top, bottom: rows[rows.length - 1].getBoundingClientRect().bottom }] : []
+    if (!line || !chart || rows.length === 0) return []
+    // 스크롤로 가려진 줄에는 점선을 세우지 않는다(목록 아래에 다른 목록이 있다).
+    const view = list.closest('.scroll-area-viewport')?.getBoundingClientRect()
+    return [{ line, chart, area: list.getBoundingClientRect(), top: Math.max(rows[0].getBoundingClientRect().top, view?.top ?? -Infinity), bottom: Math.min(rows[rows.length - 1].getBoundingClientRect().bottom, view?.bottom ?? Infinity) }]
   })
   const plot = event.currentTarget.querySelector('[data-flow-plot]')?.getBoundingClientRect()
   const plotSlot = plot && event.clientY >= plot.top && event.clientY <= plot.bottom ? flowSlotAt(event.clientX, plot, slotCount) : null

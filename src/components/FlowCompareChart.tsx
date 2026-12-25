@@ -11,9 +11,12 @@ export interface FlowCompareLine {
   // 점선을 세우지 않았을 때 보이는 등락률(줄의 숫자와 같은 값).
   value: number
   color: string
+  // 같은 색의 선이 둘일 때 하나를 끊은 선으로 그린다.
+  isDashed?: boolean
 }
 
-const PLOT_LEFT = 4
+// 첫 시각(09:00)도 선이 시작하는 자리에 가운데로 맞추도록 글자 반만큼 비운다. 그래야 시각 사이 간격이 고르게 보인다.
+const PLOT_LEFT = 20
 const PLOT_TOP = 12
 const PLOT_BOTTOM = 24
 const LABEL_WIDTH = 104
@@ -50,7 +53,7 @@ function Plot({ group, others, upColor, downColor, slotCount, slotLabels, slots,
     const xOf = (index: number) => PLOT_LEFT + (index / Math.max(1, slotCount - 1)) * (right - PLOT_LEFT)
     const yOf = (value: number) => PLOT_TOP + ((high - value) / (high - low)) * (bottom - PLOT_TOP)
     const pathOf = (series: FlowSeries) => series.flatMap((value, index) => (value === null ? [] : [`${xOf(index).toFixed(1)} ${yOf(value).toFixed(1)}`])).join('L')
-    return { ticks, xOf, yOf, zeroY: yOf(0), groupPath: pathOf(group.series), otherPaths: others.map(line => pathOf(line.series)), times: timeTicks(slotLabels, xOf, TIME_GAP, right - 16) }
+    return { ticks, xOf, yOf, zeroY: yOf(0), groupPath: pathOf(group.series), otherPaths: others.map(line => pathOf(line.series)), times: timeTicks(slotLabels, xOf, TIME_GAP, right) }
   }, [group, others, slotCount, slotLabels, right, bottom])
   const { ticks, xOf, yOf, zeroY, groupPath, otherPaths, times } = plot
   const points = [{ ...group, color: null }, ...others].flatMap(line => {
@@ -82,13 +85,13 @@ function Plot({ group, others, upColor, downColor, slotCount, slotLabels, slots,
         </g>
       ))}
       <path d={`M${PLOT_LEFT} ${zeroY}H${right}`} stroke="var(--ui-muted)" strokeDasharray="2 3" />
-      {others.map((line, index) => otherPaths[index] && <path key={line.key} data-flow-compare-line={line.key} d={`M${otherPaths[index]}`} fill="none" stroke={line.color} strokeWidth={1.7} strokeLinejoin="round" />)}
+      {others.map((line, index) => otherPaths[index] && <path key={line.key} data-flow-compare-line={line.key} d={`M${otherPaths[index]}`} fill="none" stroke={line.color} strokeDasharray={line.isDashed ? '5 3' : undefined} strokeWidth={1.7} strokeLinejoin="round" />)}
       {ticks.map(tick => <text key={tick} x={PLOT_LEFT + 2} y={yOf(tick) - 4} fontSize={12} stroke="var(--ui-background)" strokeWidth={4} paintOrder="stroke">{`${tick > 0 ? '+' : ''}${tick}%`}</text>)}
-      {times.map(index => (time === undefined || slot === null || Math.abs(xOf(index) - xOf(slot)) >= TIME_GAP - 10) && <text key={index} x={xOf(index)} y={height - 5} textAnchor={index === 0 ? 'start' : 'middle'}>{slotLabels[index]}</text>)}
+      {times.map(index => (time === undefined || slot === null || Math.abs(xOf(index) - xOf(slot)) >= TIME_GAP - 10) && <text key={index} x={xOf(index)} y={height - 5} textAnchor="middle">{slotLabels[index]}</text>)}
       {slot !== null && time !== undefined && (
         <>
           <path d={`M${xOf(slot)} ${PLOT_TOP}V${bottom}`} stroke="var(--ui-control-hover)" strokeDasharray="2 2" />
-          <text x={Math.min(right - 18, Math.max(PLOT_LEFT + 18, xOf(slot)))} y={height - 5} textAnchor="middle" fill="var(--ui-white)">{time}</text>
+          <text x={xOf(slot)} y={height - 5} textAnchor="middle" fill="var(--ui-white)">{time}</text>
         </>
       )}
       {points.map((point, index) => (
