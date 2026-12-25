@@ -66,6 +66,8 @@ export default function MapStockSearch({ nodes, hiddenReasons = NO_HIDDEN_REASON
   const select = (row: StockSearchRow) => {
     if (!hiddenReasons.has(row.code)) onSelect(row)
   }
+  // PC는 우클릭 팝업과 같은 크림색(2026-12-25 사용자 결정), MOBILE은 고르는 팝업의 어두운 바탕을 유지한다.
+  const mutedClass = isMobile ? 'text-ui-muted' : 'text-[var(--ui-popup-muted)]'
   const panel = (
     <div
       ref={popupRef}
@@ -76,11 +78,11 @@ export default function MapStockSearch({ nodes, hiddenReasons = NO_HIDDEN_REASON
         if (event.key === 'Escape') { event.stopPropagation(); onClose(); triggerRef.current?.focus(); return }
         handleListKeyDown(event, select)
       }}
-      className={`overflow-hidden bg-ui-panel text-sm font-normal text-ui-white shadow-2xl ${isMobile ? `fixed inset-x-3 rounded-xl ${MOBILE_POPUP_Z_CLASS}` : `relative ${STOCK_SEARCH_LIST_WIDTH_CLASS} max-w-[calc(100%-16px)] rounded-md border border-ui-border`}`}
+      className={`overflow-hidden text-sm font-normal shadow-2xl ${isMobile ? `fixed inset-x-3 rounded-xl bg-ui-panel text-ui-white ${MOBILE_POPUP_Z_CLASS}` : `relative ${STOCK_SEARCH_LIST_WIDTH_CLASS} max-w-[calc(100%-16px)] rounded-[9px] bg-ui-popup text-ui-surface`}`}
       style={isMobile ? { top } : undefined}
     >
-      <label className={`flex items-center gap-2 border-b border-ui-border px-3 ${isMobile ? 'h-[46px]' : 'h-10'}`}>
-        <SearchIcon strokeWidth={1.8} className="h-[17px] w-[17px] shrink-0 text-ui-muted" aria-hidden="true" />
+      <label className={`flex items-center gap-2 border-b px-3 ${isMobile ? 'h-[46px] border-ui-border' : 'h-10 border-black/15'}`}>
+        <SearchIcon strokeWidth={1.8} className={`h-[17px] w-[17px] shrink-0 ${mutedClass}`} aria-hidden="true" />
         <input
           autoFocus
           type="text"
@@ -92,10 +94,10 @@ export default function MapStockSearch({ nodes, hiddenReasons = NO_HIDDEN_REASON
           aria-label="종목 검색어"
           autoComplete="off"
           // 글자가 16px보다 작으면 아이폰이 입력할 때 화면을 확대한다.
-          className="min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-ui-white outline-none placeholder:text-ui-muted"
+          className={`min-w-0 flex-1 border-0 bg-transparent p-0 text-base outline-none ${isMobile ? 'text-ui-white placeholder:text-ui-muted' : 'text-ui-surface placeholder:text-[var(--ui-popup-muted)]'}`}
         />
       </label>
-      <StockSearchList results={results} activeIndex={activeIndex} onActivate={setActiveIndex} onSelect={select} listRef={listRef} isMobile={isMobile} fixedHeight hiddenReasonOf={row => hiddenReasons.get(row.code) ?? null} />
+      <StockSearchList results={results} activeIndex={activeIndex} onActivate={setActiveIndex} onSelect={select} listRef={listRef} isMobile={isMobile} cream={!isMobile} fixedHeight hiddenReasonOf={row => hiddenReasons.get(row.code) ?? null} />
     </div>
   )
   if (!isMobile) {

@@ -35,23 +35,24 @@ export function SectorLinkToolbarButton({ isOpen, onToggle, buttonRef }: ButtonP
   )
 }
 
-const COLOR_BUTTON_CLASS = 'flex w-[62px] shrink-0 items-center gap-1.5 rounded-md border-0 bg-transparent px-1 py-0.5 text-left text-[14px] font-bold text-ui-white outline-none enabled:cursor-pointer enabled:hover:bg-ui-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default'
-const CHIP_CLASS = 'inline-flex h-6 items-center rounded-full border-0 px-[9.5px] text-[13px] text-ui-white outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand'
+const COLOR_BUTTON_CLASS = 'flex w-[62px] shrink-0 items-center gap-1.5 rounded-md border-0 bg-transparent px-1 py-0.5 text-left text-[14px] font-bold text-ui-background outline-none enabled:cursor-pointer enabled:hover:bg-black/[.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ui-background)] disabled:cursor-default'
+const CHIP_CLASS = 'inline-flex h-6 items-center rounded-full border-[1.5px] px-2 text-[13px] text-ui-background outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--ui-background)]'
+const CHIP_PICKED_CLASS = 'border-ui-background bg-white font-bold'
 
 // 끌 수 있는 그룹 칸. 끄는 동안 제자리의 칸은 흐리게 남는다.
 function GroupChip({ group, isSelected, onSelect }: { group: SectorLinkGroup; isSelected: boolean; onSelect: () => void }) {
   const { listeners, setNodeRef, isDragging } = useDraggable({ id: group.id })
   return (
-    <button ref={setNodeRef} {...listeners} type="button" aria-pressed={isSelected} onClick={onSelect} className={`${CHIP_CLASS} cursor-grab touch-none ${isDragging ? 'opacity-35' : ''} ${isSelected ? 'bg-brand-surface font-bold' : 'bg-ui-control hover:bg-ui-control-hover'}`}>
+    <button ref={setNodeRef} {...listeners} type="button" aria-pressed={isSelected} onClick={onSelect} className={`${CHIP_CLASS} cursor-grab touch-none ${isDragging ? 'opacity-35' : ''} ${isSelected ? CHIP_PICKED_CLASS : 'border-transparent bg-black/[.07] hover:bg-black/[.12]'}`}>
       {group.name}
     </button>
   )
 }
 
-// 색 한 줄 전체가 놓는 자리다. 다른 색에서 끌어온 그룹이 올라오면 줄이 밝아진다.
+// 색 한 줄 전체가 놓는 자리다. 다른 색에서 끌어온 그룹이 올라오면 줄이 짙어진다.
 function ColorRow({ tag, canDrop, children }: { tag: number | null; canDrop: boolean; children: ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: `link-${tag}`, data: { tag } })
-  return <div ref={setNodeRef} className={`flex items-start gap-2 border-b border-ui-white/10 px-0.5 py-1.5 ${isOver && canDrop ? 'bg-ui-white/10' : ''}`}>{children}</div>
+  return <div ref={setNodeRef} className={`flex items-start gap-2 border-b border-black/[.08] px-0.5 py-1.5 ${isOver && canDrop ? 'bg-black/10' : ''}`}>{children}</div>
 }
 
 export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, onToggleIcon, onClose, triggerRef }: {
@@ -145,17 +146,17 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
       aria-label="링크"
       data-capture-ignore
       style={{ left: offset.x, top: offset.y }}
-      className="pointer-events-auto relative w-[380px] max-w-[calc(100%-16px)] select-none rounded-md border border-ui-border bg-ui-panel px-2.5 pb-2.5 pt-2 text-ui-white shadow-2xl"
+      className="pointer-events-auto relative w-[380px] max-w-[calc(100%-16px)] select-none rounded-[9px] bg-ui-popup px-2.5 pb-2.5 pt-2 text-ui-background shadow-2xl"
     >
       <div onPointerDown={startMove} onPointerMove={continueMove} onPointerUp={endMove} onPointerCancel={endMove} onLostPointerCapture={endMove} className={`-mx-2.5 -mt-2 flex touch-none items-center gap-2 px-3 pb-1.5 pt-2 ${isMoving ? 'cursor-grabbing' : 'cursor-grab'}`}>
         <LinkIcon strokeWidth={2} className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="text-base font-bold">링크</span>
-        <span className="min-w-0 flex-1 truncate text-xs text-ui-muted">컬러가 비슷한 그룹을 가까이 모으기</span>
-        <button type="button" aria-label="닫기" onClick={closeAndFocus} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ui-white hover:bg-ui-control">
+        <span className="min-w-0 flex-1 truncate text-xs text-[var(--ui-popup-muted)]">컬러가 비슷한 그룹을 가까이 모으기</span>
+        <button type="button" aria-label="닫기" onClick={closeAndFocus} className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-0 bg-transparent p-0 text-ui-background hover:bg-black/[.08]">
           <CloseIcon className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-      <div className="border-t border-ui-border" />
+      <div className="border-t border-black/15" />
       {rows.map(row => {
         const members = groups.filter(group => tagOf(group.id) === row.tag)
         const canMove = selected !== null && selectedTag !== row.tag
@@ -164,18 +165,18 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
             <button type="button" disabled={!canMove} onClick={() => move(row.tag)} aria-label={selected === null ? row.name : `${groups.find(group => group.id === selected)?.name ?? ''} ${row.name}(으)로 옮기기`} className={COLOR_BUTTON_CLASS}>
               {row.color
                 ? <LinkIcon aria-hidden="true" strokeWidth={2.6} className="h-4 w-4 shrink-0" style={{ color: row.color }} />
-                : <UnlinkIcon aria-hidden="true" strokeWidth={2.2} className="h-4 w-4 shrink-0 text-ui-muted" />}
+                : <UnlinkIcon aria-hidden="true" strokeWidth={2.2} className="h-4 w-4 shrink-0 text-[var(--ui-popup-muted)]" />}
               {row.name}
             </button>
             <div className="flex min-h-6 min-w-0 flex-1 flex-wrap items-center gap-1">
-              {members.length === 0 && <span className="text-[13px] text-ui-muted">비어 있음</span>}
+              {members.length === 0 && <span className="text-[13px] text-[var(--ui-popup-muted)]">비어 있음</span>}
               {members.map(group => <GroupChip key={group.id} group={group} isSelected={selected === group.id} onSelect={() => setSelected(selected === group.id ? null : group.id)} />)}
             </div>
           </ColorRow>
         )
       })}
       <div className="mt-2 flex items-center justify-between gap-2 px-1">
-        <span className="min-w-0 text-xs text-ui-muted">그룹을 끌어서 원하는 컬러에 놓으세요.</span>
+        <span className="min-w-0 text-xs text-[var(--ui-popup-muted)]">그룹을 끌어서 원하는 컬러에 놓으세요.</span>
         <span className="flex shrink-0 items-center gap-1.5 text-xs font-bold">
           아이콘 표시
           <button type="button" role="switch" aria-checked={showIcon} aria-label="아이콘 표시" onClick={onToggleIcon} className={`relative h-3.5 w-[26px] shrink-0 appearance-none rounded-full border-0 p-0 ${showIcon ? 'bg-brand-surface' : 'bg-ui-control'}`}>
@@ -192,7 +193,7 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
         {panel}
         {createPortal(
           <DragOverlay dropAnimation={null} zIndex={100}>
-            {dragged && <span className={`${CHIP_CLASS} cursor-grabbing whitespace-nowrap bg-brand-surface font-bold shadow-lg`}>{dragged.name}</span>}
+            {dragged && <span className={`${CHIP_CLASS} cursor-grabbing whitespace-nowrap ${CHIP_PICKED_CLASS} shadow-lg`}>{dragged.name}</span>}
           </DragOverlay>,
           document.body,
         )}
