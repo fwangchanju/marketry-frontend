@@ -94,7 +94,7 @@ export function useColorScaleSettings({
   const usesCustomColorScale = !isTelegramCapture && !isColorScaleFixed && colorCustomOn
   const colorScale = usesCustomColorScale ? colorScaleDraftForRendering : EMPTY_COLOR_SCALE
   const legendSwatches = resolveLegendSwatches(colorScale, {
-    // 편집을 시작하기 전부터 비어 있던 부호는 기본 2/5/8 슬롯을 유지한다. 이번 편집으로 처음
+    // 편집을 시작하기 전부터 비어 있던 부호는 기본 구간 슬롯을 유지한다. 이번 편집으로 처음
     // 비어진 부호만 숨겨 fallback 슬롯이 새로 늘어나는 것을 막는다.
     // 색상 범위 커스텀을 끈 동안에는 지도가 기본 색을 쓰므로 범례도 기본 7칸을 모두 보여준다(흐리게 표시) — 이때는 숨기지 않는다.
     includeFallbacksForEmptySides: !usesCustomColorScale || colorEditIndices.length === 0 || !colorEditSnapshotRef.current

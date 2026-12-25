@@ -1,10 +1,9 @@
-import { SlidingHighlight } from '@/components/SlidingHighlight'
 import { currencyCode, type CurrencyUnit } from '@/utils/currencyUnit'
 import { SUSPENDED_EXCLUDE_HINT, SUSPENDED_SECTOR_NAME } from '@/utils/protectedSector'
 import { toCount } from '@/utils/format'
 import ScrollArea from '@/components/ScrollArea'
-import type { StockChangeDirection, StockChangeSectionState } from '@/markets/stockChangeFilter'
-import SettingsDropdown from '@/components/SettingsDropdown'
+import type { StockChangeChoice, StockChangeSectionState } from '@/markets/stockChangeFilter'
+import SettingsSegmentedControl from '@/components/SettingsSegmentedControl'
 import { ReturnArrowIcon } from '@/components/icons/AppIcons'
 import type { MarketValueTierItem } from '@/types/api'
 import { appConfirm } from '@/utils/appDialogBus'
@@ -97,25 +96,17 @@ export function SettingsMarketValueSection({
   )
 }
 
-// 버튼은 기준과 상관없이 상승·하락이다. 기준은 선택창의 `0% 대비`·`지수 대비`가 말해 준다(2026-12-09 사용자 결정).
-const DIRECTION_OPTIONS: { value: StockChangeDirection; label: string }[] = [
-  { value: 'rising', label: '상승' },
-  { value: 'falling', label: '하락' },
-]
-
-// 종목 구성 탭의 "종목 등락 방향" — 제목 오른쪽 스위치로 켜고 끈다(끄면 전체 종목). 켜면 상승·하락 중 하나를 고른다.
-// 같은 줄 맨 왼쪽 선택창으로 기준을 `0% 대비`·`지수 대비` 중에서 고른다.
-// 기준과 상승·하락은 저장하고, 켜기·끄기는 이 탭의 메모리에만 둔다(모드마다 따로). 항목 높이 180px, 제목 번호는 탭의 번호를 이어서 매긴다.
+// 종목 구성 탭의 "등락 방향" — 제목 오른쪽 스위치로 켜고 끈다(끄면 전체 종목). 켜면 상승·하락·아웃퍼폼·언더퍼폼 중 하나를 고른다(2026-12-25 사용자 결정).
+// 상승·하락은 0%와, 아웃퍼폼·언더퍼폼은 지수와 비교한다. 비교할 지수가 없으면 뒤의 두 버튼만 이유와 함께 막는다.
+// 고른 버튼은 저장하고, 켜기·끄기는 켜 둔 채 잊지 않게 이 탭의 메모리에만 둔다(모드마다 따로). 항목 높이 180px, 제목 번호는 탭의 번호를 이어서 매긴다.
 export function SettingsStockChangeSection({
   enabled,
   onToggle,
-  direction,
-  onChangeDirection,
-  basis,
-  onChangeBasis,
+  choice,
+  onChangeChoice,
   indexUnavailableReason,
 }: StockChangeSectionState) {
-  const options = DIRECTION_OPTIONS
+  const indexBlock = enabled && indexUnavailableReason !== null ? { disabled: true, hint: indexUnavailableReason } : undefined
   return (
     <div className="settings-third-stock-change settings-admin-item h-[180px] text-sm text-ui-white">
       <div className="flex max-w-full items-center justify-between text-[15px] leading-[22px]">
@@ -125,40 +116,21 @@ export function SettingsStockChangeSection({
         </div>
         <ToggleSwitch checked={enabled} onChange={onToggle} label="종목 등락 방향" hideLabel />
       </div>
-      <SettingDescription dimmed={!enabled}>기준보다 오르거나 내린 종목만 표시</SettingDescription>
-      <div className={`settings-button-area flex flex-col justify-center ${enabled ? '' : 'opacity-35'}`}>
-        {/* 한 줄 세 칸 — [기준 ▾][상승][하락]. 높이는 버튼과 같은 25px, 기준 칸은 `지수 대비`가 잘리지 않게 넓히고 상승·하락은 좁힌다(2:1:1). 왼쪽부터 "0% 대비 상승"처럼 읽히게 기준을 맨 왼쪽에 둔다(2026-12-09 사용자 결정). */}
-        <div className="relative grid max-w-full grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-[6px] settings-control-inset">
-          <SettingsDropdown
-            options={[
-              { key: 'zero', label: '0% 대비' },
-              { key: 'index', label: '지수 대비', disabled: indexUnavailableReason !== null, hint: indexUnavailableReason ?? undefined },
-            ]}
-            value={basis}
-            onChange={key => onChangeBasis(key)}
-            ariaLabel="종목 등락 방향 기준"
-            disabled={!enabled}
-            brandChevron
-            centerLabel
-            className="w-full"
-          />
-          <div role="radiogroup" aria-label="종목 등락 방향 필터" aria-disabled={!enabled} className="relative col-span-2 grid grid-cols-2 gap-[6px]">
-            <SlidingHighlight count={options.length} index={options.findIndex(option => option.value === direction)} className="rounded-[4px] bg-brand-surface" />
-            {options.map(option => (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={direction === option.value}
-                disabled={!enabled}
-                onClick={() => onChangeDirection(option.value)}
-                className="settings-choice-hover relative z-10 min-h-[25px] rounded-[4px] border-0 bg-transparent px-1 py-1 text-[13px]/4 font-medium text-ui-white transition-colors duration-[500ms] disabled:cursor-not-allowed"
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
+      <SettingDescription dimmed={!enabled}>상승·하락 또는 지수 대비 상승·하락 종목</SettingDescription>
+      <div className="settings-button-area flex flex-col justify-center">
+        <SettingsSegmentedControl<StockChangeChoice>
+          label="종목 등락 방향 필터"
+          options={[
+            { value: 'rising', label: '상승' },
+            { value: 'falling', label: '하락' },
+            { value: 'outperform', label: '아웃퍼폼', ...indexBlock },
+            { value: 'underperform', label: '언더퍼폼', ...indexBlock },
+          ]}
+          value={choice}
+          onChange={onChangeChoice}
+          disabled={!enabled}
+          columns={2}
+        />
       </div>
     </div>
   )

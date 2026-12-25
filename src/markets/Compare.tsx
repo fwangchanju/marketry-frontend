@@ -133,7 +133,7 @@ export default function Compare() {
       picker={(
         <DatePicker
           market="ALL_STOCK"
-          holidayColor={resolveHeatmapColor(8, colorScale)}
+          holidayColor={resolveHeatmapColor(5, colorScale)}
           viewedSnapshotTime={pinnedSnapshotTime ?? data?.snapshotTime ?? null}
           liveSnapshotTime={liveSnapshotTime}
           onSelectSnapshotTime={settings.onChangePinnedSnapshotTime}

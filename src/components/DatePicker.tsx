@@ -120,7 +120,7 @@ interface Props {
   isPast: boolean
   // 달력 아이콘 옆에 놓을 날짜 글자 — 누르는 버튼은 달력 아이콘뿐이고 글자는 눌리지 않는다.
   children: ReactNode
-  // 휴장일 날짜에 표시할 현재 등락률 범례의 +8% 색.
+  // 휴장일 날짜에 표시할 현재 등락률 범례의 +5% 색.
   holidayColor?: string
 }
 

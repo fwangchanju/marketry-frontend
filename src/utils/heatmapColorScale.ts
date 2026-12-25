@@ -16,29 +16,29 @@ export interface ColorScaleConfig {
   thresholds: ColorScaleThreshold[]
 }
 
-// 기본 색상 규칙 — 파랑(음수)과 빨강(양수)은 같은 채도(60)와 같은 명도를 쓰고, 명도는 구간 순서대로 16·33·46·64로 오른다(기본 구간은 2/5/8/15%, 하락 파랑 228°·채도 60에 맞춰 상승 빨강도 채도 60).
+// 기본 색상 규칙 — 파랑(음수)과 빨강(양수)은 같은 채도(60)와 같은 명도를 쓰고, 명도는 구간 순서대로 16·33·46·64로 오른다(기본 구간은 1/3/5/10%(2026-12-26 사용자 결정, 예전 2/5/8/15%), 하락 파랑 228°·채도 60에 맞춰 상승 빨강도 채도 60).
 // 0%는 버튼·테두리(ui-control)와 같은 회색을 쓴다.
 // 범례는 하락 4칸 + 0% + 상승 4칸의 9칸이다.
 // 0%일 때 색 — 저장된 threshold가 없으면 이 값으로 폴백.
 export const DEFAULT_ZERO_COLOR = '#555555'
 
-// 저장된 threshold가 하나도 없는 side에 쓰는 폴백 프리셋(절댓값 기준). 2/5/8/15%p의 4개 임계값에만 threshold를 둔다.
-// 15% 초과는 별도 threshold를 추가하지 않고, 아래 resolveHeatmapColor의 "최고 threshold 초과 시 clamp" 동작에 맡긴다 —
-// 그래야 15% 넘는 구간 전체가 flat한 최고 단계 색 그대로 유지된다. 포인트 색은 쓰지 않는다.
+// 저장된 threshold가 하나도 없는 side에 쓰는 폴백 프리셋(절댓값 기준). 1/3/5/10%p의 4개 임계값에만 threshold를 둔다.
+// 10% 초과는 별도 threshold를 추가하지 않고, 아래 resolveHeatmapColor의 "최고 threshold 초과 시 clamp" 동작에 맡긴다 —
+// 그래야 10% 넘는 구간 전체가 flat한 최고 단계 색 그대로 유지된다. 포인트 색은 쓰지 않는다.
 export const DEFAULT_PLUS_THRESHOLDS: ColorScaleThreshold[] = [
-  { thresholdPercent: 2, color: '#411010', colorLabel: 'red' }, // 명도 16
-  { thresholdPercent: 5, color: '#872222', colorLabel: 'red' }, // 명도 33
-  { thresholdPercent: 8, color: '#bc2f2f', colorLabel: 'red' }, // 명도 46
-  { thresholdPercent: 15, color: '#da6c6c', colorLabel: 'red' }, // 명도 64
+  { thresholdPercent: 1, color: '#411010', colorLabel: 'red' }, // 명도 16
+  { thresholdPercent: 3, color: '#872222', colorLabel: 'red' }, // 명도 33
+  { thresholdPercent: 5, color: '#bc2f2f', colorLabel: 'red' }, // 명도 46
+  { thresholdPercent: 10, color: '#da6c6c', colorLabel: 'red' }, // 명도 64
 ]
 export const DEFAULT_MINUS_THRESHOLDS: ColorScaleThreshold[] = [
-  { thresholdPercent: 2, color: '#101a41', colorLabel: 'blue' }, // 명도 16
-  { thresholdPercent: 5, color: '#223687', colorLabel: 'blue' }, // 명도 33
-  { thresholdPercent: 8, color: '#2f4bbc', colorLabel: 'blue' }, // 명도 46
-  { thresholdPercent: 15, color: '#6c82da', colorLabel: 'blue' }, // 명도 64
+  { thresholdPercent: 1, color: '#101a41', colorLabel: 'blue' }, // 명도 16
+  { thresholdPercent: 3, color: '#223687', colorLabel: 'blue' }, // 명도 33
+  { thresholdPercent: 5, color: '#2f4bbc', colorLabel: 'blue' }, // 명도 46
+  { thresholdPercent: 10, color: '#6c82da', colorLabel: 'blue' }, // 명도 64
 ]
 
-// 저장된 구간이 하나도 없을 때 draft를 채우는 초기값 — 위 기본 프리셋을 부호 있는 실제 구간(-12/-8/-5/-2, +2/+5/+8/+12)으로
+// 저장된 구간이 하나도 없을 때 draft를 채우는 초기값 — 위 기본 프리셋을 부호 있는 실제 구간(-10/-5/-3/-1, +1/+3/+5/+10)으로
 // 펼친 것이다. 대체값으로만 두면 편집 영역이 한 칸을 열 때 그 부호에 구간이 하나만 생겨서 나머지 기본 칸이 범례에서
 // 사라진다(9칸이 줄어듦). 색 계산은 대체값과 같은 구간이라 지도 모양은 그대로다.
 export function createDefaultColorScale(): ColorScaleConfig {

@@ -31,7 +31,7 @@ export default function SnapshotSummary({ market }: { market: SnapshotMarket }) 
   const { colorScale } = colorSettings
   const shownCount = useMemo(() => countVisibleItems(tree, sectorExclusion.excludedIds, tierRange.excludedMarketValueTiers), [tree, sectorExclusion.excludedIds, tierRange.excludedMarketValueTiers])
   const menu = marketMenu('/summary', market, true)
-  const marketData = snapshotMarketData(source, taxonomy, resolveHeatmapColor(8, colorScale), isLoading || isIndexLoading)
+  const marketData = snapshotMarketData(source, taxonomy, resolveHeatmapColor(5, colorScale), isLoading || isIndexLoading)
   return (
     <SummaryScreen
       market={marketData}

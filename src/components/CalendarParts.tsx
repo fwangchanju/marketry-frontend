@@ -30,7 +30,7 @@ export function CalendarWeekdays() {
   )
 }
 
-// 날짜 한 칸의 원. 오늘은 청록 테두리, 고른 날은 청록 바탕이고, 쉬는 날은 holidayColor(등락률 +8% 색)로 적는다.
+// 날짜 한 칸의 원. 오늘은 청록 테두리, 고른 날은 청록 바탕이고, 쉬는 날은 holidayColor(등락률 +5% 색)로 적는다.
 export function CalendarDayButton({ day, isToday, isSelected, isHoliday, holidayColor, disabled = false, onClick, onHover }: {
   day: number
   isToday: boolean
