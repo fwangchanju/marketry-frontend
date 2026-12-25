@@ -1,11 +1,14 @@
 import { useCallback, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import ChartStockSearchBar from '@/components/ChartStockSearchBar'
 import MapStockChart from '@/components/MapStockChart'
-import MapStockSearch, { MapStockSearchChip, MapStockSearchMobileButton } from '@/components/MapStockSearch'
+import MapStockSearch, { MapStockSearchMobileButton } from '@/components/MapStockSearch'
 import MobileMapStockChart from '@/components/MobileMapStockChart'
 import PcPageFrame from '@/components/PcPageFrame'
 import ToolbarModeText from '@/components/ToolbarModeText'
+import ToolbarSearchSlot from '@/components/ToolbarSearchSlot'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
+import type { StockSearchRow } from '@/hooks/useStockSearch'
 import MarketryChartTree from '@/markets/MarketryChartTree'
 import { CHART_INFO_PANEL, CHART_MARKETS, chartMarketMenu, chartRoute, defaultMapPath, type ChartRouteState } from '@/utils/chartRoute'
 import { findStockInTree } from '@/utils/chartTreeLookup'
@@ -52,19 +55,22 @@ function StockChartView({ market, code, name, sectorPath, treeNodes }: { market:
   // 차트 부품은 "닫은 뒤 할 일"을 넘기는 방식이라, 할 일이 있으면 그 이동만 하고 없으면 닫는다.
   const closeChart = (afterClose?: () => void) => (afterClose ? afterClose() : close())
 
-  // 종목 검색(2026-12-16 사용자 결정) — MAP과 같은 돋보기와 창을 쓴다. 고르면 그 종목 차트로 가고, 경로 줄은 그 나라 MARKETRY 분류의 경로다.
+  // 종목 검색 — PC는 툴바의 검색창 아래로 목록이 열리고(2026-12-25 사용자 결정), MOBILE은 MAP과 같은 돋보기와 창을 쓴다. 고르면 그 종목 차트로 가고, 경로 줄은 그 나라 MARKETRY 분류의 경로다.
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const searchButtonRef = useRef<HTMLButtonElement>(null)
   const closeSearch = useCallback(() => setIsSearchOpen(false), [])
   const searchButtonProps = { isOpen: isSearchOpen, disabled: !treeNodes?.length, onToggle: () => setIsSearchOpen(open => !open), buttonRef: searchButtonRef }
-  const searchNode = isSearchOpen && treeNodes && (
+  const goToStock = (row: StockSearchRow) => {
+    const nextState: ChartRouteState = { stockName: row.name, sectorPath: row.sectorPath, marketLabel, mapPath }
+    navigate(chartRoute(market, row.code), { state: nextState })
+  }
+  const mobileSearchNode = isSearchOpen && treeNodes && (
     <MapStockSearch
       nodes={treeNodes}
-      isMobile={isNarrow}
+      isMobile
       onSelect={row => {
         closeSearch()
-        const nextState: ChartRouteState = { stockName: row.name, sectorPath: row.sectorPath, marketLabel, mapPath }
-        navigate(chartRoute(market, row.code), { state: nextState })
+        goToStock(row)
       }}
       onClose={closeSearch}
       triggerRef={searchButtonRef}
@@ -83,21 +89,17 @@ function StockChartView({ market, code, name, sectorPath, treeNodes }: { market:
         onGoToRoot={goToRoot}
         onEnterSector={goToSector}
       />
-      {searchNode}
+      {mobileSearchNode}
       </>
     )
   }
   return (
     <PcPageFrame
       toolbar={
-        // 돋보기는 툴바 오른쪽 끝에 둔다 — SECTOR·STOCK·회원 관리·MAP과 같은 쪽(2026-12-23 사용자 결정, 12/19의 배지 옆 자리를 바꿈).
+        // 검색창은 배지 바로 오른쪽에 늘 펼쳐 둔다 — SECTOR·STOCK·회원 관리와 같은 자리다(2026-12-25 사용자 결정, 12/23의 오른쪽 끝 돋보기를 바꿈).
         <>
-          <div className="flex h-full shrink-0 items-center gap-1">
-            <ToolbarModeText page="CHART" label={marketLabel} showChevron menu={chartMarketMenu(market)} />
-          </div>
-          <div className="flex h-full shrink-0 items-center">
-            <MapStockSearchChip {...searchButtonProps} />
-          </div>
+          <ToolbarModeText page="CHART" label={marketLabel} showChevron menu={chartMarketMenu(market)} />
+          <ToolbarSearchSlot><ChartStockSearchBar nodes={treeNodes} onSelect={goToStock} /></ToolbarSearchSlot>
         </>
       }
       infoPanel={CHART_INFO_PANEL}
@@ -110,7 +112,6 @@ function StockChartView({ market, code, name, sectorPath, treeNodes }: { market:
         onGoToRoot={goToRoot}
         onEnterSector={goToSector}
       />
-      {searchNode}
     </PcPageFrame>
   )
 }
