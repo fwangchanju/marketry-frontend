@@ -1,4 +1,5 @@
 import type { HeatmapItem } from '@/types/api'
+import type { IntradayIndexQuote } from '@/utils/indexChange'
 
 // 하루 동안 저장한 종목별 등락률. rates의 각 목록은 times와 순서·길이가 같고, 저장된 값이 없는 시각은 null이다.
 export interface DayFlow {
@@ -21,6 +22,19 @@ export function alignDayFlow(flow: DayFlow, times: readonly string[]): DayFlow {
       Object.entries(flow.changeRates).map(([code, rates]) => [code, picks.map(pick => (pick === undefined ? null : rates[pick] ?? null))]),
     ),
   }
+}
+
+// 지수의 하루 등락률을 화면에 그릴 시각에 맞춘다. closeTime(HH:mm)은 마감 값이 바로 다음 칸에 저장되는 시장의 마감 시각이다.
+// 미국은 16:00 지수를 저장하지 않아 마감 값이 16:05에, 일본은 2026-12-24까지 15:35에 있다. 그 칸만 다음 칸 값으로 채워 그룹 선과 같은 곳에서 끝나게 한다.
+export function alignIndexFlow(quotes: readonly IntradayIndexQuote[], times: readonly string[], closeTime: string | null): FlowSeries {
+  const rateByTime = new Map(quotes.map(quote => [quote.snapshotTime.slice(0, 16), quote.changeRate]))
+  return times.map(time => {
+    const rate = rateByTime.get(time.slice(0, 16))
+    if (rate !== undefined) return rate
+    if (closeTime === null || time.slice(11, 16) !== closeTime) return null
+    const [hour, minute] = closeTime.split(':')
+    return rateByTime.get(`${time.slice(0, 11)}${hour}:${String(Number(minute) + 5).padStart(2, '0')}`) ?? null
+  })
 }
 
 // 그룹 하나의 하루 등락률. 막대와 같은 규칙(전일 시가총액 가중 또는 단순 평균)으로 시각마다 계산하고, 그 시각에 값이 있는 종목만 넣는다.

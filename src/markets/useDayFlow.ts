@@ -3,8 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import client from '@/api/client'
 import { getMarketIndexIntraday } from '@/api/marketSummary'
 import type { MarketId } from '@/markets/marketContract'
-import { alignDayFlow, type DayFlow, type FlowSeries } from '@/utils/dayFlow'
+import { alignDayFlow, alignIndexFlow, type DayFlow, type FlowSeries } from '@/utils/dayFlow'
 import type { IntradayIndexQuote } from '@/utils/indexChange'
+import { hasSnapshotReplay, snapshotCloseTime } from '@/utils/replayTimes'
 
 type IndexQuotes = Record<string, IntradayIndexQuote[]>
 
@@ -59,13 +60,11 @@ export function useDayFlow(market: MarketId, times: readonly string[] | null, en
   const data = useMemo<DayFlowData | null>(() => {
     if (!query.data || times === null) return null
     const { flow, indexes } = query.data
+    const closeTime = hasSnapshotReplay(market) ? snapshotCloseTime(market) : null
     return {
       flow: alignDayFlow(flow, times),
-      indexFlows: new Map(Object.entries(indexes).map(([key, quotes]) => {
-        const rateByTime = new Map(quotes.map(quote => [quote.snapshotTime.slice(0, 16), quote.changeRate]))
-        return [key, times.map(time => rateByTime.get(time.slice(0, 16)) ?? null)]
-      })),
+      indexFlows: new Map(Object.entries(indexes).map(([key, quotes]) => [key, alignIndexFlow(quotes, times, closeTime)])),
     }
-  }, [query.data, times])
+  }, [query.data, times, market])
   return { data, isError: query.isError, refetch: query.refetch }
 }

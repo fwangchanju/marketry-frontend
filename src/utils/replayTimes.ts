@@ -27,6 +27,8 @@ const SNAPSHOT_REPLAY_SESSIONS: Record<'JAPAN' | 'USA', ReplaySession> = {
   USA: { open: '09:30', close: '16:00', windows: [['09:30', '16:00']] },
 }
 
+export const snapshotCloseTime = (market: 'JAPAN' | 'USA') => SNAPSHOT_REPLAY_SESSIONS[market].close
+
 export function hasSnapshotReplay(market: string): market is 'JAPAN' | 'USA' {
   return market === 'JAPAN' || market === 'USA'
 }
