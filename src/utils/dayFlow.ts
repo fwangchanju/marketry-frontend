@@ -65,6 +65,7 @@ export interface FlowShape {
   area: string
   zeroY: number
   end: { x: number; y: number }
+  points: readonly { x: number; y: number }[]
 }
 
 // 하루 흐름을 0~100 좌표의 그림으로 바꾼다. 전일 종가(0%)는 늘 범위 안에 넣는다. slotCount는 하루 전체 칸 수라 장중에는 선이 지금 시각까지만 나온다.
@@ -81,5 +82,5 @@ export function flowShape(series: FlowSeries, slotCount: number): FlowShape | nu
   const line = placed.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x} ${point.y}`).join('')
   const end = placed[placed.length - 1]
   const zeroY = yOf(0)
-  return { line, area: `${line}L${end.x} ${zeroY}L${placed[0].x} ${zeroY}Z`, zeroY, end }
+  return { points: placed, line, area: `${line}L${end.x} ${zeroY}L${placed[0].x} ${zeroY}Z`, zeroY, end }
 }

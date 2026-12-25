@@ -1,11 +1,11 @@
 import { useMemo, type CSSProperties } from 'react'
 import type { PopupContent } from './Popup'
 import type { HeatmapItem } from '@/types/api'
-import { toJoEok, toPctSignedGrouped, toVolume } from '@/utils/format'
+import { toJoEok, toPctSignedGrouped } from '@/utils/format'
 import { isLightColor, resolveHeatmapColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import type { StockLabelMode } from '@/utils/heatmapTypes'
 import { LABEL_LINE_HEIGHT, fitStockLabelForZoom, pickZoomedLabel, stockFitBaseFontPx, useFontsVersion } from '@/utils/stockLabelFit'
-import { currencySuffix, priceSuffix, type CurrencyUnit } from '@/utils/currencyUnit'
+import { currencySuffix, priceNumber, priceSuffix, type CurrencyUnit } from '@/utils/currencyUnit'
 import { useHeatmapLabelZoom } from '@/utils/heatmapLabelZoom'
 import { useIsHeatmapFocused } from '@/utils/heatmapFocus'
 import { withAdrLabel } from '@/utils/adrLabel'
@@ -93,11 +93,12 @@ export default function StockBox({
       rows: [
         `등락률: ${toPctSignedGrouped(item.changeRate, decimalPlaces)}`,
         // 기간 등락률에서는 시작일의 기준가와 종료일의 종가(장중이면 현재가)를 보여 준다.
-        `${item.rangeLabels?.end ?? '현재가'}: ${toVolume(item.currentPrice)}${priceSuffix(currencyUnit)}`,
-        `${item.rangeLabels?.base ?? '전일종가'}: ${toVolume(item.lastPrice)}${priceSuffix(currencyUnit)}`,
+        `${item.rangeLabels?.end ?? '현재가'}: ${priceNumber(item.currentPrice, currencyUnit)}${priceSuffix(currencyUnit)}`,
+        `${item.rangeLabels?.base ?? '전일종가'}: ${priceNumber(item.lastPrice, currencyUnit)}${priceSuffix(currencyUnit)}`,
         `시가총액: ${toJoEok((item.currentMarketValue ?? item.totalMarketValue) / 100_000_000)}${currencySuffix(currencyUnit)}`,
       ],
       chartStock: { code: item.stockCode, name: item.stockName },
+      prices: { current: item.currentPrice, last: item.lastPrice },
       changeRate: item.changeRate,
       targetKey: stockKey,
       tooltip,

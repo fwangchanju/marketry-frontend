@@ -9,3 +9,7 @@ export const currencyCode = (unit: CurrencyUnit): string => (unit === '원' ? 'K
 
 // 가격 뒤의 단위. 원은 붙여 쓴다(1,000원).
 export const priceSuffix = (unit: CurrencyUnit): string => (unit === '원' ? '원' : ` ${unit}`)
+
+/** 종목 가격 숫자(단위 없이). 달러는 센트까지 두 자리로 맞춘다 — 279.2 → 279.20 (2026-12-26 사용자 결정). */
+export const priceNumber = (value: number, unit: CurrencyUnit): string =>
+  value.toLocaleString('ko-KR', unit === 'USD' ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : undefined)

@@ -44,10 +44,6 @@ export const toSnapshotTimeOnlyLabel = (iso: string | null): string => {
 /** 데이터를 못 받았을 때 상단 시각 자리를 같은 폭으로 잡아 두기 위한 견본 시각(화면에는 보이지 않게 숨겨서 쓴다). */
 export const MARKET_MAP_SNAPSHOT_PLACEHOLDER_ISO = '2026-10-05T12:00:00'
 
-/** 거래량 포맷 (천 단위 콤마) */
-export const toVolume = (value: number): string =>
-  value.toLocaleString('ko-KR')
-
 /** 정수 개수 표시(천 단위 구분 기호 포함) */
 export const toCount = (value: number): string => value.toLocaleString('ko-KR')
 
