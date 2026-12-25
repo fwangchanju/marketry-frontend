@@ -8,7 +8,6 @@ import OverviewMap, { type OverviewMapItem } from '@/components/OverviewMap'
 import PcPageShell from '@/components/PcPageShell'
 import RankBars from '@/components/RankBars'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
-import { SettingsColorSection, SettingsStrongIndustryColorSection } from '@/components/settings/CommonSections'
 import { SettingsExcludeSection, SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
 import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
 import { HiddenSummaryCaptureFrames, SortableSummaryScreenFrames } from '@/components/SummaryFrame'
@@ -28,7 +27,8 @@ import { summarizeSector } from '@/utils/sectorAverage'
 import { GROUP_CHANGE_FRAME, MARKET_MAP_FRAME, frameCaptureOptionsFor } from '@/utils/summaryFrames'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
 
-const SECTION_ORDER: SettingsPanelSectionId[] = ['composition', 'special']
+// 공통 설정 탭은 MAP에만 둔다. 색과 초기화가 MAP과 같은 값이라 여기서는 뺐다(2026-12-26 사용자 결정).
+const SECTION_ORDER: SettingsPanelSectionId[] = ['composition']
 
 // 모든 시장의 PC SUMMARY. 시장 이름을 보고 갈라지지 않고 넘겨받은 값만 그린다.
 export default function SummaryScreen({ market, menu, taxonomy, filters, colors, mapPath, onSelectIndex, panel, stockCountLabel }: {
@@ -97,10 +97,6 @@ export default function SummaryScreen({ market, menu, taxonomy, filters, colors,
           <SettingsPanelGroup section="composition">
             <SettingsMarketValueSection isMine={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} countLabel={valueRange.countLabel} showDivider={false} currencyUnit={market.currencyUnit} />
             <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
-          </SettingsPanelGroup>
-          <SettingsPanelGroup section="special">
-            <SettingsColorSection {...colors.scaleSection} />
-            <SettingsStrongIndustryColorSection {...colors.strongSection} />
           </SettingsPanelGroup>
         </SettingsPanel>
       )}

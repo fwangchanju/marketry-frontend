@@ -14,7 +14,6 @@ import { INDEX_MARKET_BY_KEY, type RankColumnItem, type RankIndexMarket } from '
 import ScrollArea from '@/components/ScrollArea'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import { SettingsAverageModeSection, SettingsBeforeMinutesSection, SettingsGraphDepthSection } from '@/components/settings/GraphSections'
-import { SettingsColorSection, SettingsStrongIndustryColorSection } from '@/components/settings/CommonSections'
 import { SettingsExcludeSection, SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
 import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
@@ -41,7 +40,8 @@ import { collectItems, computeSectorAverage, visibleItems } from '@/utils/sector
 import { collectAtDepth } from '@/utils/sectorDepth'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
 
-const SECTION_ORDER: SettingsPanelSectionId[] = ['graph', 'composition', 'special']
+// 공통 설정 탭은 MAP에만 둔다. 색과 초기화가 MAP과 같은 값이라 여기서는 뺐다(2026-12-26 사용자 결정).
+const SECTION_ORDER: SettingsPanelSectionId[] = ['graph', 'composition']
 const noop = () => {}
 
 type LeadPick = 'up' | 'down' | 'cap'
@@ -243,10 +243,6 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
           <SettingsPanelGroup section="composition">
             <SettingsMarketValueSection isMine={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} countLabel={valueRange.countLabel} showDivider={false} currencyUnit={market.currencyUnit} />
             <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
-          </SettingsPanelGroup>
-          <SettingsPanelGroup section="special">
-            <SettingsColorSection {...colors.scaleSection} />
-            <SettingsStrongIndustryColorSection {...colors.strongSection} />
           </SettingsPanelGroup>
           <SettingsPanelGroup section="graph">
             <SettingsGraphDepthSection depth={graph.depth} onChange={graph.setDepth} selectableDepth={selectableDepth} />
