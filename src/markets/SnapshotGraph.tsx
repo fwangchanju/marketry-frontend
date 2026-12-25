@@ -63,7 +63,7 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   const shownCount = useMemo(() => countVisibleItems(tree, sectorExclusion.excludedIds, tierRange.excludedMarketValueTiers), [tree, sectorExclusion.excludedIds, tierRange.excludedMarketValueTiers])
   const isAllLoading = isLoading || isIndexLoading || beforeQuotes.isLoading || indexNow.isLoading || indexBefore.isLoading
   const retrySource = { ...source, isError: isError || beforeQuotes.isError, refetchAll: () => Promise.all([refetchAll(), ...(beforeTime === null ? [] : [beforeQuotes.refetch()])]) }
-  const marketData = snapshotMarketData(retrySource, taxonomy, resolveHeatmapColor(8, colorScale), isAllLoading)
+  const marketData = snapshotMarketData(retrySource, taxonomy, resolveHeatmapColor(5, colorScale), isAllLoading)
   const mapPath = snapshotRoute('/map', market)
   return (
     <GraphScreen

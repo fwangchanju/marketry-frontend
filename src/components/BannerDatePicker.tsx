@@ -92,7 +92,7 @@ export default function BannerDatePicker({
   const nextMonth = addMonths(shownMonth, 1)
   const canMovePrevious = currentMonthKey > `${MIN_YEAR}-01`
   const canMoveNext = nextMonth.year <= MAX_YEAR
-  const holidayColor = colorScale ? resolveHeatmapColor(8, colorScale) : undefined
+  const holidayColor = colorScale ? resolveHeatmapColor(5, colorScale) : undefined
 
   const selectDay = (day: number) => {
     onSelect(`${currentMonthKey}-${String(day).padStart(2, '0')}`)

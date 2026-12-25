@@ -41,7 +41,7 @@ export function koreaMarketData(settings: KoreaSettings, indexBars: MarketScreen
       picker: (
         <DatePicker
                   market={market}
-                  holidayColor={resolveHeatmapColor(8, colorScale)}
+                  holidayColor={resolveHeatmapColor(5, colorScale)}
                   viewedSnapshotTime={data?.snapshotTime ?? null}
                   liveSnapshotTime={liveSnapshotTime}
                   onSelectSnapshotTime={onChangePinnedSnapshotTime}

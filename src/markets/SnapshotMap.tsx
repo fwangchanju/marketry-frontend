@@ -101,7 +101,7 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   const setBoxSizeRatio = (ratio: number) => update({ boxSizeMarketCapRatio: ratio })
   return (
     <MapScreen
-      market={snapshotMarketData(source, taxonomy, resolveHeatmapColor(8, colorScale), isLoading || isLoadingDefaults)}
+      market={snapshotMarketData(source, taxonomy, resolveHeatmapColor(5, colorScale), isLoading || isLoadingDefaults)}
       map={{
         scope: market,
         filteredNodes: filteredRootNodes,

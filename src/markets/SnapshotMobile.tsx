@@ -36,7 +36,7 @@ export default function SnapshotMobile({ market }: { market: SnapshotMarket }) {
   return (
     <MobileScreen
       data={{
-        market: snapshotMarketData(source, taxonomy, resolveHeatmapColor(8, colorScale), isLoading),
+        market: snapshotMarketData(source, taxonomy, resolveHeatmapColor(5, colorScale), isLoading),
         scope: market,
         filteredNodes: filteredRootNodes,
         excludedTiers: tierRange.excludedMarketValueTiers,
