@@ -5,12 +5,12 @@ import { SECTOR_JAPAN, SECTOR_USA, STOCK_JAPAN, STOCK_USA } from './sheetRoutes.
 
 test('해외 시장 목록: 주소 조각·배지 글자·목록 이름', () => {
   assert.deepEqual(SNAPSHOT_MARKET_LIST.map(market => [market.id, market.routeSegment, market.badgeLabel, market.menuLabel]), [
-    ['JAPAN', 'japan', 'NIKKEI 225', 'JAPAN'],
-    ['TAIWAN', 'taiwan', 'T-STOCK', 'TAIWAN'],
-    ['USA', 'usa', 'S&P 500', 'USA'],
+    ['JAPAN', 'japan', 'JAPAN', 'JAPAN'],
+    ['TAIWAN', 'taiwan', 'TAIWAN', 'TAIWAN'],
+    ['USA', 'usa', 'USA', 'USA'],
   ])
   assert.equal(SNAPSHOT_SEGMENT_PATTERN, 'japan|taiwan|usa')
-  assert.equal(snapshotMarketInfo('USA').badgeLabel, 'S&P 500')
+  assert.equal(snapshotMarketInfo('USA').badgeLabel, 'USA')
 })
 
 test('주소 조각으로 시장을 찾는다', () => {

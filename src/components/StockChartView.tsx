@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react'
 import PathBar, { type PathCrumb } from '@/components/PathBar'
 
 interface Props {
-  // 지도 경로 줄 맨 앞과 같은 시장 이름(K-STOCK·S&P 500 등).
+  // 지도 경로 줄 맨 앞과 같은 시장 이름(KOREA·USA 등).
   marketLabel: string
   // 종목이 속한 분류(대분류부터) — 지도에서 어느 단계에 있든 전부 보여 준다. 비어 있으면 분류를 못 찾은 것이다.
   sectors: string[]
