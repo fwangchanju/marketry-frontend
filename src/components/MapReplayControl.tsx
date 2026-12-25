@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { useOffHoverMute } from '@/hooks/useOffHoverMute'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
 import { PauseIcon, PlayIcon, ReplayIcon } from '@/components/icons/AppIcons'
 import type { MapReplay } from '@/hooks/useMapReplay'
@@ -12,6 +13,7 @@ export const MAP_REPLAY_HELP = '정규장을 5분 단위로 재생합니다.\n�
 // 재생할 수 있는지 아직 모르면(replay가 null) 같은 자리에 흐리게 두고 누를 수 없게 한다(2026-12-24 사용자 결정).
 export function MapReplayButton({ replay }: { replay: MapReplay | null }) {
   const isOpen = replay?.isOpen ?? false
+  const hoverMute = useOffHoverMute(isOpen)
   return (
     <button
       type="button"
@@ -19,6 +21,7 @@ export function MapReplayButton({ replay }: { replay: MapReplay | null }) {
       aria-pressed={isOpen}
       disabled={replay === null}
       data-hint={MAP_REPLAY_HELP}
+      {...hoverMute}
       onClick={replay?.toggleOpen}
       className={`${TOOLBAR_ICON_BUTTON_CLASS} ${isOpen ? 'text-[var(--brand)]' : 'text-ui-text'}`}
     >

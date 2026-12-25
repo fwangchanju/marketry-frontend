@@ -1,5 +1,6 @@
 import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useOffHoverMute } from '@/hooks/useOffHoverMute'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { createPortal } from 'react-dom'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
@@ -11,6 +12,7 @@ import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_Z_CLASS, mobilePopupTopBelowH
 
 // PC 툴바의 돋보기 — 배지 바탕 없이 상단 영역 아이콘과 같은 규격이다(2026-12-19). 공유 이미지에는 담지 않는다.
 export function MapStockSearchChip({ isOpen, disabled, onToggle, buttonRef }: { isOpen: boolean; disabled: boolean; onToggle: () => void; buttonRef: RefObject<HTMLButtonElement | null> }) {
+  const hoverMute = useOffHoverMute(isOpen)
   return (
     <span data-capture-ignore className="flex shrink-0">
       <button
@@ -20,6 +22,7 @@ export function MapStockSearchChip({ isOpen, disabled, onToggle, buttonRef }: { 
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         disabled={disabled}
+        {...hoverMute}
         onClick={onToggle}
         className={`${TOOLBAR_ICON_BUTTON_CLASS} ${isOpen ? 'text-[var(--brand)]' : 'text-ui-text'}`}
       >

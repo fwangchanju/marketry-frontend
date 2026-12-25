@@ -1,12 +1,14 @@
 import NewBadge from '@/components/NewBadge'
 import { GroupViewIcon } from '@/components/icons/AppIcons'
+import { useOffHoverMute } from '@/hooks/useOffHoverMute'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
 
 // MAP 툴바의 그룹 보기 켜기·끄기. 켜져 있는 동안 청록이다. 링크 아이콘 왼쪽에 둔다(2026-12-25 사용자 결정).
 export default function MapGroupViewButton({ isOn, onToggle }: { isOn: boolean; onToggle: () => void }) {
+  const hoverMute = useOffHoverMute(isOn)
   return (
     <span data-capture-ignore className="relative flex shrink-0">
-      <button type="button" aria-label="그룹 보기" aria-pressed={isOn} onClick={onToggle} className={`${TOOLBAR_ICON_BUTTON_CLASS} ${isOn ? 'text-[var(--brand)]' : 'text-ui-text'}`}>
+      <button type="button" aria-label="그룹 보기" aria-pressed={isOn} {...hoverMute} onClick={onToggle} className={`${TOOLBAR_ICON_BUTTON_CLASS} ${isOn ? 'text-[var(--brand)]' : 'text-ui-text'}`}>
         <GroupViewIcon strokeWidth={TOOLBAR_ICON_STROKE} className={TOOLBAR_ICON_CLASS} aria-hidden="true" />
       </button>
       {/* 새 기능 표시는 2주 동안만(2026-12-25 사용자 요청). 아이콘 왼쪽 위 모서리에 걸쳐 두고 누름은 막지 않는다. */}

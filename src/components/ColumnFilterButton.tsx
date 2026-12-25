@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useOffHoverMute } from '@/hooks/useOffHoverMute'
+import { BRAND_HOVER_CLASS } from '@/components/toolbarIconButton'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { createPortal } from 'react-dom'
 import { compareKoreanText } from '@/utils/koreanSort'
@@ -136,6 +138,7 @@ export default function ColumnFilterButton({ label, getOptions, optionOrder, lab
     setPosition({ top: rect.bottom + DROPDOWN_GAP_PX, left })
   }, [isOpen])
 
+  const hoverMute = useOffHoverMute(isActive || isOpen)
   useCloseOnOutside(isOpen, () => setIsOpen(false), [popupRef, triggerRef])
   useEffect(() => {
     if (!isOpen) return
@@ -156,12 +159,13 @@ export default function ColumnFilterButton({ label, getOptions, optionOrder, lab
         aria-label={`${label} 필터`}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
+        {...hoverMute}
         onClick={event => {
           event.stopPropagation()
           setQuery('')
           setIsOpen(open => !open)
         }}
-        className={`flex h-4 w-4 shrink-0 items-center justify-center border-0 bg-transparent p-0 transition-colors hover:text-[var(--brand)] ${isActive || isOpen ? 'text-[var(--brand)]' : 'text-ui-muted'}`}
+        className={`flex h-4 w-4 shrink-0 items-center justify-center border-0 bg-transparent p-0 transition-colors ${BRAND_HOVER_CLASS} ${isActive || isOpen ? 'text-[var(--brand)]' : 'text-ui-muted'}`}
       >
         <FunnelIcon className="h-3.5 w-3.5" />
       </button>

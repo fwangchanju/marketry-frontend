@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ScreenshotIcon, RefreshIcon, SettingsIcon } from '@/components/icons/AppIcons'
+import { BRAND_HOVER_CLASS } from '@/components/toolbarIconButton'
+import { useOffHoverMute } from '@/hooks/useOffHoverMute'
 
 interface Props {
   // 설정 창이 없는 화면(CHART 등)은 둘 다 넘기지 않는다 — 그러면 설정 버튼도 그리지 않는다.
@@ -15,7 +17,7 @@ interface Props {
 }
 
 const BUTTON_BASE_CLASS =
-  'flex h-7 items-center justify-center border-0 outline-none hover:text-[var(--accent)] focus-visible:text-[var(--accent)]'
+  `flex h-7 items-center justify-center border-0 outline-none ${BRAND_HOVER_CLASS} focus-visible:text-[var(--accent)]`
 // 아이콘만 있는 버튼의 회색 채움 — 시간 글자가 붙은 새로고침 버튼은 채우지 않는다.
 // 아이콘만 있는 버튼은 평소·마우스를 올릴 때·켜져 있을 때 모두 틀 없이 아이콘만 보인다(켜진 상태는 아이콘 색과 안쪽 채움으로 알린다).
 // 메뉴 줄 자체를 아이콘 높이(28px)에 맞춰 잡으므로 아이콘에는 별도 세로 보정을 넣지 않는다.
@@ -104,6 +106,7 @@ export default function NavBarPageActions({
   onToggleSettingsSide,
   settingsPanelName = '설정창',
 }: Props) {
+  const settingsHoverMute = useOffHoverMute(isSettingsOpen)
   return (
     <>
       {onOpenShare && <button
@@ -135,6 +138,7 @@ export default function NavBarPageActions({
           aria-label="설정"
           data-settings-toggle
           className={`${BUTTON_CLASS} ${ICON_FRAME_CLASS} ${isSettingsOpen ? 'text-[var(--accent)]' : 'text-ui-text'}`}
+          {...settingsHoverMute}
           onClick={onToggleSettings}
         >
           <SettingsIcon strokeWidth={1.44} className={`h-5 w-5 ${isSettingsOpen ? FILLED_ICON_CLASS : ''}`} />
