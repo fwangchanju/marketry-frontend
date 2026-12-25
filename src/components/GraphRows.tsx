@@ -21,18 +21,24 @@ export interface GraphRow {
   item: RankColumnItem | null
   series?: FlowSeries
   onSelect?: () => void
+  // 오른쪽 자세히 칸에 이 그룹을 크게 보인다. 이름 밖의 줄을 누르면 부른다.
+  onPick?: () => void
   // 우클릭 그래프 창을 연다.
   onOpenMenu?: (point: { x: number; y: number }) => void
 }
 
 // PC GRAPH의 한 칸(그룹 또는 그룹 내 상위·하위종목). 막대와 선 모두 두 칸의 같은 줄이 나란히 오도록 줄 높이를 똑같이 나눈다.
-export default function GraphRows({ title, badge, action, rows, hasNext = false, pinnedKey, hoveredKey, onHover, view, slotCount, colorScale, highlightColor, applyAxisBreak, unit }: {
+export default function GraphRows({ title, badge, action, rows, hasNext = false, className = 'flex-1', pickedKey = null, pinnedKey, hoveredKey, onHover, view, slotCount, colorScale, highlightColor, applyAxisBreak, unit }: {
   title: string
   badge: ReturnType<typeof frameBadgeStyle>
   action?: ReactNode
   rows: GraphRow[]
   // 오른쪽에 칸이 더 있으면 칸 사이 24px을 줄 안쪽 여백으로 넣는다. 밝아진 줄이 칸 사이에서 끊기지 않는다.
   hasNext?: boolean
+  // 칸의 너비.
+  className?: string
+  // 오른쪽에 크게 보이는 그룹의 줄. 자세히 칸이 없으면 null이다.
+  pickedKey?: string | null
   // 우클릭 창이 떠 있는 줄.
   pinnedKey: string | null
   // 마우스를 올린 줄. 두 칸이 같은 값을 써서 그룹과 종목이 한 줄로 이어져 밝아진다(2026-12-24 사용자 결정).
@@ -49,7 +55,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
   const axis = buildRankAxis(rows.flatMap(row => (row.item ? [row.item] : [])), applyAxisBreak)
   const reservedWidth = VALUE_WIDTH + (axis.hasBreak ? RANK_AXIS_BREAK_GAP_PX : 0)
   return (
-    <section aria-label={title} className="flex min-w-0 flex-1 flex-col">
+    <section aria-label={title} className={`flex min-w-0 flex-col ${className}`}>
       {/* 배지 높이는 경로 줄(PathBar, 28px)과 같은 자리다. 아래 줄들은 32px 아래에서 시작한다. */}
       <div className={`mb-1 flex h-7 shrink-0 items-center justify-between ${hasNext ? 'pr-6' : ''}`}>
         <h2 className={badge.badgeClassName ?? FRAME_BADGE_CLASS} style={badge.badgeStyle}>{title}</h2>
@@ -67,8 +73,9 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
             <div
               key={row.key}
               data-graph-row={row.key}
-              className={`${rowClass} ${pinnedKey === row.key || hoveredKey === row.key ? 'bg-ui-white/10' : ''}`}
+              className={`${rowClass} ${pinnedKey === row.key || hoveredKey === row.key || pickedKey === row.key ? 'bg-ui-white/10' : ''} ${row.onPick ? 'cursor-pointer' : ''}`}
               onMouseEnter={() => onHover(row.key)}
+              onClick={row.onPick}
               onContextMenu={row.onOpenMenu && (event => {
                 event.preventDefault()
                 row.onOpenMenu?.({ x: event.clientX, y: event.clientY })
@@ -76,7 +83,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
             >
               <div className={`flex w-[134px] shrink-0 ${GRAPH_NAME_CELL_CLASS}`}>
                 {row.onSelect ? (
-                  <button type="button" onClick={row.onSelect} className={`${nameClass} cursor-pointer appearance-none border-0 bg-transparent hover:bg-ui-white/35 focus-visible:outline focus-visible:outline-ui-white`} style={{ color: nameColor }}>{item.sectorName}</button>
+                  <button type="button" onClick={event => { event.stopPropagation(); row.onSelect?.() }} className={`${nameClass} cursor-pointer appearance-none border-0 bg-transparent hover:bg-ui-white/35 focus-visible:outline focus-visible:outline-ui-white`} style={{ color: nameColor }}>{item.sectorName}</button>
                 ) : (
                   <span className={nameClass} style={{ color: nameColor }}>{item.sectorName}</span>
                 )}
@@ -87,14 +94,14 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
                 </div>
               ) : (
                 <>
-                  <div data-flow-line className="h-full min-w-0 flex-1">
+                  <FlowCell label={`${item.sectorName} 크게 보기`} isPicked={pickedKey === row.key} isPickable={row.onPick !== undefined}>
                     <FlowLine
                       series={row.series}
                       slotCount={slotCount}
                       upColor={item.isReference ? highlightColor : resolveHeatmapExtremeColor(1, colorScale)}
                       downColor={item.isReference ? highlightColor : resolveHeatmapExtremeColor(-1, colorScale)}
                     />
-                  </div>
+                  </FlowCell>
                   <FlowValue value={item.value} colorScale={colorScale} decimalPlaces={DECIMALS} className="mr-1 w-[66px] py-0.5 text-[15px]" />
                 </>
               )}
@@ -106,4 +113,10 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
       </div>
     </section>
   )
+}
+
+// 선 칸. 자세히 칸에 크게 볼 수 있는 줄이면 키보드로도 고를 수 있게 버튼이 된다(누름은 줄이 받는다).
+function FlowCell({ label, isPicked, isPickable, children }: { label: string; isPicked: boolean; isPickable: boolean; children: ReactNode }) {
+  if (!isPickable) return <div data-flow-line className="h-full min-w-0 flex-1">{children}</div>
+  return <button type="button" data-flow-line aria-label={label} aria-pressed={isPicked} className="block h-full min-w-0 flex-1 cursor-pointer border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-ui-white">{children}</button>
 }
