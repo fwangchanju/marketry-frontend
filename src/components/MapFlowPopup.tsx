@@ -54,7 +54,6 @@ export default function MapFlowPopup({ popup, node, market, range, excludedSecto
       level: node ? (popup.sectorLevel ?? -1) + 1 : 'stock',
       value: (average ? (useSimpleAverage ? average.simpleAvg : average.weightedAvg) : popup.changeRate) ?? 0,
       items: node ? visibleItems(node, excludedSectorIds, excludedTiers) : [],
-      stockCode: null,
       point: { x: !fitsRight && left >= map.left + MARGIN ? left : box.right + GAP, y: box.top },
       bounds: { right: map.right, bottom: map.bottom },
     }
@@ -75,7 +74,6 @@ export default function MapFlowPopup({ popup, node, market, range, excludedSecto
       colorScale={colorScale}
       // 종목의 첫 줄(등락률)은 제목 옆에 있다.
       summary={node ? popup.rows : popup.rows.slice(1)}
-      screenName="지도"
       onExclude={excludeSector && (() => onExclude(excludeSector.id, excludeSector.name))}
       onOpenChart={onOpenChart && chartStock && (() => onOpenChart(chartStock))}
       onClose={onClose}

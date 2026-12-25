@@ -25,12 +25,10 @@ export interface GraphRow {
   onSelect?: () => void
   // 오른쪽 자세히 칸에 이 그룹을 크게 보인다. 이름 밖의 줄을 누르면 부른다.
   onPick?: () => void
-  // 우클릭 그래프 창을 연다.
-  onOpenMenu?: (point: { x: number; y: number }) => void
 }
 
 // PC GRAPH의 한 칸(그룹 또는 그룹 내 상위·하위종목). 막대와 선 모두 두 칸의 같은 줄이 나란히 오도록 줄 높이를 똑같이 나눈다.
-export default function GraphRows({ title, badge, action, rows, hasNext = false, className = 'flex-1', scroll, pickedKey = null, pinnedKey, hoveredKey, onHover, view, slotCount, colorScale, highlightColor, applyAxisBreak, unit }: {
+export default function GraphRows({ title, badge, action, rows, hasNext = false, className = 'flex-1', scroll, pickedKey = null, hoveredKey, onHover, view, slotCount, colorScale, highlightColor, applyAxisBreak, unit }: {
   title: string
   badge: ReturnType<typeof frameBadgeStyle>
   action?: ReactNode
@@ -43,8 +41,6 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
   className?: string
   // 오른쪽에 크게 보이는 그룹의 줄. 자세히 칸이 없으면 null이다.
   pickedKey?: string | null
-  // 우클릭 창이 떠 있는 줄.
-  pinnedKey: string | null
   // 마우스를 올린 줄. 두 칸이 같은 값을 써서 그룹과 종목이 한 줄로 이어져 밝아진다(2026-12-24 사용자 결정).
   hoveredKey: string | null
   onHover: (key: string | null) => void
@@ -85,14 +81,10 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
           <div
             key={row.key}
             data-graph-row={row.key}
-            className={`${rowClass} ${pinnedKey === row.key || hoveredKey === row.key ? 'bg-ui-white/10' : ''} ${row.onPick ? 'cursor-pointer' : ''}`}
+            className={`${rowClass} ${hoveredKey === row.key ? 'bg-ui-white/10' : ''} ${row.onPick ? 'cursor-pointer' : ''}`}
             style={rowStyle}
             onMouseEnter={() => onHover(row.key)}
             onClick={row.onPick}
-            onContextMenu={row.onOpenMenu && (event => {
-              event.preventDefault()
-              row.onOpenMenu?.({ x: event.clientX, y: event.clientY })
-            })}
           >
             {scroll && <GraphPickDot isSelected={pickedKey === row.key} isPickable={row.onPick !== undefined} />}
             <div className={`flex ${nameWidth} shrink-0 ${GRAPH_NAME_CELL_CLASS}`}>
