@@ -196,6 +196,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const detailPath = detailPick && detailPick.key === pickedKey ? detailPick.path : NO_PATH
   const changeDetailPath = useCallback((path: number[]) => { if (pickedKey !== null) setDetailPick({ key: pickedKey, path }) }, [pickedKey, setDetailPick])
   const childrenOf = useCallback((node: HeatmapSectorNode) => node.children.filter(child => !excludedSectorIds.has(child.sectorId) && visibleItems(child, excludedSectorIds, excludedTiers).length > 0), [excludedSectorIds, excludedTiers])
+  const hasSubgroups = Array.from(nodeByKey.values()).some(node => childrenOf(node).length > 0)
   const itemsOf = useCallback((node: HeatmapSectorNode) => visibleItems(node, excludedSectorIds, excludedTiers), [excludedSectorIds, excludedTiers])
   const stockSeriesOf = useCallback((item: HeatmapItem) => flow?.changeRates[item.stockCode], [flow])
   const openDetailStock = useCallback((item: HeatmapItem, names: string[]) => {
@@ -296,6 +297,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
                     path={detailPath}
                     onChangePath={changeDetailPath}
                     rowCount={groupRows.length}
+                    showSubgroups={hasSubgroups}
                     badge={rowProps.badge}
                     index={indexLine}
                     slotCount={slotCount}
