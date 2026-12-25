@@ -1,6 +1,6 @@
 import { GRAPH_NAME_CELL_CLASS, GRAPH_NAME_TEXT_CLASS } from '@/components/graphNameStyle'
 import FlowLine from '@/components/FlowLine'
-import FlowValue from '@/components/FlowValue'
+import FlowWithValue from '@/components/FlowWithValue'
 import type { FlowSeries } from '@/utils/dayFlow'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { resolveHeatmapColor, resolveHeatmapExtremeColor } from '@/utils/heatmapColorScale'
@@ -38,12 +38,11 @@ export default function MobileGraphBars({ items, flowSlotCount = null, colorScal
           const content = <>
             {/* 이름 배지 — 업종으로 들어가는 곳은 이 글자 부분뿐이다(줄 전체를 누르면 스크롤하다 잘못 들어가서). PC 그래프의 호버(흰 35%)와 같은 색을 손가락으로 누르는 동안 보여 준다. */}
             <span className={`flex w-[200px] shrink-0 items-center self-stretch pr-2 font-bold ${GRAPH_NAME_CELL_CLASS}`} style={{ color: item.reference ? `color-mix(in srgb, ${highlightColor} var(--ui-data-text-mix), var(--ui-on-light))` : 'var(--ui-white)' }}>{item.onSelect ? <button type="button" onClick={item.onSelect} className="h-full max-w-full truncate border-0 bg-transparent px-1 active:bg-ui-white/35">{item.name}</button> : <span className="max-w-full truncate px-1">{item.name}</span>}</span>
-            {flowSlotCount !== null ? <>
+            {flowSlotCount !== null ? <FlowWithValue size="mobile" value={item.value} colorScale={colorScale}>
               <span className="h-full min-w-0 flex-1 self-stretch">
                 <FlowLine series={item.series} slotCount={flowSlotCount} upColor={item.reference ? highlightColor : resolveHeatmapExtremeColor(1, colorScale)} downColor={item.reference ? highlightColor : resolveHeatmapExtremeColor(-1, colorScale)} />
               </span>
-              <FlowValue value={item.value} colorScale={colorScale} decimalPlaces={1} className="w-[124px] py-0.5" />
-            </> : <span className="relative min-w-0 flex-1">
+            </FlowWithValue> : <span className="relative min-w-0 flex-1">
               <span className="block h-[40px] rounded-sm border border-ui-control" style={{ width: `${Math.abs(item.value) / max * 100}%`, backgroundColor: item.reference ? highlightColor : resolveHeatmapColor(item.value, colorScale) }} />
               <span className="absolute top-1/2 -translate-y-1/2 whitespace-nowrap pl-1 font-bold tabular-nums" style={{ left: `${Math.abs(item.value) / max * 100}%`, color: `color-mix(in srgb, ${resolveHeatmapExtremeColor(item.value, colorScale)} var(--ui-data-text-mix), var(--ui-on-light))` }}>{item.value > 0 ? '+' : ''}{item.value.toFixed(1)}%</span>
             </span>}

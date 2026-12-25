@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { ChevronRightIcon } from '@/components/icons/AppIcons'
 import FlowCursor from '@/components/FlowCursor'
 import FlowLine from '@/components/FlowLine'
-import FlowValue from '@/components/FlowValue'
+import FlowWithValue from '@/components/FlowWithValue'
 import type { RankColumnItem } from '@/utils/rankItems'
 import RankBarTrack from '@/components/RankBarTrack'
 import type { FlowSeries } from '@/utils/dayFlow'
@@ -93,7 +93,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
                   <RankBarTrack unit={unit} item={item} bar={axis.barOf(item)} reservedWidth={reservedWidth} highlightColor={highlightColor} colorScale={colorScale} decimalPlaces={DECIMALS} />
                 </div>
               ) : (
-                <>
+                <FlowWithValue size="graph" value={item.value} colorScale={colorScale}>
                   <FlowCell label={`${item.sectorName} 크게 보기`} isPicked={pickedKey === row.key} isPickable={row.onPick !== undefined}>
                     <FlowLine
                       series={row.series}
@@ -102,8 +102,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
                       downColor={item.isReference ? highlightColor : resolveHeatmapExtremeColor(-1, colorScale)}
                     />
                   </FlowCell>
-                  <FlowValue value={item.value} colorScale={colorScale} decimalPlaces={DECIMALS} className="mr-1 w-[66px] py-0.5 text-[15px]" />
-                </>
+                </FlowWithValue>
               )}
               {hasNext && !item.isReference && <ChevronRightIcon className="pointer-events-none absolute top-1/2 right-1 h-4 w-4 -translate-y-1/2 text-ui-muted" aria-hidden="true" />}
             </div>
