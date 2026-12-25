@@ -42,7 +42,6 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   flowState: 'empty' | 'loading' | 'error' | 'ready'
   onRetry: () => void
   startLabel: string
-  // 장중에는 오른쪽 끝이 아직 오지 않은 시각이라 비워 둔다.
   endLabel: string
   slotCount: number
   valueText: (value: number) => string
@@ -100,7 +99,7 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
         </button>}
       </div>
       {summary && <p className="m-0 mt-1 flex flex-wrap justify-between gap-x-2 pl-1 text-xs tabular-nums text-ui-muted">{summary.map(text => <span key={text} className="whitespace-nowrap">{text}</span>)}</p>}
-      <div className="relative mt-2 flex h-[124px] items-center justify-center">
+      <div className="relative ml-4 mr-2.5 mt-2 flex h-[124px] items-center justify-center">
         {flowState === 'empty' ? (
           <>
             <span className="text-sm text-ui-muted">{EMPTY_DATA_MESSAGE}</span>
@@ -114,8 +113,9 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
           </span>
         )}
       </div>
-      <div className="mt-1 flex justify-between text-xs text-ui-muted">
-        <span>{startLabel}</span><span>{endLabel}</span>
+      {/* 시각의 가운데를 선의 양 끝에 맞춘다(2026-12-26 사용자 결정). 선은 끝점 자리 6px을 비우므로 오른쪽 여백이 6px 작다. */}
+      <div className="mx-4 mt-1 flex justify-between text-xs tabular-nums text-ui-muted">
+        <span className="flex w-0 justify-center whitespace-nowrap">{startLabel}</span><span className="flex w-0 justify-center whitespace-nowrap">{endLabel}</span>
       </div>
       {/* 한 줄 36px × 8 = 288px. 드롭다운처럼 줄 단위로 멈춰 마지막 줄이 잘리지 않는다. */}
       {target.level !== 'stock' && <ul className={`m-0 mt-1.5 max-h-[288px] list-none p-0 text-sm ${DROPDOWN_SCROLL_CLASS}`}>
