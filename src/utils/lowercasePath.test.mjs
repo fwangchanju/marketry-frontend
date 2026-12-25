@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { lowercasePath } from './lowercasePath.ts'
 
 test('대문자가 섞인 주소를 소문자로 바꾼다', () => {
-  assert.equal(lowercasePath('/map/taiwan/tPEX'), '/map/taiwan/tpex')
+  assert.equal(lowercasePath('/map/tAIWAN'), '/map/taiwan')
   assert.equal(lowercasePath('/MAP/Korea/KOSPI'), '/map/korea/kospi')
   assert.equal(lowercasePath('/Chart/KOREA'), '/chart/korea')
 })

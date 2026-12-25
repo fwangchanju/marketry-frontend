@@ -1,5 +1,4 @@
-import { useLocation } from 'react-router-dom'
-import { snapshotRouteFrom } from '@/utils/markets'
+import { snapshotRoute } from '@/utils/markets'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
 import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import { useSnapshotColorSettings } from '@/markets/useSnapshotColorSettings'
@@ -34,7 +33,6 @@ const STOCK_LABEL_MODES = ['off', 'nameOnly', 'rateOnly', 'both'] as const
 // 스냅샷 시장의 MAP 데이터를 공통 화면에 넘긴다.
 export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   const { mapDepth, mapDraftKeyMap, tabStorage, routeMarket, fixed } = SNAPSHOT_MARKETS[market]
-  const { pathname } = useLocation()
   const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy(market)
   // 하루 재생은 PC에서만 켠다(MOBILE·텔레그램 캡처 제외, 한국과 같다).
   const isNarrow = useIsNarrowScreen()
@@ -129,7 +127,7 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
         sectorExclusion,
       }}
       colors={colorSettings}
-      routes={{ graph: snapshotRouteFrom(pathname, '/graph', market) }}
+      routes={{ graph: snapshotRoute('/graph', market) }}
       routeMarket={routeMarket}
       panel={snapshotPanel({ market, taxonomy, selectTaxonomy, snapshotTime: publishedAt, draftKeyMap: mapDraftKeyMap, tabStorageName: tabStorage.map })}
     />

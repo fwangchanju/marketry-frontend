@@ -48,22 +48,3 @@ export function snapshotRoute(basePath: SnapshotBasePath, id: SnapshotMarket): s
 
 // 주소 속에서 시장 조각을 찾는 정규식에 넣는 스냅샷 시장 조각들(japan|usa …).
 export const SNAPSHOT_SEGMENT_PATTERN = SNAPSHOT_MARKET_LIST.map(market => market.routeSegment).join('|')
-
-// 대만의 상장(TWSE)·장외(TPEx) — 한국의 코스피·코스닥처럼 대만 주소 아래에 붙는다(/map/taiwan/twse, 2026-12-10 사용자 결정).
-export const TAIWAN_LISTINGS = [
-  { id: 'TWSE', routeSegment: 'twse', badgeLabel: 'TWSE' },
-  { id: 'TPEX', routeSegment: 'tpex', badgeLabel: 'TPEx' },
-] as const
-export type TaiwanListing = (typeof TAIWAN_LISTINGS)[number]['id']
-
-// 주소가 가리키는 상장·장외. 대만 전체나 다른 시장이면 null이다.
-export function taiwanListingOf(pathname: string) {
-  const segment = /^\/(?:map|graph|summary)\/taiwan\/([^/]+)\/?$/.exec(pathname)?.[1]
-  return TAIWAN_LISTINGS.find(listing => listing.routeSegment === segment) ?? null
-}
-
-// 대만 상장·장외 주소에서 다른 화면으로 갈 때 그 구분을 유지한 주소. 그 밖에는 snapshotRoute와 같다.
-export function snapshotRouteFrom(pathname: string, base: SnapshotBasePath, market: SnapshotMarket): string {
-  const listing = market === 'TAIWAN' ? taiwanListingOf(pathname) : null
-  return listing ? `${snapshotRoute(base, market)}/${listing.routeSegment}` : snapshotRoute(base, market)
-}

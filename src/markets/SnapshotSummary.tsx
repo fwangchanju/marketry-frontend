@@ -1,4 +1,3 @@
-import { useLocation } from 'react-router-dom'
 import SummaryScreen from '@/components/SummaryScreen'
 import { useMemo } from 'react'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
@@ -11,7 +10,7 @@ import { useSnapshotTierRange } from '@/markets/useSnapshotTierRange'
 import { marketMenu } from '@/utils/marketMenu'
 
 import { resolveHeatmapColor } from '@/utils/heatmapColorScale'
-import { snapshotRouteFrom } from '@/utils/markets'
+import { snapshotRoute } from '@/utils/markets'
 
 import { snapshotMarketData } from '@/markets/snapshotMarketData'
 import { useSnapshotMarketSummary } from '@/markets/useSnapshotMarketSummary'
@@ -21,7 +20,6 @@ import { snapshotPanel } from '@/markets/marketPanel'
 
 // 스냅샷 시장의 PC SUMMARY 데이터를 공통 화면에 넘긴다.
 export default function SnapshotSummary({ market }: { market: SnapshotMarket }) {
-  const { pathname } = useLocation()
   const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy(market)
   const source = useSnapshotMarketSummary(market, taxonomy)
   const { tree, isLoading, isIndexLoading, tabStorageName, settingPrefix, totalCount } = source
@@ -44,7 +42,7 @@ export default function SnapshotSummary({ market }: { market: SnapshotMarket }) 
         sectorExclusion,
       }}
       colors={colorSettings}
-      mapPath={snapshotRouteFrom(pathname, '/map', market)}
+      mapPath={snapshotRoute('/map', market)}
       onSelectIndex={null}
       panel={snapshotPanel({ market, taxonomy, selectTaxonomy, snapshotTime: publishedAt, draftKeyMap: null, tabStorageName })}
       stockCountLabel={formatStockCountLabel(shownCount, totalCount)}

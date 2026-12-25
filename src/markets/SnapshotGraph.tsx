@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import GraphScreen from '@/components/GraphScreen'
 import { useSnapshotColorSettings } from '@/markets/useSnapshotColorSettings'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
@@ -15,7 +15,7 @@ import { useSnapshotMarketSummary } from '@/markets/useSnapshotMarketSummary'
 import { resolveHeatmapColor } from '@/utils/heatmapColorScale'
 import { graphIndexValue, intradayRateAt } from '@/utils/indexChange'
 import { marketMenu } from '@/utils/marketMenu'
-import { snapshotRouteFrom, type SnapshotMarket } from '@/utils/markets'
+import { snapshotRoute, type SnapshotMarket } from '@/utils/markets'
 import { countVisibleItems } from '@/utils/sectorExclusion'
 import { subtractMinutesFromSnapshotTime } from '@/utils/snapshotTime'
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
@@ -31,7 +31,6 @@ const CLOSE_ONLY_LOCK = {
 export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   const navigate = useNavigate()
   const { index, intradayDelta, graphDepth, routeMarket, tabStorage } = SNAPSHOT_MARKETS[market]
-  const { pathname } = useLocation()
   const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy(market)
   // 하루 재생은 PC GRAPH에서만 켠다(이 화면은 PC 전용, 텔레그램 캡처 제외).
   const source = useSnapshotMarketSummary(market, taxonomy, false, new URLSearchParams(window.location.search).get('capture') !== 'mobile')
@@ -65,7 +64,7 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   const isAllLoading = isLoading || isIndexLoading || beforeQuotes.isLoading || indexNow.isLoading || indexBefore.isLoading
   const retrySource = { ...source, isError: isError || beforeQuotes.isError, refetchAll: () => Promise.all([refetchAll(), ...(beforeTime === null ? [] : [beforeQuotes.refetch()])]) }
   const marketData = snapshotMarketData(retrySource, taxonomy, resolveHeatmapColor(8, colorScale), isAllLoading)
-  const mapPath = snapshotRouteFrom(pathname, '/map', market)
+  const mapPath = snapshotRoute('/map', market)
   return (
     <GraphScreen
       market={marketData}
