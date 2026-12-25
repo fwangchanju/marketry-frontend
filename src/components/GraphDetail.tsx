@@ -43,7 +43,7 @@ export default function GraphDetail({ root, path, onChangePath, rowCount, badge,
   slotLabels: readonly string[]
   slots: FlowSlotStore
   colorScale: ColorScaleConfig
-  // 두 목록을 늘어놓는 순서와 그것을 고르는 버튼(종목 제목 옆).
+  // 두 목록을 늘어놓는 순서와 그것을 고르는 버튼(그룹 내 종목 제목 옆).
   order: 'up' | 'down' | 'cap'
   action: ReactNode
   groupValueOf: (node: HeatmapSectorNode) => number | null
@@ -98,20 +98,22 @@ export default function GraphDetail({ root, path, onChangePath, rowCount, badge,
       {/* 이 칸의 높이가 왼쪽 칸을 늘리지 않게 띄워 둔다. */}
       <div className="absolute inset-0 left-4 flex flex-col">
         <div className="mb-1 flex h-7 min-w-0 shrink-0 items-center">
+          {/* 배지는 다른 칸처럼 칸의 내용을 말하고, 고른 그룹의 이름은 배지 옆에 둔다(2026-12-25 사용자 결정). */}
+          <h2 className={`mr-1.5 ${badge.badgeClassName ?? FRAME_BADGE_CLASS}`} style={badge.badgeStyle}>흐름 비교</h2>
           {nodes.slice(0, -1).map((entry, depth) => (
             <Fragment key={entry.sectorId}>
               <button type="button" onClick={() => { setPinned(null); onChangePath(nodes.slice(1, depth + 1).map(parent => parent.sectorId)) }} className="min-w-0 cursor-pointer truncate border-0 bg-transparent px-1 py-0 text-[14px] text-ui-muted hover:bg-ui-white/35 hover:text-ui-white focus-visible:outline focus-visible:outline-ui-white">{entry.sectorName}</button>
               <ChevronRightIcon className="mx-0.5 h-4 w-4 shrink-0 text-ui-muted" aria-hidden="true" />
             </Fragment>
           ))}
-          <h2 className={badge.badgeClassName ?? FRAME_BADGE_CLASS} style={badge.badgeStyle}>{node.sectorName}</h2>
+          <span className="min-w-0 truncate px-1 text-[15px] font-bold text-ui-white">{node.sectorName}</span>
         </div>
         <div className="shrink-0" style={{ height: chartRows * rowHeight }}>
           <FlowCompareChart group={group} others={others} upColor={resolveHeatmapExtremeColor(1, colorScale)} downColor={resolveHeatmapExtremeColor(-1, colorScale)} slotCount={slotCount} slotLabels={slotLabels} slots={slots} />
         </div>
         <div className="flex gap-4" onMouseLeave={() => setHovered(null)}>
           {groups.length > 0 && <DetailList title="하위 그룹" rows={groups} {...listProps} />}
-          <DetailList title="종목" rows={stocks} action={action} {...listProps} />
+          <DetailList title="그룹 내 종목" rows={stocks} action={action} {...listProps} />
         </div>
       </div>
     </section>

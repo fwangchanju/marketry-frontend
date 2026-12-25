@@ -376,7 +376,7 @@ function LeadPickButtons({ pick, onChange, colorScale }: { pick: LeadPick; onCha
     <div role="group" aria-label="종목 고르기" className="mr-3 flex gap-3 text-sm">
       {options.map(([id, mark, label, color]) => (
         <button key={id} type="button" aria-pressed={pick === id} onClick={() => onChange(id)} className="flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-ui-muted hover:text-ui-white focus-visible:outline focus-visible:outline-ui-white" style={pick === id ? { color, fontWeight: 700 } : undefined}>
-          <span aria-hidden="true" className="text-[11px]">{mark}</span><span className="@max-[250px]:sr-only">{label}</span>
+          <span aria-hidden="true" className="text-[11px]">{mark}</span><span className="@max-[310px]:sr-only">{label}</span>
         </button>
       ))}
     </div>
