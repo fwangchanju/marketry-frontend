@@ -1,29 +1,31 @@
 import { useMemo } from 'react'
-import { valueRangeAt, valueRangeExclusions, valueRangeIndexes } from '@/utils/marketValueRange'
+import { valueRangeExclusions } from '@/utils/marketValueRange'
 import { usePageSetting } from '@/hooks/usePageSetting'
-import { SNAPSHOT_MARKET_VALUE_DEFAULT_MIN, snapshotMarketValueSteps } from '@/utils/snapshotMarketValue'
+import { SNAPSHOT_STOCK_COUNT_DEFAULT, SNAPSHOT_STOCK_COUNTS, snapshotCountRange, snapshotCountRangeLabel, snapshotMarketValueSteps } from '@/utils/snapshotMarketValue'
 import type { MarketValueExclusions } from '@/utils/marketValueTier'
-import type { CurrencyUnit } from '@/utils/currencyUnit'
+import type { HeatmapSectorNode } from '@/types/api'
 
 const NO_EXCLUSIONS: MarketValueExclusions = new Set<string>()
+const COUNTS: readonly number[] = SNAPSHOT_STOCK_COUNTS
+const LAST_INDEX = COUNTS.length - 1
 
-// 일본·미국 지도의 시가총액 범위 — 값은 금액으로 저장한다(한국 지도와 같은 방식, 상한 null은 무제한).
-// 저장 이름은 시장별 접두어('japan.mine.'·'usa.mine.', MARKETRY는 japan.marketry.…)에 붙인다. 기본 하한은 시장마다 다르다(SNAPSHOT_MARKET_VALUE_DEFAULT_MIN).
-export function useSnapshotTierRange(settingPrefix: string, unit: CurrencyUnit) {
-  const tiers = useMemo(() => snapshotMarketValueSteps(unit), [unit])
-  const [minValue, setMinValue] = usePageSetting<number>(`${settingPrefix}tierRangeMinValue`, unit === '원' ? 0 : SNAPSHOT_MARKET_VALUE_DEFAULT_MIN[unit])
-  const [maxValue, setMaxValue] = usePageSetting<number | null>(`${settingPrefix}tierRangeMaxValue`, null)
-  const found = valueRangeIndexes(tiers, minValue, maxValue)
-  const minIndex = Math.max(0, found.minIndex)
-  const maxIndex = Math.max(minIndex, found.maxIndex)
+// 일본·대만·미국의 종목 범위 — 시가총액이 큰 순서의 종목 수로 저장하고, 거를 때만 그 순위의 금액으로 바꾼다.
+// 저장 이름은 시장별 접두어('japan.mine.'·'usa.mine.', MARKETRY는 japan.marketry.…)에 붙인다.
+export function useSnapshotTierRange(settingPrefix: string, tree: readonly HeatmapSectorNode[]) {
+  const tiers = useMemo(() => snapshotMarketValueSteps(tree), [tree])
+  const [storedMin, setStoredMin] = usePageSetting<number>(`${settingPrefix}tierRangeMinValue`, SNAPSHOT_STOCK_COUNT_DEFAULT)
+  const [storedMax, setStoredMax] = usePageSetting<number | null>(`${settingPrefix}tierRangeMaxValue`, null)
+  const { minIndex, maxIndex, label } = useMemo(() => {
+    const { count, skip } = snapshotCountRange(storedMin, storedMax)
+    return { minIndex: COUNTS.indexOf(count), maxIndex: skip === null ? LAST_INDEX : COUNTS.indexOf(skip) - 1, label: snapshotCountRangeLabel(count, skip) }
+  }, [storedMin, storedMax])
   const setRange = (min: number, max: number) => {
-    const range = valueRangeAt(tiers, min, max)
-    setMinValue(range.min)
-    setMaxValue(range.max)
+    setStoredMin(COUNTS[min])
+    setStoredMax(COUNTS[max + 1] ?? null)
   }
   const excludedMarketValueTiers = useMemo<MarketValueExclusions>(() => {
-    if (tiers.length === 0 || (minIndex === 0 && maxIndex === tiers.length - 1)) return NO_EXCLUSIONS
+    if (minIndex === 0 && maxIndex === LAST_INDEX) return NO_EXCLUSIONS
     return valueRangeExclusions(tiers, minIndex, maxIndex)
   }, [tiers, minIndex, maxIndex])
-  return { tiers, minIndex, maxIndex, setRange, excludedMarketValueTiers }
+  return { tiers, minIndex, maxIndex, setRange, excludedMarketValueTiers, countLabel: label }
 }

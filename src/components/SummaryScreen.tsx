@@ -95,7 +95,7 @@ export default function SummaryScreen({ market, menu, taxonomy, filters, colors,
       panel={panelState => (
         <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} sectionOrder={SECTION_ORDER} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Home" taxonomyAtBottom {...panelState}>
           <SettingsPanelGroup section="composition">
-            <SettingsMarketValueSection isMine={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} showDivider={false} currencyUnit={market.currencyUnit} />
+            <SettingsMarketValueSection isMine={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} countLabel={valueRange.countLabel} showDivider={false} currencyUnit={market.currencyUnit} />
             <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
           </SettingsPanelGroup>
           <SettingsPanelGroup section="special">

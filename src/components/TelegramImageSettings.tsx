@@ -1,3 +1,4 @@
+import { snapshotCountRange, snapshotCountRangeLabel } from '@/utils/snapshotMarketValue'
 import { Fragment, type CSSProperties } from 'react'
 import { InfoSection } from '@/components/InfoDocument'
 import { EXCHANGE_ACCENT_HEX } from '@/utils/settingDefaults'
@@ -26,10 +27,10 @@ const TABS: { label: string; icon: SettingsSectionIconName; rows: number[]; coun
 ]
 // 사이트의 국가 순서(한국 → 일본 → 대만 → 미국). 한국은 앞머리 없는 옛 이름이고 다른 국가는 "국가." 앞머리를 붙인다.
 const DEFAULT_TIER_COUNTRIES = [
-  { prefix: '', label: '한국 (KRW)' },
-  { prefix: 'japan.', label: '일본 (JPY)' },
-  { prefix: 'taiwan.', label: '대만 (TWD)' },
-  { prefix: 'usa.', label: '미국 (USD)' },
+  { prefix: '', label: '시가총액 범위 - 한국 (KRW)' },
+  { prefix: 'japan.', label: '종목 수 - 일본' },
+  { prefix: 'taiwan.', label: '종목 수 - 대만' },
+  { prefix: 'usa.', label: '종목 수 - 미국' },
 ] as const
 const NAMES = ['시가총액 범위', '그룹 제외', '그룹 분류 깊이', '그룹 지표', '지표 표시 단계', '박스 크기', '박스 내 표기', '등락률 소수점', '강조 색상', '상위 그룹 강조', '등락률 색상 켜기']
 const METRICS: Record<string, string> = {
@@ -52,8 +53,12 @@ function ColorValue({ color, fixed = false }: { color: string; fixed?: boolean }
   return <span className="inline-flex h-4 items-center gap-2 leading-4"><span aria-hidden="true" className="h-3.5 w-[8px] shrink-0 border border-ui-white/35 [clip-path:polygon(50%_0,100%_18%,100%_100%,0_100%,0_18%)]" style={{ backgroundColor: color }} />{label}{fixed && ' (고정)'}</span>
 }
 
-// 금액 표기는 MAP 설정창 시가총액 범위와 같다(화폐 단위는 국가 이름 옆에 한 번 적는다).
+// 표기는 MAP 설정창과 같다. 한국은 금액(화폐 단위는 국가 이름 옆에 한 번), 다른 국가는 종목 수다.
 function range(values: Record<string, unknown>, prefix = '') {
+  if (prefix) {
+    const { count, skip } = snapshotCountRange(values[`${prefix}tierRangeMinValue`], values[`${prefix}tierRangeMaxValue`])
+    return snapshotCountRangeLabel(count, skip)
+  }
   const min = Number(values[`${prefix}tierRangeMinValue`] ?? 0)
   const max = (values[`${prefix}tierRangeMaxValue`] ?? null) as number | null
   if (!min && max == null) return '전체 시가총액'
@@ -271,8 +276,8 @@ export default function TelegramImageSettings({
               <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-ui-white"><SettingsSectionIcon icon={tab.icon} className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />{tab.label}<span className="h-px flex-1 bg-ui-border" /></h3>
               {COLUMN_HEAD}
               {tab.countries && <>
-                {/* 국가별 시가총액 범위는 한 줄에 "시가총액 범위 - 한국 (KRW)"처럼 적는다(2026-12-13 사용자 결정). */}
-                {DEFAULT_TIER_COUNTRIES.map(country => <ValueRow key={country.label} name={`시가총액 범위 - ${country.label}`} index={`tier:${country.prefix}`} saved={saved} current={current} profileLabel={profileLabel} />)}
+                {/* 국가별 범위는 한 줄에 "시가총액 범위 - 한국 (KRW)"·"종목 수 - 일본"처럼 적는다(2026-12-13, 2026-12-25 사용자 결정). */}
+                {DEFAULT_TIER_COUNTRIES.map(country => <ValueRow key={country.label} name={country.label} index={`tier:${country.prefix}`} saved={saved} current={current} profileLabel={profileLabel} />)}
               </>}
               {rowsOf(tab.rows).map(index => <ValueRow key={NAMES[index]} name={NAMES[index]} index={index} saved={saved} current={current} profileLabel={profileLabel} />)}
             </section>

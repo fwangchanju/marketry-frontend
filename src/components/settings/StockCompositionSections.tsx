@@ -32,6 +32,7 @@ export function SettingsMarketValueSection({
   onChangeTierRange,
   showDivider = true,
   currencyUnit = '원',
+  countLabel,
 }: {
   isMine: boolean
   // 오름차순(소→초) 정렬된 시가총액 구간 정의 — GET /map/value-tiers 조회 결과(useMarketValueTiers).
@@ -46,6 +47,8 @@ export function SettingsMarketValueSection({
   showDivider?: boolean
   // 제목에 한 번 적는 화폐 단위.
   currencyUnit?: CurrencyUnit
+  // 종목 수로 나누는 시장(일본·대만·미국)이 고른 범위의 이름. 있으면 금액 대신 이 이름을 보여 준다.
+  countLabel?: string
 }) {
   // 저장 인덱스는 작은 금액부터, 화면은 큰 금액부터 표시한다.
   const lastTierIndex = Math.max(tiers.length - 1, 0)
@@ -54,7 +57,8 @@ export function SettingsMarketValueSection({
   const edgeOf = (tierIndex: number) => lastTierIndex - tierIndex + 1
   const selectedLower = tiers[tierRangeMinIndex]?.thresholdValue
   const selectedUpper = tiers[tierRangeMaxIndex + 1]?.thresholdValue
-  const selectedRangeLabel = selectedLower === undefined ? ''
+  const selectedRangeLabel = countLabel !== undefined ? countLabel
+    : selectedLower === undefined ? ''
     : selectedLower === 0 && selectedUpper === undefined ? '전체 시가총액'
     : selectedLower === 0 ? `${toWonLabel(selectedUpper!)} 미만`
     : selectedUpper === undefined ? `${toWonLabel(selectedLower)} 이상`
@@ -63,9 +67,9 @@ export function SettingsMarketValueSection({
   return (
     <div className={`settings-market-value flex flex-col text-ui-white ${showDivider ? 'mt-6 pt-8' : 'pt-3'}`}>
       <p className="flex items-center text-[15px]">
-        <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue']}>{`시가총액 범위 (${currencyCode(currencyUnit)})`}</SettingTitle>
+        <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue']}>{countLabel !== undefined ? '종목 수' : `시가총액 범위 (${currencyCode(currencyUnit)})`}</SettingTitle>
       </p>
-      <SettingDescription>지도를 구성할 종목의 전일 종가 시총</SettingDescription>
+      <SettingDescription>{countLabel !== undefined ? '전일 종가 시총이 큰 순서로 지도에 넣을 종목' : '지도를 구성할 종목의 전일 종가 시총'}</SettingDescription>
       <div className="flex min-h-[90px] flex-1 items-center pb-3 text-sm">
         <div className="settings-slider-control">
           <p className="mb-2 flex min-h-[22px] justify-center text-[13px]/4 text-ui-white" aria-live="polite" aria-atomic="true">
@@ -82,8 +86,8 @@ export function SettingsMarketValueSection({
             labels={NO_TICK_LABELS}
             minGap={1}
             showTicks
-            minAriaLabel="최대 시가총액 구간"
-            maxAriaLabel="최소 시가총액 구간"
+            minAriaLabel={countLabel !== undefined ? '가장 큰 종목 순위' : '최대 시가총액 구간'}
+            maxAriaLabel={countLabel !== undefined ? '가장 작은 종목 순위' : '최소 시가총액 구간'}
             onChange={(left, right) => onChangeTierRange(lastTierIndex - right + 1, lastTierIndex - left)}
             disabled={tiers.length === 0}
           />

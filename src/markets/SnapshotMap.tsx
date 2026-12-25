@@ -39,13 +39,13 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   // 하루 재생은 PC에서만 켠다(MOBILE·텔레그램 캡처 제외, 한국과 같다).
   const isNarrow = useIsNarrowScreen()
   const source = useSnapshotMarketSummary(market, taxonomy, true, !isNarrow && new URLSearchParams(window.location.search).get('capture') !== 'mobile')
-  const { tree, snapshotTime, isLoading, isIndexLoading, isIndexFetching, settingPrefix, currencyUnit, totalCount } = source
+  const { tree, snapshotTime, isLoading, isIndexLoading, isIndexFetching, settingPrefix, totalCount } = source
   const { preferences, update, isLoadingDefaults } = useSnapshotMapPreferences(market, taxonomy)
   const [sectorTags, setSectorTags] = usePageSetting<SectorTags>(snapshotSettingKey(`${SNAPSHOT_MARKETS[market].settingPrefix}sectorTags`, taxonomy), NO_SECTOR_TAGS)
   // 그룹명 앞 링크 아이콘 — 링크를 고를 때 느낌만 보는 스위치라 계정에 저장하지 않고 이 브라우저에만 둔다(하루·기간처럼, 처음은 끔). 네 나라·모드가 같이 쓴다(2026-12-23 사용자 결정).
   const [sectorLinkIconEnabled, setSectorLinkIconEnabled] = useLocalPersistedState('map.sectorLinkIconEnabled', false)
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
-  const tierRange = useSnapshotTierRange(settingPrefix, currencyUnit)
+  const tierRange = useSnapshotTierRange(settingPrefix, tree)
   const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
   const colorSettings = useSnapshotColorSettings({ taxonomy, participantScope: routeMarket })
   const { colorScale } = colorSettings

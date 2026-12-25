@@ -1,21 +1,43 @@
-import type { MarketValueTierItem } from '@/types/api'
-import type { CurrencyUnit } from './currencyUnit.ts'
+import type { HeatmapSectorNode, MarketValueTierItem } from '@/types/api'
 
-// 일본·미국 지도의 시가총액 범위 눈금(현지 통화 금액, 오름차순). 한국처럼 소형주·중형주 같은 이름은 붙이지 않는다 —
-// 닛케이225·S&P500은 원래 상위 종목만 모은 목록이라 대·중·소로 나누면 어색해서, 눈금마다 금액만 보여 준다.
-// 첫 눈금 0은 "하한 없음"이다.
-export const SNAPSHOT_MARKET_VALUE_THRESHOLDS: Record<Exclude<CurrencyUnit, '원'>, readonly number[]> = {
-  // 한 칸 옮길 때마다 종목 수가 확실히 달라지게 잡았다(2026-12-11 사용자 결정). 마지막 칸은 초대형주만 남기거나 뺄 때 쓴다.
-  JPY: [0, 1e12, 2e12, 5e12, 20e12], // 1조, 2조, 5조, 20조
-  USD: [0, 50e9, 100e9, 200e9, 1e12], // 500억, 1,000억, 2,000억, 1조
-  TWD: [0, 3e9, 5e9, 10e9, 30e9, 100e9, 10e12], // 전 종목이라 칸이 더 많다: 30억, 50억, 100억, 300억, 1,000억, 10조
+// 일본·대만·미국의 종목 범위는 금액이 아니라 시가총액이 큰 순서의 종목 수로 나눈다(2026-12-25 사용자 결정).
+// 돈 단위가 달라도 "상위 200개"는 어느 나라에서나 같은 뜻이고, 주가가 올라도 칸을 다시 맞추지 않아도 된다. 한국은 전 종목이라 금액 그대로다.
+// 작은 종목까지 넣는 칸부터 적는다(시가총액 눈금이 오름차순인 것과 같은 순서). 첫 칸은 전체다.
+export const SNAPSHOT_STOCK_COUNTS = [500, 300, 200, 100, 50] as const
+export const SNAPSHOT_STOCK_COUNT_ALL = SNAPSHOT_STOCK_COUNTS[0]
+export const SNAPSHOT_STOCK_COUNT_DEFAULT = 200
+
+const COUNT_STEPS: readonly unknown[] = SNAPSHOT_STOCK_COUNTS
+
+// 저장 이름은 금액일 때의 tierRangeMinValue(몇 위까지)·tierRangeMaxValue(위에서 몇 개를 뺄지, 없으면 null)를 그대로 쓴다.
+// 금액으로 저장한 옛 값(0, 500억 등)은 종목 수 칸에 없으므로 처음 값으로 본다.
+export function snapshotCountRange(storedMin: unknown, storedMax: unknown): { count: number; skip: number | null } {
+  const count = COUNT_STEPS.includes(storedMin) ? storedMin as number : SNAPSHOT_STOCK_COUNT_DEFAULT
+  const skip = COUNT_STEPS.includes(storedMax) && (storedMax as number) < count ? storedMax as number : null
+  return { count, skip }
 }
 
-// 처음 보이는 하한. 대만은 전 종목이라 작은 종목을 덜고 시작하고, 지수 종목만 다루는 일본·미국은 전체다.
-export const SNAPSHOT_MARKET_VALUE_DEFAULT_MIN: Record<Exclude<CurrencyUnit, '원'>, number> = { JPY: 0, USD: 0, TWD: 30e9 }
+export function snapshotCountRangeLabel(count: number, skip: number | null): string {
+  if (skip !== null) return count === SNAPSHOT_STOCK_COUNT_ALL ? `${skip + 1}위부터 전체` : `${skip + 1}위 ~ ${count}위`
+  return count === SNAPSHOT_STOCK_COUNT_ALL ? '전체 종목' : `상위 ${count}개`
+}
 
-// 슬라이더가 쓰는 눈금 목록. 이름(label)은 비워 두어 눈금 아래 구간 이름이 나오지 않게 한다.
-export function snapshotMarketValueSteps(unit: CurrencyUnit): MarketValueTierItem[] {
-  if (unit === '원') return []
-  return SNAPSHOT_MARKET_VALUE_THRESHOLDS[unit].map((thresholdValue, index) => ({ id: -index - 1, label: '', thresholdValue, isExcludedByDefault: false }))
+function collectMarketValues(nodes: readonly HeatmapSectorNode[], values: number[]) {
+  for (const node of nodes) {
+    for (const item of node.items) values.push(item.totalMarketValue)
+    collectMarketValues(node.children, values)
+  }
+}
+
+// 칸마다의 하한 금액(전일 종가 시가총액). N위까지 넣는 칸은 N위 종목의 시가총액이고, 종목이 그보다 적으면 0(전체)이다.
+export function snapshotMarketValueSteps(tree: readonly HeatmapSectorNode[]): MarketValueTierItem[] {
+  const values: number[] = []
+  collectMarketValues(tree, values)
+  values.sort((a, b) => b - a)
+  return SNAPSHOT_STOCK_COUNTS.map((count, index) => ({
+    id: -index - 1,
+    label: '',
+    thresholdValue: count === SNAPSHOT_STOCK_COUNT_ALL || values.length <= count ? 0 : values[count - 1],
+    isExcludedByDefault: false,
+  }))
 }
