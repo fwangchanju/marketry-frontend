@@ -68,7 +68,7 @@ export default function MarketToolbar({ page, market, menu, right, leadingIcon =
         )}
       </div>
       {replay?.isOpen && <MapReplayBar replay={replay} />}
-      {/* 하루 재생 버튼은 돋보기 옆(오른쪽 묶음 바로 앞)에 둔다. 펼친 막대는 시계 옆에서 시작해 이 버튼 바로 앞까지 늘어난다(2026-12-17 사용자 시험 요청). */}
+      {/* 하루 재생 버튼은 돋보기 옆(오른쪽 묶음 바로 앞)에 둔다. 펼친 막대는 고정 폭으로 왼쪽 시계 옆에 붙는다(2026-12-25 사용자 결정). */}
       {/* 재생 버튼은 공유 이미지에 담지 않는다(2026-12-19 사용자 요청). */}
       {(hasReplayButton || leadingIcon) && <div data-capture-ignore className="ml-auto flex shrink-0 items-center">{leadingIcon}{hasReplayButton && <MapReplayButton replay={replay} />}</div>}
       {/* 분류 배지는 화면에서 숨겨 폭이 0이다. 캡처 복제본은 화면 폭을 그대로 옮기므로 이 칸은 내용 폭으로 다시 잰다(data-capture-fit). */}
