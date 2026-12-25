@@ -11,7 +11,6 @@ import { isLocalGuestMode, isLocalSignupEnabled, LOCAL_TEST_MEMBER_USER_ID } fro
 import { isAdminSession } from '@/utils/adminAccess'
 import { displayEmail } from '@/utils/displayEmail'
 import ActiveBannerSlot from '@/components/ActiveBannerSlot'
-import { DROPDOWN_PANEL_CLASS } from '@/components/dropdownStyle'
 
 // 모든 페이지에서 항상 똑같이 고정되는 최상단 바 — 첫 화면 이동과 로그인 상태/프로필 메뉴를 담당한다.
 // 로그인 버튼은 NavSubBar 우측 "일괄변경"류 accent 버튼(nes-btn + var(--accent))과 같은 톤을 쓰고,
@@ -116,27 +115,28 @@ export default function NavBar({ hideAccount = false, staticMode = false, banner
         >
           <ProfileAvatar className="size-full object-cover" />
         </button>
+        {/* 팝업은 우클릭·검색·링크 팝업과 같은 크림색이다(2026-12-25 사용자 결정). */}
         {/* 아바타 버튼이 칸보다 2px 위(-top-[2px])에 있어서 칸 기준 2px를 띄우면 버튼 기준 4px가 된다. */}
         {isProfileMenuOpen && (
-          <div className={`absolute right-0 top-full z-30 mt-0.5 w-64 overflow-hidden ${DROPDOWN_PANEL_CLASS} pb-2`}>
+          <div className={`absolute right-0 top-full z-30 mt-0.5 w-64 overflow-hidden rounded-[9px] bg-ui-popup pb-2 text-ui-surface shadow-2xl`}>
             {isLoading ? (
-              <p className="px-4 py-3 text-sm text-ui-muted">계정 확인 중...</p>
+              <p className="px-4 py-3 text-sm text-[var(--ui-popup-muted)]">계정 확인 중...</p>
             ) : session?.authenticated ? (
               <>
-                <div className="flex items-center gap-3 border-b border-ui-border px-4 py-3 text-sm">
+                <div className="flex items-center gap-3 border-b border-black/15 px-4 py-3 text-sm">
                   <ProfileAvatar className="size-10 shrink-0 object-cover" />
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{accountDisplayName}</p>
-                    <p className="mt-1 truncate text-ui-muted">{displayEmail(session.email) || `사용자 ${session.userId}`}</p>
+                    <p className="mt-1 truncate text-[var(--ui-popup-muted)]">{displayEmail(session.email) || `사용자 ${session.userId}`}</p>
                   </div>
                 </div>
-                {/* 마켓 메뉴와 같은 상태색 규칙: 기본은 팝업 바탕, 호버는 옅은 회색, 현재 페이지는 청록 포인트다. */}
+                {/* 프로필은 청록, 로그아웃은 회색 채움이다(2026-12-25 사용자 요청). */}
                 <div className="flex gap-[6px] px-3 pb-1 pt-2.5">
                   <Link
                     to="/account/profile"
                     onClick={() => setIsProfileMenuOpen(false)}
                     aria-current={pathname === '/account/profile' ? 'page' : undefined}
-                    className={`flex h-7 flex-1 items-center justify-center rounded-[5px] border text-[13px] font-medium text-ui-white transition-colors ${pathname === '/account/profile' ? 'border-transparent bg-[var(--brand-surface)]' : 'border-ui-border bg-transparent hover:bg-ui-white/10 focus:bg-ui-white/10'}`}
+                    className="flex h-7 flex-1 items-center justify-center rounded-[5px] bg-brand-surface text-[13px] font-medium text-ui-white transition-colors hover:bg-brand-surface-hover"
                   >
                     프로필
                   </Link>
@@ -147,7 +147,7 @@ export default function NavBar({ hideAccount = false, staticMode = false, banner
                       logout.mutate()
                     }}
                     disabled={logout.isPending}
-                    className="h-7 flex-1 rounded-[5px] border border-ui-border bg-transparent text-[13px] font-medium text-ui-white transition-colors hover:bg-ui-white/10 focus:bg-ui-white/10 disabled:opacity-50"
+                    className="h-7 flex-1 rounded-[5px] border-0 bg-ui-control text-[13px] font-medium text-ui-white transition-colors hover:bg-ui-control-hover disabled:opacity-50"
                   >
                     로그아웃
                   </button>
@@ -156,7 +156,7 @@ export default function NavBar({ hideAccount = false, staticMode = false, banner
             ) : null}
             {/* 계정 전환은 로그인한 뒤에만 보인다 — 관리자로 들어와야 테스트 계정을 쓸 수 있다(GUEST는 프로필 칸을 누르면 바로 뜨는 로그인 팝업이 관리자로 로그인한다). */}
             {isLocalDev && session?.authenticated && (
-              <div className="mx-3 mt-2 flex flex-col gap-1.5 border-t border-ui-border pt-2">
+              <div className="mx-3 mt-2 flex flex-col gap-1.5 border-t border-black/15 pt-2">
                 {(['admin', 'test'] as const)
                   .filter(account => account.toUpperCase() !== localAccountLabel)
                   .map(account => (
