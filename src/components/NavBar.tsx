@@ -1,3 +1,4 @@
+import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import { useRef, useState, type ReactNode } from 'react'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { Link, useLocation } from 'react-router-dom'
@@ -118,16 +119,16 @@ export default function NavBar({ hideAccount = false, staticMode = false, banner
         {/* 팝업은 우클릭·검색·링크 팝업과 같은 크림색이다(2026-12-25 사용자 결정). */}
         {/* 아바타 버튼이 칸보다 2px 위(-top-[2px])에 있어서 칸 기준 2px를 띄우면 버튼 기준 4px가 된다. */}
         {isProfileMenuOpen && (
-          <div className={`absolute right-0 top-full z-30 mt-0.5 w-64 overflow-hidden rounded-[9px] bg-ui-popup pb-2 text-ui-surface shadow-2xl`}>
+          <div className={`absolute right-0 top-full z-30 mt-0.5 w-64 overflow-hidden ${POPUP_FRAME_CLASS} pb-2`}>
             {isLoading ? (
-              <p className="px-4 py-3 text-sm text-[var(--ui-popup-muted)]">계정 확인 중...</p>
+              <p className="px-4 py-3 text-sm text-ui-muted">계정 확인 중...</p>
             ) : session?.authenticated ? (
               <>
-                <div className="flex items-center gap-3 border-b border-black/15 px-4 py-3 text-sm">
+                <div className="flex items-center gap-3 border-b border-ui-border px-4 py-3 text-sm">
                   <ProfileAvatar className="size-10 shrink-0 object-cover" />
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{accountDisplayName}</p>
-                    <p className="mt-1 truncate text-[var(--ui-popup-muted)]">{displayEmail(session.email) || `사용자 ${session.userId}`}</p>
+                    <p className="mt-1 truncate text-ui-muted">{displayEmail(session.email) || `사용자 ${session.userId}`}</p>
                   </div>
                 </div>
                 {/* 프로필은 청록, 로그아웃은 회색 채움이다(2026-12-25 사용자 요청). */}
@@ -156,7 +157,7 @@ export default function NavBar({ hideAccount = false, staticMode = false, banner
             ) : null}
             {/* 계정 전환은 로그인한 뒤에만 보인다 — 관리자로 들어와야 테스트 계정을 쓸 수 있다(GUEST는 프로필 칸을 누르면 바로 뜨는 로그인 팝업이 관리자로 로그인한다). */}
             {isLocalDev && session?.authenticated && (
-              <div className="mx-3 mt-2 flex flex-col gap-1.5 border-t border-black/15 pt-2">
+              <div className="mx-3 mt-2 flex flex-col gap-1.5 border-t border-ui-border pt-2">
                 {(['admin', 'test'] as const)
                   .filter(account => account.toUpperCase() !== localAccountLabel)
                   .map(account => (

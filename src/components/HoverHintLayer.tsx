@@ -95,7 +95,7 @@ export default function HoverHintLayer() {
     >
       {hint.text.split(/(\*\*.+?\*\*|~~.+?~~)/).map((part, index) =>
         part.startsWith('**') && part.endsWith('**') && part.length > 4 ? <span key={index} className="font-bold">{part.slice(2, -2)}</span>
-          : part.startsWith('~~') && part.endsWith('~~') && part.length > 4 ? <span key={index} className="text-[var(--ui-popup-muted)]">{part.slice(2, -2)}</span>
+          : part.startsWith('~~') && part.endsWith('~~') && part.length > 4 ? <span key={index} className="text-ui-muted">{part.slice(2, -2)}</span>
           : part)}
     </div>,
     document.body,

@@ -1,3 +1,4 @@
+import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import { useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getSocialProviderAvailability, googleLoginUrl, kakaoLoginUrl, naverLoginUrl } from '@/api/auth'
@@ -58,7 +59,7 @@ export default function LoginModal({ returnTo, hideMessage = false, loginError =
         role="dialog"
         aria-modal="true"
         aria-labelledby="login-modal-title"
-        className="w-[calc(100%-2rem)] max-w-sm select-none outline-none border border-ui-border bg-[var(--surface)] p-6 max-[767px]:max-h-[calc(100dvh-32px)] max-[767px]:overflow-y-auto max-[767px]:p-5"
+        className={`w-[calc(100%-2rem)] max-w-sm select-none outline-none ${POPUP_FRAME_CLASS} p-6 max-[767px]:max-h-[calc(100dvh-32px)] max-[767px]:overflow-y-auto max-[767px]:p-5`}
         onClick={e => e.stopPropagation()}
         onDragStart={e => e.preventDefault()}
       >
@@ -84,7 +85,7 @@ export default function LoginModal({ returnTo, hideMessage = false, loginError =
             href={googleLoginUrl(returnTo)}
             onClick={isLocalDev ? event => { event.preventDefault(); if (!isDevLoginPending) void loginAs('admin', returnTo) } : () => reportLoginStarted('google')}
             aria-label="구글 로그인"
-            className="relative flex items-stretch overflow-hidden rounded-lg bg-ui-white text-sm font-bold text-[#202124] transition-colors hover:bg-[#f1f3f4] max-[767px]:min-h-[44px] max-[767px]:items-center max-[767px]:text-[14px]"
+            className="relative flex items-stretch overflow-hidden rounded-lg bg-white text-sm font-bold text-[#202124] ring-1 ring-ui-border transition-colors hover:bg-[#f1f3f4] max-[767px]:min-h-[44px] max-[767px]:items-center max-[767px]:text-[14px]"
           >
             <span aria-hidden="true" className="absolute inset-y-0 left-0 flex w-10 items-center justify-center">
               <GoogleLogoIcon className="h-3.5 w-3.5" />

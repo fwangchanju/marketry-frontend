@@ -12,7 +12,7 @@ export default function SelectionHintBubble({ onClose }: { onClose: () => void }
       <span>
         여러 줄은 <b className="text-status-error-ink">드래그</b>하거나 <b className="text-status-error-ink">Shift + 클릭</b>으로 한 번에 선택할 수 있어요.
       </span>
-      <button type="button" onClick={onClose} aria-label="안내 닫기" className="border-0 bg-transparent p-0 text-ui-muted hover:text-ui-background">
+      <button type="button" onClick={onClose} aria-label="안내 닫기" className="border-0 bg-transparent p-0 text-ui-muted hover:text-ui-white">
         <CloseIcon strokeWidth={2.3} className="h-3.5 w-3.5" />
       </button>
     </div>

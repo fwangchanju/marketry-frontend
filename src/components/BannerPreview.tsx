@@ -27,7 +27,7 @@ export default function BannerPreview({
 }) {
   const emptyAdPreview = framed && type === 'AD' && !imageUrl
   const previewClassName = framed
-    ? `flex h-[90px] w-full max-w-[728px] items-center justify-center overflow-hidden border border-ui-border ${emptyAdPreview ? 'bg-ui-popup' : 'bg-ui-panel'} ${className}`
+    ? `flex h-[90px] w-full max-w-[728px] items-center justify-center overflow-hidden border border-ui-border ${emptyAdPreview ? 'bg-ui-cream' : 'bg-ui-panel'} ${className}`
     : `flex h-full w-full items-center justify-center overflow-hidden ${className}`
 
   return (

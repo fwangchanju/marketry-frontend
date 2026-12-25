@@ -58,10 +58,10 @@ function Notice({ active, window, ready, nodes }: Props) {
       className="pointer-events-none fixed top-0 z-30 flex h-dvh items-center justify-center p-4"
     >
       <section role="status" aria-labelledby={titleId} className={`${HINT_BUBBLE_COLOR_CLASS} ${POPUP_SIZE_CLASS} pointer-events-auto select-none`}>
-        <h2 id={titleId} className="flex items-center text-base font-bold text-ui-background"><PopupKindBadge kind="정보" />{window.fromMinutes < 12 * 60 ? '프리마켓' : '애프터마켓'}</h2>
-        <p className="mt-3 break-keep text-sm leading-relaxed text-ui-background">
+        <h2 id={titleId} className="flex items-center text-base font-bold text-ui-white"><PopupKindBadge kind="정보" />{window.fromMinutes < 12 * 60 ? '프리마켓' : '애프터마켓'}</h2>
+        <p className="mt-3 break-keep text-sm leading-relaxed text-ui-white">
           지금은 NXT 종목 {toCount(stockTotal)}개만 표시됩니다.
-          {blockedLine && <><br /><span className="text-[var(--ui-popup-muted)]">{blockedLine}</span></>}
+          {blockedLine && <><br /><span className="text-ui-muted">{blockedLine}</span></>}
         </p>
         <div className="mt-auto flex justify-end pt-3">
           <button type="button" onClick={() => setDismissed(true)} className="rounded-lg border-0 bg-ui-selection px-4 py-2 text-sm font-bold text-ui-surface transition-colors hover:bg-ui-selection-hover">닫기</button>

@@ -1,3 +1,4 @@
+import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import { MARKET_SESSIONS } from '@/markets/marketSessions'
 import type { SnapshotMarket } from '@/utils/markets'
 import { useRef, useState } from 'react'
@@ -47,7 +48,7 @@ export default function MarketSessionChip({ market, session }: { market: Snapsho
         </button>
       </ToolbarChip>
       {isOpen && (
-        <ToolbarPopup open={isOpen} triggerRef={rootRef} popupRef={popupRef} ariaLabel={label} className="w-max rounded-md border border-ui-border bg-[var(--ui-panel)] p-2 text-sm font-normal tracking-normal text-ui-white shadow-xl">
+        <ToolbarPopup open={isOpen} triggerRef={rootRef} popupRef={popupRef} ariaLabel={label} className={`w-max ${POPUP_FRAME_CLASS} p-2 text-sm font-normal tracking-normal`}>
           <PopupHeader>SESSION</PopupHeader>
           <SessionGuideTable rows={guide} dotColors={dotColors} koreaRange={koreaRange} />
         </ToolbarPopup>

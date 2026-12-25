@@ -56,4 +56,4 @@ export function mobilePopupTopBelowHeader(trigger: HTMLElement | null): number {
 // 1.3배로 키워 그리는 팝업이라 모서리는 9px(화면에서 약 12px, 사용 방법 창과 같음)로 둔다.
 export const MOBILE_POPUP_BACKDROP_CLASS = 'fixed inset-0 z-[71] bg-black/70'
 export const MOBILE_POPUP_Z_CLASS = 'z-[72]'
-export const MOBILE_PANEL_CLASS = '!rounded-[9px] !border-0 !bg-ui-panel !shadow-2xl'
+export const MOBILE_PANEL_CLASS = '!rounded-[9px] !shadow-2xl'

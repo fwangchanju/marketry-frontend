@@ -19,7 +19,7 @@ export function NoticeBanner({ title, text, linkUrl, size, preview = false, text
   // 배치(2026-12-06 사용자 지시): 1줄째 [공지 배지 + 제목], 2줄째부터 본문(최대 2줄). 전부 가로 가운데 정렬.
   // "자세히 보기"는 오른쪽 끝에 따로 띄우고, 링크가 있으면 글 칸 양옆을 같은 폭만큼 비워 가운데가 어긋나지 않게 한다.
   const content = (
-    <div className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-ui-popup text-ui-background tracking-normal ${compact ? 'px-3' : 'px-5'}`}>
+    <div className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-ui-cream text-ui-background tracking-normal ${compact ? 'px-3' : 'px-5'}`}>
       <div data-banner-text-area="" className={`flex min-w-0 flex-1 flex-col items-center text-center ${linkUrl ? (compact ? 'px-16' : 'px-20') : ''}`}>
         <BannerTitleRow type="NOTICE" title={title} compact={compact} titleFontSize={titleFontSize} />
         {text && <p data-banner-text-body="" data-banner-max-lines={maxLines} className={`m-0 w-full whitespace-pre-line text-ui-background/85 [display:-webkit-box] [-webkit-box-orient:vertical] [overflow:hidden] [overflow-wrap:anywhere] ${textBold ? 'font-bold' : 'font-normal'}`} style={{ fontSize: `${fontSize}px`, lineHeight: `${lineHeight}px`, WebkitLineClamp: maxLines }}>{text}</p>}

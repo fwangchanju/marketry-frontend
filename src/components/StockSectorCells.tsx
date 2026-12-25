@@ -1,3 +1,4 @@
+import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import type { SectorOption } from '@/utils/sectorOptions'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -121,7 +122,7 @@ function SectorSearchPopup({
         // 제목과 정렬 전환이 한 줄에 들어가도록 내용 폭에 맞추되, 최소는 헤더 필터 팝업 폭(208px)을 지킨다.
         ...(orderMode ? { width: 'max-content', minWidth: POPUP_WIDTH_PX } : {}),
       }}
-      className="z-50 w-[195px] overflow-hidden rounded-md border border-ui-border bg-[var(--ui-panel)] pt-2 text-sm font-normal text-ui-white shadow-xl"
+      className={`z-50 w-[195px] overflow-hidden ${POPUP_FRAME_CLASS} pt-2 text-sm font-normal`}
       onClick={e => e.stopPropagation()}
     >
       {title && (

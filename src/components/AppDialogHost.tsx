@@ -108,16 +108,16 @@ export default function AppDialogHost() {
         // 색은 설정창 말풍선·NXT 안내창과 같은 크림색 계열이다.
         className={`select-none outline-none ${POPUP_SIZE_CLASS} ${HINT_BUBBLE_COLOR_CLASS}`}
       >
-        <h2 id="app-dialog-title" className={`flex items-center text-base font-bold text-ui-background`}>
+        <h2 id="app-dialog-title" className={`flex items-center text-base font-bold text-ui-white`}>
           <PopupKindBadge kind={dialog.kind === 'alert' ? '정보' : dialog.kind === 'warning' ? '주의' : '확인'} />
           <span>
             {dialog.title}
           </span>
         </h2>
-        <p id="app-dialog-message" className="mt-3 whitespace-pre-line break-keep text-sm leading-relaxed text-ui-background">
+        <p id="app-dialog-message" className="mt-3 whitespace-pre-line break-keep text-sm leading-relaxed text-ui-white">
           {dialog.message}
-          {dialog.mutedMessage && <><br /><span className={dialog.mutedTone === 'black' ? '' : 'text-[var(--ui-popup-muted)]'}>{dialog.mutedMessage}</span></>}
-          {dialog.followupMessage && <><br /><span className={dialog.followupTone === 'gray' ? 'text-[var(--ui-popup-muted)]' : ''}>{dialog.followupMessage}</span></>}
+          {dialog.mutedMessage && <><br /><span className={dialog.mutedTone === 'black' ? '' : 'text-ui-muted'}>{dialog.mutedMessage}</span></>}
+          {dialog.followupMessage && <><br /><span className={dialog.followupTone === 'gray' ? 'text-ui-muted' : ''}>{dialog.followupMessage}</span></>}
         </p>
         {dialog.input && (
           <input
@@ -133,7 +133,7 @@ export default function AppDialogHost() {
               // 한글을 치는 중에 누른 엔터는 글자를 확정할 뿐이다 — 이때 확인으로 넘기지 않는다.
               if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) resolveCurrentAppDialog(true, inputValue.trim())
             }}
-            className="mt-3 h-8 w-full rounded border border-[var(--ui-control)] bg-white/70 px-2 text-sm text-ui-background outline-none placeholder:text-[var(--ui-control)] focus:border-[var(--brand)]"
+            className="mt-3 h-8 w-full rounded border border-[var(--ui-control)] bg-ui-popup-field px-2 text-sm text-ui-white outline-none placeholder:text-[var(--ui-control)] focus:border-[var(--brand)]"
           />
         )}
         <div className="mt-auto flex justify-end gap-2 pt-3">
@@ -146,7 +146,7 @@ export default function AppDialogHost() {
             ref={actionButtonRef}
             type="button"
             onClick={() => resolveCurrentAppDialog(true, dialog.input ? inputValue.trim() : undefined)}
-            className={`rounded-lg border-0 px-4 py-2 text-sm font-bold focus:outline-none ${dialog.kind === 'warning' ? `${DANGER_BG_CLASS} text-ui-white transition-[filter] ${DANGER_HOVER_CLASS} focus-visible:brightness-125` : dialog.kind === 'alert' ? `bg-ui-selection text-ui-surface transition-colors hover:bg-ui-selection-hover focus-visible:bg-ui-selection-hover` : `bg-brand-surface text-ui-white transition-colors hover:bg-brand-surface-hover focus-visible:bg-brand-surface-hover`}`}
+            className={`rounded-lg border-0 px-4 py-2 text-sm font-bold focus:outline-none ${dialog.kind === 'warning' ? `${DANGER_BG_CLASS} text-ui-on-dark transition-[filter] ${DANGER_HOVER_CLASS} focus-visible:brightness-125` : dialog.kind === 'alert' ? `bg-ui-selection text-ui-surface transition-colors hover:bg-ui-selection-hover focus-visible:bg-ui-selection-hover` : `bg-brand-surface text-ui-white transition-colors hover:bg-brand-surface-hover focus-visible:bg-brand-surface-hover`}`}
           >
             {dialog.kind === 'alert' ? '닫기' : dialog.confirmLabel ?? '확인'}
           </button>

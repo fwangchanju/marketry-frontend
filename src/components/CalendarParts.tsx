@@ -43,7 +43,7 @@ export function CalendarDayButton({ day, isToday, isSelected, isHoliday, holiday
 }) {
   const color = isSelected
     ? 'bg-brand-surface font-semibold text-ui-white'
-    : `bg-transparent ${isToday ? 'font-semibold text-ui-white' : isHoliday && holidayColor ? '' : disabled || isHoliday ? 'text-ui-muted' : 'text-ui-white'} ${disabled ? 'cursor-not-allowed' : 'hover:bg-brand-surface hover:text-ui-white'}`
+    : `bg-transparent ${isToday ? 'font-semibold text-ui-white' : isHoliday && holidayColor ? '' : disabled || isHoliday ? 'text-ui-muted' : 'text-ui-white'} ${disabled ? 'cursor-not-allowed' : 'hover:bg-brand-surface hover:text-ui-on-dark'}`
   return (
     <button
       type="button"
@@ -74,7 +74,7 @@ export function CalendarChoice({ isCurrent, isNow, isDimmed = false, disabled = 
       disabled={disabled}
       aria-pressed={isCurrent}
       onClick={onClick}
-      className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 bg-transparent ${isNow ? 'border-brand' : 'border-transparent'} ${!isCurrent && (disabled || isDimmed) ? 'text-ui-muted' : 'text-ui-white'} ${disabled ? 'cursor-not-allowed' : 'hover:bg-brand-surface'}`}
+      className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 bg-transparent ${isNow ? 'border-brand' : 'border-transparent'} ${!isCurrent && (disabled || isDimmed) ? 'text-ui-muted' : 'text-ui-white'} ${disabled ? 'cursor-not-allowed' : 'hover:bg-brand-surface hover:text-ui-on-dark'}`}
     >
       {children}
     </button>

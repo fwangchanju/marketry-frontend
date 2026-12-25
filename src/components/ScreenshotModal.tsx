@@ -1,3 +1,4 @@
+import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import { readSettingStorage, writeSettingStorage } from '@/utils/settingsStorageGate'
 import { SCREENSHOT_PREFIX } from '@/utils/storageKeys'
 import { BUTTON_ACCENT_CLASS, BUTTON_BASE_CLASS } from '@/components/buttonStyles'
@@ -268,7 +269,7 @@ export default function ScreenshotModal({
           않는다. 이미지는 화면(폭 95vw, 높이 85dvh에서 버튼 줄을 뺀 만큼) 안에서 비율을 유지한 채 최대한
           크게 그린다. 스크린샷 전(스피너)에는 임시 크기 칸으로 자리를 잡는다. */}
       <div
-        className="flex max-w-[calc(100vw-2rem)] select-none flex-col rounded-md border border-ui-border bg-[var(--ui-panel)]"
+        className={`flex max-w-[calc(100vw-2rem)] select-none flex-col ${POPUP_FRAME_CLASS}`}
         onClick={e => e.stopPropagation()}
         onDragStart={e => e.preventDefault()}
       >
