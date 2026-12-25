@@ -8,9 +8,14 @@ import type { TaxonomySource } from '@/utils/taxonomyNames'
 
 export type StockChangeDirection = 'rising' | 'falling'
 export type StockChangeBasis = 'zero' | 'index'
+// 설정창의 네 버튼. 저장값은 예전 그대로 기준(0%·지수)과 방향(상승·하락) 두 개로 둔다.
+export type StockChangeChoice = 'rising' | 'falling' | 'outperform' | 'underperform'
+
+const choiceOf = (basis: StockChangeBasis, direction: StockChangeDirection): StockChangeChoice =>
+  basis === 'index' ? (direction === 'rising' ? 'outperform' : 'underperform') : direction
 
 // 지수 기준에 쓸 값 — 종목마다 비교할 지수 등락률(한국은 코스피·코스닥 종목이 각자 자기 지수와 비교한다).
-// rateOf가 null이면 지금 보기에는 비교할 지수가 없다. reason은 설정창의 `지수` 선택지에 띄우는 이유다.
+// rateOf가 null이면 지금 보기에는 비교할 지수가 없다. reason은 설정창의 아웃퍼폼·언더퍼폼 버튼에 띄우는 이유다.
 export interface StockChangeIndex {
   rateOf: ((item: HeatmapItem) => number | null) | null
   reason: string
@@ -20,11 +25,9 @@ export interface StockChangeIndex {
 export interface StockChangeSectionState {
   enabled: boolean
   onToggle: () => void
-  direction: StockChangeDirection
-  onChangeDirection: (direction: StockChangeDirection) => void
-  basis: StockChangeBasis
-  onChangeBasis: (basis: StockChangeBasis) => void
-  // 지수를 고를 수 없는 이유. 고를 수 있으면 null.
+  choice: StockChangeChoice
+  onChangeChoice: (choice: StockChangeChoice) => void
+  // 아웃퍼폼·언더퍼폼을 고를 수 없는 이유. 고를 수 있으면 null.
   indexUnavailableReason: string | null
 }
 
@@ -50,20 +53,21 @@ export function useStockChangeFilter(taxonomy: TaxonomySource, index: StockChang
   const section: StockChangeSectionState = {
     enabled,
     onToggle: () => setEnabled(prev => !prev),
-    direction,
-    onChangeDirection: setDirection,
     // 꺼 둔 동안에는 거르지 않으니 저장한 기준을 그대로 보여 준다(한국은 꺼 두면 지수 값을 받지 않아 늘 0%로 보였다).
-    basis: enabled ? effectiveBasis : basis,
-    onChangeBasis: setBasis,
+    choice: choiceOf(enabled ? effectiveBasis : basis, direction),
+    onChangeChoice: choice => {
+      setBasis(choice === 'outperform' || choice === 'underperform' ? 'index' : 'zero')
+      setDirection(choice === 'rising' || choice === 'outperform' ? 'rising' : 'falling')
+    },
     indexUnavailableReason: rateOf ? null : index.reason,
   }
   return { rule, section, enabled }
 }
 
-// 정규장 밖(프리·애프터) 시각에는 지수 대비를 막는다. 프리마켓의 지수 값은 전날 등락률이고 애프터의 지수 값은 정규장 종가에 멈춰 있어
-// 종목 값과 같은 시간대가 아니다(2026-12-09 사용자 결정). 막는 동안은 0% 대비로 거르고 고른 값은 그대로 둔다.
+// 정규장 밖(프리·애프터) 시각에는 아웃퍼폼·언더퍼폼을 막는다. 프리마켓의 지수 값은 전날 등락률이고 애프터의 지수 값은 정규장 종가에 멈춰 있어
+// 종목 값과 같은 시간대가 아니다(2026-12-09 사용자 결정). 막는 동안은 상승·하락으로 거르고 고른 값은 그대로 둔다.
 export const INDEX_OUTSIDE_REGULAR_REASON = '정규장 시간에만\n지수와 비교할 수 있습니다.'
 
-// 애프터 별도 기준을 고른 동안 지수 대비를 막을 때 쓰는 공통 안내(2026-12-20 사용자 지정).
+// 애프터 별도 기준을 고른 동안 아웃퍼폼·언더퍼폼을 막을 때 쓰는 공통 안내(2026-12-20 사용자 지정).
 // 나라별 화면에서 같은 문구를 보여 주도록 여기에 두고, '애프터마켓'은 툴바 배지와 같게 붙여 쓴다.
 export const INDEX_AFTER_HOURS_UNSUPPORTED_REASON = '애프터마켓 세션에서는\n지수와 비교할 수 없습니다.'

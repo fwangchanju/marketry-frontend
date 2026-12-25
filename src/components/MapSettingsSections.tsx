@@ -8,10 +8,6 @@ import { appAlert } from '@/utils/appDialogBus'
 // 종목 구성 탭의 3번 — 종목 등락 방향(그룹 등락 방향은 2026-12-09 사용자 결정으로 삭제). 값은 저장하지 않는다(모드마다 이 탭의 메모리에만 둔다).
 // 한국·일본·미국 지도가 같이 쓴다. 바꾸면 지도를 처음으로 되돌린다(onAfterChange).
 export function MapChangeFilterSections({ onAfterChange, ...state }: StockChangeSectionState & { onAfterChange: () => void }): ReactNode {
-  const after = <T,>(change: (value: T) => void) => (value: T) => {
-    change(value)
-    onAfterChange()
-  }
   return (
     <div className="settings-section-plain-items">
       <SettingsStockChangeSection
@@ -20,8 +16,10 @@ export function MapChangeFilterSections({ onAfterChange, ...state }: StockChange
           state.onToggle()
           onAfterChange()
         }}
-        onChangeDirection={after(state.onChangeDirection)}
-        onChangeBasis={after(state.onChangeBasis)}
+        onChangeChoice={choice => {
+          state.onChangeChoice(choice)
+          onAfterChange()
+        }}
       />
     </div>
   )
