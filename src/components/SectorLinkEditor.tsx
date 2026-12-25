@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type Re
 import { createPortal } from 'react-dom'
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
+import { useOffHoverMute } from '@/hooks/useOffHoverMute'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
 import { CloseIcon, LinkIcon, UnlinkIcon } from '@/components/icons/AppIcons'
 import { SECTOR_TAG_COLORS } from '@/utils/sectorTags'
@@ -24,9 +25,10 @@ interface ButtonProps {
 
 // PC 툴바 — 하루 재생·돋보기와 같은 규격. 공유 이미지에는 담지 않는다(툴바 아이콘 규칙).
 export function SectorLinkToolbarButton({ isOpen, onToggle, buttonRef }: ButtonProps) {
+  const hoverMute = useOffHoverMute(isOpen)
   return (
     <span data-capture-ignore className="relative flex shrink-0">
-      <button ref={buttonRef} type="button" aria-label="링크" aria-haspopup="dialog" aria-expanded={isOpen} onClick={onToggle} className={`${TOOLBAR_ICON_BUTTON_CLASS} ${isOpen ? 'text-[var(--brand)]' : 'text-ui-text'}`}>
+      <button ref={buttonRef} type="button" aria-label="링크" aria-haspopup="dialog" aria-expanded={isOpen} {...hoverMute} onClick={onToggle} className={`${TOOLBAR_ICON_BUTTON_CLASS} ${isOpen ? 'text-[var(--brand)]' : 'text-ui-text'}`}>
         <LinkIcon strokeWidth={TOOLBAR_ICON_STROKE} className={TOOLBAR_ICON_CLASS} aria-hidden="true" />
       </button>
     </span>
