@@ -54,7 +54,7 @@ const indexOf = (bar: MarketIndexBar, flows: ReadonlyMap<string, CompareCell['se
 
 function useSnapshotColumn(market: SnapshotMarket, day: SnapshotFixedDay, useSimpleAverage: boolean) {
   const source = useSnapshotMarketSummary(market, 'MARKETRY', false, true, day)
-  const { excludedMarketValueTiers } = useSnapshotTierRange(source.settingPrefix, source.currencyUnit)
+  const { excludedMarketValueTiers } = useSnapshotTierRange(source.settingPrefix, source.tree)
   const { excludedIds } = useSnapshotSectorExclusion(source.settingPrefix, source.tree, excludedMarketValueTiers)
   const { cells, indexFlows, slotCount, slotLabels } = useCompareCells({ id: market, tree: source.tree, excludedIds, excludedTiers: excludedMarketValueTiers, useSimpleAverage, replay: source.replay })
   const column: CompareColumn = { id: market, time: source.snapshotTime, index: indexOf(source.indexBars[0], indexFlows), cells, slotCount, slotLabels }

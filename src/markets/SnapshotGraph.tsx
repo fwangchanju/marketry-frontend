@@ -37,11 +37,11 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   const source = useSnapshotMarketSummary(market, taxonomy, false, new URLSearchParams(window.location.search).get('capture') !== 'mobile')
   // 거래소 업종은 한 단계뿐이다.
   const selectableDepth = taxonomy === 'KRX' ? 1 : graphDepth
-  const { tree, treeOf, snapshotTimes, snapshotTime, rangeStart, isLoading, isIndexLoading, isError, settingPrefix, currencyUnit, totalCount, refetchAll } = source
+  const { tree, treeOf, snapshotTimes, snapshotTime, rangeStart, isLoading, isIndexLoading, isError, settingPrefix, totalCount, refetchAll } = source
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   const preferences = useSnapshotGraphPreferences(market, taxonomy)
   const { beforeMinutes } = preferences
-  const tierRange = useSnapshotTierRange(settingPrefix, currencyUnit)
+  const tierRange = useSnapshotTierRange(settingPrefix, tree)
   const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
   const colorSettings = useSnapshotColorSettings({ taxonomy, participantScope: routeMarket })
   const { colorScale } = colorSettings

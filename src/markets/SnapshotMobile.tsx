@@ -28,7 +28,7 @@ export default function SnapshotMobile({ market }: { market: SnapshotMarket }) {
   const { taxonomy } = useSnapshotTaxonomy(market, 'mobile.modeSelection')
   const source = useSnapshotMarketSummary(market, taxonomy, false, true)
   const { tree, isLoading, isIndexLoading, isIndexFetching, settingPrefix, currencyUnit } = source
-  const tierRange = useSnapshotTierRange(settingPrefix, currencyUnit)
+  const tierRange = useSnapshotTierRange(settingPrefix, tree)
   const { excludedIds: excludedSectorIds } = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
   const { colorScale, strongIndustryColor } = useSnapshotColorSettings({ taxonomy, participantScope: 'mine' })
   const { filteredRootNodes } = useFilteredHeatmap(tree, excludedSectorIds, tierRange.excludedMarketValueTiers, FILTERS)

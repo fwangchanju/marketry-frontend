@@ -17,7 +17,7 @@ import { useUserPreferences } from '@/hooks/useUserPreferences'
 import { useDefaultTagRows } from '@/hooks/useDefaultTagRows'
 import { TAG_MARKETS } from '@/utils/defaultTagRows'
 import { STOCK_CHART_TRIGGER_KEY, STOCK_POPUP_ON_HOVER_KEY, profileDefaultForSettingKey, readSavedSetting } from '@/utils/settingsSchema'
-import { SNAPSHOT_MARKET_VALUE_DEFAULT_MIN } from '@/utils/snapshotMarketValue'
+import { SNAPSHOT_STOCK_COUNT_DEFAULT, snapshotCountRange } from '@/utils/snapshotMarketValue'
 import { isAdminSession } from '@/utils/adminAccess'
 import { appAlert, appConfirm } from '@/utils/appDialogBus'
 import { settingDefaultsFor } from '@/utils/settingDefaults'
@@ -30,13 +30,8 @@ const MODE_PROFILES: DefaultModeProfile[] = ['marketry', 'exchange', 'mine']
 const PROFILE_LABELS = { marketry: 'MARKETRY', exchange: '거래소', mine: '내 기준' } as const
 // 거래소 MODE의 국가별 분류 출처(사이트 국가 순서). 모두 대분류만 있어 기본값은 네 국가가 같이 쓴다(2026-12-12 사용자 확인).
 const EXCHANGE_SOURCES = [['KR', '한국거래소'], ['JP', '야후파이낸스'], ['TW', '대만거래소'], ['US', '야후파이낸스']] as const
-// 한국이 아닌 국가의 시가총액 범위 — 그 국가 화면의 처음 값(SNAPSHOT_MARKET_VALUE_DEFAULT_MIN)과 같은 순서다.
-const OTHER_TIER_MARKETS = [
-  { market: 'japan', unit: 'JPY' },
-  { market: 'taiwan', unit: 'TWD' },
-  { market: 'usa', unit: 'USD' },
-] as const
-const TIER_ITEMS = ['tierRangeMinValue', 'tierRangeMaxValue'] as const
+// 한국이 아닌 국가의 종목 범위 — 금액이 아니라 종목 수로 저장한다(snapshotCountRange).
+const OTHER_TIER_MARKETS = ['japan', 'taiwan', 'usa'] as const
 const COMMON_CODE_DEFAULTS: CommonDefaultValues = { stockPopupOnHover: false, stockChartTrigger: 'rightClick' }
 
 type ProfileSnapshot = {
@@ -53,13 +48,15 @@ function useOtherMarketTiers(profile: DefaultModeProfile): Record<string, unknow
   const defaults = useDefaultPreferences()
   if (!isLoaded || !defaults.isFetched) return null
   const values: Record<string, unknown> = {}
-  for (const { market, unit } of OTHER_TIER_MARKETS) {
-    for (const item of TIER_ITEMS) {
+  for (const market of OTHER_TIER_MARKETS) {
+    const read = (item: string) => {
       const key = `${market}.${profile}.${item}`
       const saved = readSavedSetting(key, account)
-      const initial = item === 'tierRangeMinValue' ? SNAPSHOT_MARKET_VALUE_DEFAULT_MIN[unit] : null
-      values[`${market}.${item}`] = saved.found ? saved.value : profileDefaultForSettingKey(defaults.data, key, initial).value
+      return saved.found ? saved.value : profileDefaultForSettingKey<unknown>(defaults.data, key, null).value
     }
+    const { count, skip } = snapshotCountRange(read('tierRangeMinValue'), read('tierRangeMaxValue'))
+    values[`${market}.tierRangeMinValue`] = count
+    values[`${market}.tierRangeMaxValue`] = skip
   }
   return values
 }
@@ -162,8 +159,8 @@ function savedView(profileSettings: Record<string, unknown> | undefined, profile
     topPickEnabled: codeDefaults.topPickEnabled && codeDefaults.topPickCount !== 0,
     colorCustomOn: false,
   }
-  for (const { market, unit } of OTHER_TIER_MARKETS) {
-    preferences[`${market}.tierRangeMinValue`] = SNAPSHOT_MARKET_VALUE_DEFAULT_MIN[unit]
+  for (const market of OTHER_TIER_MARKETS) {
+    preferences[`${market}.tierRangeMinValue`] = SNAPSHOT_STOCK_COUNT_DEFAULT
     preferences[`${market}.tierRangeMaxValue`] = null
   }
   const own = (key: string) => profile === 'mine' && (key === 'strongIndustryColor' || key === 'colorCustomOn')

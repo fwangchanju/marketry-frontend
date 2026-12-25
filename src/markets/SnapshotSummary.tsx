@@ -24,10 +24,10 @@ export default function SnapshotSummary({ market }: { market: SnapshotMarket }) 
   const { pathname } = useLocation()
   const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy(market)
   const source = useSnapshotMarketSummary(market, taxonomy)
-  const { tree, isLoading, isIndexLoading, tabStorageName, settingPrefix, currencyUnit, totalCount } = source
+  const { tree, isLoading, isIndexLoading, tabStorageName, settingPrefix, totalCount } = source
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   // 시가총액 범위 — 지도·그래프와 같은 저장 값. 업종 요약과 막대, 설정창의 종목 수에 함께 반영한다.
-  const tierRange = useSnapshotTierRange(settingPrefix, currencyUnit)
+  const tierRange = useSnapshotTierRange(settingPrefix, tree)
   const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
   const colorSettings = useSnapshotColorSettings({ taxonomy, participantScope: 'mine' })
   const { colorScale } = colorSettings
