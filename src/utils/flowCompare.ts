@@ -48,9 +48,13 @@ export function spreadLabels(wanted: readonly number[], gap: number, min: number
 // 가로축에 적을 시각. 첫 시각과 정각만 쓰고, 글자가 겹치면 뒤의 것을 뺀다. 아직 오지 않은 시각은 이름이 없어 비어 있다.
 export function timeTicks(labels: readonly string[], xOf: (slot: number) => number, minGap: number, maxX: number): number[] {
   const ticks: number[] = []
+  // 자료가 한 칸 빠진 시간(한국 15:35)은 폭이 조금 좁다. 그 시각만 빠져 보이지 않게, 몇 시간마다 적을지를 보통 한 시간 폭으로 정한다.
+  const hours = labels.flatMap((label, slot) => (label.endsWith(':00') ? [slot] : []))
+  const hourWidth = Math.max(0, ...hours.slice(1).map((slot, index) => xOf(slot) - xOf(hours[index])))
+  const hourGap = hourWidth > 0 ? (Math.ceil(minGap / hourWidth) - 0.5) * hourWidth : minGap
   labels.forEach((label, slot) => {
     if (slot !== 0 && !label.endsWith(':00')) return
-    if (ticks.length > 0 && xOf(slot) - xOf(ticks[ticks.length - 1]) < minGap) return
+    if (ticks.length > 0 && xOf(slot) - xOf(ticks[ticks.length - 1]) < (ticks.length === 1 ? minGap : hourGap)) return
     if (slot !== 0 && xOf(slot) > maxX) return
     ticks.push(slot)
   })
