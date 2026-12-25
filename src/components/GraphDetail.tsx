@@ -33,15 +33,13 @@ interface DetailRow {
 
 // PC GRAPH 선 그래프의 자세히 칸 — 고른 그룹의 큰 선 그래프와 하위 그룹·종목 목록(2026-12-25 사용자 결정).
 // 그룹·종목·지수 세 선을 늘 겹쳐 보인다. 비교하는 선은 마우스를 올린 줄, 눌러 고정한 줄, 종목 맨 윗줄 순서로 정한다.
-export default function GraphDetail({ root, path, onChangePath, rowCount, showSubgroups, badge, index, slotCount, slotLabels, slots, colorScale, order, action, groupValueOf, groupSeriesOf, childrenOf, itemsOf, stockValueOf, stockSeriesOf, onOpenStock }: {
+export default function GraphDetail({ root, path, onChangePath, rowCount, badge, index, slotCount, slotLabels, slots, colorScale, order, action, groupValueOf, groupSeriesOf, childrenOf, itemsOf, stockValueOf, stockSeriesOf, onOpenStock }: {
   root: HeatmapSectorNode
   // 고른 그룹에서 하위 그룹으로 들어간 길(sectorId).
   path: readonly number[]
   onChangePath: (path: number[]) => void
   // 왼쪽 그룹 칸의 줄 수. 줄 높이를 같게 맞춘다.
   rowCount: number
-  // 하위 그룹 칸을 둘지. 왼쪽 그룹 중 하나라도 하위 그룹이 있으면, 없는 그룹에서도 칸을 비워 두어 종목 칸의 자리와 너비를 지킨다.
-  showSubgroups: boolean
   badge: ReturnType<typeof frameBadgeStyle>
   index: FlowCompareLine | null
   slotCount: number
@@ -64,7 +62,9 @@ export default function GraphDetail({ root, path, onChangePath, rowCount, showSu
   const nodes = useMemo(() => detailNodes(root, path), [root, path])
   const node = nodes[nodes.length - 1]
   const [hovered, setHovered] = useState<string | null>(null)
-  const [pinned, setPinned] = useState<string | null>(null)
+  // 그룹을 바꿔도 이 칸을 새로 만들지 않는다. 새로 만들면 크기를 다시 재는 동안 차트가 한 번 튄다. 그래서 고정한 줄은 고른 그룹과 함께 기억한다.
+  const [pin, setPin] = useState<{ rootId: number; key: string } | null>(null)
+  const pinned = pin?.rootId === root.sectorId ? pin.key : null
   const { groups, stocks } = useMemo(() => {
     const scoreOf = (row: DetailRow) => (order === 'cap' ? row.marketValue : order === 'up' ? row.value : -row.value)
     const sorted = (rows: DetailRow[]) => rows.sort((a, b) => scoreOf(b) - scoreOf(a))
@@ -104,11 +104,8 @@ export default function GraphDetail({ root, path, onChangePath, rowCount, showSu
   const chartRows = Math.max(3, Math.round(totalRows * CHART_RATIO))
   const listHeight = Math.max(rowHeight * 2, (totalRows - chartRows - 1) * rowHeight)
   const isTall = width >= TALL_STOCKS_MIN_WIDTH
-  // 종목을 세우면 하위 그룹이 없을 때 큰 그래프가 아래까지 쓴다. 종목 칸의 자리는 그대로다.
-  const hasGroupList = isTall ? groups.length > 0 : showSubgroups
-  const chartHeight = (isTall && !hasGroupList ? totalRows : chartRows) * rowHeight
-  const listProps = { rowHeight, listHeight, slotCount, colorScale, badge, currentKey, selectedKey: selected?.key ?? null, comparedKey: compared?.key ?? null, onHover: setHovered, onPin: setPinned }
-  const stockList = <DetailList title="그룹 내 종목" rows={stocks} action={action} isTall={isTall} {...listProps} listHeight={isTall ? totalRows * rowHeight : listHeight} />
+  const listProps = { rowHeight, listHeight, slotCount, colorScale, badge, currentKey, selectedKey: selected?.key ?? null, comparedKey: compared?.key ?? null, onHover: setHovered, onPin: (key: string) => setPin({ rootId: root.sectorId, key }) }
+  const stockList = <DetailList key={currentKey} title="그룹 내 종목" rows={stocks} action={action} isTall={isTall} {...listProps} listHeight={isTall ? totalRows * rowHeight : listHeight} />
   return (
     <section ref={ref} aria-label={`${node.sectorName} 자세히`} data-graph-detail className="relative min-w-0 flex-1 pl-4">
       {/* 이 칸의 높이가 왼쪽 칸을 늘리지 않게 띄워 둔다. */}
@@ -119,21 +116,20 @@ export default function GraphDetail({ root, path, onChangePath, rowCount, showSu
           <h2 className={`mr-1.5 ${badge.badgeClassName ?? FRAME_BADGE_CLASS}`} style={badge.badgeStyle}>흐름 비교</h2>
           {nodes.slice(0, -1).map((entry, depth) => (
             <Fragment key={entry.sectorId}>
-              <button type="button" onClick={() => { setPinned(null); onChangePath(nodes.slice(1, depth + 1).map(parent => parent.sectorId)) }} className="min-w-0 cursor-pointer truncate border-0 bg-transparent px-1 py-0 text-[14px] text-ui-muted hover:bg-ui-white/35 hover:text-ui-white focus-visible:outline focus-visible:outline-ui-white">{entry.sectorName}</button>
+              <button type="button" onClick={() => { setPin(null); onChangePath(nodes.slice(1, depth + 1).map(parent => parent.sectorId)) }} className="min-w-0 cursor-pointer truncate border-0 bg-transparent px-1 py-0 text-[14px] text-ui-muted hover:bg-ui-white/35 hover:text-ui-white focus-visible:outline focus-visible:outline-ui-white">{entry.sectorName}</button>
               <ChevronRightIcon className="mx-0.5 h-4 w-4 shrink-0 text-ui-muted" aria-hidden="true" />
             </Fragment>
           ))}
           <span className="min-w-0 truncate px-1 text-[15px] font-bold text-ui-white">{node.sectorName}</span>
         </div>
-          <div className="shrink-0" style={{ height: chartHeight }}>
+          <div className="shrink-0" style={{ height: chartRows * rowHeight }}>
             <FlowCompareChart group={group} others={others} upColor={resolveHeatmapExtremeColor(1, colorScale)} downColor={resolveHeatmapExtremeColor(-1, colorScale)} slotCount={slotCount} slotLabels={slotLabels} slots={slots} />
           </div>
-          {(hasGroupList || !isTall) && (
-            <div className="flex gap-4">
-              {hasGroupList && <DetailList title="하위 그룹" rows={groups} emptyMessage="하위 그룹이 없습니다." {...listProps} />}
-              {!isTall && stockList}
-            </div>
-          )}
+          {/* 어느 그룹을 골라도 칸의 자리와 크기가 바뀌지 않게, 하위 그룹이 없어도 칸을 비워 둔다(2026-12-25 사용자 결정). */}
+          <div className="flex gap-4">
+            <DetailList key={root.sectorId} title="하위 그룹" rows={groups} emptyMessage="하위 그룹이 없습니다." {...listProps} />
+            {!isTall && stockList}
+          </div>
         </div>
         {isTall && <div className="flex min-w-0 flex-[2]">{stockList}</div>}
       </div>
