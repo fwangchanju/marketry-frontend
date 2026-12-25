@@ -144,7 +144,8 @@ export default function NavSubBar({ actions }: Props) {
 
   return (
     <div className="settings-side-nav fixed bottom-0 left-0 top-[90px] z-30 flex w-20 flex-col items-stretch bg-ui-panel px-2 pb-[24px] text-xs">
-      <div data-nav-menus className="flex h-full flex-col items-stretch gap-1">
+      {/* 첫 메뉴(HOME) 아이콘의 위 끝을 툴바 줄 아래, 본문이 시작하는 줄에 맞춘다(2026-12-25 사용자 결정). */}
+      <div data-nav-menus className="flex h-full flex-col items-stretch gap-1 pt-[31px]">
         {links.map(link => (
           <div key={link.to} data-nav-menu-item className={`relative flex w-full items-center${link.admin ? ' mt-auto' : ''}${link.label === 'Sector' ? ' mt-14' : ''}`}>
             <Link to={link.to} className={`flex h-14 w-full flex-col items-center justify-center gap-1 rounded text-[12px] font-semibold uppercase ${link.admin
