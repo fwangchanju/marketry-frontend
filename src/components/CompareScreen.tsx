@@ -6,7 +6,7 @@ import DisclaimerFooter from '@/components/DisclaimerFooter'
 import EmptyMessage, { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
 import FlowCursor from '@/components/FlowCursor'
 import FlowLine from '@/components/FlowLine'
-import FlowValue from '@/components/FlowValue'
+import FlowWithValue from '@/components/FlowWithValue'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
 import MarketFlagIcon from '@/components/MarketFlagIcon'
 import PcPageShell from '@/components/PcPageShell'
@@ -40,8 +40,6 @@ export interface CompareColumn {
 const SECTION_ORDER: SettingsPanelSectionId[] = ['special']
 const COUNTRY_NAMES: Record<MarketId, string> = { KOREA: '한국', JAPAN: '일본', TAIWAN: '대만', USA: '미국' }
 const BRAND = 'var(--brand)'
-// 등락률은 왼쪽으로 정렬해 자기 선 끝에 바로 붙인다(2026-12-25 사용자 결정). 다음 국가와의 간격보다 멀면 어느 국가 것인지 헷갈린다.
-const VALUE_CLASS = 'w-[52px] pr-0! text-left! py-0.5 text-[14px]'
 // 아직 장중 시세를 받지 않는 국가. 그룹 선 자료가 하나도 없는 동안만 선 자리에 문구를 흐리게 둔다(2026-12-24 사용자 결정).
 // 자료가 들어오면 문구 대신 선이 나오고 세로 점선도 그룹까지 이어진다. 그때 이 목록을 고치지 않아도 된다.
 const PENDING_GROUP_LINE_MARKETS: readonly MarketId[] = ['TAIWAN']
@@ -165,8 +163,9 @@ function CompareHead({ column, isSorted, colorScale, onSort }: { column: Compare
       </span>
       {/* 아래 그룹 줄과 같은 폭으로 그려 같은 시각이 위아래로 맞는다. */}
       <span className="flex min-h-0 w-full flex-1 items-center">
-        <span data-compare-index-line className="block h-full min-w-0 flex-1"><FlowLine series={index.series} slotCount={slotCount} upColor={BRAND} downColor={BRAND} showEnd={false} /></span>
-        {index.value !== null && <FlowValue value={index.value} colorScale={colorScale} decimalPlaces={1} className={VALUE_CLASS} />}
+        <FlowWithValue size="compare" value={index.value} colorScale={colorScale}>
+          <span data-compare-index-line className="block h-full min-w-0 flex-1"><FlowLine series={index.series} slotCount={slotCount} upColor={BRAND} downColor={BRAND} showEnd={false} /></span>
+        </FlowWithValue>
       </span>
     </button>
   )
@@ -176,14 +175,13 @@ function CompareCellView({ cell, isPending, slotCount, colorScale }: { cell: Com
   return (
     <div className="flex min-w-0 items-center border-t border-ui-white/10 px-2 group-hover:bg-ui-white/10">
       {cell && (
-        <>
+        <FlowWithValue size="compare" value={cell.value} colorScale={colorScale}>
           <div className="h-full max-h-[44px] min-w-0 flex-1">
             {isPending
               ? <span className="flex h-full items-center justify-center truncate text-[12px] text-ui-muted opacity-50">준비 중</span>
               : <FlowLine series={cell.series} slotCount={slotCount} upColor={resolveHeatmapExtremeColor(1, colorScale)} downColor={resolveHeatmapExtremeColor(-1, colorScale)} showEnd={false} />}
           </div>
-          <FlowValue value={cell.value} colorScale={colorScale} decimalPlaces={1} className={VALUE_CLASS} />
-        </>
+        </FlowWithValue>
       )}
     </div>
   )

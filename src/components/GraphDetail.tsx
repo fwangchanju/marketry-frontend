@@ -2,7 +2,7 @@ import { Fragment, memo, useMemo, useRef, useState, type ReactNode } from 'react
 import EmptyMessage from '@/components/EmptyMessage'
 import FlowCompareChart, { type FlowCompareLine } from '@/components/FlowCompareChart'
 import FlowLine from '@/components/FlowLine'
-import FlowValue from '@/components/FlowValue'
+import FlowWithValue from '@/components/FlowWithValue'
 import { GRAPH_NAME_CELL_CLASS, GRAPH_NAME_TEXT_CLASS } from '@/components/graphNameStyle'
 import { ChevronRightIcon } from '@/components/icons/AppIcons'
 import ScrollArea from '@/components/ScrollArea'
@@ -107,7 +107,7 @@ export default function GraphDetail({ root, path, onChangePath, rowCount, badge,
   const chartRows = Math.max(3, Math.round(totalRows * (isTall ? TALL_CHART_RATIO : CHART_RATIO)))
   const listHeight = Math.max(rowHeight * 2, (totalRows - chartRows - 1) * rowHeight)
   const listProps = { rowHeight, listHeight, slotCount, colorScale, badge, currentKey, selectedKey: selected?.key ?? null, comparedKey: compared?.key ?? null, onHover: setHovered, onPin: (key: string) => setPin({ rootId: root.sectorId, key }) }
-  const stockList = <DetailList key={currentKey} title="그룹 내 종목" rows={stocks} action={action} isTall={isTall} {...listProps} listHeight={isTall ? totalRows * rowHeight : listHeight} />
+  const stockList = <DetailList key={currentKey} title="그룹 내 종목" unit="종목" rows={stocks} action={action} isTall={isTall} {...listProps} listHeight={isTall ? totalRows * rowHeight : listHeight} />
   return (
     <section ref={ref} aria-label={`${node.sectorName} 자세히`} data-graph-detail className="relative min-w-0 flex-1 pl-4">
       {/* 이 칸의 높이가 왼쪽 칸을 늘리지 않게 띄워 둔다. */}
@@ -129,7 +129,7 @@ export default function GraphDetail({ root, path, onChangePath, rowCount, badge,
           </div>
           {/* 어느 그룹을 골라도 칸의 자리와 크기가 바뀌지 않게, 하위 그룹이 없어도 칸을 비워 둔다(2026-12-25 사용자 결정). */}
           <div className="flex gap-4">
-            <DetailList key={root.sectorId} title="하위 그룹" rows={groups} emptyMessage="하위 그룹이 없습니다." {...listProps} />
+            <DetailList key={root.sectorId} title="하위 그룹" unit="그룹" rows={groups} emptyMessage="하위 그룹이 없습니다." {...listProps} />
             {!isTall && stockList}
           </div>
         </div>
@@ -141,6 +141,8 @@ export default function GraphDetail({ root, path, onChangePath, rowCount, badge,
 
 interface ListProps {
   title: string
+  // 제목 옆 개수 뒤에 붙는 말(9종목·2그룹).
+  unit: string
   action?: ReactNode
   rows: DetailRow[]
   emptyMessage?: string
@@ -160,12 +162,12 @@ interface ListProps {
   onPin: (key: string) => void
 }
 
-function DetailList({ title, action, rows, emptyMessage, isTall = false, rowHeight, listHeight, badge, currentKey, selectedKey, comparedKey, ...rowProps }: ListProps) {
+function DetailList({ title, unit, action, rows, emptyMessage, isTall = false, rowHeight, listHeight, badge, currentKey, selectedKey, comparedKey, ...rowProps }: ListProps) {
   return (
     <div className="@container min-w-0 flex-1" onMouseLeave={() => rowProps.onHover(null)}>
       <div className={`flex items-center gap-2 ${isTall ? 'mb-1 h-7' : 'border-t border-ui-white/10'}`} style={isTall ? undefined : { height: rowHeight }}>
         <h3 className={badge.badgeClassName ?? FRAME_BADGE_CLASS} style={badge.badgeStyle}>{title}</h3>
-        <span className="text-[13px] text-ui-muted tabular-nums">{rows.length}</span>
+        <span className="shrink-0 text-[13px] text-ui-muted tabular-nums">{rows.length}{unit}</span>
         {action && <div className="ml-auto">{action}</div>}
       </div>
       <div className="relative" style={{ height: listHeight }}>
@@ -185,10 +187,14 @@ const DetailListRow = memo(function DetailListRow({ row, rowHeight, isCurrent, i
       <div className={`flex w-[116px] shrink-0 @max-[250px]:w-auto @max-[250px]:min-w-0 @max-[250px]:flex-1 ${GRAPH_NAME_CELL_CLASS}`}>
         <button type="button" onClick={event => { event.stopPropagation(); row.onOpen() }} className={`min-w-0 max-w-full cursor-pointer truncate border-0 bg-transparent px-1 py-0 font-bold text-ui-white hover:bg-ui-white/35 focus-visible:outline focus-visible:outline-ui-white ${GRAPH_NAME_TEXT_CLASS}`}>{row.name}</button>
       </div>
-      <button type="button" aria-label={`${row.name} 비교`} aria-pressed={isSelected} className="block @max-[250px]:hidden h-full min-w-0 flex-1 cursor-pointer border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-ui-white">
-        <FlowLine series={row.series} slotCount={slotCount} upColor={resolveHeatmapExtremeColor(1, colorScale)} downColor={resolveHeatmapExtremeColor(-1, colorScale)} />
-      </button>
-      <FlowValue value={row.value} colorScale={colorScale} decimalPlaces={1} className="w-[60px] text-[15px]" />
+      {/* 선을 빼는 좁은 칸에서는 남는 폭을 이름이 쓴다. */}
+      <div className="flex h-full min-w-0 flex-1 @max-[250px]:flex-none">
+        <FlowWithValue size="graph" value={row.value} colorScale={colorScale}>
+          <button type="button" aria-label={`${row.name} 비교`} aria-pressed={isSelected} className="block @max-[250px]:hidden h-full min-w-0 flex-1 cursor-pointer border-0 bg-transparent p-0 focus-visible:outline focus-visible:outline-ui-white">
+            <FlowLine series={row.series} slotCount={slotCount} upColor={resolveHeatmapExtremeColor(1, colorScale)} downColor={resolveHeatmapExtremeColor(-1, colorScale)} />
+          </button>
+        </FlowWithValue>
+      </div>
     </div>
   )
 })
