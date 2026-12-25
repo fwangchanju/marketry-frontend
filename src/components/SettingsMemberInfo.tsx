@@ -34,8 +34,9 @@ export function SettingsMemberInfoPopover({ onClose }: { onClose: () => void }) 
     { group: 'MODE', label: 'MARKETRY', guest: true },
     { label: exchangeName, guest: true },
     { label: '내 기준', guest: false },
-    { group: '저장', label: '설정', guest: false },
-    { label: 'SECTOR · STOCK', guest: false },
+    { group: '저장', label: '설정창', guest: false },
+    { label: 'SECTOR 페이지', guest: false },
+    { label: 'STOCK 페이지', guest: false },
   ]
   return (
     <div ref={ref} role="dialog" aria-label="비회원·회원 차이" className={`absolute inset-x-2 top-[43px] z-30 ${POPUP_FRAME_CLASS} px-4 py-3`}>
