@@ -14,6 +14,11 @@ export function detailNodes(root: HeatmapSectorNode, path: readonly number[]): H
   return nodes
 }
 
+// 하위 그룹 목록을 보일 그룹까지의 길. 맨 아래 그룹으로 들어가면 목록을 비우지 않고 한 단계 위의 목록(같은 단계 그룹들)을 그대로 둔다.
+export function subgroupListPath(nodes: readonly HeatmapSectorNode[], hasChildren: (node: HeatmapSectorNode) => boolean): HeatmapSectorNode[] {
+  return nodes.length > 1 && !hasChildren(nodes[nodes.length - 1]) ? nodes.slice(0, -1) : [...nodes]
+}
+
 const TICK_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50]
 const MAX_TICKS = 6
 

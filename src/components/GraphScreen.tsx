@@ -196,6 +196,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const detailPath = detailPick && detailPick.key === pickedKey ? detailPick.path : NO_PATH
   const changeDetailPath = useCallback((path: number[]) => { if (pickedKey !== null) setDetailPick({ key: pickedKey, path }) }, [pickedKey, setDetailPick])
   const childrenOf = useCallback((node: HeatmapSectorNode) => node.children.filter(child => !excludedSectorIds.has(child.sectorId) && visibleItems(child, excludedSectorIds, excludedTiers).length > 0), [excludedSectorIds, excludedTiers])
+  const hasSubgroups = Array.from(nodeByKey.values()).some(node => childrenOf(node).length > 0)
   const itemsOf = useCallback((node: HeatmapSectorNode) => visibleItems(node, excludedSectorIds, excludedTiers), [excludedSectorIds, excludedTiers])
   const stockSeriesOf = useCallback((item: HeatmapItem) => flow?.changeRates[item.stockCode], [flow])
   const openDetailStock = useCallback((item: HeatmapItem, names: string[]) => {
@@ -296,6 +297,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
                     path={detailPath}
                     onChangePath={changeDetailPath}
                     rowCount={groupRows.length}
+                    showSubgroups={hasSubgroups}
                     badge={rowProps.badge}
                     index={indexLine}
                     slotCount={slotCount}
@@ -376,7 +378,7 @@ function LeadPickButtons({ pick, onChange, colorScale }: { pick: LeadPick; onCha
     <div role="group" aria-label="종목 고르기" className="mr-3 flex gap-3 text-sm">
       {options.map(([id, mark, label, color]) => (
         <button key={id} type="button" aria-pressed={pick === id} onClick={() => onChange(id)} className="flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-ui-muted hover:text-ui-white focus-visible:outline focus-visible:outline-ui-white" style={pick === id ? { color, fontWeight: 700 } : undefined}>
-          <span aria-hidden="true" className="text-[11px]">{mark}</span><span className="@max-[250px]:sr-only">{label}</span>
+          <span aria-hidden="true" className="text-[11px]">{mark}</span><span className="@max-[310px]:sr-only">{label}</span>
         </button>
       ))}
     </div>

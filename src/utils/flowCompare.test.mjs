@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createFlowSlotStore, detailNodes, flowScale, lastPointAt, spreadLabels, timeTicks } from './flowCompare.ts'
+import { createFlowSlotStore, detailNodes, flowScale, lastPointAt, spreadLabels, subgroupListPath, timeTicks } from './flowCompare.ts'
 
 const node = (sectorId, children = []) => ({ sectorId, sectorName: String(sectorId), children, items: [] })
 
@@ -9,6 +9,16 @@ test('하위 그룹으로 들어간 길을 따라가고, 사라진 그룹에서 
   assert.deepEqual(detailNodes(root, []).map(item => item.sectorId), [1])
   assert.deepEqual(detailNodes(root, [2, 3]).map(item => item.sectorId), [1, 2, 3])
   assert.deepEqual(detailNodes(root, [2, 9]).map(item => item.sectorId), [1, 2])
+})
+
+test('맨 아래 그룹에서는 한 단계 위의 하위 그룹 목록을 그대로 둔다', () => {
+  const root = node(1, [node(2, [node(3)]), node(4)])
+  const listOf = path => subgroupListPath(detailNodes(root, path), item => item.children.length > 0).map(item => item.sectorId)
+  assert.deepEqual(listOf([]), [1])
+  assert.deepEqual(listOf([2]), [1, 2])
+  assert.deepEqual(listOf([2, 3]), [1, 2])
+  assert.deepEqual(listOf([4]), [1])
+  assert.deepEqual(subgroupListPath([node(9)], () => false).map(item => item.sectorId), [9])
 })
 
 test('범위에는 늘 0%가 있고 눈금은 0%를 빼고 6칸을 넘지 않는다', () => {
