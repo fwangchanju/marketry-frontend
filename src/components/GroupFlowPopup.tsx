@@ -10,9 +10,10 @@ import { LoadNote } from '@/components/LoadState'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import type { HeatmapItem } from '@/types/api'
 import { appConfirm } from '@/utils/appDialogBus'
+import { priceNumber, type CurrencyUnit } from '@/utils/currencyUnit'
 import { flowShape, type DayFlow, type FlowSeries } from '@/utils/dayFlow'
 import { currentPriceLabel } from '@/utils/flowPriceLabels'
-import { toPctSigned, toVolume } from '@/utils/format'
+import { toPctSigned } from '@/utils/format'
 import { resolveHeatmapColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 
 const LEVEL_KINDS: BadgeKind[] = ['대분류', '중분류', '소분류']
@@ -38,7 +39,7 @@ export interface GroupFlowTarget {
 
 // MAP의 그룹·종목을 우클릭하면 뜨는 창 — 그룹의 하루 선과 그룹 안 모든 종목의 선·가격·등락률. 종목은 같은 창에서 목록만 뺀다.
 // GRAPH에서는 선 위에 또 선이 겹쳐 정신없어서 뺐다(2026-12-26 사용자 결정).
-export default function GroupFlowPopup({ target, series, flow, flowState, onRetry, startLabel, endLabel, slotCount, valueText, valueOf, colorScale, summary, prices, onExclude, onOpenChart, onClose }: {
+export default function GroupFlowPopup({ target, series, flow, flowState, onRetry, startLabel, endLabel, slotCount, valueText, valueOf, colorScale, summary, prices, currencyUnit, onExclude, onOpenChart, onClose }: {
   target: GroupFlowTarget
   series: FlowSeries | undefined
   flow: DayFlow | null
@@ -55,6 +56,7 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   summary?: readonly string[]
   // 종목 창에서 그래프 위에 적을 현재가와 전일종가.
   prices?: { current: number; last: number }
+  currencyUnit: CurrencyUnit
   // 제외할 수 없는 그룹이면 넘기지 않는다.
   onExclude?: () => void
   // 있으면 제목 줄 오른쪽에 차트 아이콘을 둔다(종목 창).
@@ -109,7 +111,7 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
       {summary && <p className="m-0 mt-1 flex flex-wrap justify-between gap-x-2 pl-1 text-xs tabular-nums text-ui-muted">{summary.map(text => <span key={text} className="whitespace-nowrap">{text}</span>)}</p>}
       <div className="mt-2 flex">
         {/* 전일 종가는 점선이 시작하는 왼쪽에 적는다. 자리는 숫자 길이만큼만 쓴다. */}
-        {prices && <span className="relative mr-1.5 self-start whitespace-nowrap text-xs tabular-nums text-ui-muted" style={{ top: shape ? CHART_PAD + (shape.zeroY / 100) * CHART_HEIGHT : 0, transform: 'translateY(-50%)', visibility: shape ? undefined : 'hidden' }}>{toVolume(prices.last)}</span>}
+        {prices && <span className="relative mr-1.5 self-start whitespace-nowrap text-xs tabular-nums text-ui-muted" style={{ top: shape ? CHART_PAD + (shape.zeroY / 100) * CHART_HEIGHT : 0, transform: 'translateY(-50%)', visibility: shape ? undefined : 'hidden' }}>{priceNumber(prices.last, currencyUnit)}</span>}
         {/* 시각의 가운데를 선의 양 끝에 맞춘다(2026-12-26 사용자 결정). 선은 끝점 자리 6px을 비우므로 오른쪽 여백이 6px 작다. */}
         <div className={`min-w-0 flex-1 ${prices ? '' : 'ml-[11px]'}`}>
           <div className="relative mr-[5px] flex h-[124px] items-center justify-center">
@@ -136,7 +138,7 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
                   // 선 위에 겹쳐도 읽히게 창 바탕색으로 두른다.
                   textShadow: '0 0 2px var(--ui-panel), 0 0 2px var(--ui-panel), 0 0 3px var(--ui-panel)',
                 }}
-              >{toVolume(prices.current)}</span>
+              >{priceNumber(prices.current, currencyUnit)}</span>
             )}
           </div>
           <div className="mr-[11px] mt-1 flex justify-between text-xs tabular-nums text-ui-muted">
@@ -150,7 +152,7 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
           <li key={item.stockCode} className={`${DROPDOWN_SNAP_ITEM_CLASS} flex h-[36px] items-center gap-2 border-t border-ui-border pr-1`}>
             <span className="min-w-0 flex-1 truncate pl-1">{item.stockName}</span>
             {flowState !== 'empty' && <span className="h-full w-[140px] shrink-0"><FlowLine series={flow?.changeRates[item.stockCode]} slotCount={slotCount} upColor={upInk} downColor={downInk} /></span>}
-            <span className="w-[84px] shrink-0 text-right tabular-nums">{toVolume(item.currentPrice)}</span>
+            <span className="w-[84px] shrink-0 text-right tabular-nums">{priceNumber(item.currentPrice, currencyUnit)}</span>
             <span className="w-[58px] shrink-0 text-right font-bold tabular-nums" style={{ color: inkOf(value) }}>{toPctSigned(value, 1)}</span>
           </li>
         ))}

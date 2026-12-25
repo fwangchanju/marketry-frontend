@@ -300,6 +300,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
         popup={popup}
         node={node}
         market={market.id}
+        currencyUnit={currencyUnit}
         range={flowRange}
         excludedSectorIds={sectorExclusion.excludedIds}
         excludedTiers={valueRange.excluded}
