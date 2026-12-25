@@ -1,23 +1,6 @@
-import type { HeatmapSectorNode } from '@/types/api'
 import type { FlowSeries } from '@/utils/dayFlow'
 
 // PC GRAPH 선 그래프의 자세히 칸(고른 그룹의 큰 선 그래프)의 계산. 그리기는 FlowCompareChart와 GraphDetail이 한다.
-
-// 고른 그룹에서 하위 그룹으로 들어간 길. 자료를 새로 받아 사라진 그룹이 있으면 남은 데까지만 간다. 첫 항목은 늘 고른 그룹이다.
-export function detailNodes(root: HeatmapSectorNode, path: readonly number[]): HeatmapSectorNode[] {
-  const nodes = [root]
-  for (const id of path) {
-    const next = nodes[nodes.length - 1].children.find(child => child.sectorId === id)
-    if (!next) break
-    nodes.push(next)
-  }
-  return nodes
-}
-
-// 하위 그룹 목록을 보일 그룹까지의 길. 맨 아래 그룹으로 들어가면 목록을 비우지 않고 한 단계 위의 목록(같은 단계 그룹들)을 그대로 둔다.
-export function subgroupListPath(nodes: readonly HeatmapSectorNode[], hasChildren: (node: HeatmapSectorNode) => boolean): HeatmapSectorNode[] {
-  return nodes.length > 1 && !hasChildren(nodes[nodes.length - 1]) ? nodes.slice(0, -1) : [...nodes]
-}
 
 const TICK_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50]
 const MAX_TICKS = 6
@@ -71,6 +54,12 @@ export function timeTicks(labels: readonly string[], xOf: (slot: number) => numb
     if (slot !== 0 && xOf(slot) > maxX) return
     ticks.push(slot)
   })
+  // 마감 시각(한국 20:00)은 늘 적는다. 자리가 좁으면 바로 앞의 시각을 뺀다.
+  const last = labels.length - 1
+  if (last > 0 && labels[last].endsWith(':00') && Math.abs(xOf(last) - maxX) < 1 && ticks[ticks.length - 1] !== last) {
+    if (ticks.length > 1) ticks.pop()
+    ticks.push(last)
+  }
   return ticks
 }
 

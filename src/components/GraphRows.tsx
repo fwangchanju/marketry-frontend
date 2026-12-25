@@ -1,11 +1,13 @@
 import { GRAPH_NAME_CELL_CLASS, GRAPH_NAME_TEXT_CLASS } from '@/components/graphNameStyle'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { ChevronRightIcon } from '@/components/icons/AppIcons'
 import FlowCursor from '@/components/FlowCursor'
 import FlowLine from '@/components/FlowLine'
 import FlowWithValue from '@/components/FlowWithValue'
 import type { RankColumnItem } from '@/utils/rankItems'
+import GraphPickDot from '@/components/GraphPickDot'
 import RankBarTrack from '@/components/RankBarTrack'
+import ScrollArea from '@/components/ScrollArea'
 import type { FlowSeries } from '@/utils/dayFlow'
 import { FRAME_BADGE_CLASS, type frameBadgeStyle } from '@/utils/frameBadge'
 import { resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
@@ -28,13 +30,15 @@ export interface GraphRow {
 }
 
 // PC GRAPH의 한 칸(그룹 또는 그룹 내 상위·하위종목). 막대와 선 모두 두 칸의 같은 줄이 나란히 오도록 줄 높이를 똑같이 나눈다.
-export default function GraphRows({ title, badge, action, rows, hasNext = false, className = 'flex-1', pickedKey = null, pinnedKey, hoveredKey, onHover, view, slotCount, colorScale, highlightColor, applyAxisBreak, unit }: {
+export default function GraphRows({ title, badge, action, rows, hasNext = false, className = 'flex-1', scroll, pickedKey = null, pinnedKey, hoveredKey, onHover, view, slotCount, colorScale, highlightColor, applyAxisBreak, unit }: {
   title: string
   badge: ReturnType<typeof frameBadgeStyle>
   action?: ReactNode
   rows: GraphRow[]
   // 오른쪽에 칸이 더 있으면 칸 사이 24px을 줄 안쪽 여백으로 넣는다. 밝아진 줄이 칸 사이에서 끊기지 않는다.
   hasNext?: boolean
+  // 줄 높이와 목록 높이를 정해 두고 넘치는 줄은 스크롤한다. 없으면 줄이 칸의 높이를 나눠 채운다.
+  scroll?: { rowHeight: number; listHeight: number }
   // 칸의 너비.
   className?: string
   // 오른쪽에 크게 보이는 그룹의 줄. 자세히 칸이 없으면 null이다.
@@ -53,7 +57,74 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
   applyAxisBreak: boolean
 }) {
   const axis = buildRankAxis(rows.flatMap(row => (row.item ? [row.item] : [])), applyAxisBreak)
+  // 스크롤하는 목록은 고른 줄을 동그라미로 보인다. 동그라미와 이름 칸을 더한 폭은 그대로라 선의 자리가 바뀌지 않는다.
+  const nameWidth = scroll ? 'w-[112px]' : 'w-[134px]'
+  const rowStyle = scroll && { height: scroll.rowHeight }
   const reservedWidth = VALUE_WIDTH + (axis.hasBreak ? RANK_AXIS_BREAK_GAP_PX : 0)
+  const viewportRef = useRef<HTMLDivElement>(null)
+  // 차트나 지도에 다녀와서 보던 그룹이 목록 밖에 있으면 보이는 데까지 내린다.
+  useEffect(() => {
+    const viewport = viewportRef.current
+    const row = pickedKey === null ? null : viewport?.querySelector(`[data-graph-row="${CSS.escape(pickedKey)}"]`)
+    if (!viewport || !row) return
+    const view = viewport.getBoundingClientRect()
+    const { top, bottom } = row.getBoundingClientRect()
+    if (bottom > view.bottom) viewport.scrollTop += bottom - view.bottom
+    else if (top < view.top) viewport.scrollTop -= view.top - top
+  }, [pickedKey])
+  const list = (
+    <div data-flow-list className="relative flex min-h-0 flex-1 flex-col" onMouseLeave={() => onHover(null)}>
+      {rows.map(row => {
+        const { item } = row
+        const rowClass = `relative flex ${scroll ? 'shrink-0' : 'max-h-[46px] min-h-[26px] flex-1'} items-center ${scroll ? 'gap-2' : 'gap-3'} border-t border-ui-white/10 text-base ${hasNext ? 'pr-6' : ''}`
+        if (item === null) return <div key={row.key} className={rowClass} style={rowStyle} onMouseEnter={() => onHover(null)} />
+        if (item.hiddenCount !== undefined) return <div key={row.key} className={`${rowClass} text-ui-muted`} style={rowStyle} onMouseEnter={() => onHover(null)}>{scroll && <GraphPickDot isSelected={false} isPickable={false} />}<span role="img" aria-label={item.sectorName} className={`${nameWidth} shrink-0 px-1 font-bold ${GRAPH_NAME_TEXT_CLASS}`}>⋮</span></div>
+        const nameClass = `min-w-0 max-w-full truncate px-1 font-bold ${GRAPH_NAME_TEXT_CLASS}`
+        const nameColor = item.isReference ? highlightColor : 'var(--ui-white)'
+        return (
+          <div
+            key={row.key}
+            data-graph-row={row.key}
+            className={`${rowClass} ${pinnedKey === row.key || hoveredKey === row.key ? 'bg-ui-white/10' : ''} ${row.onPick ? 'cursor-pointer' : ''}`}
+            style={rowStyle}
+            onMouseEnter={() => onHover(row.key)}
+            onClick={row.onPick}
+            onContextMenu={row.onOpenMenu && (event => {
+              event.preventDefault()
+              row.onOpenMenu?.({ x: event.clientX, y: event.clientY })
+            })}
+          >
+            {scroll && <GraphPickDot isSelected={pickedKey === row.key} isPickable={row.onPick !== undefined} />}
+            <div className={`flex ${nameWidth} shrink-0 ${GRAPH_NAME_CELL_CLASS}`}>
+              {row.onSelect ? (
+                <button type="button" onClick={event => { event.stopPropagation(); row.onSelect?.() }} className={`${nameClass} cursor-pointer appearance-none border-0 bg-transparent hover:bg-ui-white/35 focus-visible:outline focus-visible:outline-ui-white`} style={{ color: nameColor }}>{item.sectorName}</button>
+              ) : (
+                <span className={nameClass} style={{ color: nameColor }}>{item.sectorName}</span>
+              )}
+            </div>
+            {view === 'bar' ? (
+              <div className="relative h-[60%] max-h-[26px] min-w-0 flex-1">
+                <RankBarTrack unit={unit} item={item} bar={axis.barOf(item)} reservedWidth={reservedWidth} highlightColor={highlightColor} colorScale={colorScale} decimalPlaces={DECIMALS} />
+              </div>
+            ) : (
+              <FlowWithValue size="graph" value={item.value} colorScale={colorScale}>
+                <FlowCell label={`${item.sectorName} 크게 보기`} isPicked={pickedKey === row.key} isPickable={row.onPick !== undefined}>
+                  <FlowLine
+                    series={row.series}
+                    slotCount={slotCount}
+                    upColor={item.isReference ? highlightColor : resolveHeatmapExtremeColor(1, colorScale)}
+                    downColor={item.isReference ? highlightColor : resolveHeatmapExtremeColor(-1, colorScale)}
+                  />
+                </FlowCell>
+              </FlowWithValue>
+            )}
+            {hasNext && !item.isReference && <ChevronRightIcon className="pointer-events-none absolute top-1/2 right-1 h-4 w-4 -translate-y-1/2 text-ui-muted" aria-hidden="true" />}
+          </div>
+        )
+      })}
+      {view === 'flow' && <FlowCursor />}
+    </div>
+  )
   return (
     <section aria-label={title} className={`flex min-w-0 flex-col ${className}`}>
       {/* 배지 높이는 경로 줄(PathBar, 28px)과 같은 자리다. 아래 줄들은 32px 아래에서 시작한다. */}
@@ -61,55 +132,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
         <h2 className={badge.badgeClassName ?? FRAME_BADGE_CLASS} style={badge.badgeStyle}>{title}</h2>
         {action}
       </div>
-      <div data-flow-list className="relative flex min-h-0 flex-1 flex-col" onMouseLeave={() => onHover(null)}>
-        {rows.map(row => {
-          const { item } = row
-          const rowClass = `relative flex max-h-[46px] min-h-[26px] flex-1 items-center gap-3 border-t border-ui-white/10 text-base ${hasNext ? 'pr-6' : ''}`
-          if (item === null) return <div key={row.key} className={rowClass} onMouseEnter={() => onHover(null)} />
-          if (item.hiddenCount !== undefined) return <div key={row.key} className={`${rowClass} text-ui-muted`} onMouseEnter={() => onHover(null)}><span role="img" aria-label={item.sectorName} className={`w-[134px] shrink-0 px-1 font-bold ${GRAPH_NAME_TEXT_CLASS}`}>⋮</span></div>
-          const nameClass = `min-w-0 max-w-full truncate px-1 font-bold ${GRAPH_NAME_TEXT_CLASS}`
-          const nameColor = item.isReference ? highlightColor : 'var(--ui-white)'
-          return (
-            <div
-              key={row.key}
-              data-graph-row={row.key}
-              className={`${rowClass} ${pickedKey === row.key ? 'bg-[var(--brand)]/20' : pinnedKey === row.key || hoveredKey === row.key ? 'bg-ui-white/10' : ''} ${row.onPick ? 'cursor-pointer' : ''}`}
-              onMouseEnter={() => onHover(row.key)}
-              onClick={row.onPick}
-              onContextMenu={row.onOpenMenu && (event => {
-                event.preventDefault()
-                row.onOpenMenu?.({ x: event.clientX, y: event.clientY })
-              })}
-            >
-              <div className={`flex w-[134px] shrink-0 ${GRAPH_NAME_CELL_CLASS}`}>
-                {row.onSelect ? (
-                  <button type="button" onClick={event => { event.stopPropagation(); row.onSelect?.() }} className={`${nameClass} cursor-pointer appearance-none border-0 bg-transparent hover:bg-ui-white/35 focus-visible:outline focus-visible:outline-ui-white`} style={{ color: nameColor }}>{item.sectorName}</button>
-                ) : (
-                  <span className={nameClass} style={{ color: nameColor }}>{item.sectorName}</span>
-                )}
-              </div>
-              {view === 'bar' ? (
-                <div className="relative h-[60%] max-h-[26px] min-w-0 flex-1">
-                  <RankBarTrack unit={unit} item={item} bar={axis.barOf(item)} reservedWidth={reservedWidth} highlightColor={highlightColor} colorScale={colorScale} decimalPlaces={DECIMALS} />
-                </div>
-              ) : (
-                <FlowWithValue size="graph" value={item.value} colorScale={colorScale}>
-                  <FlowCell label={`${item.sectorName} 크게 보기`} isPicked={pickedKey === row.key} isPickable={row.onPick !== undefined}>
-                    <FlowLine
-                      series={row.series}
-                      slotCount={slotCount}
-                      upColor={item.isReference ? highlightColor : resolveHeatmapExtremeColor(1, colorScale)}
-                      downColor={item.isReference ? highlightColor : resolveHeatmapExtremeColor(-1, colorScale)}
-                    />
-                  </FlowCell>
-                </FlowWithValue>
-              )}
-              {hasNext && !item.isReference && <ChevronRightIcon className="pointer-events-none absolute top-1/2 right-1 h-4 w-4 -translate-y-1/2 text-ui-muted" aria-hidden="true" />}
-            </div>
-          )
-        })}
-        {view === 'flow' && <FlowCursor />}
-      </div>
+      {scroll ? <div className="relative shrink-0" style={{ height: scroll.listHeight }}><ScrollArea overlay viewportRef={viewportRef} scrollLabel={`${title} 목록`} className="h-full" contentClassName="min-h-full">{list}</ScrollArea></div> : list}
     </section>
   )
 }

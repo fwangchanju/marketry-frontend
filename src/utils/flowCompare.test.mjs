@@ -1,25 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createFlowSlotStore, detailNodes, flowScale, lastPointAt, spreadLabels, subgroupListPath, timeTicks } from './flowCompare.ts'
-
-const node = (sectorId, children = []) => ({ sectorId, sectorName: String(sectorId), children, items: [] })
-
-test('하위 그룹으로 들어간 길을 따라가고, 사라진 그룹에서 멈춘다', () => {
-  const root = node(1, [node(2, [node(3)])])
-  assert.deepEqual(detailNodes(root, []).map(item => item.sectorId), [1])
-  assert.deepEqual(detailNodes(root, [2, 3]).map(item => item.sectorId), [1, 2, 3])
-  assert.deepEqual(detailNodes(root, [2, 9]).map(item => item.sectorId), [1, 2])
-})
-
-test('맨 아래 그룹에서는 한 단계 위의 하위 그룹 목록을 그대로 둔다', () => {
-  const root = node(1, [node(2, [node(3)]), node(4)])
-  const listOf = path => subgroupListPath(detailNodes(root, path), item => item.children.length > 0).map(item => item.sectorId)
-  assert.deepEqual(listOf([]), [1])
-  assert.deepEqual(listOf([2]), [1, 2])
-  assert.deepEqual(listOf([2, 3]), [1, 2])
-  assert.deepEqual(listOf([4]), [1])
-  assert.deepEqual(subgroupListPath([node(9)], () => false).map(item => item.sectorId), [9])
-})
+import { createFlowSlotStore, flowScale, lastPointAt, spreadLabels, timeTicks } from './flowCompare.ts'
 
 test('범위에는 늘 0%가 있고 눈금은 0%를 빼고 6칸을 넘지 않는다', () => {
   const up = flowScale([[1, 3], [null, 5]])
@@ -59,4 +40,12 @@ test('점선 칸은 바뀔 때만 알린다', () => {
   store.set(5)
   assert.equal(count, 2)
   assert.equal(store.get(), 5)
+})
+
+test('마감 시각은 자리가 좁으면 앞의 시각을 빼고 적는다', () => {
+  const labels = ['17:00', '18:00', '19:00', '20:00']
+  assert.deepEqual(timeTicks(labels, slot => slot * 40, 52, 120), [0, 3])
+  assert.deepEqual(timeTicks(labels, slot => slot * 60, 52, 180), [0, 1, 2, 3])
+  // 아직 축 끝에 오지 않은 장중 시각은 앞의 시각을 밀어내지 않는다.
+  assert.deepEqual(timeTicks(labels, slot => slot * 40, 52, 400), [0, 2])
 })
