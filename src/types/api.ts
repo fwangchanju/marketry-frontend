@@ -95,6 +95,8 @@ const HeatmapItemSchema = z.object({
   currentMarketValue: z.number().nullish(),
   // 기간 등락률에서만 프론트가 붙인다(서버는 보내지 않는다) — 종목 팝업의 가격 줄 이름. lastPrice는 기준가, currentPrice는 종료일의 종가(장중이면 현재가)다.
   rangeLabels: z.object({ base: z.string(), end: z.string() }).optional(),
+  // 미국 예탁증서(ADR)인지 — 미국 지도 트리를 만들 때 프론트가 붙인다(서버는 보내지 않는다).
+  isAdr: z.boolean().optional(),
 })
 export type HeatmapItem = z.infer<typeof HeatmapItemSchema>
 

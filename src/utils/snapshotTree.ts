@@ -49,7 +49,7 @@ function toItem(quote: MarketQuote, name: string, snapshotTime: string): Heatmap
 // 분류 목록과 종목 분류로 지도 트리를 만든다. 분류가 없거나 목록에 없는 값을 가진 종목은 미분류에 넣는다.
 // 내 기준(hidesUnassigned)은 한국처럼 분류가 없는 종목을 그리지 않는다. 미분류에는 회원이 직접 넣은 종목만 나온다(2026-12-06 사용자 결정). 그 시각에 시세가 없는 종목은 지도에 그리지 않는다.
 export function buildSnapshotTree(
-  stocks: readonly { code: string; name: string }[],
+  stocks: readonly { code: string; name: string; isAdr?: boolean }[],
   sectors: readonly SectorInfo[],
   classifications: Readonly<Record<string, Classification>>,
   names: Readonly<Record<string, string>>,
@@ -71,7 +71,7 @@ export function buildSnapshotTree(
   for (const stock of stocks) {
     const quote = quoteByCode.get(stock.code)
     if (!quote) continue
-    const item = toItem(quote, names[stock.code] ?? stock.name, snapshotTime)
+    const item = { ...toItem(quote, names[stock.code] ?? stock.name, snapshotTime), ...(stock.isAdr ? { isAdr: true } : {}) }
     const classification = classifications[stock.code]
     if (hidesUnassigned && !classification?.sector) continue
     let current = roots.find(root => root.sectorName === classification?.sector)

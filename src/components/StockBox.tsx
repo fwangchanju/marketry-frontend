@@ -8,6 +8,7 @@ import { LABEL_LINE_HEIGHT, fitStockLabelForZoom, pickZoomedLabel, stockFitBaseF
 import { currencySuffix, priceSuffix, type CurrencyUnit } from '@/utils/currencyUnit'
 import { useHeatmapLabelZoom } from '@/utils/heatmapLabelZoom'
 import { useIsHeatmapFocused } from '@/utils/heatmapFocus'
+import { withAdrLabel } from '@/utils/adrLabel'
 import { MAX_SCALE } from '@/utils/mapZoom'
 
 interface Props {
@@ -88,7 +89,7 @@ export default function StockBox({
   const isPinned = highlightedKey === stockKey
   const openStockPopup = (target: HTMLElement, tooltip = false, pointer?: { x: number; y: number }) => {
     onOpenPopup({
-      title: item.stockName,
+      title: withAdrLabel(item.stockName, item.isAdr),
       rows: [
         `등락률: ${toPctSignedGrouped(item.changeRate, decimalPlaces)}`,
         // 기간 등락률에서는 시작일의 기준가와 종료일의 종가(장중이면 현재가)를 보여 준다.
