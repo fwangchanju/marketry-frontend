@@ -8,15 +8,13 @@ import ScrollArea from '@/components/ScrollArea'
 import { useElementSize } from '@/hooks/useElementSize'
 import type { HeatmapItem, HeatmapSectorNode } from '@/types/api'
 import type { FlowSeries } from '@/utils/dayFlow'
-import type { FlowSlotStore } from '@/utils/flowCompare'
+import { fillRows, type FlowSlotStore } from '@/utils/flowCompare'
 import { FRAME_BADGE_CLASS, type frameBadgeStyle } from '@/utils/frameBadge'
 import { resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 
 const TITLE_HEIGHT = 32
 // 그룹 흐름과 그룹 내 종목 사이. 두 목록이 한 덩어리로 보이지 않게 띄운다(2026-12-25 사용자 결정).
 const LIST_GAP = 24
-const ROW_MIN = 26
-const ROW_MAX = 46
 
 interface DetailRow {
   key: string
@@ -77,9 +75,9 @@ export default function GraphDetail({ root, renderGroups, rowCount, badge, index
   // 넓은 것부터 지수, 그룹, 종목 순서다(2026-12-25 사용자 결정). 그룹의 색은 큰 그래프 끝의 이름표와 같다.
   const names = [...indexes, { key: group.key, name: group.name, color: group.value < 0 ? downColor : upColor }, ...others.slice(indexes.length)]
   const rowsHeight = Math.max(0, height - TITLE_HEIGHT - LIST_GAP)
-  const rowHeight = Math.min(ROW_MAX, Math.max(ROW_MIN, rowsHeight / Math.max(1, rowCount)))
+  const { rowHeight, rows } = fillRows(rowsHeight, rowCount)
   // 가운데 제목 한 줄을 뺀 나머지를 두 목록이 반씩 쓴다. 그룹이 적어도 칸의 자리와 크기는 그대로다.
-  const listRows = Math.max(4, Math.floor(rowsHeight / rowHeight + 0.01) - 1)
+  const listRows = rows - 1
   const groupListRows = Math.ceil(listRows / 2)
   return (
     <section ref={ref} aria-label={`${root.sectorName} 자세히`} data-graph-detail className="relative min-h-[320px] min-w-0 flex-1">

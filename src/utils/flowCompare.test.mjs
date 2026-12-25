@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createFlowSlotStore, flowScale, lastPointAt, spreadLabels, timeTicks } from './flowCompare.ts'
+import { createFlowSlotStore, flowScale, lastPointAt, spreadLabels, timeTicks, fillRows } from './flowCompare.ts'
 
 test('범위에는 늘 0%가 있고 눈금은 0%를 빼고 6칸을 넘지 않는다', () => {
   const up = flowScale([[1, 3], [null, 5]])
@@ -57,4 +57,16 @@ test('자료가 한 칸 빠져 조금 좁은 시간도 시각을 빼지 않는�
   assert.deepEqual(timeTicks(labels, slot => at[slot], 52, 400), [0, 1, 2, 3, 4])
   // 첫 시각이 정각이 아니면 바로 뒤 정각과 겹치지 않게 뺀다.
   assert.deepEqual(timeTicks(['09:30', '10:00', '11:00', '12:00'], slot => [0, 27, 82, 137][slot], 52, 400), [0, 2, 3])
+})
+
+test('목록의 줄은 그룹 수와 창 높이에 관계없이 아래까지 찬다', () => {
+  for (const height of [264, 589, 722, 852, 872, 1072, 1400]) {
+    for (const rowCount of [1, 9, 18, 30, 60, 150]) {
+      const { rowHeight, rows } = fillRows(height, rowCount)
+      assert.ok(Math.abs(rowHeight * rows - height) < 0.001)
+      assert.ok(rowHeight >= 26 && rowHeight <= 46.5, `${height}/${rowCount}: ${rowHeight}`)
+    }
+  }
+  assert.equal(fillRows(872, 9).rows, 19)
+  assert.equal(fillRows(722, 18).rows, 18)
 })
