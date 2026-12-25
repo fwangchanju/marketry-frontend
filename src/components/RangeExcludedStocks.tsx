@@ -1,3 +1,4 @@
+import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import { useRef, useState } from 'react'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import ToolbarPopup from '@/components/ToolbarPopup'
@@ -65,7 +66,7 @@ export default function RangeExcludedStocks({ excludedStocks, chartMarket }: Pro
             triggerRef={rootRef}
             popupRef={popupRef}
             ariaLabel="제외 종목"
-            className="w-60 whitespace-normal rounded-md border border-ui-border bg-[var(--ui-panel)] p-2 text-sm font-normal tracking-normal text-ui-white shadow-xl"
+            className={`w-60 whitespace-normal ${POPUP_FRAME_CLASS} p-2 text-sm font-normal tracking-normal`}
           >
             {/* 툴바 팝업 머리줄 공통 양식(PopupHeader): 사방 8px, 영문 머리줄과 구분선, 글자는 왼쪽 16px에서 시작, 아래 구분선도 머리줄 구분선과 같은 길이(2026-11-27 사용자 지시). */}
             <PopupHeader>EXCLUDED</PopupHeader>

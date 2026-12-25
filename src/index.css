@@ -14,7 +14,8 @@
   --color-ui-white: var(--ui-white);
   --color-ui-on-dark: var(--ui-on-dark);
   --color-ui-on-light: var(--ui-on-light);
-  --color-ui-popup: var(--ui-popup);
+  --color-ui-cream: var(--ui-cream);
+  --color-ui-popup-field: var(--ui-popup-field);
   --color-ui-popup-border: var(--ui-popup-border);
   --color-ui-control: var(--ui-control);
   --color-ui-control-hover: var(--ui-control-hover);
@@ -356,9 +357,23 @@
   --ui-on-dark: #ffffff; /* 청록·데이터 색처럼 어두운 바탕 위 글자 — 야간·주간 공통 */
   --ui-on-light: #1a1a1a; /* 밝은 데이터 색 바탕 위 글자 — 야간·주간 공통 */
   --ui-data-text-mix: 100%; /* 막대 옆 값·강조 글자에 어두운 색을 섞는 정도 — 야간은 원색 그대로, 주간은 아래에서 낮춘다 */
-  --ui-popup: #fff8e7;
   --status-error: #c47b5a;
   --status-success: var(--brand);
+
+  --ui-cream: #fff8e7; /* 크림 — 팝업 바탕과 배너 바탕의 원색 */
+
+  /* ── 팝업 색 ── 뜨는 창 전체(팝업·드롭다운·달력·말풍선·스크린샷 창, PC·MOBILE)의 색은 이 묶음만 고친다(2026-12-25 사용자 결정).
+     바탕을 어둡게 바꾸면 글자·보충 글자·입력칸·강조색도 함께 밝게 바꾼다. 선·호버·스크롤바는 글자색에서 저절로 나온다. */
+  --ui-popup: var(--ui-cream); /* 바탕 */
+  --ui-popup-ink: #1a1a1a; /* 글자 */
+  --ui-popup-muted: #7f7f7f; /* 보충 문구 */
+  --ui-popup-field: #fffdf8; /* 입력칸·고른 칸 */
+  --ui-popup-button: var(--ui-control-hover); /* 회색 버튼 — 평소 옅게, 올리면 짙게(2026-12-25 사용자 결정, 팝업 밖과 반대) */
+  --ui-popup-button-hover: var(--ui-control);
+  --ui-popup-accent: var(--brand-surface); /* 청록 글자·선·체크 */
+  --ui-popup-purple: #6f51a3; /* 애프터마켓·특별 회원 글자 */
+  --ui-popup-yellow: #a88a00; /* 프리마켓 점 */
+  --ui-popup-error: var(--status-error-ink); /* 오류 글자 */
 
   /* 무채색 단계 — 검정 계열(background·surface·panel)은 위 원색이고, 흰 계열은 설정창 회색(panel)에 흰색을 퍼센트 단계(20·35·90)로 섞어 만든다.
      같은 색이 다른 이름으로 필요하면 별칭으로만 둔다(새 값을 만들지 않는다). */
@@ -368,7 +383,6 @@
   --ui-border: var(--ui-control);
   --ui-selection: var(--ui-text);
   --ui-popup-border: var(--ui-control);
-  --ui-popup-muted: color-mix(in srgb, var(--ui-panel) 60%, var(--ui-white)); /* 흰 40 — 크림색 팝업·툴팁의 보충 문구 글자(2026-12-16 사용자 결정) */
   /* 밝은 회색 버튼(창의 닫기·취소 등, 바탕 --ui-selection)의 올림 — 흰 90 칸을 패널 쪽으로 30% 섞는다(2026-12-06 사용자 결정). */
   --ui-selection-hover: color-mix(in srgb, var(--ui-selection) 70%, var(--ui-panel));
 
@@ -1312,12 +1326,43 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 *::-webkit-scrollbar { width: 6px; height: 6px; }
 *::-webkit-scrollbar-track { background: color-mix(in srgb, var(--ui-white) 10%, transparent); border-radius: 3px; }
 *::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ui-white) 35%, transparent); border: 0; border-radius: 3px; }
-/* 크림색 우클릭 창의 목록 — 흰색 스크롤바는 묻혀서 창의 회색 글자색을 쓴다(2026-12-25 사용자 결정).
-   표준 속성(scrollbar-width·color)이 있으면 맥은 스크롤할 때만 막대를 띄우므로, 아래에 종목이 더 있는 것이 늘 보이게 되돌린다. */
-.popup-scroll-list { scrollbar-color: var(--ui-popup-muted) color-mix(in srgb, var(--ui-popup-muted) 20%, transparent); }
-@supports selector(::-webkit-scrollbar) { .popup-scroll-list { scrollbar-width: auto; scrollbar-color: auto; } }
-.popup-scroll-list::-webkit-scrollbar-track { background: color-mix(in srgb, var(--ui-popup-muted) 20%, transparent); }
-.popup-scroll-list::-webkit-scrollbar-thumb { background: var(--ui-popup-muted); }
+/* 팝업 안에서는 평소 색 이름이 위의 "팝업 색"을 가리킨다. 틀은 components/popupStyle.ts다. */
+:root { --on-dark-muted: color-mix(in srgb, var(--ui-on-dark) 75%, var(--brand-surface)); --on-dark-purple: color-mix(in srgb, var(--sub-purple) 50%, var(--ui-on-dark)); }
+.popup-theme {
+  --ui-panel: var(--ui-popup);
+  --ui-white: var(--ui-popup-ink);
+  --ui-text: var(--ui-popup-ink);
+  --text: var(--ui-popup-ink);
+  --ui-muted: var(--ui-popup-muted);
+  --ui-border: color-mix(in srgb, var(--ui-popup-ink) 15%, transparent);
+  --panel-gray: color-mix(in srgb, var(--ui-popup-ink) 50%, transparent);
+  --brand: var(--ui-popup-accent);
+  --accent: var(--ui-popup-accent);
+  --accent-light: var(--ui-popup-accent);
+  --sub-purple: var(--ui-popup-purple);
+  --sub-yellow: var(--ui-popup-yellow);
+  --status-error-ink: var(--ui-popup-error);
+  --status-error-text: var(--ui-popup-error);
+}
+.popup-theme :is(button, a) { --ui-control: var(--ui-popup-button); --ui-control-hover: var(--ui-popup-button-hover); }
+/* 팝업 안의 청록·짙은 회색 칸 위 글자는 흰색으로 돌린다. */
+.popup-theme :is(.bg-brand-surface, .bg-\[var\(--brand-surface\)\], .bg-ui-control, .bg-\[var\(--ui-control\)\]) {
+  --ui-white: var(--ui-on-dark);
+  --ui-text: var(--ui-on-dark);
+  --text: var(--ui-on-dark);
+  --ui-muted: var(--on-dark-muted);
+  --sub-purple: var(--on-dark-purple);
+}
+/* 맥은 표준 속성(scrollbar-width·color)이 있으면 스크롤할 때만 막대를 띄운다. 팝업은 아래에 더 있는 것이 늘 보이게 되돌린다. */
+@supports selector(::-webkit-scrollbar) { .popup-theme :not(.scroll-area-viewport) { scrollbar-width: auto; scrollbar-color: auto; } }
+.popup-theme ::-webkit-scrollbar-track { background: color-mix(in srgb, var(--ui-muted) 20%, transparent); }
+.popup-theme ::-webkit-scrollbar-thumb { background: var(--ui-muted); }
+.popup-theme .column-filter-options::-webkit-scrollbar-track { background: transparent; } /* 항목이 적어도 막대 자리가 늘 있는 목록 */
+/* 체크 칸 — 비었을 때는 입력칸 바탕에 테두리, 고르면 강조색에 바탕색 체크다. */
+.popup-theme .thin-check { border: 1px solid var(--ui-muted); background-color: var(--ui-popup-field); }
+.popup-theme .thin-check:checked { border-color: var(--brand); background: var(--brand); display: grid; place-content: center; }
+.popup-theme .thin-check:checked::before { content: ''; width: 0.3em; height: 0.6em; margin-top: -0.12em; border: solid var(--ui-popup); border-width: 0 0.14em 0.14em 0; transform: rotate(45deg); }
+.popup-theme .thin-check:indeterminate { background: linear-gradient(var(--brand), var(--brand)) center / 50% 50% no-repeat var(--ui-popup-field); }
 
 /* 독립 실행 버튼·회색 칩의 호버. 선택형 버튼은 settings-choice-hover에서 상태에 따라 제어한다. */
 .settings-chip-hover:not(:disabled):hover {

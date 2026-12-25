@@ -1,3 +1,4 @@
+import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import { useRef, useState, type ReactNode } from 'react'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import type { ChangeRateChoice } from '@/api/heatmap'
@@ -9,8 +10,7 @@ import ToolbarChip from '@/components/ToolbarChip'
 import ToolbarPopup from '@/components/ToolbarPopup'
 import PopupHeader, { PopupListDot } from '@/components/PopupHeader'
 import { POPUP_ROW_IDLE_CLASS, POPUP_ROW_SELECTED_CLASS } from '@/components/popupHeaderStyle'
-import { dropdownPanelClass } from '@/components/dropdownStyle'
-import { useMobileToolbar } from '@/components/MobileToolbarContext'
+import { DROPDOWN_PANEL_CLASS } from '@/components/dropdownStyle'
 import { SessionGuideTable } from '@/components/MarketSessionChip'
 import { useTouchSlideSelect } from '@/hooks/useTouchSlideSelect'
 
@@ -73,7 +73,7 @@ export function TradingSessionChip({ session: sessionOverride }: { session?: Tra
           triggerRef={rootRef}
           popupRef={popupRef}
           ariaLabel="시장 시간대 안내"
-          className="w-max rounded-md border border-ui-border bg-[var(--ui-panel)] p-2 text-sm font-normal tracking-normal text-ui-white shadow-xl"
+          className={`w-max ${POPUP_FRAME_CLASS} p-2 text-sm font-normal tracking-normal`}
         >
           <PopupHeader>SESSION</PopupHeader>
           {/* 일본·미국과 같은 공통 표를 쓴다. 장 마감 줄은 안내하지 않는다. */}
@@ -98,7 +98,6 @@ export function ChangeRateModeSelector({ basis, lockedChoices, onChange }: {
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const slideSelect = useTouchSlideSelect()
-  const { isMobile } = useMobileToolbar()
   const rootRef = useRef<HTMLSpanElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
   const options = CHANGE_RATE_OPTIONS.map(option => ({ ...option, locked: lockedChoices.includes(option.value) }))
@@ -128,7 +127,7 @@ export function ChangeRateModeSelector({ basis, lockedChoices, onChange }: {
           popupRef={popupRef}
           ariaLabel="등락률 기준 선택"
           gapPx={6}
-          className={`w-max overflow-hidden ${dropdownPanelClass(isMobile)} p-2 text-sm font-normal tracking-normal`}
+          className={`w-max overflow-hidden ${DROPDOWN_PANEL_CLASS} p-2 text-sm font-normal tracking-normal`}
         >
           {/* 세션 팝업과 같은 툴바 팝업 양식: 사방 8px 여백, 머리줄·항목 글자는 왼쪽 16px에서 시작. 항목 줄만 -mx-2로 양 끝까지 늘려 선택·올림 바탕을 줄 전체로 깐다. 줄 앞에는 회색 점(2026-11-27 사용자 결정). */}
           <PopupHeader>BASIS</PopupHeader>

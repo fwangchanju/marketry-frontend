@@ -1,3 +1,4 @@
+import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CalendarIcon } from '@/components/icons/AppIcons'
@@ -144,7 +145,7 @@ export default function BannerDatePicker({
             overflowY: popupBounds ? 'auto' : undefined,
             visibility: popupBounds?.visible === false ? 'hidden' : undefined,
           }}
-          className="z-50 rounded-md border border-ui-border bg-ui-panel p-2 text-sm font-normal tracking-normal text-ui-white shadow-xl"
+          className={`z-50 ${POPUP_FRAME_CLASS} p-2 text-sm font-normal tracking-normal`}
           onClick={event => event.stopPropagation()}
         >
           <div className="mb-2 flex justify-center border-b border-ui-border pb-2">

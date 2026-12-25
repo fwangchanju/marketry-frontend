@@ -1,3 +1,4 @@
+import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import KindBadge, { type BadgeKind } from '@/components/KindBadge'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { CandleIcon, ChevronRightIcon } from '@/components/icons/AppIcons'
@@ -85,7 +86,6 @@ const POPUP_MARGIN = 8
 // MOBILE 팝업의 너비는 종목·업종, 시장, 내용 길이, 화면 확대와 관계없이 늘 같다. 높이는 내용 줄 수를 따른다(2026-11-25 사용자 결정).
 // 이 값에 MOBILE_POPUP_SCALE을 곱한 너비로 보인다.
 const MOBILE_POPUP_WIDTH = 200
-const POPUP_BACKGROUND = 'var(--ui-popup)'
 
 interface PointerBounds {
   minLeft: number
@@ -267,7 +267,7 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
       <div
         ref={elRef}
         data-heatmap-popup
-        className={`invisible ${mobileEnlarged ? `absolute ${MOBILE_POPUP_Z_CLASS} box-border cursor-pointer` : 'fixed z-[9999] w-max break-words'} rounded-[9px] border-0 shadow-2xl select-none px-2 py-1 text-left text-base text-ui-background ${popup.tooltip ? 'pointer-events-none' : ''}`}
+        className={`invisible ${mobileEnlarged ? `absolute ${MOBILE_POPUP_Z_CLASS} box-border cursor-pointer` : 'fixed z-[9999] w-max break-words'} ${POPUP_FRAME_CLASS} border-0 select-none px-2 py-1 text-left text-base ${popup.tooltip ? 'pointer-events-none' : ''}`}
         onPointerDown={mobileEnlarged ? () => { pressedRef.current = true } : undefined}
         onClickCapture={mobileEnlarged ? event => {
           const pressed = pressedRef.current
@@ -280,7 +280,6 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
         // MOBILE에서는 팝업을 누르면 닫는다(길게 누르기 전의 모바일 동작 유지).
         onClick={mobileEnlarged ? onClose : undefined}
         style={{
-          backgroundColor: POPUP_BACKGROUND,
           // MOBILE은 루트 글자 크기가 80%라 rem 기반 text-base·text-sm이 12.8·11.2px로 줄어든다.
           // 공통 배율을 그 위에 곱하면 PC(16·14px)보다 여전히 작으므로, 원래 크기로 되돌린 뒤 배율을 적용한다.
           // 브라우저의 글자 자동 확대도 끈다. 고정 크기 안에서 줄이 바뀌지 않아야 한다.
@@ -342,7 +341,7 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
           {popup.rows.map((row, index) => (
             <div key={index}>{row}</div>
           ))}
-          {popup.note && <div className="text-[var(--ui-popup-muted)]">{popup.note}</div>}
+          {popup.note && <div className="text-ui-muted">{popup.note}</div>}
         </div>
       </div>
     </>

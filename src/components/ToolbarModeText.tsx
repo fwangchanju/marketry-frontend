@@ -5,7 +5,7 @@ import { useRef, useState } from 'react'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDownIcon } from '@/components/icons/AppIcons'
-import { dropdownPanelClass } from '@/components/dropdownStyle'
+import { DROPDOWN_PANEL_CLASS } from '@/components/dropdownStyle'
 import { useMobileToolbar } from '@/components/MobileToolbarContext'
 import MarketFlagIcon from '@/components/MarketFlagIcon'
 import { flagForPath } from '@/utils/marketFlag'
@@ -106,7 +106,7 @@ export default function ToolbarModeText({ label, showChevron = false, menu: allM
         {isMobile ? (
           // MOBILE은 화면 가운데 1.3배로 뜨는 툴바 팝업이라 BASIS·BOX SIZE와 같은 공통 양식을 쓴다: MARKET 머리줄, 사방 8px, 줄 앞 점, 지금 시장은 줄 전체 청록 바탕(2026-11-27 사용자 결정).
           // PC는 배지 아래로 펼쳐지는 드롭다운 메뉴라 아래 PC 모양(지금 시장 청록 바탕)을 그대로 둔다.
-          <div className={`w-max p-2 text-sm font-normal tracking-normal ${dropdownPanelClass(isMobile)}`}>
+          <div className={`w-max p-2 text-sm font-normal tracking-normal ${DROPDOWN_PANEL_CLASS}`}>
             <PopupHeader>MARKET</PopupHeader>
             <div role="listbox" aria-label="시장 목록" className="flex flex-col" {...slideSelect}>
               {menu.map(item => (
@@ -129,7 +129,7 @@ export default function ToolbarModeText({ label, showChevron = false, menu: allM
         <div
           role="listbox"
           aria-label="시장 목록"
-          className={`w-[110px] overflow-hidden text-sm font-normal tracking-normal ${dropdownPanelClass(isMobile)}`}
+          className={`w-[110px] overflow-hidden text-sm font-normal tracking-normal ${DROPDOWN_PANEL_CLASS}`}
           {...slideSelect}
         >
           {menu.map(item => (

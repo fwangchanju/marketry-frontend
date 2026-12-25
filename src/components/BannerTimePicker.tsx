@@ -1,3 +1,4 @@
+import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import { useCallback, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDownIcon, ClockIcon } from '@/components/icons/AppIcons'
@@ -74,7 +75,7 @@ export default function BannerTimePicker({
             overflowY: popupBounds ? popupBounds.maxHeight < POPUP_HEIGHT ? 'auto' : 'visible' : undefined,
             visibility: popupBounds?.visible === false ? 'hidden' : undefined,
           }}
-          className="z-50 rounded-md border border-ui-border bg-ui-panel p-3 text-sm text-ui-white shadow-xl"
+          className={`z-50 ${POPUP_FRAME_CLASS} p-3 text-sm`}
           onClick={event => event.stopPropagation()}
         >
           <div className="mb-2 font-medium">{label} 시각</div>

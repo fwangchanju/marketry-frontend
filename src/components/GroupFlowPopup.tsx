@@ -1,3 +1,4 @@
+import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import FlowLine from '@/components/FlowLine'
@@ -91,7 +92,7 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
     if (await appConfirm(`[${target.name}]\n${screenName}에서 제외하시겠습니까?`, { title: '그룹 제외' })) onExclude?.()
   }
   return createPortal(
-    <div ref={ref} role="dialog" aria-label={`${target.name} 그래프`} data-heatmap-popup onContextMenu={event => event.preventDefault()} className="invisible fixed z-[9999] max-w-[calc(100vw-16px)] select-none rounded-[9px] px-2.5 pb-2.5 pt-2 text-ui-surface shadow-2xl" style={{ width: GROUP_FLOW_POPUP_WIDTH, backgroundColor: 'var(--ui-popup)' }}>
+    <div ref={ref} role="dialog" aria-label={`${target.name} 그래프`} data-heatmap-popup onContextMenu={event => event.preventDefault()} className={`invisible fixed z-[9999] max-w-[calc(100vw-16px)] select-none ${POPUP_FRAME_CLASS} px-2.5 pb-2.5 pt-2`} style={{ width: GROUP_FLOW_POPUP_WIDTH }}>
       <div className="flex items-center gap-1.5 text-base font-bold">
         <KindBadge kind={target.level === 'stock' ? '종목' : LEVEL_KINDS[target.level - 1] ?? '그룹'} />
         <span className="min-w-0 truncate">{target.name}</span>
@@ -103,26 +104,26 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
           <CandleIcon className="h-4 w-4" aria-hidden="true" />
         </button>}
       </div>
-      {summary && <p className="m-0 mt-1 flex flex-wrap justify-between gap-x-2 pl-1 text-xs tabular-nums text-[var(--ui-popup-muted)]">{summary.map(text => <span key={text} className="whitespace-nowrap">{text}</span>)}</p>}
+      {summary && <p className="m-0 mt-1 flex flex-wrap justify-between gap-x-2 pl-1 text-xs tabular-nums text-ui-muted">{summary.map(text => <span key={text} className="whitespace-nowrap">{text}</span>)}</p>}
       {flowState !== 'none' && (
         <>
           <div className="mt-2 flex h-[124px] items-center justify-center">
             {flowState === 'ready' ? <FlowLine series={series} slotCount={slotCount} upColor={upInk} downColor={downInk} /> : (
-              <span className="flex items-center gap-2 text-sm text-[var(--ui-popup-muted)]">
+              <span className="flex items-center gap-2 text-sm text-ui-muted">
                 <LoadNote state={flowState} />
                 {flowState === 'error' && <button type="button" onClick={onRetry} className="cursor-pointer border-0 bg-transparent p-0 font-bold underline">다시 불러오기</button>}
               </span>
             )}
           </div>
-          <div className="mt-1 flex justify-between text-xs text-[var(--ui-popup-muted)]">
+          <div className="mt-1 flex justify-between text-xs text-ui-muted">
             <span>{startLabel}</span><span>{endLabel}</span>
           </div>
         </>
       )}
       {/* 한 줄 36px × 8 = 288px. 드롭다운처럼 줄 단위로 멈춰 마지막 줄이 잘리지 않는다. */}
-      {target.level !== 'stock' && <ul className={`popup-scroll-list m-0 mt-1.5 max-h-[288px] list-none p-0 text-sm ${DROPDOWN_SCROLL_CLASS}`}>
+      {target.level !== 'stock' && <ul className={`m-0 mt-1.5 max-h-[288px] list-none p-0 text-sm ${DROPDOWN_SCROLL_CLASS}`}>
         {stocks.map(({ item, value }) => (
-          <li key={item.stockCode} ref={item.stockCode === target.stockCode ? pickedRef : undefined} aria-current={item.stockCode === target.stockCode || undefined} className={`${DROPDOWN_SNAP_ITEM_CLASS} flex h-[36px] items-center gap-2 border-t border-black/15 pr-1 ${item.stockCode === target.stockCode ? 'bg-black/10 font-bold' : ''}`}>
+          <li key={item.stockCode} ref={item.stockCode === target.stockCode ? pickedRef : undefined} aria-current={item.stockCode === target.stockCode || undefined} className={`${DROPDOWN_SNAP_ITEM_CLASS} flex h-[36px] items-center gap-2 border-t border-ui-border pr-1 ${item.stockCode === target.stockCode ? 'bg-ui-white/10 font-bold' : ''}`}>
             <span className="min-w-0 flex-1 truncate pl-1">{item.stockName}</span>
             {flowState !== 'none' && <span className="h-full w-[140px] shrink-0"><FlowLine series={flow?.changeRates[item.stockCode]} slotCount={slotCount} upColor={upInk} downColor={downInk} /></span>}
             <span className="w-[84px] shrink-0 text-right tabular-nums">{toVolume(item.currentPrice)}</span>

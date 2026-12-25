@@ -1,3 +1,4 @@
+import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import { useMarketSnapshotTimes } from '@/markets/useMarketQuotes'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { useRef, useState, type ReactNode } from 'react'
@@ -266,7 +267,7 @@ function MonthGrid({ market, holidayColor, month, onMoveMonth, onSetMonth, isMon
               const bandShape = date === bandStart ? 'left-1/2 right-0' : date === bandEnd ? 'left-0 right-1/2' : `inset-x-0 ${weekday === 0 || day === 1 ? 'rounded-l-full' : ''} ${weekday === 6 || day === daysInMonth ? 'rounded-r-full' : ''}`
               return (
                 <div key={date} className={`relative my-0.5 flex h-7 items-center justify-center ${MOBILE_TOUCH_MIN_HEIGHT_CLASS}`}>
-                  {hasBand && <span aria-hidden="true" className={`absolute inset-y-0 bg-ui-control ${bandShape}`} />}
+                  {hasBand && <span aria-hidden="true" className={`absolute inset-y-0 bg-ui-white/15 ${bandShape}`} />}
                   <CalendarDayButton
                     day={day}
                     isToday={isToday}
@@ -664,7 +665,7 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
           triggerRef={rootRef}
           popupRef={popupRef}
           ariaLabel="날짜 선택 달력"
-          className={`${isMobile ? 'w-64' : 'w-[32.125rem]'} rounded-md border border-ui-border bg-ui-panel p-2 text-sm font-normal tracking-normal text-ui-white shadow-xl`}
+          className={`${isMobile ? 'w-64' : 'w-[32.125rem]'} ${POPUP_FRAME_CLASS} p-2 text-sm font-normal tracking-normal`}
         >
           {/* 위쪽 줄: 왼쪽에 하루/기간 스위치, 가운데에 선택 날짜(PC만), 오른쪽 끝에 거래일 배지. 최근 버튼은 달력 6주 행의 마지막 칸으로 옮겼다. */}
           <div className="mb-2 flex items-center justify-between gap-3 border-b border-ui-border pb-2 text-[13px]">
