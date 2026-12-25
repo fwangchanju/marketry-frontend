@@ -374,7 +374,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     return () => window.clearTimeout(timeoutId)
   }, [canPreloadCaptureFonts, routeMarket, mainRef])
   // PC 툴바. 화면에서는 이 자리에, MOBILE 판에서는 캡처와 같은 방식으로 복제할 원본으로 쓴다.
-  const mapToolbarNode = <Toolbar><MarketToolbar page="MAP" market={market} menu={menu} leadingIcon={isMobileMapFrame || isMobileCaptureMode ? null : <><SectorLinkToolbarButton {...linkButtonProps} /><MapGroupViewButton isOn={isGroupView} onToggle={() => setGroupView(!isGroupView)} /></>} right={isMobileMapFrame ? null : (
+  const mapToolbarNode = <Toolbar><MarketToolbar page="MAP" market={market} menu={menu} leadingIcon={isMobileMapFrame || isMobileCaptureMode ? null : <><MapGroupViewButton isOn={isGroupView} onToggle={() => setGroupView(!isGroupView)} /><SectorLinkToolbarButton {...linkButtonProps} /></>} right={isMobileMapFrame ? null : (
     // 캡처는 화면의 폭을 그대로 옮기고 돋보기만 뺀다. 오른쪽에 붙여야 빈 돋보기 자리 때문에 분류 배지가 밀리지 않는다.
     <span data-capture-fit className="flex min-w-0 items-center justify-end gap-1">
       {!isMobileCaptureMode && <MapStockSearchChip {...searchButtonProps} />}

@@ -6,7 +6,6 @@ import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
 import { CloseIcon, LinkIcon, UnlinkIcon } from '@/components/icons/AppIcons'
 import { SECTOR_TAG_COLORS } from '@/utils/sectorTags'
-import NewBadge from '@/components/NewBadge'
 
 // 지도 링크 편집(2026-12-23 사용자 결정) — 툴바의 링크 아이콘으로 열고, 다섯 색과 "없음" 줄에 지금 붙은 그룹을 모두 보여 준다.
 // 그룹을 끌어서 색 줄에 놓으면 그 색으로 옮긴다(2026-12-24 사용자 결정). 키보드로도 옮길 수 있게, 그룹을 고른 뒤 색(링크 아이콘 + 이름)을 누르는 방식도 그대로 된다. 바꾸는 즉시 저장되고 팝업은 열린 채로 뒤 지도가 자리를 바꾼다.
@@ -30,8 +29,6 @@ export function SectorLinkToolbarButton({ isOpen, onToggle, buttonRef }: ButtonP
       <button ref={buttonRef} type="button" aria-label="링크" aria-haspopup="dialog" aria-expanded={isOpen} onClick={onToggle} className={`${TOOLBAR_ICON_BUTTON_CLASS} ${isOpen ? 'text-[var(--brand)]' : 'text-ui-text'}`}>
         <LinkIcon strokeWidth={TOOLBAR_ICON_STROKE} className={TOOLBAR_ICON_CLASS} aria-hidden="true" />
       </button>
-      {/* 새 기능 표시는 2주 동안만(2026-12-23 사용자 결정). 아이콘 왼쪽 위 모서리에 걸쳐 두고 누름은 막지 않는다. */}
-      <NewBadge lastDay="2027-01-06" size="small" className="pointer-events-none absolute -left-[14px] -top-[4px] z-[1]" />
     </span>
   )
 }

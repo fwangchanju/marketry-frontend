@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactN
 import { getSettingsStorageGateVersion, readSettingStorage, subscribeSettingsStorageGate } from '@/utils/settingsStorageGate'
 import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
+import NewBadge from '@/components/NewBadge'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
 import { SNAPSHOT_SEGMENT_PATTERN, snapshotMarketBySegment } from '@/utils/markets'
 import { flagForPath } from '@/utils/marketFlag'
@@ -152,6 +153,8 @@ export default function NavSubBar({ actions }: Props) {
               <NavIcon icon={link.icon} />
               {link.label}
             </Link>
+            {/* 새 메뉴 표시는 2주 동안만(2026-12-25 사용자 요청). 툴바의 NEW처럼 아이콘 왼쪽 위 모서리에 걸친다. */}
+            {link.to === COMPARE_LINK.to && <NewBadge lastDay="2027-01-08" size="small" className="pointer-events-none absolute left-[4px] top-[1px] z-[1]" />}
           </div>
         ))}
       </div>

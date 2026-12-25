@@ -11,7 +11,7 @@ const PATH_CENTER_Y = -1456 / 2
 
 const SIZES = {
   normal: { width: 34, height: 14, fontSize: 10 },
-  small: { width: 28, height: 13, fontSize: 9 },
+  small: { width: 22, height: 10, fontSize: 7 },
 }
 
 export default function NewBadge({ lastDay, size = 'normal', className = '' }: { lastDay: string; size?: keyof typeof SIZES; className?: string }) {
