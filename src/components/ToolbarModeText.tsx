@@ -39,7 +39,13 @@ function MarketMenuLabel({ item }: { item: ToolbarModeMenuItem }) {
   )
 }
 
-// 툴바 맨 왼쪽에 지금 보는 화면을 페이지 제목처럼 보여 준다 — 서브 청록색 박스 안에 큰 제목(NIKKEI·K-STOCK·STATS 등)을 둔다.
+// PC 목록에서 나라 이름 왼쪽에 두는 국기(2026-12-25 사용자 결정). 시장이 아닌 목록(글 페이지·관리자)에는 국기가 없다.
+function MarketMenuFlag({ path }: { path: string }) {
+  const flag = flagForPath(path)
+  return flag && <span aria-hidden="true" className="mr-2 flex shrink-0"><MarketFlagIcon flag={flag} className="!h-[11px]" /></span>
+}
+
+// 툴바 맨 왼쪽에 지금 보는 화면을 페이지 제목처럼 보여 준다 — 서브 청록색 박스 안에 큰 제목(KOREA·JAPAN·STATS 등)을 둔다.
 // 박스 너비는 110px로 고정해서 어느 페이지든 같다(2026-11-15 105px에서 5px 키움).
 // 제목 글자는 박스 전체가 아니라 꺽쇠 자리를 뺀 왼쪽 칸의 가운데에 둔다. showChevron을 주면(시장·글 페이지를 고르는 배지) 오른쪽 끝에 아래 꺽쇠를 고정하고, 주지 않아도(PROFILE) 같은 자리를 비워 글자 위치가 모든 배지에서 같다. menu를 주면 배지를 누르면 그 아래에 시장 목록이 열리고, 다시 누르거나 목록 밖을 누르면 닫힌다. 툴바의 다른 배지 팝업과 같게 2026-12-09에 클릭으로 되돌렸다(11/18부터는 마우스를 올리면 열렸다). 키보드는 Enter·Space로 열고 Esc로 닫는다.
 // 배지 위로 튀어나오던 페이지 이름(MAP 등) 글자는 2026-12-19 사용자 결정으로 뺐다. page는 부르는 쪽 호환을 위해 받기만 한다.
@@ -136,6 +142,7 @@ export default function ToolbarModeText({ label, showChevron = false, menu: allM
               onClick={() => { setIsOpen(false); if (!item.active) navigate(item.to) }}
               className={`font-roboto-latin flex h-[30px] w-full items-center whitespace-nowrap rounded-none border-0 pl-[9px] pr-3 text-left text-sm font-medium transition-colors [-webkit-tap-highlight-color:transparent] ${item.active ? 'bg-[var(--brand-surface)] text-ui-white' : `bg-transparent hover:bg-ui-white/10 data-[touch-active]:bg-ui-white/10 ${item.special ? 'text-[var(--sub-purple)]' : 'text-ui-white'}`}`}
             >
+              <MarketMenuFlag path={item.to} />
               <MarketMenuLabel item={item} />
             </button>
           ))}

@@ -11,7 +11,7 @@ import { collectItems } from '@/utils/sectorAverage'
 import type { MarketQuery } from '@/types/api'
 
 // SUMMARY 배치
-const KOREA_LABELS: Record<MarketQuery, string> = { ALL_STOCK: 'K-STOCK', KOSPI: 'KOSPI', KOSDAQ: 'KOSDAQ' }
+const KOREA_LABELS: Record<MarketQuery, string> = { ALL_STOCK: 'KOREA', KOSPI: 'KOSPI', KOSDAQ: 'KOSDAQ' }
 type KoreaSettings = ReturnType<typeof useKoreaSettings>
 
 // 한국의 값을 공통 모양으로 바꾼다. PC와 MOBILE이 함께 쓴다.

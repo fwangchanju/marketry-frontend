@@ -15,7 +15,7 @@ import { koreaPanel } from '@/markets/marketPanel'
 // SUMMARY 배치
 // 한국 SUMMARY의 데이터와 한국에만 있는 기능(코스피·코스닥, 애프터마켓, 시간대 필터, 거래소 분류)을 공통 화면에 넘긴다.
 export default function KoreaSummary() {
-  // 시장 배지 드롭다운 — SUMMARY의 시장(KOREA·JAPAN·USA, 배지에는 K-STOCK·NIKKEI 225·S&P 500)은 주소의 market 값으로 정한다. 네 나라 모두 누구에게나 보인다.
+  // 시장 배지 드롭다운 — SUMMARY의 시장(배지와 목록 모두 KOREA·JAPAN·TAIWAN·USA)은 주소의 market 값으로 정한다. 네 나라 모두 누구에게나 보인다.
   const location = useLocation()
   const canSeeSnapshotSummary = true
   const summaryMarket: MarketQuery = location.pathname.startsWith('/summary/korea/kospi') ? 'KOSPI' : location.pathname.startsWith('/summary/korea/kosdaq') ? 'KOSDAQ' : 'ALL_STOCK'

@@ -8,9 +8,9 @@
 export const SNAPSHOT_MARKET_LIST = [
   // dateHint: 날짜 배지에 마우스를 올렸을 때의 안내(저장 날짜가 현지 거래일인 시장만).
   // 배지 글자: 툴바 맨 왼쪽 시장 배지에 쓴다. 목록 이름: 배지를 눌렀을 때 열리는 시장 목록에 쓴다(KOREA·JAPAN·USA).
-  { id: 'JAPAN', routeSegment: 'japan', badgeLabel: 'NIKKEI 225', menuLabel: 'JAPAN', dateHint: undefined, modes: ['KRX', 'MINE'], exchangeName: '야후파이낸스' },
-  { id: 'TAIWAN', routeSegment: 'taiwan', badgeLabel: 'T-STOCK', menuLabel: 'TAIWAN', dateHint: undefined, modes: ['KRX', 'MINE'], exchangeName: '대만거래소' },
-  { id: 'USA', routeSegment: 'usa', badgeLabel: 'S&P 500', menuLabel: 'USA', dateHint: undefined, modes: ['KRX', 'MINE'], exchangeName: '야후파이낸스' },
+  { id: 'JAPAN', routeSegment: 'japan', badgeLabel: 'JAPAN', menuLabel: 'JAPAN', dateHint: undefined, modes: ['KRX', 'MINE'], exchangeName: '야후파이낸스' },
+  { id: 'TAIWAN', routeSegment: 'taiwan', badgeLabel: 'TAIWAN', menuLabel: 'TAIWAN', dateHint: undefined, modes: ['KRX', 'MINE'], exchangeName: '대만거래소' },
+  { id: 'USA', routeSegment: 'usa', badgeLabel: 'USA', menuLabel: 'USA', dateHint: undefined, modes: ['KRX', 'MINE'], exchangeName: '야후파이낸스' },
 ] as const
 
 export type SnapshotMarket = (typeof SNAPSHOT_MARKET_LIST)[number]['id']

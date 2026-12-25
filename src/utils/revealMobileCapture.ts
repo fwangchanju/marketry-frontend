@@ -1,4 +1,4 @@
-// keepPageLabel: K-STOCK 배지 위의 페이지 라벨(MAP)을 남긴다(텔레그램 판·스크린샷 창 모두, SUMMARY 판의 SUMMARY와 같은 모양). false를 주면 숨긴다.
+// keepPageLabel: 시장 배지 위의 페이지 라벨(MAP)을 남긴다(텔레그램 판·스크린샷 창 모두, SUMMARY 판의 SUMMARY와 같은 모양). false를 주면 숨긴다.
 export function revealMobileCapture(cloned: Node, keepPageLabel = true) {
   if (!(cloned instanceof Element)) return
   const mobileFrame = cloned.querySelector<HTMLElement>('[data-map-mobile-capture-frame]')
@@ -22,7 +22,7 @@ export function revealMobileCapture(cloned: Node, keepPageLabel = true) {
     // 복제 후 새 툴바에 끼운 노드는 .summary-capture-toolbar 규칙이 이미지 렌더러에 적용되지 않을 수 있다.
     const modeBadge = leftContent.querySelector<HTMLElement>('.toolbar-mode-badge')
     if (modeBadge) {
-      // 화면의 시장 배지 폭(110px)과 같게 둔다. 100px이면 NIKKEI 225(글자 82px)가 꺽쇠와 여유 없이 붙어 캡처에서 잘린다.
+      // 화면의 시장 배지 폭(110px)과 같게 둔다. 좁히면 긴 이름이 꺽쇠와 여유 없이 붙어 캡처에서 잘린다.
       modeBadge.style.width = '110px'
       modeBadge.style.minWidth = '110px'
       modeBadge.style.maxWidth = '110px'
@@ -54,7 +54,7 @@ export function revealMobileCapture(cloned: Node, keepPageLabel = true) {
       changeRateButton.style.pointerEvents = 'none'
       changeRateButton.style.transition = 'none'
     }
-    // 모바일 캡처에서는 K-STOCK과 겹치지 않도록 MAP 페이지 라벨을 숨긴다.
+    // 모바일 캡처에서는 시장 배지와 겹치지 않도록 MAP 페이지 라벨을 숨긴다.
     if (keepPageLabel) {
       // 라벨이 툴바 위쪽으로 살짝 걸쳐 있어 잘리지 않게 한다.
       toolbar.style.overflow = 'visible'
