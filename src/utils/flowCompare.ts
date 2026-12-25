@@ -90,3 +90,15 @@ export function createFlowSlotStore(): FlowSlotStore {
     },
   }
 }
+
+const ROW_MIN = 26
+const ROW_MAX = 46
+
+// 목록이 창 아래까지 빈틈없이 차는 줄 수와 줄 높이. 그룹 수에 맞춘 높이가 한도에 걸리면 줄이 딱 떨어지지 않아 아래가 비므로 남는 높이를 줄에 나눈다.
+// 줄이 가장 높을 때는 한 줄을 더 넣어 조금 낮추고, 가장 낮을 때는 줄 수를 그대로 두고 조금 높인다.
+export function fillRows(height: number, rowCount: number): { rowHeight: number; rows: number } {
+  const wanted = Math.min(ROW_MAX, Math.max(ROW_MIN, height / Math.max(1, rowCount)))
+  const count = height / wanted
+  const rows = Math.max(5, wanted === ROW_MAX ? Math.ceil(count - 0.01) : Math.floor(count + 0.01))
+  return { rowHeight: height > 0 ? height / rows : ROW_MIN, rows }
+}
