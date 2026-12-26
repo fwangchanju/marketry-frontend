@@ -1,7 +1,6 @@
 import { toSnapshotDateLabel } from './format.ts'
-import type { MarketFlag } from './marketFlag.ts'
 
-// HOME 간밤 지표의 이름·소수 자리·국기와 그래프 계산. 값은 서버(/api/overnight-indicators)가 정한다.
+// HOME 간밤 지표의 이름·소수 자리와 그래프 계산. 값은 서버(/api/overnight-indicators)가 정한다.
 
 export interface IndicatorPoint {
   time: string
@@ -32,7 +31,6 @@ export interface IndicatorLabel {
   code: string
   name: string
   decimals: number
-  flag?: MarketFlag
 }
 
 export interface IndicatorGroup {
@@ -44,37 +42,37 @@ export interface IndicatorGroup {
 // 묶음마다 목록에 두는 칸 수. 지표가 모자란 묶음(상품)은 남는 칸을 비워 줄 높이를 다른 묶음과 맞춘다(2026-12-26 사용자 결정).
 export const GROUP_ROW_COUNT = 5
 
-// 묶음 네 개와 목록의 지표. 왼쪽은 위부터 미국 시장·금리·환율, 오른쪽은 반도체·상품이다(2026-12-26 사용자 결정). 국기는 상장된 곳이 아니라 무엇을 보여 주는지로 정한다(EWY는 태극기).
+// 묶음 네 개와 목록의 지표. 왼쪽은 위부터 미국 시장·금리·환율, 오른쪽은 반도체·상품이다(2026-12-26 사용자 결정).
 // 다우 선물은 정수로만 거래되지만 다른 지표처럼 소수 두 자리로 적는다(2026-12-26 사용자 결정).
 export const INDICATOR_GROUPS: readonly IndicatorGroup[] = [
   {
     title: '미국 시장',
     items: [
-      { code: 'SP500_FUTURES', name: 'S&P 500 선물', decimals: 2, flag: 'US' },
-      { code: 'DOW_FUTURES', name: '다우 선물', decimals: 2, flag: 'US' },
-      { code: 'NASDAQ100_FUTURES', name: '나스닥 선물', decimals: 2, flag: 'US' },
-      { code: 'RUSSELL2000_FUTURES', name: '러셀 2000 선물', decimals: 2, flag: 'US' },
-      { code: 'VIX', name: 'VIX', decimals: 2, flag: 'US' },
+      { code: 'SP500_FUTURES', name: 'S&P 500 선물', decimals: 2 },
+      { code: 'DOW_FUTURES', name: '다우 선물', decimals: 2 },
+      { code: 'NASDAQ100_FUTURES', name: '나스닥 선물', decimals: 2 },
+      { code: 'RUSSELL2000_FUTURES', name: '러셀 2000 선물', decimals: 2 },
+      { code: 'VIX', name: 'VIX', decimals: 2 },
     ],
   },
   {
     title: '반도체',
     items: [
-      { code: 'SOXX', name: 'SOXX', decimals: 2, flag: 'US' },
-      { code: 'NVIDIA', name: '엔비디아', decimals: 2, flag: 'US' },
-      { code: 'MICRON', name: '마이크론', decimals: 2, flag: 'US' },
-      { code: 'SANDISK', name: '샌디스크', decimals: 2, flag: 'US' },
-      { code: 'EWY', name: 'EWY', decimals: 2, flag: 'KR' },
+      { code: 'SOXX', name: 'SOXX', decimals: 2 },
+      { code: 'NVIDIA', name: '엔비디아', decimals: 2 },
+      { code: 'MICRON', name: '마이크론', decimals: 2 },
+      { code: 'SANDISK', name: '샌디스크', decimals: 2 },
+      { code: 'EWY', name: 'EWY', decimals: 2 },
     ],
   },
   {
     title: '금리·환율',
     items: [
-      { code: 'US_TREASURY_10Y', name: '미국 10년물 금리', decimals: 3, flag: 'US' },
-      { code: 'DOLLAR_INDEX', name: 'DXY', decimals: 3, flag: 'US' },
+      { code: 'US_TREASURY_10Y', name: '미국 10년물 금리', decimals: 3 },
+      { code: 'DOLLAR_INDEX', name: 'DXY', decimals: 3 },
       { code: 'USD_EUR', name: '달러/유로', decimals: 4 },
-      { code: 'USD_JPY', name: '달러/엔', decimals: 3, flag: 'JP' },
-      { code: 'USD_KRW', name: '달러/원', decimals: 2, flag: 'KR' },
+      { code: 'USD_JPY', name: '달러/엔', decimals: 3 },
+      { code: 'USD_KRW', name: '달러/원', decimals: 2 },
     ],
   },
   {
