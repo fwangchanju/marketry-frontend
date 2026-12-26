@@ -14,8 +14,8 @@ import ToolbarModeText from '@/components/ToolbarModeText'
 import type { MarketColors, MarketDataState } from '@/markets/marketContract'
 import { resolveHeatmapExtremeColor } from '@/utils/heatmapColorScale'
 import {
-  GROUP_ROW_COUNT, INDICATOR_GROUPS, changeFrom, chartLabelOf, formatPrice, isBeforeTrading, kstDateTime, listPrice, nightChart, nightPosition, nightProgress,
-  type IndicatorChange, type IndicatorGroup, type IndicatorLabel, type NightTimes, type OvernightIndicator,
+  GROUP_ROW_COUNT, INDICATOR_GROUPS, changeFrom, chartLabelOf, formatPrice, isBeforeTrading, kstDateTime, listPrice, nightChart, nightPosition, nightProgress, widestListPrice,
+  type IndicatorChange, type IndicatorGroup, type IndicatorLabel, type ListPrice, type NightTimes, type OvernightIndicator,
 } from '@/utils/overnightIndicators'
 
 // 바꿀 수 있는 설정이 없어 읽기 전용 양식으로 두고, 무엇을 보는 화면인지만 적는다(2026-12-26 사용자 결정).
@@ -90,14 +90,20 @@ function IndicatorGroupPanel({ group, indicators, night, progress, colors }: { g
   const titleId = useId()
   const indicatorOf = (label: IndicatorLabel) => indicators.find(indicator => indicator.code === label.code)
   const chartLabel = chartLabelOf(group, selected)
+  const widestPrice = widestListPrice(group, indicators)
   return (
     <section data-home-group={group.title} aria-labelledby={titleId} className="@container/group min-h-0 min-w-0 bg-ui-surface p-3">
       <div className="flex h-full gap-3 @max-[480px]/group:gap-2">
         <IndicatorChart label={chartLabel} indicator={indicatorOf(chartLabel)} night={night} progress={progress} colors={colors} />
         <div className="flex w-[clamp(253px,36%,280px)] @max-[480px]/group:w-[203px] shrink-0 flex-col border-l border-ui-white/12">
-          <h2 id={titleId} className="flex shrink-0 items-center gap-[7px] border-b border-ui-white/12 pb-2 pl-2.5 text-[16px] leading-5 font-bold @max-[480px]/group:pl-2 @max-[480px]/group:text-[15px]"><HomeGroupIcon group={group.title} />{group.title}</h2>
+          {/* 묶음 이름 줄의 오른쪽이 목록의 머리글이다. 칸 폭과 간격은 아래 IndicatorButton의 숫자 줄과 같다(2026-12-26 사용자 결정). */}
+          <div className="flex shrink-0 items-center gap-2.5 border-b border-ui-white/12 pb-2 pl-2.5 text-[12px] leading-5 whitespace-nowrap text-ui-muted @max-[480px]/group:gap-1.5 @max-[480px]/group:pl-2 @max-[480px]/group:text-[11px]">
+            <h2 id={titleId} className="flex flex-1 items-center gap-[7px] text-[16px] leading-5 font-bold text-ui-white @max-[480px]/group:text-[15px]"><HomeGroupIcon group={group.title} />{group.title}</h2>
+            <span data-home-head-day>등락률</span>
+            <span data-home-head-night className="w-16 text-center @max-[480px]/group:w-[50px]">20시 이후</span>
+          </div>
           {group.items.map(label => (
-            <IndicatorButton key={label.code} group={group} label={label} indicator={indicatorOf(label)} pressed={label.code === chartLabel.code} colors={colors} onPress={() => setSelected(label.code)} />
+            <IndicatorButton key={label.code} group={group} widestPrice={widestPrice} label={label} indicator={indicatorOf(label)} pressed={label.code === chartLabel.code} colors={colors} onPress={() => setSelected(label.code)} />
           ))}
           {Array.from({ length: GROUP_ROW_COUNT - group.items.length }, (_, index) => <span key={index} aria-hidden="true" className="max-h-[72px] min-h-0 flex-1" />)}
         </div>
@@ -187,7 +193,7 @@ function NightArrow({ change, position }: { change: IndicatorChange | null; posi
 
 // 이름은 윗줄, 아랫줄에는 현재 값·정규장 등락률·20시 이후 등락률. 세 숫자를 저마다 세로로 맞춘다(2026-12-26 사용자 결정).
 // 등락률이 비어도 현재 값의 자리가 그대로이게 두 칸의 폭을 고정한다.
-function IndicatorButton({ group, label, indicator, pressed, colors, onPress }: { group: IndicatorGroup; label: IndicatorLabel; indicator: OvernightIndicator | undefined; pressed: boolean; colors: DirectionColors; onPress: () => void }) {
+function IndicatorButton({ group, widestPrice, label, indicator, pressed, colors, onPress }: { group: IndicatorGroup; widestPrice: ListPrice | null; label: IndicatorLabel; indicator: OvernightIndicator | undefined; pressed: boolean; colors: DirectionColors; onPress: () => void }) {
   const change = indicator ? changeFrom(indicator.price, indicator.previousClose, label.decimals) : null
   const nightChange = indicator ? changeFrom(indicator.endPrice, indicator.basePrice, label.decimals) : null
   const price = indicator ? listPrice(indicator.price, label, group) : null
@@ -195,9 +201,12 @@ function IndicatorButton({ group, label, indicator, pressed, colors, onPress }: 
     <button type="button" data-home-indicator={label.code} aria-pressed={pressed} onClick={onPress} className="group/item flex max-h-[72px] min-h-0 flex-1 cursor-pointer flex-col justify-center border-0 border-t border-solid border-ui-white/10 bg-transparent p-0 pl-2.5 text-left whitespace-nowrap first-of-type:border-t-0 @max-[480px]/group:pl-2">
       <span className={`w-full truncate text-[14px] leading-[19px] @max-[480px]/group:text-[12px] @max-[480px]/group:tracking-[-0.05em] ${pressed ? 'font-bold text-brand' : 'text-ui-text group-hover/item:text-ui-white'}`}>{label.name}</span>
       <span className="mt-0.5 flex w-full items-center gap-2.5 font-bold @max-[480px]/group:gap-1.5">
-        <span data-home-price className="relative min-w-0 flex-1 text-right text-[18px] leading-6 @max-[480px]/group:text-[15px] @max-[480px]/group:leading-5">
-          {price?.main ?? '-'}
-          {price?.tail && <span className={`ml-px inline-block text-[0.62em] leading-none ${price.isTailOutside ? 'absolute top-1 left-full' : 'align-[5px]'}`}>{price.tail}</span>}
+        {/* 묶음에서 가장 긴 값을 보이지 않게 깔아 폭을 잡는다. 그 값이 이름의 왼쪽 끝에서 시작하고 나머지는 소수점이 맞는다. */}
+        <span className="flex min-w-0 flex-1 text-[18px] leading-6 @max-[480px]/group:text-[15px] @max-[480px]/group:leading-5">
+          <span className="grid text-right *:col-start-1 *:row-start-1">
+            {widestPrice && <span aria-hidden="true" className="invisible"><PriceText price={widestPrice} /></span>}
+            <span data-home-price className="relative">{price ? <PriceText price={price} /> : '-'}</span>
+          </span>
         </span>
         <span data-home-day-change className={`w-[61px] shrink-0 text-right text-[14px] @max-[480px]/group:w-[49px] @max-[480px]/group:text-[12px] ${DAY_CHANGE_FADE}`} style={change ? { color: colorOf(change, colors) } : undefined}>{change?.rate}</span>
         <span className="flex w-16 shrink-0 @max-[480px]/group:w-[50px]">
@@ -205,6 +214,15 @@ function IndicatorButton({ group, label, indicator, pressed, colors, onPress }: 
         </span>
       </span>
     </button>
+  )
+}
+
+function PriceText({ price }: { price: ListPrice }) {
+  return (
+    <>
+      {price.main}
+      {price.tail && <span className={`ml-px inline-block text-[0.62em] leading-none ${price.isTailOutside ? 'absolute top-1 left-full' : 'align-[5px]'}`}>{price.tail}</span>}
+    </>
   )
 }
 

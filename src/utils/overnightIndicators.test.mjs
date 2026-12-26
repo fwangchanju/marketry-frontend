@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { INDICATOR_GROUPS, changeFrom, chartLabelOf, isBeforeTrading, kstDateTime, listPrice, nightChart, nightPosition, nightProgress } from './overnightIndicators.ts'
+import { INDICATOR_GROUPS, changeFrom, chartLabelOf, isBeforeTrading, kstDateTime, listPrice, nightChart, nightPosition, nightProgress, widestListPrice } from './overnightIndicators.ts'
 
 const night = { start: '2026-12-23T11:00:00Z', end: '2026-12-23T23:00:00Z', regularOpen: '2026-12-23T14:30:00Z', regularClose: '2026-12-23T21:00:00Z' }
 const indicator = over => ({ code: 'SP500_FUTURES', price: 110, previousClose: 90, basePrice: 100, endPrice: 110, points: [], ...over })
@@ -66,6 +66,13 @@ test('세 자리 지표가 적은 묶음은 그 지표만 끝선 밖에 마지�
   assert.deepEqual(listed('GOLD_FUTURES', 3635.5), { main: '3,635.50', tail: null, isTailOutside: false })
   assert.deepEqual(listed('SILVER_FUTURES', 41.685), { main: '41.68', tail: '5', isTailOutside: true })
   assert.deepEqual(listed('DOW_FUTURES', 50268), { main: '50,268.00', tail: null, isTailOutside: false })
+})
+
+test('현재 값 칸의 폭은 묶음에서 가장 긴 값이 정하고, 받은 값이 없으면 없다', () => {
+  const [group] = INDICATOR_GROUPS
+  const indicators = [indicator({ price: 7493.5 }), indicator({ code: 'DOW_FUTURES', price: 50874 }), indicator({ code: 'VIX', price: 14.82 }), indicator({ code: 'USD_KRW', price: 123456.78 })]
+  assert.equal(widestListPrice(group, indicators).main, '50,874.00')
+  assert.equal(widestListPrice(group, []), null)
 })
 
 test('밤 동안에는 가장 늦게 받은 값의 시각까지, 08시가 지나면 끝까지 찬다', () => {
