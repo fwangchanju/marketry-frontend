@@ -46,7 +46,6 @@ const BRAND = 'var(--brand)'
 // 자료가 들어오면 문구 대신 선이 나오고 세로 점선도 그룹까지 이어진다. 그때 이 목록을 고치지 않아도 된다.
 const PENDING_GROUP_LINE_MARKETS: readonly MarketId[] = ['TAIWAN']
 const hasGroupLine = (column: CompareColumn) => column.cells.some(cell => cell.series !== undefined)
-const noop = () => {}
 
 // 마우스를 올린 시각의 세로 점선(2026-12-24 사용자 결정). 지수 선과 그룹 선의 폭이 같아 한 줄이 칸 전체에서 같은 시각이다.
 // 장 시간이 국가마다 달라 그 국가 칸에만 세운다.
@@ -78,13 +77,12 @@ function useCompareCursor(columns: readonly CompareColumn[]) {
 }
 
 // 네 국가 비교 화면. 줄은 그룹, 칸은 국가다. 칸은 폭과 안쪽 여백이 모두 같아 미국 칸을 옮겨도 자리가 틀어지지 않는다(2026-12-24 사용자 결정).
-export default function CompareScreen({ columns, lead, onToggleLead, state, colors, taxonomyUpdatedAt, picker, isPast, onClearDate }: {
+export default function CompareScreen({ columns, lead, onToggleLead, state, colors, picker, isPast, onClearDate }: {
   columns: readonly CompareColumn[]
   lead: UsaLead
   onToggleLead: () => void
   state: MarketDataState
   colors: MarketColors
-  taxonomyUpdatedAt: string | null
   picker: ReactNode
   isPast: boolean
   onClearDate: () => void
@@ -102,7 +100,7 @@ export default function CompareScreen({ columns, lead, onToggleLead, state, colo
     <PcPageShell
       screenshot={{ captureReady: isReady }}
       panel={panelState => (
-        <SettingsPanel pageLabel="Compare" sheetTabLabel="비교" sheetTabIcon="compare" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" onlyTaxonomy="MARKETRY" hidesModeHint onSelectTaxonomy={noop} snapshotTime={taxonomyUpdatedAt} strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
+        <SettingsPanel pageLabel="Compare" sheetTabLabel="비교" sheetTabIcon="compare" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
           <SettingsPanelGroup section="sheet">
             <div className="settings-empty-message"><span className="text-center">읽기 전용</span></div>
           </SettingsPanelGroup>

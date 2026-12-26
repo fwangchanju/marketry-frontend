@@ -52,7 +52,6 @@ function SettingsTaxonomySelector({
   onlyTaxonomy,
   alsoTaxonomies,
   withoutMiddle = false,
-  hidesModeHint = false,
   ownDraftKeys,
   actions,
 }: {
@@ -68,8 +67,6 @@ function SettingsTaxonomySelector({
   alsoTaxonomies?: readonly TaxonomyKey[]
   // 가운데(거래소) 칸이 없는 화면에서 켠다(2026-12-11부터 일본·미국도 가운데 칸이 있다).
   withoutMiddle?: boolean
-  // 고를 수 없는 칸에 이유 안내를 띄우지 않는다(COMPARE).
-  hidesModeHint?: boolean
   // 이 분류만 고르는 화면(일본 지도 등)이 자기 설정의 저장 안 한 변경을 분류 칸에 표시할 때 쓰는 저장 이름.
   ownDraftKeys?: readonly string[]
 }) {
@@ -118,7 +115,7 @@ function SettingsTaxonomySelector({
           >
             {option.label}
             {hasDraft(option.key) && <span aria-hidden="true" className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-brand" />}
-            {isLocked(option.key) && !hidesModeHint && <BlockedClickHint className="inset-0" showOnHover>{[onlyTaxonomy ?? 'MARKETRY', ...(alsoTaxonomies ?? [])].map(item => `[${item === 'KRX' ? exchangeName : TAXONOMY_NAMES[item].title}]`).join('·')} 모드만 제공합니다.</BlockedClickHint>}
+            {isLocked(option.key) && <BlockedClickHint className="inset-0" showOnHover>{[onlyTaxonomy ?? 'MARKETRY', ...(alsoTaxonomies ?? [])].map(item => `[${item === 'KRX' ? exchangeName : TAXONOMY_NAMES[item].title}]`).join('·')} 모드만 제공합니다.</BlockedClickHint>}
           </button>
         ))}
       </div>
@@ -182,8 +179,6 @@ interface Props {
   alsoTaxonomies?: readonly TaxonomyKey[]
   // 가운데(거래소) 칸이 없는 화면 — 일본·미국.
   withoutMiddle?: boolean
-  // Mode에서 고를 수 없는 칸에 이유 안내를 띄우지 않는다(COMPARE).
-  hidesModeHint?: boolean
   // 설정 저장·초기화 기능을 제공하는 페이지에서만 헤더 버튼을 표시한다.
   showPreferenceActions?: boolean
   // 한 탭 안에 순서대로 쌓는 본문 — SUMMARY·GRAPH·SECTOR·STOCK용. 여러 탭 분류(children의
@@ -248,7 +243,6 @@ export default function SettingsPanel({
   onlyTaxonomy,
   alsoTaxonomies,
   withoutMiddle,
-  hidesModeHint,
   showPreferenceActions = true,
   sectionOrder,
   sectionIconOverrides,
@@ -565,7 +559,7 @@ export default function SettingsPanel({
       </div>
       {taxonomyAtBottom && hasTaxonomySelector && (
         <>
-          <SettingsTaxonomySelector taxonomy={selectedTaxonomy} onSelectTaxonomy={handleSelectTaxonomy} atBottom actions={preferenceActions} snapshotTime={snapshotTime} onlyTaxonomy={onlyTaxonomy} alsoTaxonomies={alsoTaxonomies} withoutMiddle={withoutMiddle} hidesModeHint={hidesModeHint} ownDraftKeys={draftKeyMap ? Object.values(draftKeyMap) : undefined} />
+          <SettingsTaxonomySelector taxonomy={selectedTaxonomy} onSelectTaxonomy={handleSelectTaxonomy} atBottom actions={preferenceActions} snapshotTime={snapshotTime} onlyTaxonomy={onlyTaxonomy} alsoTaxonomies={alsoTaxonomies} withoutMiddle={withoutMiddle} ownDraftKeys={draftKeyMap ? Object.values(draftKeyMap) : undefined} />
         </>
       )}
     </div>
