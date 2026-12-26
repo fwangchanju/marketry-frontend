@@ -27,13 +27,10 @@ function captureHeight(el: HTMLElement): number {
   return Math.round(bodyHeight) + captureEdgePadding()
 }
 
-// SUMMARY 전체 캡처는 화면 밖으로 넘친 세 항목의 너비까지 포함한다.
-// 스크롤 내용이 아닌 툴바·바깥 여백은 현재 크기를 그대로 더한다.
+// 툴바가 화면보다 넓으면 그 폭까지 포함한다.
 export function fullScreenshotSize(el: HTMLElement): { width: number; height: number } {
-  const content = el.querySelector<HTMLElement>('[data-capture-full-width]')
-  const overflowWidth = content ? Math.max(0, content.scrollWidth - content.clientWidth) : 0
   const toolbarWidth = Math.max(0, ...Array.from(el.querySelectorAll<HTMLElement>('[data-capture-full-width-align]'), row => row.scrollWidth))
-  return { width: Math.max(el.offsetWidth + overflowWidth, toolbarWidth), height: captureHeight(el) }
+  return { width: Math.max(el.offsetWidth, toolbarWidth), height: captureHeight(el) }
 }
 
 export function shareScreenshotScale(el: HTMLElement): number {
@@ -41,38 +38,23 @@ export function shareScreenshotScale(el: HTMLElement): number {
   return scaleForLongSide(Math.max(width, height))
 }
 
-// 찍을 영역을 "맨 왼쪽 위부터 selector에 맞는 요소의 오른쪽 끝까지, 높이는 그대로"로 줄인다. 맞는 요소가 없으면 null이다.
-// SUMMARY에서 현재 맨 오른쪽 틀을 빼고 찍을 때 쓴다 — 틀 배치는 그대로 두고 오른쪽을 잘라서 찍는다.
-export function captureRegionRect(el: HTMLElement, selector: string, mode: 'through-right-edge' | 'element' | 'content' = 'through-right-edge'): { x: number; y: number; width: number; height: number } | null {
-  const edges = Array.from(el.querySelectorAll(selector))
-  if (edges.length === 0) return null
+// 찍을 영역을 selector에 맞는 요소의 테두리 안쪽으로 줄인다. 맞는 요소가 없으면 null이다.
+export function captureRegionRect(el: HTMLElement, selector: string): { x: number; y: number; width: number; height: number } | null {
+  const target = el.querySelector(selector)
+  if (!target) return null
   const origin = el.getBoundingClientRect()
-  if (mode === 'element' || mode === 'content') {
-    const target = edges[0]
-    const rect = target.getBoundingClientRect()
-    const style = getComputedStyle(target)
-    const borderLeft = Number.parseFloat(style.borderLeftWidth) || 0
-    const borderRight = Number.parseFloat(style.borderRightWidth) || 0
-    const borderTop = Number.parseFloat(style.borderTopWidth) || 0
-    const borderBottom = Number.parseFloat(style.borderBottomWidth) || 0
-    const paddingLeft = mode === 'content' ? Number.parseFloat(style.paddingLeft) || 0 : 0
-    const paddingRight = mode === 'content' ? Number.parseFloat(style.paddingRight) || 0 : 0
-    const paddingTop = mode === 'content' ? Number.parseFloat(style.paddingTop) || 0 : 0
-    const paddingBottom = mode === 'content' ? Number.parseFloat(style.paddingBottom) || 0 : 0
-    const outerMargin = mode === 'content' ? 3 : 0
-    const rawX = rect.left - origin.left + borderLeft + paddingLeft - outerMargin
-    const rawY = rect.top - origin.top + borderTop + paddingTop - outerMargin
-    // 가로 스크롤로 화면 밖에 있는 항목도 전체를 찍는다. 화면 경계로 자르면
-    // 우측 항목의 폭이 0이 되거나, 스크롤한 뒤 좌측 항목이 잘린다.
-    return {
-      x: rawX,
-      y: rawY,
-      width: Math.max(0, rect.width - borderLeft - borderRight - paddingLeft - paddingRight + outerMargin * 2),
-      height: Math.max(0, rect.height - borderTop - borderBottom - paddingTop - paddingBottom + outerMargin * 2),
-    }
+  const rect = target.getBoundingClientRect()
+  const style = getComputedStyle(target)
+  const borderLeft = Number.parseFloat(style.borderLeftWidth) || 0
+  const borderRight = Number.parseFloat(style.borderRightWidth) || 0
+  const borderTop = Number.parseFloat(style.borderTopWidth) || 0
+  const borderBottom = Number.parseFloat(style.borderBottomWidth) || 0
+  return {
+    x: rect.left - origin.left + borderLeft,
+    y: rect.top - origin.top + borderTop,
+    width: Math.max(0, rect.width - borderLeft - borderRight),
+    height: Math.max(0, rect.height - borderTop - borderBottom),
   }
-  const right = Math.max(...edges.map(edge => edge.getBoundingClientRect().right))
-  return { x: 0, y: 0, width: right - origin.left, height: origin.height }
 }
 
 // data-capture-ignore가 붙은 요소(예: 지도 위 NXT 안내창과 그 어두운 배경)는 일시적인 알림이라 공유 이미지에 담지 않는다.
@@ -96,7 +78,7 @@ function mobileCaptureFilter(root: HTMLElement) {
     && !(node instanceof Element && node.parentElement === root && node !== frame && node !== toolbar)
 }
 
-// 찍을 영역 자체에 불투명한 배경색이 있으면 그 색을 찍기 바탕으로 쓴다. 바탕색 옵션이 영역의 배경색을 덮어써서, SUMMARY처럼 영역이 검정인데
+// 찍을 영역 자체에 불투명한 배경색이 있으면 그 색을 찍기 바탕으로 쓴다. 바탕색 옵션이 영역의 배경색을 덮어써서, 영역이 검정인데
 // 바탕색이 다르면 배경이 없는 줄(아래 줄)만 다른 색으로 찍히기 때문이다. 배경이 없으면 기본 바탕색(#000000)을 쓴다.
 // 캡처 라이브러리에는 CSS 변수 대신 실제 픽셀 색을 전달한다.
 const DEFAULT_CAPTURE_BACKGROUND = '#000000'
@@ -128,13 +110,13 @@ function prepareClonedNode(cloned: Node) {
 }
 
 // regionSelector를 주면 그 요소들이 차지한 영역만 찍는다(없거나 못 찾으면 전체).
-export function shareScreenshotOptions(el: HTMLElement, regionSelector?: string, regionMode: 'through-right-edge' | 'element' | 'content' = 'through-right-edge', onCloneNode?: (cloned: Node) => void, horizontalPadding = 0) {
+export function shareScreenshotOptions(el: HTMLElement, regionSelector?: string, onCloneNode?: (cloned: Node) => void, horizontalPadding = 0) {
   // 복제본에는 스크롤바를 그리지 않는다 — 찍는 것은 사람이 보는 영역이라 스크롤바가 이미지에 들어갈 이유가 없다. Windows처럼 스크롤바가 자리를 차지하는 환경에서는
   // 복제본 표가 조금만 넘쳐도 이미지에 스크롤바가 찍힌다(실제 화면에는 없던 것). 레이아웃은 바꾸지 않고 스크롤바만 숨긴다.
   const filter = regionSelector === MOBILE_CAPTURE_FRAME_SELECTOR ? mobileCaptureFilter(el) : isCapturableWithoutMobileFrame
   const base = { backgroundColor: captureBackgroundColor(el), filter, onCloneEachNode: prepareClonedNode }
   const fullSize = fullScreenshotSize(el)
-  const selectedRegion = regionSelector ? captureRegionRect(el, regionSelector, regionMode) : null
+  const selectedRegion = regionSelector ? captureRegionRect(el, regionSelector) : null
   const isExpandedFullCapture = !selectedRegion && fullSize.width > el.offsetWidth
   const baseRegion = selectedRegion ?? (fullSize.width > el.offsetWidth || fullSize.height < el.offsetHeight ? { x: 0, y: 0, ...fullSize } : null)
   const region = baseRegion

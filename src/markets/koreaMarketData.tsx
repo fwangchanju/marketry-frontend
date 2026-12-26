@@ -10,7 +10,6 @@ import { resolveHeatmapColor } from '@/utils/heatmapColorScale'
 import { collectItems } from '@/utils/sectorAverage'
 import type { MarketQuery } from '@/types/api'
 
-// SUMMARY 배치
 const KOREA_LABELS: Record<MarketQuery, string> = { ALL_STOCK: 'KOREA', KOSPI: 'KOSPI', KOSDAQ: 'KOSDAQ' }
 type KoreaSettings = ReturnType<typeof useKoreaSettings>
 

@@ -19,7 +19,7 @@ export function marketFromRouteSegment(segment: string | undefined): MarketQuery
   return segment ? MARKET_BY_ROUTE_SEGMENT[segment] ?? null : null
 }
 
-export function marketRoute(basePath: '/map' | '/graph' | '/summary', market: MarketQuery): string {
+export function marketRoute(basePath: '/map' | '/graph', market: MarketQuery): string {
   const segment = marketToRouteSegment(market)
   return segment ? `${basePath}/${segment}` : basePath
 }

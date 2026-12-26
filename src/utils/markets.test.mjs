@@ -23,7 +23,7 @@ test('주소 조각으로 시장을 찾는다', () => {
 test('해외 시장 주소는 화면 이름 뒤에 시장 조각이 붙는다', () => {
   assert.equal(snapshotRoute('/map', 'JAPAN'), '/map/japan')
   assert.equal(snapshotRoute('/graph', 'USA'), '/graph/usa')
-  assert.equal(snapshotRoute('/summary', 'JAPAN'), '/summary/japan')
+  assert.equal(snapshotRoute('/graph', 'JAPAN'), '/graph/japan')
   assert.equal(snapshotRoute('/sector', 'USA'), '/sector/usa')
   assert.equal(snapshotRoute('/stock', 'JAPAN'), '/stock/japan')
 })

@@ -7,7 +7,7 @@ import type { SnapshotMarket } from '@/utils/markets'
 import type { ChangeRateChoice } from '@/api/heatmap'
 import type { MapReplay } from '@/hooks/useMapReplay'
 
-// 스냅샷 시장 SUMMARY(SnapshotSummary)가 시장마다 다른 부분을 받는 모양. 공통 훅(useSnapshotMarketSummary)이 이 모양으로 돌려준다.
+// 스냅샷 시장 화면이 시장마다 다른 부분을 받는 모양. 공통 훅(useSnapshotMarketSummary)이 이 모양으로 돌려준다.
 // 새 시장(대만 등)은 같은 모양의 훅 하나를 만들면 된다 — 화면 구성은 공통 화면이 한다.
 export interface SnapshotSource {
   market: SnapshotMarket

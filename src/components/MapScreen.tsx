@@ -357,7 +357,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
       if (!root) throw new Error('캡처할 지도 영역이 없습니다.')
       // 이 함수는 텔레그램 지도 캡처(렌더러)만 부른다 — 여기서 찍은 것만 MAP_MOBILE_CAPTURE로 센다.
       const startedAt = performance.now()
-      return screenshotElementToDataUrl(root, '[data-map-mobile-capture-frame]', 'element', revealMobileCapture).then(dataUrl => {
+      return screenshotElementToDataUrl(root, '[data-map-mobile-capture-frame]', revealMobileCapture).then(dataUrl => {
         reportClientMetric('MAP', 'MAP_MOBILE_CAPTURE', performance.now() - startedAt)
         return dataUrl
       })
@@ -514,7 +514,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
             <MineSetupBadgeLink to={market.mineSetupPath} />
           </EmptyLogoMessage>
         ) : undefined,
-        mobileRegionOption: { label: 'MOBILE', selector: '[data-map-mobile-capture-frame]', mode: 'element', onCloneNode: revealMobileCapture },
+        mobileRegionOption: { label: 'MOBILE', selector: '[data-map-mobile-capture-frame]', onCloneNode: revealMobileCapture },
         onMobileSelectionChange: setIsMobileScreenshotSelected,
       }}
       panel={panelState => (

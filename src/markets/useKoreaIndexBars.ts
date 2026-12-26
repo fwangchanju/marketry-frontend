@@ -8,7 +8,6 @@ import { useMarketSummary } from '@/hooks/useMarketSummary'
 import { usePreviousTradingDay } from '@/hooks/useHeatmap'
 import { trendMonths } from '@/utils/trendDates'
 
-// SUMMARY 배치
 type HistoricalIndexPoint = {
   date: string
   market: 'KOSPI' | 'KOSDAQ'
