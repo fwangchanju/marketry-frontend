@@ -22,7 +22,7 @@ const FIXED_TITLES: Record<string, string> = {
   '/admin/banner': '배너',
 }
 
-// 주소의 페이지 제목. HOME(/summary/…, 2026-12-24 사용자 결정)·대표 주소와 규칙에 없는 주소는 null(호출하는 쪽이 사이트 기본 제목을 쓴다).
+// 주소의 페이지 제목. HOME(/)과 규칙에 없는 주소는 null(호출하는 쪽이 사이트 기본 제목을 쓴다).
 export function pageTitle(pathname: string): string | null {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
   const fixed = FIXED_TITLES[path]

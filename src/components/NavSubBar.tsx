@@ -21,9 +21,9 @@ interface MenuLink {
   admin?: boolean
 }
 
-// 국가가 없는 화면이지만 구글·네이버에 등록된 옛 주소를 그대로 쓴다.
-const HOME_PATH = '/summary/korea'
-// HOME(옛 이름 SUMMARY, 주소는 /summary 그대로)이 맨 위이고 COMPARE는 CHART 아래다. SECTOR 앞만 띄운다(2026-12-24 사용자 결정).
+// 국가가 없는 첫 화면이라 사이트 주소 그대로다(2026-12-26 사용자 결정).
+const HOME_PATH = '/'
+// HOME(옛 이름 SUMMARY)이 맨 위이고 COMPARE는 CHART 아래다. SECTOR 앞만 띄운다(2026-12-24 사용자 결정).
 const BASE_LINKS: MenuLink[] = [
   { to: HOME_PATH, label: 'Home', icon: 'home' },
   { to: marketRoute('/map', 'ALL_STOCK'), label: 'Map', icon: 'composition' },

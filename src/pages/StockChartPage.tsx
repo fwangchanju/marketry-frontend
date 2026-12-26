@@ -22,7 +22,7 @@ export default function StockChartPage() {
   const { market: marketParam, code } = useParams()
   const location = useLocation()
   const market = CHART_MARKETS.find(item => item === marketParam) as RouteMarket | undefined
-  if (!market || !code) return <Navigate to="/summary/korea" replace />
+  if (!market || !code) return <Navigate to="/" replace />
   const state = (location.state ?? {}) as ChartRouteState
   // 사이트 안에서 열면 이름·경로를 넘겨받는다. 주소로 바로 들어오면(공유·직접 입력) 그 나라 MARKETRY 분류에서 찾아 채우고,
   // 찾는 동안에는 종목 코드와 빈 경로로 먼저 그린다. 같은 분류 트리를 종목 검색 창도 쓴다.

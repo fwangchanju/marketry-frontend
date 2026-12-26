@@ -25,7 +25,7 @@ test('글·계정·관리자 화면은 고정 제목을 쓴다', () => {
 
 test('대표 주소와 규칙에 없는 주소는 null이다', () => {
   assert.equal(pageTitle('/'), null)
-  assert.equal(pageTitle('/summary/korea'), null)
+  assert.equal(pageTitle('/'), null)
   assert.equal(pageTitle('/summary/japan'), null)
   assert.equal(pageTitle('/nothing'), null)
   assert.equal(pageTitle('/map/japan/kospi'), null)

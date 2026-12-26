@@ -7,5 +7,5 @@ test('관리자·프로필·약관류 인포 화면은 검색에 노출하지 �
 })
 
 test('나머지 화면은 지금처럼 둔다(가이드는 검색에 등록한 주소)', () => {
-  for (const path of ['/', '/summary/korea', '/map/korea', '/map/japan', '/sector/usa', '/info/guide', '/info', '/administrator', '/accounts', '/info/privacyx']) assert.equal(isNoIndexPath(path), false, path)
+  for (const path of ['/', '/map/korea', '/map/japan', '/sector/usa', '/info/guide', '/info', '/administrator', '/accounts', '/info/privacyx']) assert.equal(isNoIndexPath(path), false, path)
 })

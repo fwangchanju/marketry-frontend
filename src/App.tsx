@@ -1,6 +1,5 @@
 import SnapshotMobile from './markets/SnapshotMobile'
 import { lazy, Suspense, useEffect, useLayoutEffect, type ReactNode } from 'react'
-import MobileSummaryRedirect from '@/components/MobileSummaryRedirect'
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import KoreaMobile from './markets/KoreaMobile'
 import MobileSummaryPage from './pages/MobileSummaryPage'
@@ -105,7 +104,7 @@ function LegacyCustomRedirect() {
 function AdminRouteGuard() {
   const { data: session, isLoading } = useSession()
   if (isLoading) return null
-  return isAdminSession(session) ? <Outlet /> : <Navigate to="/summary/korea" replace />
+  return isAdminSession(session) ? <Outlet /> : <Navigate to="/" replace />
 }
 
 // 관리자 전용 시장(공개 전) 주소를 다른 사람이 열면 첫 화면으로 보낸다.
@@ -114,16 +113,7 @@ function AdminOnlyMarketGate({ children }: { children: ReactNode }) {
   const isAdminOnly = isAdminOnlyMarketPath(pathname)
   const { data: session, isLoading } = useSession(isAdminOnly)
   if (!isAdminOnly || isAdminSession(session)) return <>{children}</>
-  return isLoading ? null : <Navigate to="/summary/korea" replace />
-}
-
-// HOME은 국가마다 나뉘지 않는 화면 하나다(2026-12-26 사용자 결정). 국가별 옛 HOME 주소는 PC에서 HOME으로 보낸다.
-// MOBILE에는 HOME이 없어 주소의 국가 그대로 MAP을 연다.
-function ResponsiveHome() {
-  const isNarrow = useIsNarrowScreen()
-  const { pathname } = useLocation()
-  if (isNarrow) return <MobileSummaryRedirect />
-  return pathname === '/summary/korea' ? <Home /> : <Navigate to="/summary/korea" replace />
+  return isLoading ? null : <Navigate to="/" replace />
 }
 
 function ResponsiveKoreaGraph() {
@@ -147,11 +137,9 @@ function RedirectKeepingQuery({ to }: { to: string }) {
   return <Navigate to={{ pathname: to, search, hash }} replace />
 }
 
-// PC 첫 화면은 지도, MOBILE 첫 화면은 메뉴 화면(MobileSummaryPage)이다.
-function ResponsiveHomePage() {
-  const isNarrow = useIsNarrowScreen()
-  if (isNarrow) return <MobileSummaryPage />
-  return <Navigate to="/map/korea" replace />
+// 첫 화면(/) — PC는 HOME, MOBILE은 메뉴 화면(MobileSummaryPage)이다(2026-12-26 사용자 결정). HOME은 국가마다 나뉘지 않는 화면 하나다.
+function ResponsiveHome() {
+  return useIsNarrowScreen() ? <MobileSummaryPage /> : <Home />
 }
 
 // MOBILE용 지도·그래프 화면은 한국만 있다. 일본·미국 지도·그래프는 PC 화면뿐이라 MOBILE에서는 안내만 보여 준다(2026-11-19).
@@ -164,12 +152,7 @@ function isMobileMarketPath(pathname: string) {
   // 첫 화면(/)은 MOBILE 첫 화면이라 MOBILE 화면 판정보다 먼저 열어 둔다.
   return (
     pathname === '/' ||
-    pathname === '/home' ||
-    pathname === '/summary/korea' ||
-    pathname.startsWith('/summary/korea/') ||
-    pathname === '/summary/japan' ||
-    pathname === '/summary/usa' ||
-    /^\/(summary|map|graph)\/taiwan(\/(twse|tpex))?$/.test(pathname) ||
+    /^\/(map|graph)\/taiwan(\/(twse|tpex))?$/.test(pathname) ||
     isMobileKoreaPath(pathname, '/map') ||
     isMobileKoreaPath(pathname, '/graph') ||
     pathname === '/map/japan' ||
@@ -200,12 +183,8 @@ export default function App() {
         <Suspense fallback={<div className="h-screen bg-ui-background" />}>
         <AdminOnlyMarketGate>
         <Routes>
-          <Route path="/" element={<ResponsiveHomePage />} />
-          <Route path="/summary/korea" element={<ResponsiveHome />} />
-          <Route path="/summary/korea/kospi" element={<ResponsiveHome />} />
-          <Route path="/summary/korea/kosdaq" element={<ResponsiveHome />} />
-          {/* 옛 주소 이동은 구글·네이버에 등록돼 있던 주소(/home, /map|graph/kospi|kosdaq)에만 둔다(사용자 결정 2026-11-15, 회원이 없어 그 밖의 옛 주소는 살릴 이유가 없다). 쿼리는 붙여서 보낸다(텔레그램 캡처 ?capture=mobile 등). */}
-          <Route path="/home" element={<RedirectKeepingQuery to="/summary/korea" />} />
+          <Route path="/" element={<ResponsiveHome />} />
+          {/* 옛 주소 이동은 구글·네이버에 등록돼 있던 주소(/map|graph/kospi|kosdaq)에만 둔다(사용자 결정 2026-11-15, 회원이 없어 그 밖의 옛 주소는 살릴 이유가 없다). 쿼리는 붙여서 보낸다(텔레그램 캡처 ?capture=mobile 등). */}
           <Route path="/map" element={<LegacyMarketRedirect basePath="/map" />} />
           <Route path="/map/korea/kospi" element={<KoreaMap />} />
           <Route path="/map/korea/kosdaq" element={<KoreaMap />} />
@@ -232,9 +211,8 @@ export default function App() {
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={`stock-${market.id}`} path={snapshotRoute('/stock', market.id)} element={<SnapshotStock key={market.id} market={market.id} />} />)}
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={`map-${market.id}`} path={snapshotRoute('/map', market.id)} element={<SnapshotMap key={market.id} market={market.id} />} />)}
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={`graph-${market.id}`} path={snapshotRoute('/graph', market.id)} element={<ResponsiveSnapshotGraph market={market.id} />} />)}
-            {SNAPSHOT_MARKET_LIST.map(market => <Route key={market.id} path={snapshotRoute('/summary', market.id)} element={<ResponsiveHome />} />)}
             {/* 대만 상장·장외 화면은 없앴다(2026-12-25 사용자 결정). 그 주소는 대만 전체로 보낸다. */}
-            {(['/map', '/graph', '/summary'] as const).flatMap(base => ['twse', 'tpex'].map(listing => <Route key={`${base}-${listing}`} path={`${snapshotRoute(base, 'TAIWAN')}/${listing}`} element={<RedirectKeepingQuery to={snapshotRoute(base, 'TAIWAN')} />} />))}
+            {(['/map', '/graph'] as const).flatMap(base => ['twse', 'tpex'].map(listing => <Route key={`${base}-${listing}`} path={`${snapshotRoute(base, 'TAIWAN')}/${listing}`} element={<RedirectKeepingQuery to={snapshotRoute(base, 'TAIWAN')} />} />))}
           </Route>
           {/* Google OAuth 동의 화면에 등록하는 공개 페이지 — 로그인 여부와 무관하게 누구나 볼 수 있다. */}
           {/* 종목 차트 화면(/chart/korea/005930 등) — 지도·제외 종목 팝업에서 종목 차트를 열면 이 화면으로 온다. 누구나 볼 수 있다. */}
@@ -257,9 +235,9 @@ export default function App() {
             <Route path="message" element={<AdminMessagePage />} />
             <Route path="default" element={<AdminDefaultPage />} />
             <Route path="banner" element={<AdminBannerPage />} />
-            <Route path="*" element={<Navigate to="/summary/korea" replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
-          <Route path="*" element={<Navigate to="/summary/korea" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </AdminOnlyMarketGate>
         </Suspense>

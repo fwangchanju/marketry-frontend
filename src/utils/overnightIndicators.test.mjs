@@ -1,17 +1,30 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CHART_INDICATORS, SIDE_INDICATORS, changeFrom, nightChart, nightPosition } from './overnightIndicators.ts'
+import { INDICATOR_GROUPS, changeFrom, chartLabelOf, nextSelection, nightChart, nightPosition } from './overnightIndicators.ts'
 
 const night = { start: '2026-12-23T11:00:00Z', end: '2026-12-23T23:00:00Z', regularOpen: '2026-12-23T14:30:00Z', regularClose: '2026-12-23T21:00:00Z' }
 const indicator = over => ({ code: 'SP500_FUTURES', price: 110, previousClose: 90, basePrice: 100, endPrice: 110, points: [], ...over })
 
-test('지표 이름표는 서버 지표 14개와 짝이 맞고 겹치지 않는다', () => {
-  const codes = [...CHART_INDICATORS, ...SIDE_INDICATORS].map(label => label.code)
-  assert.equal(new Set(codes).size, 14)
+test('지표는 묶음 네 개에 네 개씩이고, 기본 차트까지 합쳐 겹치지 않는다', () => {
+  assert.deepEqual(INDICATOR_GROUPS.map(group => group.items.length), [4, 4, 4, 4])
+  const codes = INDICATOR_GROUPS.flatMap(group => [...(group.chart ? [group.chart] : []), ...group.items]).map(label => label.code)
+  assert.equal(codes.length, 19)
+  assert.equal(new Set(codes).size, 19)
 })
 
-test('큰 칸은 한 줄에 세 개씩 빈자리 없이 찬다', () => {
-  assert.equal(CHART_INDICATORS.length, 9)
+test('기본 차트가 따로 있는 묶음은 고른 지표를 다시 누르면 기본 차트로 돌아간다', () => {
+  const group = INDICATOR_GROUPS.find(item => item.title === '반도체')
+  assert.equal(chartLabelOf(group, null).code, 'SOXX')
+  const picked = nextSelection(group, null, 'MICRON')
+  assert.equal(chartLabelOf(group, picked).code, 'MICRON')
+  assert.equal(nextSelection(group, picked, 'NVIDIA'), 'NVIDIA')
+  assert.equal(chartLabelOf(group, nextSelection(group, picked, 'MICRON')).code, 'SOXX')
+})
+
+test('기본 차트가 없는 묶음은 첫 지표로 시작하고 다시 눌러도 그대로다', () => {
+  const group = INDICATOR_GROUPS.find(item => item.title === '아시아')
+  assert.equal(chartLabelOf(group, null).code, 'EWY')
+  assert.equal(chartLabelOf(group, nextSelection(group, 'USD_JPY', 'USD_JPY')).code, 'USD_JPY')
 })
 
 test('등락은 기준 값에서 계산하고 부호를 붙인다', () => {
