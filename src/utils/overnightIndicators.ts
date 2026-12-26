@@ -34,27 +34,65 @@ export interface IndicatorLabel {
   flag?: MarketFlag
 }
 
-// 큰 칸. 국기는 상장된 곳이 아니라 무엇을 보여 주는지로 정한다(EWY는 태극기, 2026-12-26 사용자 결정).
-export const CHART_INDICATORS: readonly IndicatorLabel[] = [
-  { code: 'SP500_FUTURES', name: 'S&P 500 선물', decimals: 2, flag: 'US' },
-  { code: 'SOXX', name: '반도체 ETF (SOXX)', decimals: 2, flag: 'US' },
-  { code: 'NIKKEI225_FUTURES', name: '닛케이 선물', decimals: 0, flag: 'JP' },
-  { code: 'EWY', name: '한국 ETF (EWY)', decimals: 2, flag: 'KR' },
-  { code: 'US_TREASURY_10Y', name: '미국 10년물 금리', decimals: 3, flag: 'US' },
-  { code: 'WTI_FUTURES', name: 'WTI 유가 선물', decimals: 2 },
-  { code: 'NASDAQ100_FUTURES', name: '나스닥 선물', decimals: 2, flag: 'US' },
-  { code: 'USD_KRW', name: '원/달러', decimals: 2, flag: 'KR' },
-  { code: 'VIX', name: 'VIX', decimals: 2, flag: 'US' },
+export interface IndicatorGroup {
+  title: string
+  // 목록에서 아무것도 고르지 않았을 때의 차트. 없으면 목록의 첫 지표를 보인다.
+  chart?: IndicatorLabel
+  items: readonly IndicatorLabel[]
+}
+
+// 묶음 네 개와 목록의 지표. 왼쪽은 위부터 미국 시장·금리·원자재, 오른쪽은 반도체·아시아다(2026-12-26 사용자 결정). 국기는 상장된 곳이 아니라 무엇을 보여 주는지로 정한다(EWY는 태극기).
+export const INDICATOR_GROUPS: readonly IndicatorGroup[] = [
+  {
+    title: '미국 시장',
+    chart: { code: 'SP500_FUTURES', name: 'S&P 500 선물', decimals: 2, flag: 'US' },
+    items: [
+      { code: 'DOW_FUTURES', name: '다우 선물', decimals: 0, flag: 'US' },
+      { code: 'NASDAQ100_FUTURES', name: '나스닥 선물', decimals: 2, flag: 'US' },
+      { code: 'RUSSELL2000_FUTURES', name: '러셀 2000 선물', decimals: 2, flag: 'US' },
+      { code: 'VIX', name: 'VIX', decimals: 2, flag: 'US' },
+    ],
+  },
+  {
+    title: '반도체',
+    chart: { code: 'SOXX', name: '반도체 ETF (SOXX)', decimals: 2, flag: 'US' },
+    items: [
+      { code: 'NVIDIA', name: '엔비디아', decimals: 2, flag: 'US' },
+      { code: 'BROADCOM', name: '브로드컴', decimals: 2, flag: 'US' },
+      { code: 'MICRON', name: '마이크론', decimals: 2, flag: 'US' },
+      { code: 'SANDISK', name: '샌디스크', decimals: 2, flag: 'US' },
+    ],
+  },
+  {
+    title: '금리·원자재',
+    chart: { code: 'US_TREASURY_10Y', name: '미국 10년물 금리', decimals: 3, flag: 'US' },
+    items: [
+      { code: 'DOLLAR_INDEX', name: 'DXY', decimals: 2, flag: 'US' },
+      { code: 'WTI_FUTURES', name: 'WTI 유가 선물', decimals: 2 },
+      { code: 'GOLD_FUTURES', name: '금 선물', decimals: 1 },
+      { code: 'COPPER_FUTURES', name: '구리 선물', decimals: 3 },
+    ],
+  },
+  {
+    title: '아시아',
+    items: [
+      { code: 'EWY', name: '한국 ETF (EWY)', decimals: 2, flag: 'KR' },
+      { code: 'NIKKEI225_FUTURES', name: '닛케이 선물', decimals: 0, flag: 'JP' },
+      { code: 'USD_KRW', name: '달러/원', decimals: 2, flag: 'KR' },
+      { code: 'USD_JPY', name: '달러/엔', decimals: 2, flag: 'JP' },
+    ],
+  },
 ]
 
-// 아래 띠에 숫자만 두는 지표.
-export const SIDE_INDICATORS: readonly IndicatorLabel[] = [
-  { code: 'RUSSELL2000_FUTURES', name: '러셀 2000 선물', decimals: 2 },
-  { code: 'NVIDIA', name: '엔비디아', decimals: 2 },
-  { code: 'MICRON', name: '마이크론', decimals: 2 },
-  { code: 'GOLD_FUTURES', name: '금 선물', decimals: 1 },
-  { code: 'COPPER_FUTURES', name: '구리 선물', decimals: 3 },
-]
+// 목록에서 지표를 눌렀을 때 고른 지표. 기본 차트가 따로 있는 묶음은 고른 지표를 다시 누르면 기본 차트로 돌아간다(null).
+export function nextSelection(group: IndicatorGroup, current: string | null, pressed: string): string | null {
+  return group.chart && current === pressed ? null : pressed
+}
+
+// 차트에 그릴 지표.
+export function chartLabelOf(group: IndicatorGroup, selected: string | null): IndicatorLabel {
+  return group.items.find(item => item.code === selected) ?? group.chart ?? group.items[0]
+}
 
 export function formatPrice(value: number, decimals: number): string {
   return value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
