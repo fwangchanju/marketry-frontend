@@ -15,7 +15,7 @@ function replaceOnce(html, pattern, replacement) {
 // 고정 그림이고 public/images/og에 있다. 그림을 바꿀 때는 메신저가 옛 그림을 다시 쓰지 않게 파일 이름도 바꾼다.
 export function previewImagePath(path) {
   const market = /^\/(?:map|graph)\/(korea|japan|taiwan|usa)(?:\/|$)/.exec(path)?.[1]
-  return `/images/og/${market ?? 'home'}-2.jpg`
+  return `/images/og/${market ?? 'home'}-3.jpg`
 }
 
 export function renderSearchPage(template, path, { title, description, canonicalPath = path }) {

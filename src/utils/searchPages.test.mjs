@@ -29,7 +29,7 @@ test('링크 미리보기 그림은 MAP·GRAPH면 그 국가, 나머지는 첫 �
   const expected = { '/': 'home', '/info/guide': 'home', '/map': 'korea', '/graph': 'korea', '/map/korea/kospi': 'korea', '/graph/japan': 'japan', '/map/taiwan': 'taiwan', '/graph/usa': 'usa' }
   for (const [path, name] of Object.entries(expected)) {
     const html = renderSearchPage(template, path, pages[path])
-    assert.ok(html.includes(`<meta property="og:image" content="https://marketry.co.kr/images/og/${name}-2.jpg" />`), path)
+    assert.ok(html.includes(`<meta property="og:image" content="https://marketry.co.kr/images/og/${name}-3.jpg" />`), path)
     assert.ok(existsSync(new URL(`../../public${previewImagePath(pages[path].canonicalPath ?? path)}`, import.meta.url)), path)
   }
 })
