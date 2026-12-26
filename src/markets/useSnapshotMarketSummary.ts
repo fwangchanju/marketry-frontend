@@ -24,6 +24,7 @@ import type { ChangeRateChoice } from '@/api/heatmap'
 import { INFREQUENT_DATA_CACHE } from '@/hooks/cacheConfig'
 import { indexHiddenReason } from '@/utils/indexChange'
 import { usaSessionAt } from '@/utils/usaMarketSession'
+import { usaShownTime } from '@/utils/usaEarlyClose'
 
 // 화면이 날짜를 직접 정할 때(COMPARE) 넘기는 하루. time이 null이면 최신 시세다. 달력에서 고른 기간은 쓰지 않는다.
 export interface SnapshotFixedDay { time: string | null; isResolving: boolean }
@@ -61,6 +62,7 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
     slotCount: replayMarket !== null && replayTimes ? snapshotReplaySlotCount(replayMarket, replayTimes) : 0,
     isFrameReady: time => queryClient.getQueryData(marketQuotesQuery(market, time).queryKey) !== undefined,
     prefetchFrame: time => queryClient.prefetchQuery({ ...marketQuotesQuery(market, time), staleTime: Infinity }),
+    clockTimeOf: market === 'USA' ? usaShownTime : undefined,
   })
   const replayTime = replay?.snapshotTime ?? null
   // 애프터마켓 등락률 기준(종가·합산·별도, 한국과 같다). 애프터마켓 시세가 최신일 때만 고를 수 있고(종가·별도는 그날 종가 줄이 들어온 뒤), 그 밖에는 합산(전일 종가 대비 최신)이다.
@@ -125,6 +127,7 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
     treeOf,
     snapshotTimes: times.data,
     snapshotTime,
+    clockTime: market === 'USA' && snapshotTime !== null ? usaShownTime(snapshotTime) : snapshotTime,
     liveSnapshotTime,
     rangeStart,
     isPinned: selectedTime !== null,

@@ -11,7 +11,12 @@ import ToolbarPopup from '@/components/ToolbarPopup'
 import PopupHeader, { PopupListDot } from '@/components/PopupHeader'
 import { POPUP_ROW_IDLE_CLASS, POPUP_ROW_SELECTED_CLASS } from '@/components/popupHeaderStyle'
 import { DROPDOWN_PANEL_CLASS } from '@/components/dropdownStyle'
-import { SessionGuideTable } from '@/components/MarketSessionChip'
+import { DaySessionDot, DaySessionGuideSection } from '@/components/DaySessionMark'
+import { SessionGuideTable } from '@/components/SessionGuideTable'
+import { HolidayColorContext } from '@/hooks/useHolidayColor'
+import { useKoreaDaySchedule } from '@/hooks/useKoreaDaySchedule'
+import { useMarketTradingSchedule } from '@/hooks/useMarketTradingSchedule'
+import { koreaLateOpenGuide } from '@/utils/koreaLateOpen'
 import { useTouchSlideSelect } from '@/hooks/useTouchSlideSelect'
 
 // 시간대 표시 점의 색 — 프리마켓은 서브 옐로, 정규장은 메인 청록,
@@ -36,7 +41,7 @@ export function TradingSessionIndicator({ session: sessionOverride }: { session?
   )
 }
 
-// 시간대 안내 팝업의 고정 내용 — 서버 시간표나 지금 시간대와 연동하지 않는 안내문이다(칩의 시간대 판정과는 별개).
+// 시간대 안내 팝업의 평소 시간표 — 고정 안내문이다(칩의 시간대 판정과는 별개). 지연 개장일은 서버 시간표로 그 아래에 덧붙인다.
 const SESSION_GUIDE: { session: TradingSession; range: string }[] = [
   { session: '프리마켓', range: '08:00~08:50' },
   { session: '정규장', range: '09:00~15:30' },
@@ -46,7 +51,11 @@ const SESSION_GUIDE: { session: TradingSession; range: string }[] = [
 
 // 시장 시간대 칩 — 눌러서 시간대별 시간 범위를 안내하는 팝업을 칩 아래에 연다(달력 팝업과 같은 색·테두리).
 // 바깥을 누르거나 Esc를 누르면 닫힌다.
-export function TradingSessionChip({ session: sessionOverride }: { session?: TradingSession }) {
+// 지연 개장일은 오늘이거나 지금 보는 시세의 날짜(snapshotDate, 자정부터 다음 장 전까지는 앞 거래일)일 때 알린다.
+export function TradingSessionChip({ session: sessionOverride, snapshotDate = null }: { session?: TradingSession; snapshotDate?: string | null }) {
+  const { schedule: todaySchedule } = useMarketTradingSchedule()
+  const { data: shownSchedule } = useKoreaDaySchedule(snapshotDate)
+  const dayGuide = koreaLateOpenGuide(todaySchedule) ?? koreaLateOpenGuide(shownSchedule)
   const [isOpen, setIsOpen] = useState(false)
   const rootRef = useRef<HTMLSpanElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
@@ -58,7 +67,7 @@ export function TradingSessionChip({ session: sessionOverride }: { session?: Tra
       <ToolbarChip bare>
         <button
           type="button"
-          aria-label="시장 시간대 안내"
+          aria-label={dayGuide ? `시장 시간대 안내, ${dayGuide.title}` : '시장 시간대 안내'}
           aria-expanded={isOpen}
           aria-haspopup="dialog"
           onClick={() => setIsOpen(open => !open)}
@@ -67,6 +76,7 @@ export function TradingSessionChip({ session: sessionOverride }: { session?: Tra
           <TradingSessionIndicator session={sessionOverride} />
         </button>
       </ToolbarChip>
+      {dayGuide && <DaySessionDot className="-top-0.5 -right-0.5" />}
       {isOpen && (
         <ToolbarPopup
           open={isOpen}
@@ -78,6 +88,7 @@ export function TradingSessionChip({ session: sessionOverride }: { session?: Tra
           <PopupHeader>SESSION</PopupHeader>
           {/* 일본·미국과 같은 공통 표를 쓴다. 장 마감 줄은 안내하지 않는다. */}
           <SessionGuideTable rows={SESSION_GUIDE.filter(row => row.session !== '장 마감')} dotColors={SESSION_DOT_COLOR} />
+          {dayGuide && <DaySessionGuideSection day={dayGuide} dotColors={SESSION_DOT_COLOR} />}
         </ToolbarPopup>
       )}
     </span>
@@ -174,13 +185,15 @@ export function ChangeRateModeSelector({ basis, lockedChoices, onChange }: {
 // 등락률 기준을 단일 버튼으로 통합하고, 눌렀을 때 설명과 함께 세 선택지를 안내한다.
 // 툴바의 시간대 칩 묶음 — 한국·일본·미국이 모두 이 묶음을 쓴다. 시간대 칩 하나가 기본이고, 등락률 기준(BASIS) 배지는 그 시장이 쓰고(basis가 있고) 지금 보여야 할 때만 4px 간격으로 붙는다.
 // 일본처럼 BASIS가 없는 시장은 basis를 null로 넘기면 시간대 칩만 보인다. 간격·정렬을 바꿀 일이 있으면 여기 한 곳만 고친다.
-export function MarketSessionGroup({ session, basis }: {
+export function MarketSessionGroup({ session, basis, holidayColor }: {
   session: ReactNode
+  // 특별한 날 점의 색(달력의 휴장일 색).
+  holidayColor: string
   basis: { visible: boolean; choice: ChangeRateChoice; lockedChoices: readonly ChangeRateChoice[]; onChange: (basis: ChangeRateChoice) => void } | null
 }) {
   return (
     <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
-      {session}
+      <HolidayColorContext value={holidayColor}>{session}</HolidayColorContext>
       {basis?.visible && <ChangeRateModeSelector basis={basis.choice} lockedChoices={basis.lockedChoices} onChange={basis.onChange} />}
     </div>
   )

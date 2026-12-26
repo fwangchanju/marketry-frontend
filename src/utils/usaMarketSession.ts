@@ -1,3 +1,5 @@
+import { isUsaEarlyAfterHours } from './usaEarlyClose.ts'
+
 // 뉴욕 증시 세션. 이름은 한국 증시 세션 칩과 같다. 시각은 모두 뉴욕 현지 기준이고, 저장된 시각(snapshotTime)도 현지 시각이다.
 // 장중 5분 시세가 쌓이므로 보고 있는 시각이 어느 세션인지 따라간다. 16:00 줄은 종가를 저장한 줄이라 '장 마감'다.
 export type UsaSession = '프리마켓' | '정규장' | '애프터마켓' | '장 마감'
@@ -9,12 +11,13 @@ export const USA_SESSION_GUIDE: readonly { session: UsaSession; range: string }[
 ]
 
 // 그 시각이 어느 세션인지. 16:00 종가 줄과 프리마켓 전(04:00 앞)은 '장 마감'이고, 16:00보다 뒤는 20:00 뒤에도 다음 프리마켓까지 '애프터마켓'이다
-// (한국 칩이 합산·별도 선택지가 보이는 동안 애프터마켓을 유지하는 것과 같다). 조기 마감일(13:00)은 시각표를 따로 두지 않아 정규장으로 보인다.
+// (한국 칩이 합산·별도 선택지가 보이는 동안 애프터마켓을 유지하는 것과 같다). 조기 폐장일은 13:00 뒤부터 '애프터마켓'이다.
 // 5분 시세는 그 시각 직전 5분 봉의 값이지만(2026-12-07부터), 09:30 칸만 정규장 첫 봉의 개장 직후 값이라(2026-12-08 백엔드) 한국 09:00처럼
 // 정규장 첫 칸이다. 그 전 날짜의 04:00 칸(봉 시작 시각으로 저장하던 때)은 그대로 프리마켓으로 본다.
 export function usaSessionAt(snapshotTime: string): UsaSession {
   const clock = snapshotTime.slice(11, 16)
   if (clock >= '04:00' && clock < '09:30') return '프리마켓'
+  if (isUsaEarlyAfterHours(snapshotTime)) return '애프터마켓'
   if (clock >= '09:30' && clock < '16:00') return '정규장'
   if (clock > '16:00') return '애프터마켓'
   return '장 마감'
