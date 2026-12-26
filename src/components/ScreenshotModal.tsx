@@ -3,16 +3,14 @@ import { SCREENSHOT_PREFIX } from '@/utils/storageKeys'
 import { BUTTON_ACCENT_CLASS, BUTTON_BASE_CLASS } from '@/components/buttonStyles'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { metricPageFromPath, reportClientMetric } from '@/utils/clientMetrics'
-import { CaptureWidthError, SUMMARY_CAPTURE_FRAME_WIDTH, MAP_MOBILE_CAPTURE_FRAME_HEIGHT, screenshotElementToDataUrl, screenshotFixedSummaryFrameToDataUrl } from '@/utils/screenshotToPreview'
+import { SUMMARY_CAPTURE_FRAME_WIDTH, MAP_MOBILE_CAPTURE_FRAME_HEIGHT, screenshotElementToDataUrl } from '@/utils/screenshotToPreview'
 import { captureEdgePadding, captureRegionRect, fullScreenshotSize } from '@/utils/screenshotScale'
 import { screenshotFileName, downloadDataUrl } from '@/utils/screenshotToDownload'
-import { CheckIcon, CopyIcon, DownloadIcon, SummaryFrameCaptureIcon, MonitorIcon, SmartphoneIcon } from '@/components/icons/AppIcons'
+import { CheckIcon, CopyIcon, DownloadIcon, MonitorIcon, SmartphoneIcon } from '@/components/icons/AppIcons'
 import Spinner from '@/components/Spinner'
 
 // 팝업 미리보기 높이 상한(px) — 큰 창에서 팝업이 지나치게 커지지 않게 한다.
 const PREVIEW_MAX_HEIGHT_PX = 640
-// 툴바 배지 점선은 배지 바깥 6px를 감싼다. 항목 점선의 위쪽도 같은 값을 써서 두 선의 y축을 맞춘다.
-const CAPTURE_HEADER_PADDING = 6
 
 interface Props {
   onClose: () => void
@@ -23,32 +21,28 @@ interface Props {
   screenshotTarget: HTMLElement | null
   captureReady?: boolean
   emptyPreview?: ReactNode
-  fixedSummaryCaptureRef?: { current: HTMLElement | null }
   // 지도에서 전체 화면(PC)과 지도 영역(모바일)을 고르는 버튼을 표시한다.
-  mobileRegionOption?: { label: string; selector: string; mode?: 'through-right-edge' | 'element' | 'content'; onCloneNode?: (cloned: Node) => void; monitorHorizontalPadding?: number }
+  mobileRegionOption?: { label: string; selector: string; onCloneNode?: (cloned: Node) => void; monitorHorizontalPadding?: number }
   onMobileSelectionChange?: (selected: boolean) => void
-  // SUMMARY의 각 요약 항목을 따로 캡처하는 버튼들.
-  frameCaptureOptions?: Array<{ id: string; label: string; selector: string; selectedSlot: 0 | 1; mode?: 'element' | 'content' }>
 }
 
-// 마지막으로 고른 캡처 범위를 이 브라우저에만 남긴다(서버에는 보내지 않는다). 페이지 종류마다 고를 수 있는 버튼이 달라서(지도: 모바일, SUMMARY: 항목별) 종류별로 따로 둔다.
+// 마지막으로 고른 캡처 범위를 이 브라우저에만 남긴다(서버에는 보내지 않는다). 페이지 종류마다 고를 수 있는 버튼이 달라서(지도만 모바일이 있다) 종류별로 따로 둔다.
 // 저장된 값이 지금 페이지에 없는 버튼이면 기본(전체 화면)으로 연다. 접근이 막힌 환경에서는 저장 없이 기본값으로 동작한다.
-function captureChoiceKey(hasMobile: boolean, hasFrames: boolean) {
-  return `${SCREENSHOT_PREFIX}${hasMobile ? 'mobile' : hasFrames ? 'frames' : 'full'}`
+function captureChoiceKey(hasMobile: boolean) {
+  return `${SCREENSHOT_PREFIX}${hasMobile ? 'mobile' : 'full'}`
 }
 
-function readSavedCapture(key: string, hasMobile: boolean, frameIds: string[]): string | null {
+function readSavedCapture(key: string, hasMobile: boolean): 'mobile' | null {
   try {
     const saved = JSON.parse(readSettingStorage(key) ?? 'null') as unknown
     if (saved === 'mobile' && hasMobile) return 'mobile'
-    if (typeof saved === 'string' && frameIds.some(id => saved === `frame:${id}`)) return saved
   } catch {
     // 저장값을 못 읽으면 기본값으로 연다.
   }
   return null
 }
 
-function saveCapture(key: string, value: string | null) {
+function saveCapture(key: string, value: 'mobile' | null) {
   writeSettingStorage(key, JSON.stringify(value))
 }
 
@@ -60,55 +54,38 @@ export default function ScreenshotModal({
   screenshotTarget,
   captureReady = true,
   emptyPreview,
-  fixedSummaryCaptureRef,
   mobileRegionOption,
   onMobileSelectionChange,
-  frameCaptureOptions,
 }: Props) {
   const [previewSrc, setPreviewSrc] = useState<string | null>(null)
-  const [contextPreviewSrc, setContextPreviewSrc] = useState<string | null>(null)
   const [captureError, setCaptureError] = useState<string | null>(null)
   const [captureAttempt, setCaptureAttempt] = useState(0)
   const emptyPreviewRef = useRef<HTMLDivElement>(null)
   const hasEmptyPreview = emptyPreview != null
   // 스크린샷 창은 마지막으로 고른 캡처 범위로 열고, 고른 적이 없거나 지금 페이지에 없는 범위면 전체 화면(PC) 캡처로 연다.
-  const choiceKey = captureChoiceKey(Boolean(mobileRegionOption), Boolean(frameCaptureOptions))
-  const [selectedCapture, setSelectedCapture] = useState<string | null>(() =>
-    readSavedCapture(choiceKey, Boolean(mobileRegionOption), frameCaptureOptions?.map(option => option.id) ?? []),
-  )
+  const choiceKey = captureChoiceKey(Boolean(mobileRegionOption))
+  const [selectedCapture, setSelectedCapture] = useState<'mobile' | null>(() => readSavedCapture(choiceKey, Boolean(mobileRegionOption)))
   useEffect(() => {
     onMobileSelectionChange?.(selectedCapture === 'mobile')
   }, [onMobileSelectionChange, selectedCapture])
-  // 항목(프레임) 캡처로 열 때는 전체 화면 위에 그 항목 자리를 표시해야 하므로 처음 값도 selectCapture와 같은 방식으로 만든다.
-  const [highlightRegion, setHighlightRegion] = useState<{ left: number; top: number; width: number; height: number } | null>(() => {
-    const frameOption = frameCaptureOptions?.find(option => selectedCapture === `frame:${option.id}`)
-    if (!frameOption || !screenshotTarget) return null
-    return regionOverlay(screenshotTarget, frameOption.selector, frameOption.selectedSlot, mobileRegionOption?.monitorHorizontalPadding ?? captureEdgePadding())
-  })
-  const selectedFrame = frameCaptureOptions?.find(option => selectedCapture === `frame:${option.id}`)
-  const showContextPreview = Boolean(selectedFrame)
-  const regionSelector = selectedCapture === 'mobile' ? mobileRegionOption?.selector : selectedFrame?.selector
-  const regionMode = selectedCapture === 'mobile' ? mobileRegionOption?.mode : selectedFrame?.mode ?? (selectedFrame ? 'element' : undefined)
+  const regionSelector = selectedCapture === 'mobile' ? mobileRegionOption?.selector : undefined
   const onCloneNode = selectedCapture === 'mobile' ? mobileRegionOption?.onCloneNode : undefined
   // PC·전체 화면 캡처에는 페이지와 무관하게 좌우 4px 바깥 여백을 포함한다.
   const horizontalPadding = selectedCapture === null ? mobileRegionOption?.monitorHorizontalPadding ?? captureEdgePadding() : 0
   const fullPreviewPadding = mobileRegionOption?.monitorHorizontalPadding ?? captureEdgePadding()
   // 미리보기 이미지의 가로/세로 비율 — 화면에 꽉 차는 폭을 이 비율로 계산한다. 스크린샷 전(스피너)에도 같은 크기로 자리를 잡도록 처음에는
   // 스크린샷으로 찍을 영역의 비율로 어림잡고, 이미지가 로드되면 실제 비율로 바로잡는다.
-  // 항목(프레임) 캡처로 열 때 팝업은 항목 하나가 아니라 전체 화면 위에 그 자리를 표시하는 그림을 보여 주므로, 처음 크기도 selectCapture와 같이 전체 화면 비율로 잡는다.
   // 모바일 틀이 생기기 전에는 하단 자르기 전 프레임 비율로 미리 잡는다.
   const [previewRatio, setPreviewRatio] = useState<number | null>(() => {
     if (hasEmptyPreview) return 948 / 964
-    if (selectedFrame) return elementRatio(screenshotTarget, undefined, undefined, fullPreviewPadding)
     if (selectedCapture === 'mobile' && regionSelector && !screenshotTarget?.querySelector(regionSelector)) {
       return SUMMARY_CAPTURE_FRAME_WIDTH / (MAP_MOBILE_CAPTURE_FRAME_HEIGHT + 4)
     }
-    return elementRatio(screenshotTarget, regionSelector, regionMode, horizontalPadding)
+    return elementRatio(screenshotTarget, regionSelector, horizontalPadding)
   })
   useEffect(() => {
     if (hasEmptyPreview) setPreviewRatio(948 / 964)
     setPreviewSrc(null)
-    setContextPreviewSrc(null)
     setCaptureError(null)
   }, [hasEmptyPreview])
   useEffect(() => {
@@ -156,8 +133,6 @@ export default function ScreenshotModal({
       }
       const capture = async () => {
         try {
-          // 프레임 선택 중에는 전체 화면을 배경으로 먼저 보여주고, 선택 프레임은 별도로 캡처해 복사한다.
-          let context: string | null = null
           if (hasEmptyPreview) {
             const emptyElement = emptyPreviewRef.current
             if (!emptyElement) throw new Error('Empty preview is unavailable')
@@ -170,30 +145,19 @@ export default function ScreenshotModal({
             return
           }
           if (!screenshotTarget) throw new Error('Screenshot target is unavailable')
-          if (showContextPreview && screenshotTarget) {
-            context = await screenshotElementToDataUrl(screenshotTarget, undefined, undefined, undefined, fullPreviewPadding)
-            if (cancelled || finished) return
-            setContextPreviewSrc(context)
-          }
-          const fixedSummary = fixedSummaryCaptureRef?.current
-          if (showContextPreview && fixedSummaryCaptureRef && !fixedSummary) throw new Error('Fixed home capture is unavailable')
           const startedAt = performance.now()
-          const dataUrl = showContextPreview && regionSelector && fixedSummary
-            ? await screenshotFixedSummaryFrameToDataUrl(fixedSummary, regionSelector)
-            : await screenshotElementToDataUrl(screenshotTarget, regionSelector, regionMode, onCloneNode, horizontalPadding)
+          const dataUrl = await screenshotElementToDataUrl(screenshotTarget, regionSelector, onCloneNode, horizontalPadding)
           if (!cancelled && !finished) {
             finished = true
             window.clearTimeout(timeoutId)
             setPreviewSrc(dataUrl)
-            // 캡처 버튼 기록(PC_CAPTURE)은 보여 줄 이미지 한 장당 한 번만 센다. 배경 미리보기는 세지 않고, MAP의 MOBILE 판·SUMMARY 고정 판도 여기에 든다.
+            // 캡처 버튼 기록(PC_CAPTURE)은 보여 줄 이미지 한 장당 한 번만 센다. MAP의 MOBILE 판도 여기에 든다.
             const page = metricPageFromPath(window.location.pathname)
             if (page) reportClientMetric(page, 'PC_CAPTURE', performance.now() - startedAt)
           }
-        } catch (error) {
+        } catch {
           window.clearTimeout(timeoutId)
-          failCapture(error instanceof CaptureWidthError
-            ? error.message
-            : '화면을 캡처하지 못했습니다. 다시 시도해 주세요.')
+          failCapture('화면을 캡처하지 못했습니다. 다시 시도해 주세요.')
         }
       }
       void capture()
@@ -207,60 +171,29 @@ export default function ScreenshotModal({
       cancelAnimationFrame(raf1)
       cancelAnimationFrame(rafId)
     }
-  }, [captureReady, hasEmptyPreview, screenshotTarget, fixedSummaryCaptureRef, selectedCapture, regionSelector, regionMode, onCloneNode, horizontalPadding, fullPreviewPadding, showContextPreview, captureAttempt])
+  }, [captureReady, hasEmptyPreview, screenshotTarget, selectedCapture, regionSelector, onCloneNode, horizontalPadding, captureAttempt])
 
   const retryCapture = () => {
     setPreviewSrc(null)
-    setContextPreviewSrc(null)
     setCaptureError(null)
     setCaptureAttempt(attempt => attempt + 1)
   }
 
   // 범위를 바꾸면 새 이미지를 찍는 동안 스피너를 보여 준다.
-  const selectCapture = (next: string | null) => {
+  const selectCapture = (next: 'mobile' | null) => {
     if (next === selectedCapture) return
     saveCapture(choiceKey, next)
     setPreviewSrc(null)
     setCaptureError(null)
     setSelectedCapture(next)
-    const option = next === 'mobile' ? mobileRegionOption : frameCaptureOptions?.find(item => next === `frame:${item.id}`)
-    const mode = next === 'mobile' ? mobileRegionOption?.mode : option && 'mode' in option ? option.mode ?? 'element' : undefined
-    const horizontalPadding = next === null ? mobileRegionOption?.monitorHorizontalPadding ?? captureEdgePadding() : 0
-    const frameOption = frameCaptureOptions?.find(item => next === `frame:${item.id}`)
-    if (frameOption && screenshotTarget) {
-      setPreviewRatio(elementRatio(screenshotTarget, undefined, undefined, fullPreviewPadding))
-      setHighlightRegion(regionOverlay(screenshotTarget, frameOption.selector, frameOption.selectedSlot, fullPreviewPadding))
-    } else {
-      setHighlightRegion(null)
-      setPreviewRatio(elementRatio(screenshotTarget, option?.selector, mode, horizontalPadding))
-    }
+    const nextPadding = next === null ? fullPreviewPadding : 0
+    setPreviewRatio(elementRatio(screenshotTarget, next === 'mobile' ? mobileRegionOption?.selector : undefined, nextPadding))
   }
 
   // 높이는 화면(버튼 줄과 팝업 여백을 뺀 만큼)과 상한 중 작은 쪽, 폭은 화면 폭 안에서 이미지 비율로 정한다 — 큰 창에서도 팝업이 끝없이 커지지 않게
   // 높이에 상한을 둔다(보여 주는 크기만 정하며 캡처 이미지에는 영향이 없다). 스피너 칸과 이미지가 같은 값을 써서, 미리보기가 뜰 때 팝업 크기가 바뀌지 않는다.
-  const frameRatio = mobileRegionOption ? elementRatio(screenshotTarget, undefined, undefined, fullPreviewPadding) : previewRatio
+  const frameRatio = mobileRegionOption ? elementRatio(screenshotTarget, undefined, fullPreviewPadding) : previewRatio
   const fitWidth = frameRatio ? `min(calc(100vw - 4rem), calc(min(100dvh - 11rem, ${PREVIEW_MAX_HEIGHT_PX}px) * ${frameRatio}))` : undefined
-  const displayPreviewSrc = contextPreviewSrc ?? previewSrc
-  const toolbar = screenshotTarget?.querySelector<HTMLElement>('.main-toolbar')
-  const headerSelections = toolbar && screenshotTarget
-    ? Array.from(toolbar.children).slice(0, 2).map(child => {
-      const rect = child.getBoundingClientRect()
-      const origin = screenshotTarget.getBoundingClientRect()
-      const toolbarRect = toolbar.getBoundingClientRect()
-      const size = fullScreenshotSize(screenshotTarget)
-      const width = size.width + fullPreviewPadding * 2
-      // 전체 화면 미리보기에서 가로 스크롤 폭을 펼치면 오른쪽 배지도 새 오른쪽 끝으로 이동한다.
-      const childLeft = child === toolbar.lastElementChild
-        ? toolbarRect.left - origin.left + size.width - (toolbarRect.right - rect.right) - rect.width
-        : rect.left - origin.left
-      const left = Math.max(0, (childLeft + fullPreviewPadding - CAPTURE_HEADER_PADDING) / width)
-      const fullHeight = size.height + fullPreviewPadding
-      const top = Math.max(0, (rect.top - origin.top + fullPreviewPadding - CAPTURE_HEADER_PADDING) / fullHeight)
-      const right = Math.min(1, (childLeft + rect.width + fullPreviewPadding + CAPTURE_HEADER_PADDING) / width)
-      const bottom = headerSelectionBottom(screenshotTarget, child) + fullPreviewPadding
-      return { left, top, width: Math.max(0, right - left), height: Math.max(0, bottom / fullHeight - top) }
-    })
-    : []
 
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-ui-background/70" onClick={onClose}>
@@ -298,41 +231,15 @@ export default function ScreenshotModal({
           >
             {emptyPreview}
           </div>
-        ) : displayPreviewSrc ? (
+        ) : previewSrc ? (
           <div className="relative flex max-w-full self-center items-center justify-center overflow-hidden" style={fitWidth ? { width: fitWidth, ...(mobileRegionOption && frameRatio ? { aspectRatio: frameRatio } : {}) } : undefined}>
             <img
-              src={displayPreviewSrc}
+              src={previewSrc}
               alt="마켓 화면 미리보기"
               draggable={false}
-              onLoad={e => {
-                if (!highlightRegion) setPreviewRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)
-              }}
+              onLoad={e => setPreviewRatio(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight)}
               className={mobileRegionOption ? 'block max-h-full max-w-full object-contain' : 'block h-auto w-full'}
             />
-            {highlightRegion && (
-              <>
-                <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-                  <defs>
-                    <mask id="summary-capture-selection-mask">
-                      <rect width="100" height="100" fill="white" />
-                      {headerSelections.map((region, index) => (
-                        <rect key={index} x={region.left * 100} y={region.top * 100} width={region.width * 100} height={region.height * 100} fill="black" />
-                      ))}
-                      <rect x={highlightRegion.left * 100} y={highlightRegion.top * 100} width={highlightRegion.width * 100} height={highlightRegion.height * 100} fill="black" />
-                    </mask>
-                  </defs>
-                  <rect width="100" height="100" fill="rgba(0,0,0,0.85)" mask="url(#summary-capture-selection-mask)" />
-                </svg>
-                {headerSelections.map((region, index) => (
-                  <div key={index} aria-hidden="true" className="capture-selection-outline pointer-events-none absolute" style={{ left: `${region.left * 100}%`, top: `${region.top * 100}%`, width: `${region.width * 100}%`, height: `${region.height * 100}%` }} />
-                ))}
-                <div
-                  aria-hidden="true"
-                  className="capture-selection-outline pointer-events-none absolute"
-                  style={{ left: `${highlightRegion.left * 100}%`, top: `${highlightRegion.top * 100}%`, width: `${highlightRegion.width * 100}%`, height: `${highlightRegion.height * 100}%` }}
-                />
-              </>
-            )}
           </div>
         ) : (
           <div
@@ -346,17 +253,6 @@ export default function ScreenshotModal({
             좁은 화면에서는 복사 상태 아래로 양끝 버튼을 내려 겹치지 않게 한다. */}
         <div className="mt-4 flex shrink-0 items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
-            {frameCaptureOptions && (
-              <button
-                type="button"
-                aria-label="전체 화면 캡처"
-                aria-pressed={selectedCapture === null}
-                onClick={() => selectCapture(null)}
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-0 p-1 transition-colors ${selectedCapture === null ? 'bg-brand-surface text-ui-white hover:bg-brand-surface-hover' : 'bg-ui-control text-ui-white hover:bg-ui-control-hover'}`}
-              >
-                <SummaryFrameCaptureIcon selectedSlot="all" className="h-7 w-7 text-ui-white" />
-              </button>
-            )}
             {mobileRegionOption && (
               <>
                 <button type="button" aria-pressed={selectedCapture === null} onClick={() => selectCapture(null)} className={selectedCapture === null ? BUTTON_ACCENT_CLASS : BUTTON_BASE_CLASS}>
@@ -369,21 +265,6 @@ export default function ScreenshotModal({
                 </button>
               </>
             )}
-            {frameCaptureOptions?.map(option => {
-              const active = selectedCapture === `frame:${option.id}`
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  aria-label={`${option.label} 항목 캡처`}
-                  aria-pressed={active}
-                  onClick={() => selectCapture(`frame:${option.id}`)}
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-0 p-1 transition-colors ${active ? 'bg-brand-surface text-ui-white hover:bg-brand-surface-hover' : 'bg-ui-control text-ui-white hover:bg-ui-control-hover'}`}
-                >
-                  <SummaryFrameCaptureIcon selectedSlot={option.selectedSlot} className="h-7 w-7 text-ui-white" />
-                </button>
-              )
-            })}
           </div>
           <div className="ml-auto flex items-center gap-2">
             {/* 다운로드는 미리보기에 보이는 이미지를 그대로 저장한다. 파일 이름의 화면 이름은 왼쪽 위 툴바 배지 글자다. */}
@@ -422,32 +303,10 @@ export default function ScreenshotModal({
   )
 }
 
-// 툴바 점선의 아래쪽 y(원본 기준 px). 항목 점선의 위쪽도 같은 값을 써서 두 선이 틈 없이 맞닿게 한다.
-function headerSelectionBottom(element: HTMLElement, child: Element): number {
-  return Math.max(0, child.getBoundingClientRect().bottom - element.getBoundingClientRect().top + CAPTURE_HEADER_PADDING)
-}
-
-function regionOverlay(element: HTMLElement, selector: string, selectedSlot: 0 | 1, horizontalPadding = 0): { left: number; top: number; width: number; height: number } | null {
-  const region = captureRegionRect(element, selector, 'content')
-  const size = fullScreenshotSize(element)
-  // 여백은 양옆과 위에 붙는다(아래 여백은 fullScreenshotSize 높이에 이미 들어 있다).
-  const fullWidth = size.width + horizontalPadding * 2
-  const fullHeight = size.height + horizontalPadding
-  if (!region || fullWidth <= 0 || size.height <= 0) return null
-  const inset = -2
-  const badge = Array.from(element.querySelector('.main-toolbar')?.children ?? []).slice(0, 2)[selectedSlot]
-  const left = Math.max(0, Math.min(fullWidth, region.x + horizontalPadding + inset))
-  // 가로는 원래 점선을 유지하고, 위쪽만 툴바 점선 아래와 같은 y로 맞춘다.
-  const top = Math.max(0, Math.min(fullHeight, (badge ? headerSelectionBottom(element, badge) : region.y + inset) + horizontalPadding))
-  const right = Math.max(left, Math.min(fullWidth, region.x + horizontalPadding + region.width - inset))
-  const bottom = Math.max(top, Math.min(fullHeight, region.y + horizontalPadding + region.height - inset))
-  return { left: left / fullWidth, top: top / fullHeight, width: (right - left) / fullWidth, height: (bottom - top) / fullHeight }
-}
-
 // 스크린샷으로 찍을 영역의 가로/세로 비율 — 아직 없거나 크기를 못 재면 null.
-function elementRatio(element: HTMLElement | null, regionSelector: string | undefined, regionMode?: 'through-right-edge' | 'element' | 'content', horizontalPadding = 0): number | null {
+function elementRatio(element: HTMLElement | null, regionSelector: string | undefined, horizontalPadding = 0): number | null {
   if (!element) return null
-  const region = regionSelector ? captureRegionRect(element, regionSelector, regionMode) : null
+  const region = regionSelector ? captureRegionRect(element, regionSelector) : null
   const size = region ?? fullScreenshotSize(element)
   const width = size.width + horizontalPadding * 2
   const height = size.height + horizontalPadding

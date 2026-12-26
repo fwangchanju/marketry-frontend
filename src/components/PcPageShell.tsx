@@ -19,11 +19,9 @@ interface Props {
   panelName?: string
   // 상단바보다 먼저 그려야 하는 것(배너 미리보기).
   before?: ReactNode
-  // 본문 줄 뒤에 그려야 하는 것(SUMMARY 캡처용 숨은 틀).
-  after?: ReactNode
   noScreenshot?: boolean
   // 스크린샷 창에 더 넘길 것(준비 여부, 빈 화면 안내, 항목별 캡처).
-  screenshot?: Pick<ComponentProps<typeof ScreenshotModal>, 'captureReady' | 'emptyPreview' | 'fixedSummaryCaptureRef' | 'frameCaptureOptions' | 'mobileRegionOption' | 'onMobileSelectionChange'>
+  screenshot?: Pick<ComponentProps<typeof ScreenshotModal>, 'captureReady' | 'emptyPreview' | 'mobileRegionOption' | 'onMobileSelectionChange'>
   onCloseScreenshot?: () => void
   // 밖에서 메인 영역을 찾아 찍을 때 쓰는 이름과 준비 여부.
   capture?: { id: string; isReady: boolean }
@@ -40,7 +38,7 @@ function SelfStateShell(props: Props) {
   return <ShellView shell={usePcPageShell()} {...props} />
 }
 
-function ShellView({ shell, children, panel, panelName, before, after, noScreenshot = false, screenshot, onCloseScreenshot, capture, style }: Props & { shell: PcPageShellState }) {
+function ShellView({ shell, children, panel, panelName, before, noScreenshot = false, screenshot, onCloseScreenshot, capture, style }: Props & { shell: PcPageShellState }) {
   const { mainRef, share, side, isPanelOpen, setIsPanelOpen } = shell
   const { isOnLeft, toggleSide, rowRef } = side
   return (
@@ -74,7 +72,6 @@ function ShellView({ shell, children, panel, panelName, before, after, noScreens
           )}
         </div>
       </div>
-      {after}
       {share.isOpen && (
         <ScreenshotModal
           onClose={() => {

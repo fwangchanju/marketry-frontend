@@ -6,7 +6,7 @@ import { withMineMode } from '@/utils/modeParam'
 
 // 시장 배지를 누르면 열리는 목록. 한국 시장(KOREA·KOSPI·KOSDAQ)을 기본으로 하고,
 // includeSnapshotMarkets이면 일본·대만·미국을 더한다.
-export function marketMenu(basePath: '/map' | '/graph' | '/summary', current: MarketQuery | SnapshotMarket, includeSnapshotMarkets = false) {
+export function marketMenu(basePath: '/map' | '/graph', current: MarketQuery | SnapshotMarket, includeSnapshotMarkets = false) {
   // KOSPI·KOSDAQ은 KOREA 아래 단계라 들여쓰기로 보여 준다.
   // 드롭다운에서는 KOSPI·KOSDAQ 항목을 숨긴다(목록 정의와 주소는 그대로 둔다).
   const korea = MARKET_OPTIONS.filter(option => option.market === 'ALL_STOCK').map(option => ({ label: option.label, to: marketRoute(basePath, option.market), active: option.market === current, indent: false }))
