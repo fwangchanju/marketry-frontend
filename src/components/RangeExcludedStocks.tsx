@@ -88,7 +88,7 @@ export default function RangeExcludedStocks({ excludedStocks, chartMarket }: Pro
                       <button
                         type="button"
                         onClick={() => { setIsOpen(false); openChartPage(chartMarket, { code: stock.stockCode, name: stock.stockName }) }}
-                        className="flex h-6 w-full items-center justify-between gap-2 rounded-none border-0 bg-transparent pl-6 pr-4 text-left text-ui-white transition-colors hover:bg-ui-white/10 focus-visible:bg-ui-white/10"
+                        className="flex h-6 w-full items-center justify-between gap-2 rounded-none border-0 bg-transparent pl-6 pr-4 text-left text-ui-white transition-colors hover:bg-[var(--ui-popup-row-hover)] focus-visible:bg-[var(--ui-popup-row-hover)]"
                       >
                         <span className="min-w-0 truncate" data-hint={stock.stockName}>{stock.stockName}</span>
                         {/* 종목코드는 숫자와 영문이 섞여 있어(예: 0035S0) 글자 폭이 같은 고정폭 글꼴로 써야 코드마다 너비가 같다. */}

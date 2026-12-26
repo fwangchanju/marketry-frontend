@@ -164,7 +164,7 @@ export default function MarketryPublishControls({ market, onChanged }: {
                 type="button"
                 onClick={() => handleRestore(version)}
                 disabled={isBusy}
-                className={`${DROPDOWN_SNAP_ITEM_CLASS} flex min-h-[25px] w-full items-center rounded-none border-0 bg-transparent px-3 text-left text-ui-white transition-colors hover:bg-ui-white/10 focus-visible:bg-ui-white/10 focus-visible:outline-none disabled:opacity-50`}
+                className={`${DROPDOWN_SNAP_ITEM_CLASS} flex min-h-[25px] w-full items-center rounded-none border-0 bg-transparent px-3 text-left text-ui-white transition-colors hover:bg-[var(--ui-popup-row-hover)] focus-visible:bg-[var(--ui-popup-row-hover)] focus-visible:outline-none disabled:opacity-50`}
               >
                 {/* 메모가 있으면 메모만 보이고 시각은 마우스를 올렸을 때 툴팁으로 뜬다. 메모 없이 올린 옛 버전은 시각(대괄호 없이)이 보인다. */}
                 <span className="truncate" data-hint={memo ? time : undefined}>{memo ?? time}</span>

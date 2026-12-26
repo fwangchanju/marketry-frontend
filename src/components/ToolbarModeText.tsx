@@ -140,7 +140,7 @@ export default function ToolbarModeText({ label, showChevron = false, menu: allM
               role="option"
               aria-selected={item.active}
               onClick={() => { setIsOpen(false); if (!item.active) navigate(item.to) }}
-              className={`font-roboto-latin flex h-[30px] w-full items-center whitespace-nowrap rounded-none border-0 pl-[9px] pr-3 text-left text-sm font-medium transition-colors [-webkit-tap-highlight-color:transparent] ${item.active ? 'bg-[var(--brand-surface)] text-ui-white' : `bg-transparent hover:bg-ui-white/10 data-[touch-active]:bg-ui-white/10 ${item.special ? 'text-[var(--sub-purple)]' : 'text-ui-white'}`}`}
+              className={`font-roboto-latin flex h-[30px] w-full items-center whitespace-nowrap rounded-none border-0 pl-[9px] pr-3 text-left text-sm font-medium transition-colors [-webkit-tap-highlight-color:transparent] ${item.active ? 'bg-[var(--brand-surface)] text-ui-white' : `bg-transparent hover:bg-[var(--ui-popup-row-hover)] data-[touch-active]:bg-[var(--ui-popup-row-hover)] ${item.special ? 'text-[var(--sub-purple)]' : 'text-ui-white'}`}`}
             >
               <MarketMenuFlag path={item.to} />
               <MarketMenuLabel item={item} />

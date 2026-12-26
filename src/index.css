@@ -366,7 +366,8 @@
      바탕을 어둡게 바꾸면 글자·보충 글자·입력칸·강조색도 함께 밝게 바꾼다. 선·호버·스크롤바는 글자색에서 저절로 나온다. */
   --ui-popup: var(--ui-cream); /* 바탕 */
   --ui-popup-ink: #1a1a1a; /* 글자 */
-  --ui-popup-muted: #7f7f7f; /* 보충 문구 */
+  --ui-popup-row-hover: color-mix(in srgb, var(--ui-popup-ink) 20%, transparent); /* 목록 줄에 올렸을 때(2026-12-26 사용자 결정, 10%는 크림 바탕에서 묻힘) */
+  --ui-popup-muted: #666666; /* 보충 문구(2026-12-26 사용자 지적으로 #7f7f7f에서 진하게, 크림 바탕 명암비 5.4) */
   --ui-popup-field: #fffdf8; /* 입력칸·고른 칸 */
   --ui-popup-button: var(--ui-control-hover); /* 회색 버튼 — 평소 옅게, 올리면 짙게(2026-12-25 사용자 결정, 팝업 밖과 반대) */
   --ui-popup-button-hover: var(--ui-control);
