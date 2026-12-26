@@ -13,6 +13,34 @@ export function SettingsIcon(props: SVGProps<SVGSVGElement>) {
   )
 }
 
+// 전체화면 버튼 — 네 모서리로 퍼지는 화살표 네 개 모양이다(3~21 격자, 20px에서 15px).
+export function MaximizeIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="m15 15 6 6" />
+      <path d="m15 9 6-6" />
+      <path d="M21 16v5h-5" />
+      <path d="M21 8V3h-5" />
+      <path d="M3 16v5h5" />
+      <path d="m3 21 6-6" />
+      <path d="M3 8V3h5" />
+      <path d="M9 9 3 3" />
+    </svg>
+  )
+}
+
+// 전체화면 해제 버튼 — 네 모서리에서 가운데로 모이는 화살표 네 개 모양이다(3~21 격자).
+export function MinimizeIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="m15 15 6 6m-6-6v4.8m0-4.8h4.8" />
+      <path d="M9 19.8V15m0 0H4.2M9 15l-6 6" />
+      <path d="M15 4.2V9m0 0h4.8M15 9l6-6" />
+      <path d="M9 4.2V9m0 0H4.2M9 9 3 3" />
+    </svg>
+  )
+}
+
 export function DownloadIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>

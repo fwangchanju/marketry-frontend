@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ScreenshotIcon, RefreshIcon, SettingsIcon } from '@/components/icons/AppIcons'
+import { ScreenshotIcon, MaximizeIcon, MinimizeIcon, RefreshIcon, SettingsIcon } from '@/components/icons/AppIcons'
 import { BRAND_HOVER_CLASS } from '@/components/toolbarIconButton'
+import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
 import { useOffHoverMute } from '@/hooks/useOffHoverMute'
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
   // 스크린샷으로 찍을 화면이 없는 페이지(정보 글 페이지 등)는 둘 다 넘기지 않는다 — 그러면 스크린샷 버튼도 그리지 않는다.
   onOpenShare?: () => void
   isScreenshotOpen?: boolean
-  // 설정창(정보 패널) 좌우 이동 — 예전 전체화면 버튼 자리에 둔다(2026-12-19 사용자 결정, 전체화면은 F11 키로).
+  // 설정창(정보 패널) 좌우 이동 — 전체화면과 설정 버튼 사이에 둔다.
   isSettingsOnLeft?: boolean
   onToggleSettingsSide?: () => void
   settingsPanelName?: string
@@ -96,7 +97,7 @@ export function PageRefreshButton({
 }
 
 // NavSubBar 우측에 들어가는 공용 액션 버튼 — 모든 PC 화면이 전부 동일하게 쓴다.
-// 설정 토글/공유 열기/풀스크린 토글은 페이지마다 다른 상태에 붙어있어 콜백으로 받는다.
+// 설정 토글/공유 열기는 페이지마다 다른 상태에 붙어있어 콜백으로 받는다. 전체화면은 브라우저 상태 하나라 여기서 바로 읽는다.
 export default function NavBarPageActions({
   onToggleSettings,
   isSettingsOpen = false,
@@ -107,6 +108,8 @@ export default function NavBarPageActions({
   settingsPanelName = '설정창',
 }: Props) {
   const settingsHoverMute = useOffHoverMute(isSettingsOpen)
+  const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
+  const fullscreenHoverMute = useOffHoverMute(isNativeFullscreen)
   return (
     <>
       {onOpenShare && <button
@@ -119,6 +122,16 @@ export default function NavBarPageActions({
       >
         <ScreenshotIcon filled={isScreenshotOpen} className="h-5 w-5" />
       </button>}
+      {/* 12/19에 F11 키로 쓰기로 하고 뺐다가 되살렸다(2026-12-26 사용자 결정). */}
+      <button
+        type="button"
+        aria-label={isNativeFullscreen ? '전체화면 끄기' : '전체화면 켜기'}
+        className={`${BUTTON_CLASS} ${ICON_FRAME_CLASS} ${isNativeFullscreen ? 'text-[var(--accent)]' : 'text-ui-text'}`}
+        {...fullscreenHoverMute}
+        onClick={handleToggleNativeFullscreen}
+      >
+        {isNativeFullscreen ? <MinimizeIcon strokeWidth={1.6} className="h-5 w-5" /> : <MaximizeIcon strokeWidth={1.6} className="h-5 w-5" />}
+      </button>
       {onToggleSettingsSide && (
         <button
           type="button"
