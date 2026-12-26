@@ -21,9 +21,11 @@ interface MenuLink {
   admin?: boolean
 }
 
+// 국가가 없는 화면이지만 구글·네이버에 등록된 옛 주소를 그대로 쓴다.
+const HOME_PATH = '/summary/korea'
 // HOME(옛 이름 SUMMARY, 주소는 /summary 그대로)이 맨 위이고 COMPARE는 CHART 아래다. SECTOR 앞만 띄운다(2026-12-24 사용자 결정).
 const BASE_LINKS: MenuLink[] = [
-  { to: '/summary/korea', label: 'Home', icon: 'home' },
+  { to: HOME_PATH, label: 'Home', icon: 'home' },
   { to: marketRoute('/map', 'ALL_STOCK'), label: 'Map', icon: 'composition' },
   { to: marketRoute('/graph', 'ALL_STOCK'), label: 'Graph', icon: 'bar-chart' },
 ]
@@ -108,8 +110,8 @@ export default function NavSubBar({ actions }: Props) {
   const { data: session, isLoading: isSessionLoading } = useSession()
   const isAdmin = !isSessionLoading && isAdminSession(session)
   // 지금 보는 시장이 일본·미국이면 페이지 이동 메뉴도 그 시장으로 간다(일본 지도 → 그래프는 /graph/japan).
-  // COMPARE에는 국가가 없으므로 마지막에 보던 시장의 주소로 본다.
-  const marketPath = location.pathname === COMPARE_LINK.to ? `/map/${lastMarketPath()}` : location.pathname
+  // HOME·COMPARE에는 국가가 없으므로 마지막에 보던 시장의 주소로 본다.
+  const marketPath = location.pathname === HOME_PATH || location.pathname === COMPARE_LINK.to ? `/map/${lastMarketPath()}` : location.pathname
   const marketSegment = new RegExp(`/(kospi|kosdaq|${SNAPSHOT_SEGMENT_PATTERN})(/|$)`).exec(marketPath)?.[1] ?? null
   const snapshotMarket = snapshotMarketBySegment(marketSegment)
   const snapshotSegment = snapshotMarket?.routeSegment ?? null
@@ -123,7 +125,6 @@ export default function NavSubBar({ actions }: Props) {
     : [SECTOR_LINK, STOCK_LINK]
   const baseLinks = BASE_LINKS.map(link => {
     if (!marketSegment) return link
-    if (link.label === 'Home') return { ...link, to: `/summary/${mapSegment}` }
     if (link.label === 'Map') return { ...link, to: `/map/${mapSegment}` }
     if (link.label === 'Graph') return { ...link, to: `/graph/${mapSegment}` }
     return link
