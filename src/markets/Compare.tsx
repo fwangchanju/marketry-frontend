@@ -164,7 +164,6 @@ export default function Compare() {
       onToggleLead={() => setLead(lead === 'previous' ? 'same' : 'previous')}
       state={isError ? { status: 'error', retry } : isLoading ? { status: 'loading' } : { status: 'ready' }}
       colors={settings.colors}
-      taxonomyUpdatedAt={data?.taxonomyUpdatedAt ?? null}
       isPast={isPast}
       onClearDate={() => setSelection(null, null)}
       picker={(

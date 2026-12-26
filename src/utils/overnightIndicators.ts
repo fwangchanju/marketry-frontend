@@ -114,6 +114,15 @@ export function listPrice(value: number, label: IndicatorLabel, group: Indicator
   return { main: text.slice(0, -1), tail: text.slice(-1), isTailOutside: !hasTailColumn }
 }
 
+// 묶음의 현재 값 가운데 가장 긴 것. 목록의 현재 값 칸 폭을 이 값에 맞춘다.
+export function widestListPrice(group: IndicatorGroup, indicators: readonly OvernightIndicator[]): ListPrice | null {
+  const prices = group.items.flatMap(label => {
+    const indicator = indicators.find(item => item.code === label.code)
+    return indicator ? [listPrice(indicator.price, label, group)] : []
+  })
+  return prices.reduce<ListPrice | null>((widest, price) => widest === null || price.main.length > widest.main.length ? price : widest, null)
+}
+
 export interface IndicatorChange {
   amount: string
   rate: string
