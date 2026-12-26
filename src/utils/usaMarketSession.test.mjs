@@ -23,7 +23,7 @@ test('세션 안내는 한국 칩과 같은 세 시간대 이름을 쓴다', () 
 })
 
 test('보는 시각이 어느 세션인지 따라가고 16:00 종가 줄은 장 마감다', () => {
-  const at = clock => usaSessionAt(`2026-11-27T${clock}:00`)
+  const at = clock => usaSessionAt(`2026-12-04T${clock}:00`)
   assert.equal(at('04:00'), '프리마켓')
   assert.equal(at('09:25'), '프리마켓')
   assert.equal(at('09:30'), '정규장')

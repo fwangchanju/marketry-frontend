@@ -95,7 +95,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const profileDefaults = settingDefaultsFor(isLoggedIn, settingsProfile)
   const profileKey = (key: string) => profileSettingKey(settingsProfile, key)
   const quotes = useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly: options?.readOnlyTelegramSnapshot ?? false, allowReplay: (options?.allowReplay ?? false) && !isTelegramCapture, replayIndexes: options?.replayIndexes ?? false, ignoresRange: isCompare, closeAfterHours: isCompare })
-  const { nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays, pinnedSnapshotTime, rangeStartTime, rangeBaseSnapshotTime, rangeBaseKind, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks, data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay, isReplayPending, replayIndexOverviews, clockTime } = quotes
+  const { nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays, pinnedSnapshotTime, rangeStartTime, rangeBaseSnapshotTime, rangeBaseKind, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks, data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay, regularOpen, regularClose, isReplayPending, replayIndexOverviews, clockTime } = quotes
   // 섹터 랭킹/강세 업종 계산에 쓰는 평균 방식은 박스 크기 비율과 별도로 저장한다.
   const [avgChangeRateUseSimple, setAvgChangeRateUseSimple] = usePageSetting(profileKey('heatmap.avgChangeRateUseSimple'), profileDefaults.avgChangeRateUseSimple)
   // 0은 동일 크기, 100은 시가총액 비례이며 중간값은 시가총액 차이를 거듭제곱으로 압축한다.
@@ -193,7 +193,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     snapshotTime: data?.snapshotTime ?? null,
     available: changeRateMode === 'daily',
     // 한국 정규장은 09:00~15:40 칸(15:35 종가 칸 포함)이다. 종가 보기는 시각과 상관없이 정규장 종가끼리 비교한다.
-    regular: changeRateChoice === 'close' || isKoreaRegularSnapshot(data?.snapshotTime ?? null),
+    regular: changeRateChoice === 'close' || isKoreaRegularSnapshot(data?.snapshotTime ?? null, regularOpen, regularClose),
     enabled: isMapPage && stockChangeEnabled,
     // 하루 재생 중이면 그날 지수를 한 번에 받아 칸마다 기다리지 않는다(기간 재생은 없다).
     replayDate: replay?.isOpen ? data?.snapshotTime?.slice(0, 10) ?? null : null,

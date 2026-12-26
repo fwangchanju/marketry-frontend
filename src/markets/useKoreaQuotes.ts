@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TaxonomySource } from '@/utils/taxonomyNames'
 import { useNxtOnlyWindow } from '@/hooks/useNxtOnlyWindow'
+import { koreaClockTime } from '@/utils/koreaClockTime'
+import { koreaRegularHours } from '@/utils/koreaLateOpen'
+import { useKoreaDaySchedule } from '@/hooks/useKoreaDaySchedule'
 import { useKoreaClockTime } from '@/hooks/useKoreaClockTime'
 import { useAfterHoursControlsVisible, useTradingSession } from '@/hooks/useTradingSession'
 import { getKstDate, isAfterHoursSelectable as isAfterHoursSelectableAt } from '@/utils/tradingWindow'
@@ -111,9 +114,12 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   const latestDayTime = usesPreviousClose ? closeSnapshotTime ?? null : liveSnapshotTime
   const replayDate = (pinnedSnapshotTime ?? latestDayTime)?.slice(0, 10) ?? null
   const replayUntil = pinnedSnapshotTime === undefined ? latestDayTime : null
+  // 지연 개장일은 정규장 시간이 다르다. 그날 시간표를 받을 때까지 재생 칸을 만들지 않는다.
+  const { data: replaySchedule, isLoading: isReplayScheduleLoading } = useKoreaDaySchedule(allowReplay ? replayDate : null)
+  const { open: regularOpen, close: regularClose } = koreaRegularHours(replaySchedule)
   const candidateReplayTimes = useMemo(
-    () => (allowReplay && !readOnly && replayDate !== null && rangeStartTime === undefined && (pinnedSnapshotTime !== undefined || replayUntil !== null) ? koreaReplayTimes(replayDate, replayUntil) : null),
-    [allowReplay, readOnly, replayDate, rangeStartTime, pinnedSnapshotTime, replayUntil],
+    () => (allowReplay && !readOnly && !isReplayScheduleLoading && replayDate !== null && rangeStartTime === undefined && (pinnedSnapshotTime !== undefined || replayUntil !== null) ? koreaReplayTimes(replayDate, replayUntil, regularOpen, regularClose) : null),
+    [allowReplay, readOnly, isReplayScheduleLoading, replayDate, rangeStartTime, pinnedSnapshotTime, replayUntil, regularOpen, regularClose],
   )
   const queryClient = useQueryClient()
   const replayFrameKey = useCallback((snapshotTime: string) => heatmapKeys.map(market, source, false, 'daily', snapshotTime, false), [market, source])
@@ -135,11 +141,11 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   const replayTimes = replayProbeTime === null ? candidateReplayTimes : (replayProbe?.snapshotTime ? candidateReplayTimes : null)
   const replay = useMapReplay({
     times: replayTimes,
-    slotCount: replayDate === null ? 0 : regularSessionTimes(replayDate, null).length,
+    slotCount: replayDate === null ? 0 : regularSessionTimes(replayDate, null, regularOpen, regularClose).length,
     // 지수는 받기에 실패해도 재생을 막지 않는다(막대만 "값 없음"으로 보인다).
     isFrameReady: snapshotTime => queryClient.getQueryData(replayFrameKey(snapshotTime)) !== undefined
       && (replayIndexMarkets.length === 0 || queryClient.getQueryState(indexDayKey)?.status === 'success' || queryClient.getQueryState(indexDayKey)?.status === 'error'),
-    clockTimeOf: snapshotTime => clockTimeOf(snapshotTime, afterHoursStart),
+    clockTimeOf: snapshotTime => koreaClockTime(snapshotTime, afterHoursStart, replaySchedule),
     prefetchFrame: snapshotTime => Promise.all([
       queryClient.prefetchQuery({ queryKey: replayFrameKey(snapshotTime), queryFn: () => getHeatmap(market, source, snapshotTime), staleTime: Infinity }),
       ...(replayIndexMarkets.length > 0 && replayDate !== null
@@ -229,7 +235,7 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   const isHeatmapLoading = isSnapshotLoading || (isRangeActive && (rangePreviousDay === undefined || isRangeStartLoading || rangeAdjustmentData === undefined))
   const isError = isSnapshotError || (isRangeActive && isRangeStartError)
   const isReplayPending = allowReplay && !readOnly && rangeSelection === null && replay === null && !isError
-    && (replayDate === null || (pinnedSelection !== null && pinnedSnapshotTime === undefined) || isReplayProbeLoading)
+    && (replayDate === null || (pinnedSelection !== null && pinnedSnapshotTime === undefined) || isReplayScheduleLoading || isReplayProbeLoading)
   const isHeatmapSuccess = isSnapshotSuccess && (!isRangeActive || rangeResult !== null)
   const refetchHeatmap = async () => {
     await Promise.all([
@@ -258,6 +264,6 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
     nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays,
     pinnedSnapshotTime, rangeStartTime, rangeBaseSnapshotTime, rangeBaseKind, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks,
     clockTime: data?.snapshotTime ? clockTimeOf(data.snapshotTime, data.afterHoursStart) : null,
-    data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay, isReplayPending, replayIndexOverviews,
+    data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay, regularOpen, regularClose, isReplayPending, replayIndexOverviews,
   }
 }

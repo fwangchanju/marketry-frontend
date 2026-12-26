@@ -49,9 +49,9 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   // N분 전 시세가 저장돼 있을 때만 비교한다. 없으면 비교 막대가 비어 안내 문구를 보여 준다.
   const beforeTime = useMemo(() => {
     if (!showDelta || !snapshotTime) return null
-    const target = subtractMinutesFromSnapshotTime(snapshotTime, beforeMinutes).slice(0, 16)
+    const target = subtractMinutesFromSnapshotTime(source.clockTime ?? snapshotTime, beforeMinutes).slice(0, 16)
     return snapshotTimes?.find(time => time.slice(0, 16) === target) ?? null
-  }, [showDelta, snapshotTime, snapshotTimes, beforeMinutes])
+  }, [showDelta, snapshotTime, source.clockTime, snapshotTimes, beforeMinutes])
   const beforeQuotes = useMarketQuotes(market, beforeTime, beforeTime !== null)
   const beforeNodes = useMemo(() => (beforeTime === null ? [] : treeOf(beforeQuotes.data)), [beforeTime, treeOf, beforeQuotes.data])
   // 장중 지수를 저장하는 시장만 지수 막대를 비교한다. 저장하지 않는 시장(미국)은 조회하지 않는다.

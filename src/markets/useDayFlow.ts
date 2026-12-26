@@ -5,6 +5,7 @@ import { getMarketIndexIntraday } from '@/api/marketSummary'
 import type { MarketId } from '@/markets/marketContract'
 import { alignDayFlow, alignIndexFlow, type DayFlow, type FlowSeries } from '@/utils/dayFlow'
 import type { IntradayIndexQuote } from '@/utils/indexChange'
+import { trimUsaEarlyCloseIndex } from '@/utils/usaEarlyClose'
 import { hasSnapshotReplay, snapshotCloseTime } from '@/utils/replayTimes'
 
 type IndexQuotes = Record<string, IntradayIndexQuote[]>
@@ -63,7 +64,7 @@ export function useDayFlow(market: MarketId, times: readonly string[] | null, en
     const closeTime = hasSnapshotReplay(market) ? snapshotCloseTime(market) : null
     return {
       flow: alignDayFlow(flow, times),
-      indexFlows: new Map(Object.entries(indexes).map(([key, quotes]) => [key, alignIndexFlow(quotes, times, closeTime)])),
+      indexFlows: new Map(Object.entries(indexes).map(([key, quotes]) => [key, alignIndexFlow(market === 'USA' ? trimUsaEarlyCloseIndex(quotes) : quotes, times, closeTime)])),
     }
   }, [query.data, times, market])
   return { data, isError: query.isError, refetch: query.refetch }

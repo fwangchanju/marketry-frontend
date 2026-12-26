@@ -38,6 +38,8 @@ export interface SnapshotSource {
   indexBars: MarketScreenData['indexBars']
   refetchAll: () => Promise<unknown>
   // 장 상태 칩(시세가 아직 없으면 null).
+  // 시계에 적을 시각. 미국 조기 폐장일의 종가만 저장된 시각(16:00)과 다르다(13:00).
+  clockTime: string | null
   sessionChip: ReactNode
   refreshHelp: string
   // 애프터마켓 등락률 기준(종가·합산·별도, 미국). 고를 수 없는 시장이나 시간대면 visible이 false다. 그날 종가가 아직 없으면 종가·별도가 lockedChoices에 들어간다.

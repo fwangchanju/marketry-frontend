@@ -23,9 +23,9 @@ type RangeBase = { baseSnapshotTime: string; baseKind: RangeBaseKind }
 // 한국 종목 등락 방향의 지수 기준 — 코스피 종목은 코스피, 코스닥 종목은 코스닥과 비교한다.
 // 지도와 같은 시각의 코스피·코스닥 지도 조회에 그 시각 지수와 그 시장 종목 목록이 같이 오므로 둘 다 여기서 얻는다(그래프 화면의 N분 전 대비와 같은 조회).
 // 애프터 별도 기준 등락률은 지수가 정규장 종가에 멈춰 있어 비교하지 않는다(available=false). 기간 등락률은 시작일 전 영업일 종가 대비 종료 시각의 지수 기간 등락률로 비교한다.
-export function isKoreaRegularSnapshot(snapshotTime: string | null): boolean {
+export function isKoreaRegularSnapshot(snapshotTime: string | null, open: string, close: string): boolean {
   const clock = snapshotTime?.slice(11, 16) ?? ''
-  return clock >= '09:00' && clock < '15:40'
+  return clock >= open && clock <= `${close.slice(0, 3)}${Number(close.slice(3)) + 5}`
 }
 
 // 하루 재생 중에는 칸마다 코스피·코스닥 지도를 받지 않는다. 칸마다 받는 동안 지수 대비가 막혔다 풀리며 깜빡이고 그 순간 0% 대비로 걸렀다(2026-12-18 제보).
