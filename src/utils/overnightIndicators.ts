@@ -78,7 +78,7 @@ export const INDICATOR_GROUPS: readonly IndicatorGroup[] = [
   {
     title: '상품',
     items: [
-      { code: 'WTI_FUTURES', name: 'WTI 유가 선물', decimals: 2 },
+      { code: 'WTI_FUTURES', name: 'WTI 선물', decimals: 2 },
       { code: 'GOLD_FUTURES', name: '금 선물', decimals: 1 },
       { code: 'SILVER_FUTURES', name: '은 선물', decimals: 3 },
       { code: 'COPPER_FUTURES', name: '구리 선물', decimals: 3 },
