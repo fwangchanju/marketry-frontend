@@ -189,6 +189,7 @@ function NightArrow({ change, position }: { change: IndicatorChange | null; posi
 }
 
 // 이름은 윗줄, 아랫줄에는 현재 값·정규장 등락률·20시 이후 등락률. 세 숫자를 저마다 세로로 맞춘다(2026-12-26 사용자 결정).
+// 고른 이름은 색만 바꾼다. 굵게 하면 영문·숫자의 폭이 달라져 이름이 움직인다(2026-12-26 사용자 결정).
 // 등락률이 비어도 현재 값의 자리가 그대로이게 두 칸의 폭을 고정한다.
 function IndicatorButton({ group, widestPrice, label, indicator, pressed, colors, onPress }: { group: IndicatorGroup; widestPrice: ListPrice | null; label: IndicatorLabel; indicator: OvernightIndicator | undefined; pressed: boolean; colors: DirectionColors; onPress: () => void }) {
   const change = indicator ? changeFrom(indicator.price, indicator.previousClose, label.decimals) : null
@@ -196,7 +197,7 @@ function IndicatorButton({ group, widestPrice, label, indicator, pressed, colors
   const price = indicator ? listPrice(indicator.price, label, group) : null
   return (
     <button type="button" data-home-indicator={label.code} aria-pressed={pressed} onClick={onPress} className="group/item flex max-h-[72px] min-h-0 flex-1 cursor-pointer flex-col justify-center border-0 border-t border-solid border-ui-white/10 bg-transparent p-0 pl-2.5 text-left whitespace-nowrap first-of-type:border-t-0 @max-[480px]/group:pl-2">
-      <span className={`w-full truncate text-[14px] leading-[19px] @max-[480px]/group:text-[12px] @max-[480px]/group:tracking-[-0.05em] ${pressed ? 'font-bold text-brand' : 'text-ui-text group-hover/item:text-ui-white'}`}>{label.name}</span>
+      <span className={`w-full truncate text-[14px] leading-[19px] @max-[480px]/group:text-[12px] @max-[480px]/group:tracking-[-0.05em] ${pressed ? 'text-brand' : 'text-ui-text group-hover/item:text-ui-white'}`}>{label.name}</span>
       <span className="mt-0.5 flex w-full items-center gap-2.5 font-bold @max-[480px]/group:gap-1.5">
         {/* 묶음에서 가장 긴 값을 보이지 않게 깔아 폭을 잡는다. 그 값이 이름의 왼쪽 끝에서 시작하고 나머지는 소수점이 맞는다. */}
         <span className="flex min-w-0 flex-1 text-[18px] leading-6 @max-[480px]/group:text-[15px] @max-[480px]/group:leading-5">

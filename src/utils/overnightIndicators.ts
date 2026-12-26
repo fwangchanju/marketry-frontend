@@ -49,8 +49,8 @@ export const INDICATOR_GROUPS: readonly IndicatorGroup[] = [
     title: '미국 시장',
     items: [
       { code: 'SP500_FUTURES', name: 'S&P 500 선물', decimals: 2 },
-      { code: 'DOW_FUTURES', name: '다우 선물', decimals: 2 },
       { code: 'NASDAQ100_FUTURES', name: '나스닥 선물', decimals: 2 },
+      { code: 'DOW_FUTURES', name: '다우 선물', decimals: 2 },
       { code: 'RUSSELL2000_FUTURES', name: '러셀 2000 선물', decimals: 2 },
       { code: 'VIX', name: 'VIX', decimals: 2 },
     ],
