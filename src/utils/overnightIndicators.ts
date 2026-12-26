@@ -1,3 +1,4 @@
+import { toSnapshotDateLabel } from './format.ts'
 import type { MarketFlag } from './marketFlag.ts'
 
 // HOME 간밤 지표의 이름·소수 자리·국기와 그래프 계산. 값은 서버(/api/overnight-indicators)가 정한다.
@@ -36,18 +37,21 @@ export interface IndicatorLabel {
 
 export interface IndicatorGroup {
   title: string
-  // 목록에서 아무것도 고르지 않았을 때의 차트. 없으면 목록의 첫 지표를 보인다.
-  chart?: IndicatorLabel
+  // 첫 지표가 처음에 보이는 차트다.
   items: readonly IndicatorLabel[]
 }
 
-// 묶음 네 개와 목록의 지표. 왼쪽은 위부터 미국 시장·금리·원자재, 오른쪽은 반도체·아시아다(2026-12-26 사용자 결정). 국기는 상장된 곳이 아니라 무엇을 보여 주는지로 정한다(EWY는 태극기).
+// 묶음마다 목록에 두는 칸 수. 지표가 모자란 묶음(상품)은 남는 칸을 비워 줄 높이를 다른 묶음과 맞춘다(2026-12-26 사용자 결정).
+export const GROUP_ROW_COUNT = 5
+
+// 묶음 네 개와 목록의 지표. 왼쪽은 위부터 미국 시장·금리·환율, 오른쪽은 반도체·상품이다(2026-12-26 사용자 결정). 국기는 상장된 곳이 아니라 무엇을 보여 주는지로 정한다(EWY는 태극기).
+// 다우 선물은 정수로만 거래되지만 다른 지표처럼 소수 두 자리로 적는다(2026-12-26 사용자 결정).
 export const INDICATOR_GROUPS: readonly IndicatorGroup[] = [
   {
     title: '미국 시장',
-    chart: { code: 'SP500_FUTURES', name: 'S&P 500 선물', decimals: 2, flag: 'US' },
     items: [
-      { code: 'DOW_FUTURES', name: '다우 선물', decimals: 0, flag: 'US' },
+      { code: 'SP500_FUTURES', name: 'S&P 500 선물', decimals: 2, flag: 'US' },
+      { code: 'DOW_FUTURES', name: '다우 선물', decimals: 2, flag: 'US' },
       { code: 'NASDAQ100_FUTURES', name: '나스닥 선물', decimals: 2, flag: 'US' },
       { code: 'RUSSELL2000_FUTURES', name: '러셀 2000 선물', decimals: 2, flag: 'US' },
       { code: 'VIX', name: 'VIX', decimals: 2, flag: 'US' },
@@ -55,47 +59,59 @@ export const INDICATOR_GROUPS: readonly IndicatorGroup[] = [
   },
   {
     title: '반도체',
-    chart: { code: 'SOXX', name: '반도체 ETF (SOXX)', decimals: 2, flag: 'US' },
     items: [
+      { code: 'SOXX', name: 'SOXX', decimals: 2, flag: 'US' },
       { code: 'NVIDIA', name: '엔비디아', decimals: 2, flag: 'US' },
-      { code: 'BROADCOM', name: '브로드컴', decimals: 2, flag: 'US' },
       { code: 'MICRON', name: '마이크론', decimals: 2, flag: 'US' },
       { code: 'SANDISK', name: '샌디스크', decimals: 2, flag: 'US' },
+      { code: 'EWY', name: 'EWY', decimals: 2, flag: 'KR' },
     ],
   },
   {
-    title: '금리·원자재',
-    chart: { code: 'US_TREASURY_10Y', name: '미국 10년물 금리', decimals: 3, flag: 'US' },
+    title: '금리·환율',
     items: [
-      { code: 'DOLLAR_INDEX', name: 'DXY', decimals: 2, flag: 'US' },
+      { code: 'US_TREASURY_10Y', name: '미국 10년물 금리', decimals: 3, flag: 'US' },
+      { code: 'DOLLAR_INDEX', name: 'DXY', decimals: 3, flag: 'US' },
+      { code: 'USD_EUR', name: '달러/유로', decimals: 4 },
+      { code: 'USD_JPY', name: '달러/엔', decimals: 3, flag: 'JP' },
+      { code: 'USD_KRW', name: '달러/원', decimals: 2, flag: 'KR' },
+    ],
+  },
+  {
+    title: '상품',
+    items: [
       { code: 'WTI_FUTURES', name: 'WTI 유가 선물', decimals: 2 },
       { code: 'GOLD_FUTURES', name: '금 선물', decimals: 1 },
+      { code: 'SILVER_FUTURES', name: '은 선물', decimals: 3 },
       { code: 'COPPER_FUTURES', name: '구리 선물', decimals: 3 },
-    ],
-  },
-  {
-    title: '아시아',
-    items: [
-      { code: 'EWY', name: '한국 ETF (EWY)', decimals: 2, flag: 'KR' },
-      { code: 'NIKKEI225_FUTURES', name: '닛케이 선물', decimals: 0, flag: 'JP' },
-      { code: 'USD_KRW', name: '달러/원', decimals: 2, flag: 'KR' },
-      { code: 'USD_JPY', name: '달러/엔', decimals: 2, flag: 'JP' },
     ],
   },
 ]
 
-// 목록에서 지표를 눌렀을 때 고른 지표. 기본 차트가 따로 있는 묶음은 고른 지표를 다시 누르면 기본 차트로 돌아간다(null).
-export function nextSelection(group: IndicatorGroup, current: string | null, pressed: string): string | null {
-  return group.chart && current === pressed ? null : pressed
-}
-
-// 차트에 그릴 지표.
+// 차트에 그릴 지표. 아무것도 고르지 않았으면 목록의 첫 지표다.
 export function chartLabelOf(group: IndicatorGroup, selected: string | null): IndicatorLabel {
-  return group.items.find(item => item.code === selected) ?? group.chart ?? group.items[0]
+  return group.items.find(item => item.code === selected) ?? group.items[0]
 }
 
 export function formatPrice(value: number, decimals: number): string {
   return value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+}
+
+export interface ListPrice {
+  // 소수 두 자리까지의 값
+  main: string
+  // 작게 올려 쓰는 세 번째 소수 자리
+  tail: string | null
+  // 이 묶음에서 이 지표만 세 자리라 작은 자리를 줄 끝선 밖에 단다. 그래야 소수점이 세로로 맞는다.
+  isTailOutside: boolean
+}
+
+// 목록의 현재 값은 소수점을 세로로 맞춘다(2026-12-26 사용자 결정). 세 자리 지표가 절반을 넘는 묶음(금리·환율)은 모두 세 자리로 적고, 그 밖에는 세 자리 지표(은·구리)만 작은 자리를 끝선 밖에 단다.
+export function listPrice(value: number, label: IndicatorLabel, group: IndicatorGroup): ListPrice {
+  const hasTailColumn = group.items.filter(item => item.decimals >= 3).length * 2 > group.items.length
+  if (!hasTailColumn && label.decimals < 3) return { main: formatPrice(value, 2), tail: null, isTailOutside: false }
+  const text = formatPrice(value, 3)
+  return { main: text.slice(0, -1), tail: text.slice(-1), isTailOutside: !hasTailColumn }
 }
 
 export interface IndicatorChange {
@@ -118,6 +134,28 @@ export function changeFrom(value: number | null, base: number | null, decimals: 
 export function nightPosition(time: string, night: NightTimes): number {
   const start = Date.parse(night.start)
   return ((Date.parse(time) - start) / (Date.parse(night.end) - start)) * 100
+}
+
+// 밤의 어디까지 값을 받았는지(%). 받은 지표 중 가장 늦은 시각이고, 08시가 지났으면 거래가 일찍 끝난 밤이라도 끝까지 찬 것으로 본다.
+export function nightProgress(indicators: readonly OvernightIndicator[], night: NightTimes, now: number): { position: number; time: string } {
+  if (now >= Date.parse(night.end)) return { position: 100, time: night.end }
+  const last = Math.max(Date.parse(night.start), ...indicators.flatMap(indicator => indicator.points.slice(-1)).map(point => Date.parse(point.time)))
+  const time = new Date(last).toISOString()
+  return { position: Math.min(100, nightPosition(time, night)), time }
+}
+
+// 그 밤에 아직 거래가 없는 지표(밤 10시 무렵까지의 미국 금리). 정규장이 끝나도록 거래가 없으면 쉰 날이라 시작 전이 아니다.
+export function isBeforeTrading(indicator: OvernightIndicator, night: NightTimes, progress: { time: string }): boolean {
+  return indicator.points.length === 0 && Date.parse(progress.time) < Date.parse(night.regularClose)
+}
+
+const KST_OFFSET_MS = 9 * 60 * 60_000
+
+// 한국 날짜와 시각. 연도는 좁은 창에서 빼려고 따로 준다.
+export function kstDateTime(time: string): { year: string; date: string; clock: string } {
+  const kst = new Date(Date.parse(time) + KST_OFFSET_MS).toISOString().slice(0, 19)
+  const label = toSnapshotDateLabel(kst)
+  return { year: label.slice(0, 5), date: label.slice(5), clock: kst.slice(11, 16) }
 }
 
 // 이보다 길게 거래가 비면 선을 끊는다. 선물의 정산 휴식(1시간)은 잇는다.

@@ -1,30 +1,19 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { INDICATOR_GROUPS, changeFrom, chartLabelOf, nextSelection, nightChart, nightPosition } from './overnightIndicators.ts'
+import { INDICATOR_GROUPS, changeFrom, chartLabelOf, isBeforeTrading, kstDateTime, listPrice, nightChart, nightPosition, nightProgress } from './overnightIndicators.ts'
 
 const night = { start: '2026-12-23T11:00:00Z', end: '2026-12-23T23:00:00Z', regularOpen: '2026-12-23T14:30:00Z', regularClose: '2026-12-23T21:00:00Z' }
 const indicator = over => ({ code: 'SP500_FUTURES', price: 110, previousClose: 90, basePrice: 100, endPrice: 110, points: [], ...over })
 
-test('지표는 묶음 네 개에 네 개씩이고, 기본 차트까지 합쳐 겹치지 않는다', () => {
-  assert.deepEqual(INDICATOR_GROUPS.map(group => group.items.length), [4, 4, 4, 4])
-  const codes = INDICATOR_GROUPS.flatMap(group => [...(group.chart ? [group.chart] : []), ...group.items]).map(label => label.code)
-  assert.equal(codes.length, 19)
-  assert.equal(new Set(codes).size, 19)
+test('지표는 상품만 네 개이고 나머지 묶음은 다섯 개이며 겹치지 않는다', () => {
+  assert.deepEqual(INDICATOR_GROUPS.map(group => [group.title, group.items.length]), [['미국 시장', 5], ['반도체', 5], ['금리·환율', 5], ['상품', 4]])
+  assert.equal(new Set(INDICATOR_GROUPS.flatMap(group => group.items).map(label => label.code)).size, 19)
 })
 
-test('기본 차트가 따로 있는 묶음은 고른 지표를 다시 누르면 기본 차트로 돌아간다', () => {
+test('묶음은 목록의 첫 지표로 시작하고 고른 지표로 바뀐다', () => {
+  assert.deepEqual(INDICATOR_GROUPS.map(group => chartLabelOf(group, null).code), ['SP500_FUTURES', 'SOXX', 'US_TREASURY_10Y', 'WTI_FUTURES'])
   const group = INDICATOR_GROUPS.find(item => item.title === '반도체')
-  assert.equal(chartLabelOf(group, null).code, 'SOXX')
-  const picked = nextSelection(group, null, 'MICRON')
-  assert.equal(chartLabelOf(group, picked).code, 'MICRON')
-  assert.equal(nextSelection(group, picked, 'NVIDIA'), 'NVIDIA')
-  assert.equal(chartLabelOf(group, nextSelection(group, picked, 'MICRON')).code, 'SOXX')
-})
-
-test('기본 차트가 없는 묶음은 첫 지표로 시작하고 다시 눌러도 그대로다', () => {
-  const group = INDICATOR_GROUPS.find(item => item.title === '아시아')
-  assert.equal(chartLabelOf(group, null).code, 'EWY')
-  assert.equal(chartLabelOf(group, nextSelection(group, 'USD_JPY', 'USD_JPY')).code, 'USD_JPY')
+  assert.equal(chartLabelOf(group, 'MICRON').code, 'MICRON')
 })
 
 test('등락은 기준 값에서 계산하고 부호를 붙인다', () => {
@@ -60,4 +49,39 @@ test('20시 값이 없는 밤은 전일 종가로 색만 나누고, 거래가 �
   const points = [{ time: '2026-12-23T14:35:00Z', price: 95 }]
   assert.equal(nightChart(indicator({ basePrice: null, points }), night).baseY, 98)
   assert.equal(nightChart(indicator({}), night), null)
+})
+
+const labelOf = code => INDICATOR_GROUPS.flatMap(group => group.items.map(label => [group, label])).find(([, label]) => label.code === code)
+const listed = (code, value) => {
+  const [group, label] = labelOf(code)
+  return listPrice(value, label, group)
+}
+
+test('세 자리 지표가 많은 묶음은 모두 세 자리로 적고 마지막 자리를 따로 준다', () => {
+  assert.deepEqual(listed('USD_KRW', 1338.76), { main: '1,338.76', tail: '0', isTailOutside: false })
+  assert.deepEqual(listed('USD_EUR', 0.9366), { main: '0.93', tail: '7', isTailOutside: false })
+})
+
+test('세 자리 지표가 적은 묶음은 그 지표만 끝선 밖에 마지막 자리를 단다', () => {
+  assert.deepEqual(listed('GOLD_FUTURES', 3635.5), { main: '3,635.50', tail: null, isTailOutside: false })
+  assert.deepEqual(listed('SILVER_FUTURES', 41.685), { main: '41.68', tail: '5', isTailOutside: true })
+  assert.deepEqual(listed('DOW_FUTURES', 50268), { main: '50,268.00', tail: null, isTailOutside: false })
+})
+
+test('밤 동안에는 가장 늦게 받은 값의 시각까지, 08시가 지나면 끝까지 찬다', () => {
+  const indicators = [indicator({ points: [{ time: '2026-12-23T16:00:00Z', price: 1 }] }), indicator({ points: [{ time: '2026-12-23T17:00:00Z', price: 1 }] }), indicator({ points: [] })]
+  assert.deepEqual(nightProgress(indicators, night, Date.parse('2026-12-23T17:04:00Z')), { position: 50, time: '2026-12-23T17:00:00.000Z' })
+  assert.deepEqual(nightProgress(indicators, night, Date.parse('2026-12-23T23:00:00Z')), { position: 100, time: night.end })
+})
+
+test('거래 시작 전은 정규장이 끝나기 전까지 거래가 없는 지표뿐이다', () => {
+  const empty = indicator({ points: [] })
+  assert.equal(isBeforeTrading(empty, night, { time: '2026-12-23T12:00:00Z' }), true)
+  assert.equal(isBeforeTrading(empty, night, { time: night.end }), false)
+  assert.equal(isBeforeTrading(indicator({ points: [{ time: '2026-12-23T11:05:00Z', price: 1 }] }), night, { time: '2026-12-23T12:00:00Z' }), false)
+})
+
+test('막대 양 끝은 한국 날짜와 요일, 시각이다', () => {
+  assert.deepEqual(kstDateTime(night.start), { year: '2026-', date: '12-23 (수)', clock: '20:00' })
+  assert.deepEqual(kstDateTime(night.end), { year: '2026-', date: '12-24 (목)', clock: '08:00' })
 })

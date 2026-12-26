@@ -1,6 +1,8 @@
 import { useId, useState } from 'react'
+import { FONT_BAR_TIME } from '@/components/FontStyle'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import EmptyMessage, { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
+import HomeGroupIcon from '@/components/icons/HomeGroupIcon'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
 import MarketFlagIcon from '@/components/MarketFlagIcon'
 import PcPageShell from '@/components/PcPageShell'
@@ -12,7 +14,7 @@ import ToolbarModeText from '@/components/ToolbarModeText'
 import type { MarketColors, MarketDataState } from '@/markets/marketContract'
 import { resolveHeatmapExtremeColor } from '@/utils/heatmapColorScale'
 import {
-  INDICATOR_GROUPS, changeFrom, chartLabelOf, formatPrice, nextSelection, nightChart, nightPosition,
+  GROUP_ROW_COUNT, INDICATOR_GROUPS, changeFrom, chartLabelOf, formatPrice, isBeforeTrading, kstDateTime, listPrice, nightChart, nightPosition, nightProgress,
   type IndicatorChange, type IndicatorGroup, type IndicatorLabel, type NightTimes, type OvernightIndicator,
 } from '@/utils/overnightIndicators'
 
@@ -20,8 +22,8 @@ import {
 const SECTION_ORDER: SettingsPanelSectionId[] = ['sheet']
 const noop = () => {}
 
-// 묶음 네 개를 두 줄로 놓고 보이는 높이에 맞춘다. 한 줄이 270px보다 낮아지면 스크롤로 본다. 폭이 600px보다 좁으면 한 줄에 하나씩 300px로 쌓는다.
-const GROUP_GRID = 'grid-cols-2 grid-rows-[repeat(2,max(270px,calc((100cqh-6px)/2)))] @max-[600px]/home:grid-cols-1 @max-[600px]/home:grid-rows-[repeat(4,300px)]'
+// 묶음 네 개를 두 줄로 놓고 보이는 높이에 맞춘다. 한 줄이 280px보다 낮아지면 스크롤로 본다. 폭이 800px보다 좁으면 차트가 납작해지므로 한 줄에 하나씩 300px로 쌓고 스크롤로 본다(2026-12-26 사용자 결정).
+const GROUP_GRID = 'grid-cols-2 grid-rows-[repeat(2,max(280px,calc((100cqh-6px)/2)))] @max-[800px]/home:grid-cols-1 @max-[800px]/home:grid-rows-[repeat(4,300px)]'
 
 interface DirectionColors {
   up: string
@@ -31,16 +33,21 @@ interface DirectionColors {
 // 20시 이후 등락률(청록 배지)이 먼저 보이게 전일 대비는 옅게 둔다(2026-12-26 사용자 결정).
 const DAY_CHANGE_FADE = 'opacity-60'
 
+type NightProgress = ReturnType<typeof nightProgress>
+
 const colorOf = (change: IndicatorChange, colors: DirectionColors) =>
   change.direction === 0 ? 'var(--ui-white)' : change.direction > 0 ? colors.up : colors.down
 
 // PC HOME — 한국 장이 닫힌 뒤(20시~08시) 해외 지표가 얼마나 움직였는지 한눈에 보는 화면(2026-12-26 사용자 결정).
-export default function HomeScreen({ state, night, indicators, colors }: {
+export default function HomeScreen({ state, night, indicators, receivedAt, colors }: {
   state: MarketDataState
   night: NightTimes | null
   indicators: readonly OvernightIndicator[]
+  // 값을 받은 시각(ms). 밤이 끝났는지 가린다.
+  receivedAt: number
   colors: MarketColors
 }) {
+  const progress = night && indicators.length > 0 ? nightProgress(indicators, night, receivedAt) : null
   const direction: DirectionColors = { up: resolveHeatmapExtremeColor(1, colors.colorScale), down: resolveHeatmapExtremeColor(-1, colors.colorScale) }
   return (
     <PcPageShell
@@ -53,18 +60,21 @@ export default function HomeScreen({ state, night, indicators, colors }: {
         </SettingsPanel>
       )}
     >
-      <Toolbar><ToolbarModeText page="HOME" label="HOME" /></Toolbar>
+      <Toolbar>
+        <ToolbarModeText page="HOME" label="HOME" />
+        {night && progress && <NightProgressBar night={night} progress={progress} />}
+      </Toolbar>
       <div className="relative flex min-h-0 flex-1 flex-col">
         {state.status === 'loading' ? (
           <MainLoading />
         ) : state.status === 'error' ? (
           <MainLoadError onRetry={state.retry} />
-        ) : night === null || indicators.length === 0 ? (
+        ) : night === null || progress === null ? (
           <EmptyMessage message={EMPTY_DATA_MESSAGE} topClass="top-0" />
         ) : (
           <ScrollArea overlay scrollLabel="간밤 지표" className="min-h-0 flex-1 [container:home/size]">
             <div data-home-indicators className={`grid gap-1.5 text-ui-white tabular-nums ${GROUP_GRID}`}>
-              {INDICATOR_GROUPS.map(group => <IndicatorGroupPanel key={group.title} group={group} indicators={indicators} night={night} colors={direction} />)}
+              {INDICATOR_GROUPS.map(group => <IndicatorGroupPanel key={group.title} group={group} indicators={indicators} night={night} progress={progress} colors={direction} />)}
             </div>
           </ScrollArea>
         )}
@@ -75,7 +85,7 @@ export default function HomeScreen({ state, night, indicators, colors }: {
 }
 
 // 묶음 하나 — 왼쪽은 차트, 오른쪽은 묶음 이름과 지표 목록. 목록을 누르면 차트가 그 지표로 바뀐다(2026-12-26 사용자 결정).
-function IndicatorGroupPanel({ group, indicators, night, colors }: { group: IndicatorGroup; indicators: readonly OvernightIndicator[]; night: NightTimes; colors: DirectionColors }) {
+function IndicatorGroupPanel({ group, indicators, night, progress, colors }: { group: IndicatorGroup; indicators: readonly OvernightIndicator[]; night: NightTimes; progress: NightProgress; colors: DirectionColors }) {
   const [selected, setSelected] = useState<string | null>(null)
   const titleId = useId()
   const indicatorOf = (label: IndicatorLabel) => indicators.find(indicator => indicator.code === label.code)
@@ -83,21 +93,23 @@ function IndicatorGroupPanel({ group, indicators, night, colors }: { group: Indi
   return (
     <section data-home-group={group.title} aria-labelledby={titleId} className="@container/group min-h-0 min-w-0 bg-ui-surface p-3">
       <div className="flex h-full gap-3 @max-[480px]/group:gap-2">
-        <IndicatorChart label={chartLabel} indicator={indicatorOf(chartLabel)} night={night} colors={colors} />
-        <div className="flex w-[clamp(140px,34%,230px)] shrink-0 flex-col border-l border-ui-white/12">
-          <h2 id={titleId} className="shrink-0 border-b border-ui-white/12 pb-2 pl-2.5 text-[16px] leading-5 font-bold @max-[480px]/group:pl-2 @max-[480px]/group:text-[15px]">{group.title}</h2>
+        <IndicatorChart label={chartLabel} indicator={indicatorOf(chartLabel)} night={night} progress={progress} colors={colors} />
+        <div className="flex w-[clamp(253px,36%,280px)] @max-[480px]/group:w-[203px] shrink-0 flex-col border-l border-ui-white/12">
+          <h2 id={titleId} className="flex shrink-0 items-center gap-[7px] border-b border-ui-white/12 pb-2 pl-2.5 text-[16px] leading-5 font-bold @max-[480px]/group:pl-2 @max-[480px]/group:text-[15px]"><HomeGroupIcon group={group.title} />{group.title}</h2>
           {group.items.map(label => (
-            <IndicatorButton key={label.code} label={label} indicator={indicatorOf(label)} pressed={label.code === chartLabel.code} colors={colors} onPress={() => setSelected(nextSelection(group, selected, label.code))} />
+            <IndicatorButton key={label.code} group={group} label={label} indicator={indicatorOf(label)} pressed={label.code === chartLabel.code} colors={colors} onPress={() => setSelected(label.code)} />
           ))}
+          {Array.from({ length: GROUP_ROW_COUNT - group.items.length }, (_, index) => <span key={index} aria-hidden="true" className="max-h-[72px] min-h-0 flex-1" />)}
         </div>
       </div>
     </section>
   )
 }
 
-function IndicatorChart({ label, indicator, night, colors }: { label: IndicatorLabel; indicator: OvernightIndicator | undefined; night: NightTimes; colors: DirectionColors }) {
+function IndicatorChart({ label, indicator, night, progress, colors }: { label: IndicatorLabel; indicator: OvernightIndicator | undefined; night: NightTimes; progress: NightProgress; colors: DirectionColors }) {
   const change = indicator ? changeFrom(indicator.price, indicator.previousClose, label.decimals) : null
   const nightChange = indicator ? changeFrom(indicator.endPrice, indicator.basePrice, label.decimals) : null
+  const isWaiting = indicator !== undefined && isBeforeTrading(indicator, night, progress)
   const open = nightPosition(night.regularOpen, night)
   const close = nightPosition(night.regularClose, night)
   return (
@@ -107,7 +119,7 @@ function IndicatorChart({ label, indicator, night, colors }: { label: IndicatorL
         <span className="min-w-0 truncate">{label.name}</span>
       </h3>
       {/* 정규장 마감 값이라 정규장 세로선 두 개의 가운데에 둔다(2026-12-26 사용자 결정). 선은 아래 그래프의 세로선과 이어진다. */}
-      <div className="mt-1 flex h-[53px] shrink-0 flex-col items-center border-x border-ui-white/20 font-bold whitespace-nowrap" style={{ marginLeft: `${open}%`, width: `${close - open}%` }}>
+      <div className={`mt-1 flex h-[53px] shrink-0 flex-col items-center border-x font-bold whitespace-nowrap ${isWaiting ? 'border-transparent' : 'border-ui-white/20'}`} style={{ marginLeft: `${open}%`, width: `${close - open}%` }}>
         <strong className="text-[22px] leading-[26px] @max-[250px]/chart:text-[17px] @max-[250px]/chart:leading-[22px]">{indicator ? formatPrice(indicator.price, label.decimals) : '-'}</strong>
         {change && (
           <span className={`text-[14px] leading-[21px] @max-[250px]/chart:text-[12px] ${DAY_CHANGE_FADE}`} style={{ color: colorOf(change, colors) }}>
@@ -116,9 +128,13 @@ function IndicatorChart({ label, indicator, night, colors }: { label: IndicatorL
           </span>
         )}
       </div>
-      <NightLine indicator={indicator} night={night} open={open} close={close} colors={colors} />
+      {isWaiting ? (
+        <div data-home-waiting className="flex min-h-10 flex-1 items-center justify-center text-[14px] text-ui-muted">거래 시작 전</div>
+      ) : (
+        <NightLine indicator={indicator} night={night} open={open} close={close} colors={colors} />
+      )}
       <div className="mt-1 flex shrink-0 justify-between text-[12px] text-ui-muted"><span>20시</span><span>08시</span></div>
-      <NightArrow change={nightChange} />
+      {isWaiting ? <div className="mt-1 h-5 shrink-0" /> : <NightArrow change={nightChange} position={progress.position} />}
     </div>
   )
 }
@@ -158,10 +174,10 @@ function NightLine({ indicator, night, open, close, colors }: { indicator: Overn
   )
 }
 
-// 20시에서 08시까지 이어진 화살표와 그 사이의 등락률. 20시 값을 받지 못한 밤에는 화살표만 둔다.
-function NightArrow({ change }: { change: IndicatorChange | null }) {
+// 20시에서 마지막으로 받은 시각까지 이어진 화살표와 그 사이의 등락률(2026-12-26 사용자 결정). 초저녁에도 등락률이 들어가게 84px보다 짧아지지 않는다. 20시 값을 받지 못한 밤에는 화살표만 둔다.
+function NightArrow({ change, position }: { change: IndicatorChange | null; position: number }) {
   return (
-    <div className="mt-1 flex h-5 shrink-0 items-center">
+    <div data-home-arrow className="mt-1 flex h-5 min-w-[84px] shrink-0 items-center" style={{ width: `${position}%` }}>
       <span aria-hidden="true" className="h-0.5 min-w-2 flex-1 bg-brand-surface" />
       {change && <span data-home-night-change className="bg-brand-surface px-[7px] text-[14px] leading-5 font-bold text-ui-on-dark @max-[250px]/chart:px-[5px] @max-[250px]/chart:text-[12px] @max-[250px]/chart:leading-[18px]">{change.rate}</span>}
       <span aria-hidden="true" className="relative h-0.5 min-w-2 flex-1 bg-brand-surface after:absolute after:top-1/2 after:right-0 after:h-[7px] after:w-[7px] after:-translate-y-1/2 after:rotate-45 after:border-t-2 after:border-r-2 after:border-brand-surface after:content-['']" />
@@ -169,19 +185,49 @@ function NightArrow({ change }: { change: IndicatorChange | null }) {
   )
 }
 
-function IndicatorButton({ label, indicator, pressed, colors, onPress }: { label: IndicatorLabel; indicator: OvernightIndicator | undefined; pressed: boolean; colors: DirectionColors; onPress: () => void }) {
+// 이름은 윗줄, 아랫줄에는 현재 값·정규장 등락률·20시 이후 등락률. 세 숫자를 저마다 세로로 맞춘다(2026-12-26 사용자 결정).
+// 등락률이 비어도 현재 값의 자리가 그대로이게 두 칸의 폭을 고정한다.
+function IndicatorButton({ group, label, indicator, pressed, colors, onPress }: { group: IndicatorGroup; label: IndicatorLabel; indicator: OvernightIndicator | undefined; pressed: boolean; colors: DirectionColors; onPress: () => void }) {
   const change = indicator ? changeFrom(indicator.price, indicator.previousClose, label.decimals) : null
   const nightChange = indicator ? changeFrom(indicator.endPrice, indicator.basePrice, label.decimals) : null
+  const price = indicator ? listPrice(indicator.price, label, group) : null
   return (
     <button type="button" data-home-indicator={label.code} aria-pressed={pressed} onClick={onPress} className="group/item flex max-h-[72px] min-h-0 flex-1 cursor-pointer flex-col justify-center border-0 border-t border-solid border-ui-white/10 bg-transparent p-0 pl-2.5 text-left whitespace-nowrap first-of-type:border-t-0 @max-[480px]/group:pl-2">
-      <span className="flex items-center justify-between gap-1.5 text-[14px] leading-[21px] @max-[480px]/group:gap-[3px] @max-[480px]/group:text-[12px] @max-[480px]/group:tracking-[-0.05em]">
-        <span className={`min-w-0 truncate ${pressed ? 'font-bold text-brand' : 'text-ui-text group-hover/item:text-ui-white'}`}>{label.name}</span>
-        {nightChange && <span data-home-night-change className="shrink-0 bg-brand-surface px-[5px] py-px text-[12px] leading-4 font-bold tracking-normal text-ui-on-dark @max-[480px]/group:px-[3px] @max-[480px]/group:py-0 @max-[480px]/group:text-[11px]">{nightChange.rate}</span>}
-      </span>
-      <span className="mt-0.5 flex items-baseline justify-between gap-1.5 font-bold">
-        <span className="text-[18px] leading-[27px] @max-[480px]/group:text-[15px] @max-[480px]/group:leading-[22px]">{indicator ? formatPrice(indicator.price, label.decimals) : '-'}</span>
-        {change && <span className={`text-[14px] @max-[480px]/group:text-[12px] ${DAY_CHANGE_FADE}`} style={{ color: colorOf(change, colors) }}>{change.rate}</span>}
+      <span className={`w-full truncate text-[14px] leading-[19px] @max-[480px]/group:text-[12px] @max-[480px]/group:tracking-[-0.05em] ${pressed ? 'font-bold text-brand' : 'text-ui-text group-hover/item:text-ui-white'}`}>{label.name}</span>
+      <span className="mt-0.5 flex w-full items-center gap-2.5 font-bold @max-[480px]/group:gap-1.5">
+        <span data-home-price className="relative min-w-0 flex-1 text-right text-[18px] leading-6 @max-[480px]/group:text-[15px] @max-[480px]/group:leading-5">
+          {price?.main ?? '-'}
+          {price?.tail && <span className={`ml-px inline-block text-[0.62em] leading-none ${price.isTailOutside ? 'absolute top-1 left-full' : 'align-[5px]'}`}>{price.tail}</span>}
+        </span>
+        <span data-home-day-change className={`w-[61px] shrink-0 text-right text-[14px] @max-[480px]/group:w-[49px] @max-[480px]/group:text-[12px] ${DAY_CHANGE_FADE}`} style={change ? { color: colorOf(change, colors) } : undefined}>{change?.rate}</span>
+        <span className="flex w-16 shrink-0 @max-[480px]/group:w-[50px]">
+          {nightChange && <span data-home-night-change className="flex-1 bg-brand-surface py-px text-center text-[13px] leading-[18px] text-ui-on-dark @max-[480px]/group:py-0 @max-[480px]/group:text-[11px] @max-[480px]/group:leading-4">{nightChange.rate}</span>}
+        </span>
       </span>
     </button>
   )
+}
+
+// 툴바 줄에서 20시~08시 중 어디까지 값을 받았는지 보기만 하는 막대(2026-12-26 사용자 결정). 눈금은 미국 정규장의 시작과 끝이다.
+function NightProgressBar({ night, progress }: { night: NightTimes; progress: NightProgress }) {
+  const isDone = progress.position >= 100
+  // 끝에 가까우면 시각 글자가 막대 밖으로 나가지 않게 찬 부분의 왼쪽에 붙인다.
+  const isLabelBefore = progress.position > 82
+  return (
+    <div data-home-progress className={`mr-2 ml-3 flex min-w-0 flex-1 items-center gap-2.5 whitespace-nowrap text-ui-white ${FONT_BAR_TIME}`}>
+      <NightEdge time={night.start} />
+      <div aria-hidden="true" className="relative h-1 min-w-0 flex-[0_1_300px] bg-ui-white/16">
+        <span className="absolute inset-y-0 left-0 bg-brand" style={{ width: `${progress.position}%` }} />
+        {[night.regularOpen, night.regularClose].map(time => <span key={time} className="absolute -top-1 h-3 w-px bg-ui-white/45" style={{ left: `${nightPosition(time, night)}%` }} />)}
+        {!isDone && <span className={`absolute top-1/2 -translate-y-1/2 bg-ui-background px-1.5 font-bold text-brand ${isLabelBefore ? '-translate-x-full' : ''}`} style={{ left: `${progress.position}%` }}>{kstDateTime(progress.time).clock}</span>}
+      </div>
+      <NightEdge time={night.end} isMuted={!isDone} />
+    </div>
+  )
+}
+
+// 막대 양 끝의 날짜와 시각. 좁은 창에서는 연도를 뺀다.
+function NightEdge({ time, isMuted = false }: { time: string; isMuted?: boolean }) {
+  const { year, date, clock } = kstDateTime(time)
+  return <span className={`shrink-0 ${isMuted ? 'text-ui-muted' : ''}`}><span className="max-[1000px]:hidden">{year}</span>{date}<span className="ml-[7px]">{clock}</span></span>
 }
