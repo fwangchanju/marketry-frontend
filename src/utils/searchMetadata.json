@@ -21,19 +21,19 @@
     "canonicalPath": "/map/korea"
   },
   "/graph/korea/kospi": {
-    "title": "코스피 그래프 - MARKETRY",
+    "title": "코스피 등락률 - MARKETRY",
     "description": "코스피의 등락률을 나만의 그룹으로 비교해 보세요. 종목을 새롭게 묶고 분류 단계를 바꾸면서 시장의 흐름을 상세히 살펴볼 수 있어요."
   },
   "/graph/korea/kosdaq": {
-    "title": "코스닥 그래프 - MARKETRY",
+    "title": "코스닥 등락률 - MARKETRY",
     "description": "코스닥의 등락률을 나만의 그룹으로 비교해 보세요. 종목을 새롭게 묶고 분류 단계를 바꾸면서 시장의 흐름을 상세히 살펴볼 수 있어요."
   },
   "/graph/korea": {
-    "title": "한국주식 그래프 - MARKETRY",
+    "title": "한국주식 등락률 - MARKETRY",
     "description": "국내주식의 등락률을 나만의 그룹으로 비교해 보세요. 종목을 새롭게 묶고 분류 단계를 바꾸면서 시장의 흐름을 상세히 살펴볼 수 있어요."
   },
   "/graph": {
-    "title": "한국주식 그래프 - MARKETRY",
+    "title": "한국주식 등락률 - MARKETRY",
     "description": "국내주식의 등락률을 나만의 그룹으로 비교해 보세요. 종목을 새롭게 묶고 분류 단계를 바꾸면서 시장의 흐름을 상세히 살펴볼 수 있어요.",
     "canonicalPath": "/graph/korea"
   },
@@ -42,7 +42,7 @@
     "description": "일본주식의 움직임을 나만의 히트맵으로 살펴보세요. 새롭게 그룹을 지어 보고, 박스 크기도 조절하다 보면 시장이 더 선명하게 보일 거예요."
   },
   "/graph/japan": {
-    "title": "일본주식 그래프 - MARKETRY",
+    "title": "일본주식 등락률 - MARKETRY",
     "description": "일본주식의 등락률을 나만의 그룹으로 비교해 보세요. 종목을 새롭게 묶고 분류 단계를 바꾸면서 시장의 흐름을 상세히 살펴볼 수 있어요."
   },
   "/map/usa": {
@@ -50,7 +50,7 @@
     "description": "미국주식의 움직임을 나만의 히트맵으로 살펴보세요. 새롭게 그룹을 지어 보고, 박스 크기도 조절하다 보면 시장이 더 선명하게 보일 거예요."
   },
   "/graph/usa": {
-    "title": "미국주식 그래프 - MARKETRY",
+    "title": "미국주식 등락률 - MARKETRY",
     "description": "미국주식의 등락률을 나만의 그룹으로 비교해 보세요. 종목을 새롭게 묶고 분류 단계를 바꾸면서 시장의 흐름을 상세히 살펴볼 수 있어요."
   },
   "/map/taiwan": {
@@ -58,7 +58,7 @@
     "description": "대만주식의 움직임을 나만의 히트맵으로 살펴보세요. 새롭게 그룹을 지어 보고, 박스 크기도 조절하다 보면 시장이 더 선명하게 보일 거예요."
   },
   "/graph/taiwan": {
-    "title": "대만주식 그래프 - MARKETRY",
+    "title": "대만주식 등락률 - MARKETRY",
     "description": "대만주식의 등락률을 나만의 그룹으로 비교해 보세요. 종목을 새롭게 묶고 분류 단계를 바꾸면서 시장의 흐름을 상세히 살펴볼 수 있어요."
   },
   "/info": {
