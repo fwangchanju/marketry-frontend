@@ -11,6 +11,7 @@ import type { SettingsPanelSectionId } from '@/components/settings/settingsSecti
 import Toolbar from '@/components/Toolbar'
 import ToolbarModeText from '@/components/ToolbarModeText'
 import type { MarketColors, MarketDataState } from '@/markets/marketContract'
+import { FRAME_BADGE_CLASS } from '@/utils/frameBadge'
 import { resolveHeatmapExtremeColor } from '@/utils/heatmapColorScale'
 import {
   GROUP_ROW_COUNT, INDICATOR_GROUPS, changeFrom, chartLabelOf, formatPrice, isBeforeTrading, kstDateTime, listPrice, nightChart, nightPosition, nightProgress, widestListPrice,
@@ -118,8 +119,8 @@ function IndicatorChart({ label, indicator, night, progress, colors }: { label: 
   const close = nightPosition(night.regularClose, night)
   return (
     <div data-home-chart={label.code} className="@container/chart flex min-h-0 min-w-0 flex-1 flex-col">
-      {/* 목록에서 고른 이름과 같은 청록 굵은 글자라 어느 항목의 차트인지 색으로 이어진다(2026-12-26 사용자 결정). */}
-      <h3 className="min-w-0 shrink-0 truncate text-[14px] font-bold text-brand">{label.name}</h3>
+      {/* 차트 이름은 STATS의 차트 제목과 같은 배지다(2026-12-26 사용자 결정). */}
+      <h3 className={`${FRAME_BADGE_CLASS} self-start`}>{label.name}</h3>
       {/* 정규장 마감 값이라 정규장 세로선 두 개의 가운데에 둔다(2026-12-26 사용자 결정). 선은 아래 그래프의 세로선과 이어진다. */}
       <div className={`mt-1 flex h-[53px] shrink-0 flex-col items-center border-x font-bold whitespace-nowrap ${isWaiting ? 'border-transparent' : 'border-ui-white/20'}`} style={{ marginLeft: `${open}%`, width: `${close - open}%` }}>
         <strong className="text-[22px] leading-[26px] @max-[250px]/chart:text-[17px] @max-[250px]/chart:leading-[22px]">{indicator ? formatPrice(indicator.price, label.decimals) : '-'}</strong>
