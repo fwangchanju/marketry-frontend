@@ -4,7 +4,6 @@ import DisclaimerFooter from '@/components/DisclaimerFooter'
 import EmptyMessage, { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
 import HomeGroupIcon from '@/components/icons/HomeGroupIcon'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
-import MarketFlagIcon from '@/components/MarketFlagIcon'
 import PcPageShell from '@/components/PcPageShell'
 import ScrollArea from '@/components/ScrollArea'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
@@ -119,10 +118,8 @@ function IndicatorChart({ label, indicator, night, progress, colors }: { label: 
   const close = nightPosition(night.regularClose, night)
   return (
     <div data-home-chart={label.code} className="@container/chart flex min-h-0 min-w-0 flex-1 flex-col">
-      <h3 className="flex min-w-0 shrink-0 items-center gap-2 text-[14px] font-medium whitespace-nowrap">
-        {label.flag && <MarketFlagIcon flag={label.flag} className="!h-4" />}
-        <span className="min-w-0 truncate">{label.name}</span>
-      </h3>
+      {/* 목록에서 고른 이름과 같은 청록 굵은 글자라 어느 항목의 차트인지 색으로 이어진다(2026-12-26 사용자 결정). */}
+      <h3 className="min-w-0 shrink-0 truncate text-[14px] font-bold text-brand">{label.name}</h3>
       {/* 정규장 마감 값이라 정규장 세로선 두 개의 가운데에 둔다(2026-12-26 사용자 결정). 선은 아래 그래프의 세로선과 이어진다. */}
       <div className={`mt-1 flex h-[53px] shrink-0 flex-col items-center border-x font-bold whitespace-nowrap ${isWaiting ? 'border-transparent' : 'border-ui-white/20'}`} style={{ marginLeft: `${open}%`, width: `${close - open}%` }}>
         <strong className="text-[22px] leading-[26px] @max-[250px]/chart:text-[17px] @max-[250px]/chart:leading-[22px]">{indicator ? formatPrice(indicator.price, label.decimals) : '-'}</strong>
