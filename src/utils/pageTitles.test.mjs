@@ -6,10 +6,10 @@ import { pageTitle } from './pageTitles.ts'
 test('화면·시장 제목은 `{시장} {화면} - MARKETRY` 모양이다', () => {
   assert.equal(pageTitle('/map/korea'), '한국주식 히트맵 - MARKETRY')
   assert.equal(pageTitle('/map/korea/kospi'), '코스피 히트맵 - MARKETRY')
-  assert.equal(pageTitle('/graph/korea/kosdaq'), '코스닥 등락률 그래프 - MARKETRY')
+  assert.equal(pageTitle('/graph/korea/kosdaq'), '코스닥 그래프 - MARKETRY')
   assert.equal(pageTitle('/sector/usa'), '미국주식 섹터 - MARKETRY')
   assert.equal(pageTitle('/stock/japan'), '일본주식 종목 - MARKETRY')
-  assert.equal(pageTitle('/graph/usa'), '미국주식 등락률 그래프 - MARKETRY')
+  assert.equal(pageTitle('/graph/usa'), '미국주식 그래프 - MARKETRY')
   assert.equal(pageTitle('/map/japan'), '일본주식 히트맵 - MARKETRY')
   assert.equal(pageTitle('/map/usa'), '미국주식 히트맵 - MARKETRY')
 })

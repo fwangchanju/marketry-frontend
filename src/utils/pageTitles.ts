@@ -3,8 +3,8 @@
 const SITE_NAME = 'MARKETRY'
 
 const MARKET_NAMES: Record<string, string> = { korea: '한국주식', kospi: '코스피', kosdaq: '코스닥', japan: '일본주식', usa: '미국주식', taiwan: '대만주식' }
-// 화면 이름 — 지도·그래프는 검색에 등록된 낱말("히트맵"·"등락률 그래프")을 그대로 쓴다. 설명문·가이드의 낱말과도 맞는다("업종 지도"로 정했다가 설명문과 어긋나 "히트맵"으로 되돌렸다).
-const SCREEN_NAMES: Record<string, string> = { map: '히트맵', graph: '등락률 그래프', sector: '섹터', stock: '종목', chart: '차트' }
+// 화면 이름 — 지도·그래프는 검색에 등록된 낱말("히트맵"·"그래프")을 그대로 쓴다. 그래프는 "등락률 그래프"에서 "그래프"로 줄였다(2026-12-26 사용자 결정). 설명문·가이드의 낱말과도 맞는다("업종 지도"로 정했다가 설명문과 어긋나 "히트맵"으로 되돌렸다).
+const SCREEN_NAMES: Record<string, string> = { map: '히트맵', graph: '그래프', sector: '섹터', stock: '종목', chart: '차트' }
 // 시장 아래에 하위 시장 주소가 있는 곳(한국의 코스피·코스닥).
 const SUB_MARKETS: Record<string, readonly string[]> = { korea: ['kospi', 'kosdaq'] }
 const SUB_MARKET_SEGMENTS = new Set(Object.values(SUB_MARKETS).flat())

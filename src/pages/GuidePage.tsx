@@ -7,7 +7,7 @@ import { withMineMode } from '@/utils/modeParam'
 
 const destinations = [
   { title: '히트맵', links: [{ label: '국내증시', to: '/map/korea' }, { label: '코스피', to: '/map/korea/kospi' }, { label: '코스닥', to: '/map/korea/kosdaq' }] },
-  { title: '등락률 그래프', links: [{ label: '국내증시', to: '/graph/korea' }, { label: '코스피', to: '/graph/korea/kospi' }, { label: '코스닥', to: '/graph/korea/kosdaq' }] },
+  { title: '그래프', links: [{ label: '국내증시', to: '/graph/korea' }, { label: '코스피', to: '/graph/korea/kospi' }, { label: '코스닥', to: '/graph/korea/kosdaq' }] },
 ]
 
 type GuideFigure = { title: string; image: string; alt: string; text: string }
@@ -94,10 +94,10 @@ export default function GuidePage() {
           />
         </InfoSection>
 
-        <InfoSection number="3" title="히트맵과 등락률 그래프">
+        <InfoSection number="3" title="히트맵과 그래프">
           <p>히트맵은 종목별 움직임과 그룹 구성을 한눈에 보여주고, 그래프는 직접 분류한 그룹의 등락률을 비교합니다.</p>
           <GuideCompare
-            label="그룹 분류 단계별 등락률 그래프 비교"
+            label="그룹 분류 단계별 그래프 비교"
             figures={[{
               title: '그룹 분류 단계: 대분류',
               image: 'mobile-graph-major',
