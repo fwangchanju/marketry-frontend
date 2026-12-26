@@ -54,7 +54,7 @@ export default function HomeScreen({ state, night, indicators, receivedAt, color
       panel={panelState => (
         <SettingsPanel pageLabel="Home" sheetTabLabel="홈" sheetTabIcon="home" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
           <SettingsPanelGroup section="sheet">
-            <div className="settings-empty-message"><span className="text-center">읽기 전용<br /><span className="text-ui-muted">한국 시장이 끝난 뒤 해외 시장의 움직임<br />(20시~다음 날 08시)</span></span></div>
+            <div className="settings-empty-message"><span className="text-center">읽기 전용<br /><span className="text-ui-muted">한국 시장이 끝난 뒤 해외 시장의 움직임<br />(20:00 ~ 08:00)</span></span></div>
           </SettingsPanelGroup>
         </SettingsPanel>
       )}
@@ -98,8 +98,8 @@ function IndicatorGroupPanel({ group, indicators, night, progress, colors }: { g
           {/* 묶음 이름 줄의 오른쪽이 목록의 머리글이다. 칸 폭과 간격은 아래 IndicatorButton의 숫자 줄과 같다(2026-12-26 사용자 결정). */}
           <div className="flex shrink-0 items-center gap-2.5 border-b border-ui-white/12 pb-2 pl-2.5 text-[12px] leading-5 whitespace-nowrap text-ui-muted @max-[480px]/group:gap-1.5 @max-[480px]/group:pl-2 @max-[480px]/group:text-[11px]">
             <h2 id={titleId} className="flex flex-1 items-center gap-[7px] text-[16px] leading-5 font-bold text-ui-white @max-[480px]/group:text-[15px]"><HomeGroupIcon group={group.title} />{group.title}</h2>
-            <span data-home-head-day>정규장</span>
-            <span data-home-head-night className="w-16 text-center @max-[480px]/group:w-[50px]">20시 이후</span>
+            <span data-home-head-day>전일 대비</span>
+            <span data-home-head-night className="w-16 text-center @max-[480px]/group:w-[50px]">20시 대비</span>
           </div>
           {group.items.map(label => (
             <IndicatorButton key={label.code} group={group} widestPrice={widestPrice} label={label} indicator={indicatorOf(label)} pressed={label.code === chartLabel.code} colors={colors} onPress={() => setSelected(label.code)} />
