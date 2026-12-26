@@ -1,11 +1,16 @@
 import { useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { getMarketTradingSchedule } from '@/api/heatmap'
 import CompareScreen, { type CompareColumn } from '@/components/CompareScreen'
 import DatePicker from '@/components/DatePicker'
+import { INFREQUENT_DATA_CACHE } from '@/hooks/cacheConfig'
+import { useSnapshotDays } from '@/hooks/useHeatmap'
+import { heatmapKeys } from '@/hooks/queryKeys'
 import { useDateSelection } from '@/hooks/useDateSelection'
+import { useMarketTradingSchedule } from '@/hooks/useMarketTradingSchedule'
 import { useTradingSession } from '@/hooks/useTradingSession'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import type { MarketIndexBar, MarketId } from '@/markets/marketContract'
-import { SNAPSHOT_MARKETS } from '@/markets/snapshotMarkets'
 import { useCrossMarketPeriod } from '@/hooks/useCrossMarketPeriod'
 import { useDayFlow } from '@/markets/useDayFlow'
 import { useKoreaIndexBars } from '@/markets/useKoreaIndexBars'
@@ -16,6 +21,7 @@ import { useSnapshotSectorExclusion } from '@/markets/useSnapshotSectorExclusion
 import { useSnapshotTierRange } from '@/markets/useSnapshotTierRange'
 import type { MapReplay } from '@/hooks/useMapReplay'
 import type { HeatmapSectorNode } from '@/types/api'
+import { isClosedOn } from '@/utils/compareClosed'
 import type { CompareCell } from '@/utils/compareRows'
 import { usaCompareDay, type UsaLead } from '@/utils/compareUsaDay'
 import { groupFlow } from '@/utils/dayFlow'
@@ -26,6 +32,7 @@ import { isMarketValueExcluded, type MarketValueExclusions } from '@/utils/marke
 import type { SnapshotMarket } from '@/utils/markets'
 import { collectItems, computeSectorAverage } from '@/utils/sectorAverage'
 import { collectAtDepth } from '@/utils/sectorDepth'
+import { previousMonthKey } from '@/utils/snapshotPick'
 import { TAIWAN_INDEX_SLOT_COUNT, TAIWAN_INDEX_SLOT_LABELS, taipeiToday, taiwanIndexDay } from '@/utils/taiwanIndexDay'
 
 const NO_CELLS: CompareCell[] = []
@@ -61,7 +68,7 @@ function useSnapshotColumn(market: SnapshotMarket, day: SnapshotFixedDay, useSim
   return { column, liveTime: source.liveSnapshotTime, isLoading: source.isLoading || source.isIndexLoading, isError: source.isError, refetch: source.refetchAll }
 }
 
-// 달력에서 고른 날짜에 맞춘 일본·대만의 하루. 그날이 휴장이면 앞선 거래일이다(다른 화면과 같은 규칙).
+// 달력에서 고른 날짜에 맞춘 일본·대만의 하루. 그날이 휴장이면 앞선 거래일이 오므로 markClosed로 비운다.
 function useAsiaDay(market: 'JAPAN' | 'TAIWAN'): SnapshotFixedDay {
   const times = useMarketSnapshotTimes(market)
   const { selectedTime, isResolving } = useCrossMarketPeriod(market, times.data)
@@ -69,13 +76,19 @@ function useAsiaDay(market: 'JAPAN' | 'TAIWAN'): SnapshotFixedDay {
 }
 
 // 가권 지수만 장중 값을 받는다. 달력에서 날짜를 고르면 그날 값만 쓴다.
-function useTaiwanIndex(column: CompareColumn, isPast: boolean): CompareColumn {
+function useTaiwanIndex(column: CompareColumn, isPast: boolean): { column: CompareColumn; todayDate: string | null } {
   const closeDay = column.time?.slice(0, 10) ?? null
   const closeDayQuotes = useMarketIndexQuotes('TAIWAN', closeDay)
   const todayQuotes = useMarketIndexQuotes('TAIWAN', isPast ? null : taipeiToday())
   const day = taiwanIndexDay({ closeDay, closeRate: column.index.value, closeDayQuotes: closeDayQuotes.data, todayQuotes: isPast ? undefined : todayQuotes.data })
-  return { ...column, index: { ...column.index, ...day }, slotCount: TAIWAN_INDEX_SLOT_COUNT, slotLabels: TAIWAN_INDEX_SLOT_LABELS.slice(0, day.series?.length ?? 0) }
+  return {
+    column: { ...column, index: { ...column.index, ...day }, slotCount: TAIWAN_INDEX_SLOT_COUNT, slotLabels: TAIWAN_INDEX_SLOT_LABELS.slice(0, day.series?.length ?? 0) },
+    todayDate: isPast ? null : todayQuotes.data?.at(-1)?.snapshotTime.slice(0, 10) ?? null,
+  }
 }
+
+// 값이 없는 칸.
+const emptyColumn = ({ id, index }: CompareColumn): CompareColumn => ({ id, time: null, index: { name: index.name, value: null }, cells: NO_CELLS, slotCount: 0, slotLabels: [] })
 
 // 네 국가 비교(COMPARE). 분류는 MARKETRY 하나만 쓴다.
 export default function Compare() {
@@ -83,7 +96,7 @@ export default function Compare() {
   const [lead, setLead] = useLocalPersistedState<UsaLead>('compare.usaLead', 'previous')
 
   const settings = useKoreaSettings({ allowReplay: true, compare: true })
-  const { avgChangeRateUseSimple, colorScale, data, pinnedSnapshotTime, liveSnapshotTime } = settings
+  const { avgChangeRateUseSimple, colorScale, data, liveSnapshotTime } = settings
   // 프리마켓과 휴장일에는 한국 칸이 앞선 거래일 종가라, 지수도 그날 값을 쓴다.
   const session = useTradingSession()
   const koreaIndexTime = settings.pinnedSnapshotTime ?? (session === '프리마켓' || session === '장 마감' ? data?.snapshotTime ?? undefined : undefined)
@@ -93,12 +106,28 @@ export default function Compare() {
   const japan = useSnapshotColumn('JAPAN', useAsiaDay('JAPAN'), avgChangeRateUseSimple)
   const taiwan = useSnapshotColumn('TAIWAN', useAsiaDay('TAIWAN'), avgChangeRateUseSimple)
 
-  const taiwanColumn = useTaiwanIndex(taiwan.column, pinned !== null)
+  const { column: taiwanColumn, todayDate: taiwanTodayDate } = useTaiwanIndex(taiwan.column, pinned !== null)
 
   // 기준 날짜 — 고른 날짜, 없으면 아시아 세 시장의 최신 날짜 중 가장 늦은 날(한국만 쉬는 날에는 일본·대만 날짜).
-  const liveDates = [data?.snapshotTime ?? liveSnapshotTime, japan.liveTime, taiwan.liveTime].map(time => time?.slice(0, 10) ?? null)
+  // 지난 날짜를 보는 동안 data는 그날 것이라, 달력이 쓰는 최신 날짜(liveDate)는 기억해 둔 최신 시각으로 정한다.
+  const liveDates = [pinned ? liveSnapshotTime : data?.snapshotTime ?? liveSnapshotTime, japan.liveTime, taiwan.liveTime].map(time => time?.slice(0, 10) ?? null)
   const isAsiaReady = !settings.isLoading && !japan.isLoading && !taiwan.isLoading
-  const asiaDate = pinned?.snapshotTime.slice(0, 10) ?? (isAsiaReady ? liveDates.reduce((latest, date) => (date !== null && (latest === null || date > latest) ? date : latest), null) : null)
+  const liveDate = isAsiaReady ? liveDates.reduce((latest, date) => (date !== null && (latest === null || date > latest) ? date : latest), null) : null
+  const asiaDate = pinned?.snapshotTime.slice(0, 10) ?? liveDate
+
+  const { now } = useMarketTradingSchedule()
+  const koreaSchedule = useQuery({
+    queryKey: heatmapKeys.tradingSchedule(asiaDate ?? ''),
+    queryFn: () => getMarketTradingSchedule(asiaDate ?? ''),
+    enabled: asiaDate !== null,
+    ...INFREQUENT_DATA_CACHE,
+  })
+  // 기준 날짜에 쉰 국가는 앞선 거래일 값을 넣지 않고 비우며, 국가 머리의 시각 자리에 기준 날짜와 휴장을 적는다(2026-12-26 사용자 결정).
+  const markClosed = (column: CompareColumn, otherDate: string | null = null): CompareColumn => {
+    if (asiaDate === null) return column
+    const hasQuotes = column.time?.slice(0, 10) === asiaDate || otherDate === asiaDate
+    return isClosedOn({ market: column.id, date: asiaDate, hasQuotes, isKoreaHoliday: koreaSchedule.data?.status === 'HOLIDAY', now }) ? { ...emptyColumn(column), closedDate: asiaDate } : column
+  }
 
   // 두 미국 장을 모두 받아 두어 아이콘을 눌러도 기다리지 않는다.
   const usaTimes = useMarketSnapshotTimes('USA')
@@ -111,15 +140,23 @@ export default function Compare() {
   const usaSame = useSnapshotColumn('USA', { time: sameDay?.time ?? null, isResolving: isUsaResolving }, avgChangeRateUseSimple)
   const usa = lead === 'previous' ? usaPrevious : usaSame
   const usaDay = lead === 'previous' ? previousDay : sameDay
-  // 그 날짜의 미국 장이 아직 없으면(휴장, 개장 전) 칸을 비운다.
-  const usaColumn: CompareColumn = usaDay ? usa.column : { id: 'USA', time: null, index: { name: SNAPSHOT_MARKETS.USA.index.name, value: null }, cells: NO_CELLS, slotCount: 0, slotLabels: [] }
+  // 이전 미국 장은 앞선 날짜가 맞는 자리라 휴장을 보지 않는다. 같은 날짜의 장이 아직 없으면(개장 전) 비우고, 쉰 날이면 휴장도 적는다.
+  const usaColumn = usaDay ? usa.column : lead === 'same' ? markClosed(emptyColumn(usa.column)) : emptyColumn(usa.column)
 
+  // 다른 화면이나 COMPARE 달력에서 고른 날짜는 한국 종가 목록에서 다시 찾는다. 찾는 동안 한국 칸은 최신 값이라 기다리고, 목록을 못 받으면 오류로 보인다.
+  const pinnedMonth = pinned?.snapshotTime.slice(0, 7) ?? ''
+  const pinnedDays = [
+    useSnapshotDays('ALL_STOCK', pinnedMonth, { enabled: pinned !== null, retry: 1 }),
+    useSnapshotDays('ALL_STOCK', pinned ? previousMonthKey(pinnedMonth) : '', { enabled: pinned !== null, retry: 1 }),
+  ]
+  const isKoreaLookupError = pinned !== null && settings.pinnedSnapshotTime === undefined && pinnedDays.some(days => days.isError)
   const others = [japan, taiwan, usa]
-  const isError = settings.isError || others.some(source => source.isError)
-  const isLoading = settings.isLoading || koreaIndex.isLoading || isUsaResolving || others.some(source => source.isLoading)
-  const retry = () => { void Promise.all([settings.refetchHeatmap(), ...others.map(source => source.refetch())]) }
+  const isError = settings.isError || isKoreaLookupError || others.some(source => source.isError)
+  const isKoreaResolving = pinned !== null && settings.pinnedSnapshotTime === undefined
+  const isLoading = settings.isLoading || isKoreaResolving || koreaIndex.isLoading || koreaSchedule.isLoading || isUsaResolving || others.some(source => source.isLoading)
+  const retry = () => { void Promise.all([settings.refetchHeatmap(), ...(isKoreaLookupError ? pinnedDays.map(days => days.refetch()) : []), ...others.map(source => source.refetch())]) }
   const isPast = pinned !== null
-  const asia = [korea, japan.column, taiwanColumn]
+  const asia = [markClosed(korea), markClosed(japan.column), markClosed(taiwanColumn, taiwanTodayDate)]
   return (
     <CompareScreen
       columns={lead === 'previous' ? [usaColumn, ...asia] : [...asia, usaColumn]}
@@ -132,11 +169,11 @@ export default function Compare() {
       onClearDate={() => setSelection(null, null)}
       picker={(
         <DatePicker
-          market="ALL_STOCK"
+          market="COMPARE"
           holidayColor={resolveHeatmapColor(5, colorScale)}
-          viewedSnapshotTime={pinnedSnapshotTime ?? data?.snapshotTime ?? null}
-          liveSnapshotTime={liveSnapshotTime}
-          onSelectSnapshotTime={settings.onChangePinnedSnapshotTime}
+          viewedSnapshotTime={asiaDate && `${asiaDate}T00:00:00`}
+          liveSnapshotTime={liveDate && `${liveDate}T00:00:00`}
+          onSelectSnapshotTime={snapshotTime => setSelection(snapshotTime === null ? null : { market: 'COMPARE', snapshotTime }, null)}
           isPast={isPast}
         >
           <span className={asiaDate ? undefined : 'invisible'}>{toSnapshotDateLabel(asiaDate ? `${asiaDate}T00:00:00` : MARKET_MAP_SNAPSHOT_PLACEHOLDER_ISO)}</span>

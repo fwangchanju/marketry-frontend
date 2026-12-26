@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ScreenshotIcon, RefreshIcon, SettingsIcon } from '@/components/icons/AppIcons'
+import { ScreenshotIcon, MaximizeIcon, MinimizeIcon, RefreshIcon, SettingsIcon } from '@/components/icons/AppIcons'
 import { BRAND_HOVER_CLASS } from '@/components/toolbarIconButton'
+import { useNativeFullscreen } from '@/hooks/useNativeFullscreen'
 import { useOffHoverMute } from '@/hooks/useOffHoverMute'
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
   // 스크린샷으로 찍을 화면이 없는 페이지(정보 글 페이지 등)는 둘 다 넘기지 않는다 — 그러면 스크린샷 버튼도 그리지 않는다.
   onOpenShare?: () => void
   isScreenshotOpen?: boolean
-  // 설정창(정보 패널) 좌우 이동 — 예전 전체화면 버튼 자리에 둔다(2026-12-19 사용자 결정, 전체화면은 F11 키로).
+  // 설정창(정보 패널) 좌우 이동 — 전체화면과 설정 버튼 사이에 둔다.
   isSettingsOnLeft?: boolean
   onToggleSettingsSide?: () => void
   settingsPanelName?: string
@@ -96,7 +97,7 @@ export function PageRefreshButton({
 }
 
 // NavSubBar 우측에 들어가는 공용 액션 버튼 — 모든 PC 화면이 전부 동일하게 쓴다.
-// 설정 토글/공유 열기/풀스크린 토글은 페이지마다 다른 상태에 붙어있어 콜백으로 받는다.
+// 설정 토글/공유 열기는 페이지마다 다른 상태에 붙어있어 콜백으로 받는다. 전체화면은 브라우저 상태 하나라 여기서 바로 읽는다.
 export default function NavBarPageActions({
   onToggleSettings,
   isSettingsOpen = false,
@@ -107,6 +108,8 @@ export default function NavBarPageActions({
   settingsPanelName = '설정창',
 }: Props) {
   const settingsHoverMute = useOffHoverMute(isSettingsOpen)
+  const { isNativeFullscreen, handleToggleNativeFullscreen } = useNativeFullscreen()
+  const fullscreenHoverMute = useOffHoverMute(isNativeFullscreen)
   return (
     <>
       {onOpenShare && <button
@@ -119,6 +122,16 @@ export default function NavBarPageActions({
       >
         <ScreenshotIcon filled={isScreenshotOpen} className="h-5 w-5" />
       </button>}
+      {/* 12/19에 F11 키로 쓰기로 하고 뺐다가 되살렸다(2026-12-26 사용자 결정). */}
+      <button
+        type="button"
+        aria-label={isNativeFullscreen ? '전체화면 끄기' : '전체화면 켜기'}
+        className={`${BUTTON_CLASS} ${ICON_FRAME_CLASS} ${isNativeFullscreen ? 'text-[var(--accent)]' : 'text-ui-text'}`}
+        {...fullscreenHoverMute}
+        onClick={handleToggleNativeFullscreen}
+      >
+        {isNativeFullscreen ? <MinimizeIcon strokeWidth={1.6} className="h-5 w-5" /> : <MaximizeIcon strokeWidth={1.6} className="h-5 w-5" />}
+      </button>
       {onToggleSettingsSide && (
         <button
           type="button"
@@ -126,9 +139,12 @@ export default function NavBarPageActions({
           className={`flex h-7 w-7 items-center justify-center border-0 bg-transparent text-ui-text outline-none hover:text-[var(--brand)] focus-visible:text-[var(--brand)] ${ICON_FRAME_CLASS}`}
           onClick={onToggleSettingsSide}
         >
-          {/* 16 격자 아이콘 — 18px에서 선 약 1.35px(1.2 × 18 ÷ 16). */}
-          <svg viewBox="0 0 16 16" className="h-[18px] w-[18px]" aria-hidden="true">
-            <path d="M3 4.5H13M6 1.5 3 4.5 6 7.5M3 11.5H13M10 8.5 13 11.5 10 14.5" fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />
+          {/* 창 모양에서 설정창이 지금 있는 쪽을 옅게 채운다. 설정창이 열려 있으면 옆의 설정 아이콘과 같은 청록 칸을 흰 테두리 안쪽에 그린다(2026-12-26 사용자 결정, 전에는 늘 같은 양쪽 화살표였다). */}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            {isSettingsOpen
+              ? <rect x={isSettingsOnLeft ? 4.6 : 13.4} y="4.6" width="6" height="14.8" rx="0.4" className={`${FILLED_ICON_CLASS} text-[var(--accent)]`} />
+              : <path className={FILLED_ICON_CLASS} d={isSettingsOnLeft ? 'M9 3H5A2 2 0 0 0 3 5V19A2 2 0 0 0 5 21H9Z' : 'M15 3H19A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H15Z'} />}
           </svg>
         </button>
       )}
