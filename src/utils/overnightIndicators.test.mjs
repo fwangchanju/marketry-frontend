@@ -10,6 +10,10 @@ test('지표 이름표는 서버 지표 14개와 짝이 맞고 겹치지 않는�
   assert.equal(new Set(codes).size, 14)
 })
 
+test('큰 칸은 한 줄에 세 개씩 빈자리 없이 찬다', () => {
+  assert.equal(CHART_INDICATORS.length, 9)
+})
+
 test('등락은 기준 값에서 계산하고 부호를 붙인다', () => {
   assert.deepEqual(changeFrom(7442.25, 7383.5, 2), { amount: '+58.75', rate: '+0.80%', direction: 1 })
   assert.deepEqual(changeFrom(81.39, 84.34, 2), { amount: '-2.95', rate: '-3.50%', direction: -1 })

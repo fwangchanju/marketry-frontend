@@ -4,6 +4,7 @@ import EmptyMessage, { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
 import MarketFlagIcon from '@/components/MarketFlagIcon'
 import PcPageShell from '@/components/PcPageShell'
+import ScrollArea from '@/components/ScrollArea'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
 import Toolbar from '@/components/Toolbar'
@@ -15,9 +16,13 @@ import {
   type IndicatorChange, type IndicatorLabel, type NightTimes, type OvernightIndicator,
 } from '@/utils/overnightIndicators'
 
-// 바꿀 수 있는 설정이 없어 COMPARE처럼 읽기 전용 양식으로 둔다.
+// 바꿀 수 있는 설정이 없어 읽기 전용 양식으로 두고, 무엇을 보는 화면인지만 적는다(2026-12-26 사용자 결정).
 const SECTION_ORDER: SettingsPanelSectionId[] = ['sheet']
 const noop = () => {}
+
+// 큰 칸은 늘 세 줄(9개)이다. STATS처럼 한 줄은 280px 이상이고, 보이는 높이에 줄이 딱 맞게 늘리며, 넘치는 줄은 스크롤로 본다(2026-12-26 사용자 결정).
+// 세 줄이 들어가는 높이는 852px(280×3+틈 12), 두 줄은 566px(280×2+틈 6)이다. 100cqh는 숫자 띠를 뺀, 차트가 보이는 높이다.
+const CHART_ROWS = 'grid-rows-[repeat(3,280px)] [@container_home_(min-height:566px)]:grid-rows-[repeat(3,calc((100cqh-6px)/2))] [@container_home_(min-height:852px)]:grid-rows-[repeat(3,calc((100cqh-12px)/3))]'
 
 interface DirectionColors {
   up: string
@@ -42,7 +47,7 @@ export default function HomeScreen({ state, night, indicators, colors }: {
       panel={panelState => (
         <SettingsPanel pageLabel="Home" sheetTabLabel="홈" sheetTabIcon="home" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" onlyTaxonomy="MARKETRY" hidesModeHint onSelectTaxonomy={noop} strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
           <SettingsPanelGroup section="sheet">
-            <div className="settings-empty-message"><span className="text-center">읽기 전용</span></div>
+            <div className="settings-empty-message"><span className="text-center">읽기 전용<br /><span className="text-ui-muted">한국 시장이 끝난 뒤 해외 시장의 움직임<br />(20시~다음 날 08시)</span></span></div>
           </SettingsPanelGroup>
         </SettingsPanel>
       )}
@@ -56,12 +61,19 @@ export default function HomeScreen({ state, night, indicators, colors }: {
         ) : night === null || indicators.length === 0 ? (
           <EmptyMessage message={EMPTY_DATA_MESSAGE} topClass="top-0" />
         ) : (
-          <div data-home-indicators className="grid min-h-0 flex-1 grid-cols-[repeat(3,minmax(0,1fr))_minmax(170px,0.62fr)] grid-rows-[repeat(2,minmax(0,1fr))] gap-1.5 px-1 text-ui-white tabular-nums">
-            {CHART_INDICATORS.map(label => <IndicatorCard key={label.code} label={label} indicator={indicatorOf(label)} night={night} colors={direction} />)}
-            <section aria-label="그 밖의 지표" className="@container col-start-4 row-span-2 row-start-1 flex min-h-0 min-w-0 flex-col bg-ui-surface px-3">
-              {SIDE_INDICATORS.map(label => <SideIndicator key={label.code} label={label} indicator={indicatorOf(label)} colors={direction} />)}
+          <>
+            <ScrollArea overlay scrollLabel="간밤 지표 차트" className="min-h-0 flex-1 [container:home/size]">
+              <div data-home-indicators className={`grid grid-cols-3 gap-1.5 px-1 text-ui-white tabular-nums ${CHART_ROWS}`}>
+                {CHART_INDICATORS.map(label => <IndicatorCard key={label.code} label={label} indicator={indicatorOf(label)} night={night} colors={direction} />)}
+              </div>
+            </ScrollArea>
+            {/* 숫자 띠는 차트를 스크롤해도 맨 아래에 남는다. 칸이 145px보다 좁아지면 두 줄로 나눈다. */}
+            <section aria-label="그 밖의 지표" className="mx-1 mt-1.5 shrink-0 overflow-hidden bg-ui-surface text-ui-white tabular-nums">
+              <div className="-ml-px grid grid-cols-[repeat(auto-fit,minmax(145px,1fr))]">
+                {SIDE_INDICATORS.map(label => <SideIndicator key={label.code} label={label} indicator={indicatorOf(label)} colors={direction} />)}
+              </div>
             </section>
-          </div>
+          </>
         )}
       </div>
       <DisclaimerFooter />
@@ -147,14 +159,14 @@ function SideIndicator({ label, indicator, colors }: { label: IndicatorLabel; in
   const change = indicator ? changeFrom(indicator.price, indicator.previousClose, label.decimals) : null
   const nightChange = indicator ? changeFrom(indicator.endPrice, indicator.basePrice, label.decimals) : null
   return (
-    <div data-home-indicator={label.code} className="flex min-h-0 flex-1 flex-col justify-center border-t border-ui-white/10 whitespace-nowrap first:border-t-0">
-      <div className="flex items-center justify-between gap-1.5 text-[14px] text-ui-text @max-[200px]:text-[13px] @max-[200px]:tracking-[-0.03em]">
+    <div data-home-indicator={label.code} className="@container my-2.5 min-w-0 border-l border-ui-white/10 px-2.5 whitespace-nowrap">
+      <div className="flex h-5 items-center justify-between gap-1.5 text-[14px] text-ui-text @max-[180px]:gap-[3px] @max-[180px]:text-[12px] @max-[180px]:tracking-[-0.05em]">
         <span className="min-w-0 truncate">{label.name}</span>
-        {nightChange && <span data-home-night-change className="shrink-0 bg-brand-surface px-[5px] py-px text-[12px] font-bold text-ui-on-dark @max-[200px]:px-1 @max-[200px]:text-[11px]">{nightChange.rate}</span>}
+        {nightChange && <span data-home-night-change className="shrink-0 bg-brand-surface px-[5px] py-px text-[12px] font-bold tracking-normal text-ui-on-dark @max-[180px]:px-[3px] @max-[180px]:text-[11px]">{nightChange.rate}</span>}
       </div>
-      <div className="mt-1 flex items-baseline justify-between gap-1.5 font-bold @max-[200px]:gap-1">
-        <strong className="text-[19px] @max-[200px]:text-[16px]">{indicator ? formatPrice(indicator.price, label.decimals) : '-'}</strong>
-        {change && <span className="text-[14px] @max-[200px]:text-[12px]" style={{ color: colorOf(change, colors) }}>{change.rate}</span>}
+      <div className="mt-0.5 flex h-7 items-center justify-between gap-1.5 font-bold @max-[180px]:gap-1">
+        <strong className="text-[19px] @max-[180px]:text-[16px]">{indicator ? formatPrice(indicator.price, label.decimals) : '-'}</strong>
+        {change && <span className="text-[14px] @max-[180px]:text-[12px]" style={{ color: colorOf(change, colors) }}>{change.rate}</span>}
       </div>
     </div>
   )

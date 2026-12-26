@@ -42,18 +42,18 @@ export const CHART_INDICATORS: readonly IndicatorLabel[] = [
   { code: 'EWY', name: '한국 ETF (EWY)', decimals: 2, flag: 'KR' },
   { code: 'US_TREASURY_10Y', name: '미국 10년물 금리', decimals: 3, flag: 'US' },
   { code: 'WTI_FUTURES', name: 'WTI 유가 선물', decimals: 2 },
+  { code: 'NASDAQ100_FUTURES', name: '나스닥 선물', decimals: 2, flag: 'US' },
+  { code: 'USD_KRW', name: '원/달러', decimals: 2, flag: 'KR' },
+  { code: 'VIX', name: 'VIX', decimals: 2, flag: 'US' },
 ]
 
-// 오른쪽에 숫자만 두는 지표.
+// 아래 띠에 숫자만 두는 지표.
 export const SIDE_INDICATORS: readonly IndicatorLabel[] = [
-  { code: 'NASDAQ100_FUTURES', name: '나스닥 선물', decimals: 2 },
   { code: 'RUSSELL2000_FUTURES', name: '러셀 2000 선물', decimals: 2 },
   { code: 'NVIDIA', name: '엔비디아', decimals: 2 },
   { code: 'MICRON', name: '마이크론', decimals: 2 },
   { code: 'GOLD_FUTURES', name: '금 선물', decimals: 1 },
   { code: 'COPPER_FUTURES', name: '구리 선물', decimals: 3 },
-  { code: 'USD_KRW', name: '원/달러', decimals: 2 },
-  { code: 'VIX', name: 'VIX', decimals: 2 },
 ]
 
 export function formatPrice(value: number, decimals: number): string {
