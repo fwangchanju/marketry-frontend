@@ -27,8 +27,8 @@ import { SettingItem } from '@/components/settings/SettingItemParts'
 const PERIOD_OPTIONS = [1, 7, 14, 30] as const
 type Period = (typeof PERIOD_OPTIONS)[number]
 const DASHBOARD_CARD_MIN_HEIGHT = 280
-// 칸 사이는 PC 구분선 굵기(index.css --divider, 4px)와 같다(2026-12-19 사용자 결정). 칸 높이 계산에도 쓰므로 값을 같이 바꾼다.
-const DASHBOARD_GRID_GAP = 4
+// 칸 사이는 HOME과 같은 6px(gap-1.5)이다(2026-12-26 사용자 결정). 칸 높이 계산에도 쓰므로 값을 같이 바꾼다.
+const DASHBOARD_GRID_GAP = 6
 // 접속 빈도 구간의 막대 색 — 자주 올수록 진한 청록이고, 한 번도 안 온 회원은 흐린 회색이다.
 const VISITOR_SOURCE_LABELS = { DIRECT: '직접 방문', GOOGLE: '구글', NAVER: '네이버', OTHER: '기타' } as const
 // 봇 접속(botGroups)의 구글·네이버·기타와 같은 색이다.
@@ -185,7 +185,7 @@ export default function AdminDashboardPage() {
           viewportRef={dashboardGridRef}
           scrollLabel="회원 대시보드"
           className="min-h-0 flex-1"
-          contentClassName="grid auto-rows-[280px] grid-cols-[repeat(auto-fill,minmax(380px,1fr))] gap-(--divider)"
+          contentClassName="grid auto-rows-[280px] grid-cols-[repeat(auto-fill,minmax(378px,1fr))] gap-1.5"
           contentStyle={{ gridTemplateRows: `repeat(${dashboardRowSize.count}, ${dashboardRowSize.height}px)` }}
         >
           {/* 칸 순서는 묶음별이다 — 방문자(총 방문자·유입 경로·PC·MOBILE·많이 본 화면·시간대) → 회원(로그인·가입·접속 빈도·첫 분류·7일 재방문) → 점검(봇 접속·화면 속도·오류). 2026-12-06 사용자 결정. */}
@@ -405,11 +405,11 @@ function BotVisitsFrame({ query }: { query: { isError: boolean; data?: { byDay: 
   )
 }
 
-// 차트 한 칸 — 제목 배지 오른쪽에 짧은 설명을 두고, 아래에는 차트를 둔다.
+// 차트 한 칸 — 외곽선 없이 HOME과 같은 회색 바탕으로 나눈다(2026-12-26 사용자 결정). 제목 배지 오른쪽에 짧은 설명을 두고, 아래에는 차트를 둔다.
 // onShowAll을 주면 제목 배지가 버튼이 되어, 범례로 하나만 보던 그래프를 합친 그래프로 되돌린다(2026-12-16 사용자 결정).
 function ChartFrame({ title, note, headerContent, onShowAll, children }: { title: string; note?: string; onShowAll?: () => void; headerContent?: ReactNode; children: ReactNode }) {
   return (
-    <section aria-label={title} className="flex min-h-0 flex-col border border-ui-border p-[7px]">
+    <section aria-label={title} className="flex min-h-0 flex-col bg-ui-surface px-3.5 py-3">
       <div className="flex shrink-0 items-center">
         <div className="flex min-w-0 items-center gap-2">
           {onShowAll ? (
