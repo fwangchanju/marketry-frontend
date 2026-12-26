@@ -1,7 +1,6 @@
 import SnapshotMobile from './markets/SnapshotMobile'
 import { lazy, Suspense, useEffect, useLayoutEffect, type ReactNode } from 'react'
 import MobileSummaryRedirect from '@/components/MobileSummaryRedirect'
-import ResponsiveSnapshotSummary from '@/markets/ResponsiveSnapshotSummary'
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import KoreaMobile from './markets/KoreaMobile'
 import MobileSummaryPage from './pages/MobileSummaryPage'
@@ -20,7 +19,7 @@ import { isVisitIgnored } from './utils/visitIgnore'
 
 // 화면별로 코드를 나눠 받는다. 모바일 SUMMARY·지도는 첫 화면이라 바로 번들에 두고,
 // PC 전용·관리자·글 페이지는 해당 주소를 열 때만 내려받는다.
-const KoreaSummary = lazy(() => import('./markets/KoreaSummary'))
+const Home = lazy(() => import('./markets/Home'))
 const KoreaMap = lazy(() => import('./markets/KoreaMap'))
 const SnapshotMap = lazy(() => import('./markets/SnapshotMap'))
 const KoreaGraph = lazy(() => import('./markets/KoreaGraph'))
@@ -118,10 +117,13 @@ function AdminOnlyMarketGate({ children }: { children: ReactNode }) {
   return isLoading ? null : <Navigate to="/summary/korea" replace />
 }
 
-function ResponsiveKoreaSummary() {
+// HOME은 국가마다 나뉘지 않는 화면 하나다(2026-12-26 사용자 결정). 국가별 옛 HOME 주소는 PC에서 HOME으로 보낸다.
+// MOBILE에는 HOME이 없어 주소의 국가 그대로 MAP을 연다.
+function ResponsiveHome() {
   const isNarrow = useIsNarrowScreen()
+  const { pathname } = useLocation()
   if (isNarrow) return <MobileSummaryRedirect />
-  return <KoreaSummary />
+  return pathname === '/summary/korea' ? <Home /> : <Navigate to="/summary/korea" replace />
 }
 
 function ResponsiveKoreaGraph() {
@@ -199,9 +201,9 @@ export default function App() {
         <AdminOnlyMarketGate>
         <Routes>
           <Route path="/" element={<ResponsiveHomePage />} />
-          <Route path="/summary/korea" element={<ResponsiveKoreaSummary />} />
-          <Route path="/summary/korea/kospi" element={<ResponsiveKoreaSummary />} />
-          <Route path="/summary/korea/kosdaq" element={<ResponsiveKoreaSummary />} />
+          <Route path="/summary/korea" element={<ResponsiveHome />} />
+          <Route path="/summary/korea/kospi" element={<ResponsiveHome />} />
+          <Route path="/summary/korea/kosdaq" element={<ResponsiveHome />} />
           {/* 옛 주소 이동은 구글·네이버에 등록돼 있던 주소(/home, /map|graph/kospi|kosdaq)에만 둔다(사용자 결정 2026-11-15, 회원이 없어 그 밖의 옛 주소는 살릴 이유가 없다). 쿼리는 붙여서 보낸다(텔레그램 캡처 ?capture=mobile 등). */}
           <Route path="/home" element={<RedirectKeepingQuery to="/summary/korea" />} />
           <Route path="/map" element={<LegacyMarketRedirect basePath="/map" />} />
@@ -230,7 +232,7 @@ export default function App() {
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={`stock-${market.id}`} path={snapshotRoute('/stock', market.id)} element={<SnapshotStock key={market.id} market={market.id} />} />)}
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={`map-${market.id}`} path={snapshotRoute('/map', market.id)} element={<SnapshotMap key={market.id} market={market.id} />} />)}
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={`graph-${market.id}`} path={snapshotRoute('/graph', market.id)} element={<ResponsiveSnapshotGraph market={market.id} />} />)}
-            {SNAPSHOT_MARKET_LIST.map(market => <Route key={market.id} path={snapshotRoute('/summary', market.id)} element={<ResponsiveSnapshotSummary market={market.id} />} />)}
+            {SNAPSHOT_MARKET_LIST.map(market => <Route key={market.id} path={snapshotRoute('/summary', market.id)} element={<ResponsiveHome />} />)}
             {/* 대만 상장·장외 화면은 없앴다(2026-12-25 사용자 결정). 그 주소는 대만 전체로 보낸다. */}
             {(['/map', '/graph', '/summary'] as const).flatMap(base => ['twse', 'tpex'].map(listing => <Route key={`${base}-${listing}`} path={`${snapshotRoute(base, 'TAIWAN')}/${listing}`} element={<RedirectKeepingQuery to={snapshotRoute(base, 'TAIWAN')} />} />))}
           </Route>

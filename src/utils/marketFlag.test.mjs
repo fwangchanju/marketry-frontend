@@ -12,13 +12,13 @@ test('일본은 일장기, 미국은 성조기다', () => {
 })
 
 test('한국 시장 화면은 KOREA·KOSPI·KOSDAQ 모두 태극기다', () => {
-  for (const path of ['/map/korea', '/map/korea/kospi', '/map/korea/kosdaq', '/graph/korea', '/graph/korea/kospi', '/summary/korea', '/summary/korea/kosdaq', '/chart/korea', '/chart/korea/005930', '/sector/korea', '/stock/korea', '/map', '/graph']) {
+  for (const path of ['/map/korea', '/map/korea/kospi', '/map/korea/kosdaq', '/graph/korea', '/graph/korea/kospi', '/chart/korea', '/chart/korea/005930', '/sector/korea', '/stock/korea', '/map', '/graph']) {
     assert.equal(flagForPath(path), 'KR', path)
   }
 })
 
 test('일본·미국 시장 화면은 각자의 국기다', () => {
-  for (const page of ['map', 'graph', 'summary', 'chart', 'sector', 'stock']) {
+  for (const page of ['map', 'graph', 'chart', 'sector', 'stock']) {
     assert.equal(flagForPath(`/${page}/japan`), 'JP', page)
     assert.equal(flagForPath(`/${page}/usa`), 'US', page)
   }
@@ -33,7 +33,7 @@ test('내 기준 표시가 붙은 목록 주소도 각자의 국기다', () => {
 })
 
 test('시장 화면이 아니면 국기가 없다', () => {
-  for (const path of ['/', '/home', '/admin/member', '/admin/message', '/info/terms', '/profile', '/login']) {
+  for (const path of ['/', '/home', '/summary/korea', '/compare', '/admin/member', '/admin/message', '/info/terms', '/profile', '/login']) {
     assert.equal(flagForPath(path), null, path)
   }
 })
