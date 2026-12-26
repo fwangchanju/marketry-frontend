@@ -126,9 +126,12 @@ export default function NavBarPageActions({
           className={`flex h-7 w-7 items-center justify-center border-0 bg-transparent text-ui-text outline-none hover:text-[var(--brand)] focus-visible:text-[var(--brand)] ${ICON_FRAME_CLASS}`}
           onClick={onToggleSettingsSide}
         >
-          {/* 16 격자 아이콘 — 18px에서 선 약 1.35px(1.2 × 18 ÷ 16). */}
-          <svg viewBox="0 0 16 16" className="h-[18px] w-[18px]" aria-hidden="true">
-            <path d="M3 4.5H13M6 1.5 3 4.5 6 7.5M3 11.5H13M10 8.5 13 11.5 10 14.5" fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" />
+          {/* 창 모양에서 설정창이 지금 있는 쪽을 옅게 채운다. 설정창이 열려 있으면 옆의 설정 아이콘과 같은 청록 칸을 흰 테두리 안쪽에 그린다(2026-12-26 사용자 결정, 전에는 늘 같은 양쪽 화살표였다). */}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            {isSettingsOpen
+              ? <rect x={isSettingsOnLeft ? 4.6 : 13.4} y="4.6" width="6" height="14.8" rx="0.4" className={`${FILLED_ICON_CLASS} text-[var(--accent)]`} />
+              : <path className={FILLED_ICON_CLASS} d={isSettingsOnLeft ? 'M9 3H5A2 2 0 0 0 3 5V19A2 2 0 0 0 5 21H9Z' : 'M15 3H19A2 2 0 0 1 21 5V19A2 2 0 0 1 19 21H15Z'} />}
           </svg>
         </button>
       )}
