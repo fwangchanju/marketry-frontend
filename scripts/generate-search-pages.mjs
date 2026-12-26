@@ -11,6 +11,13 @@ function replaceOnce(html, pattern, replacement) {
   return html.replace(pattern, () => replacement)
 }
 
+// 링크 미리보기 그림(2026-12-26 사용자 결정) — MAP·GRAPH는 그 국가의 지도, 나머지는 네 국가를 모은 첫 화면 그림이다.
+// 고정 그림이고 public/images/og에 있다. 그림을 바꿀 때는 메신저가 옛 그림을 다시 쓰지 않게 파일 이름도 바꾼다.
+export function previewImagePath(path) {
+  const market = /^\/(?:map|graph)\/(korea|japan|taiwan|usa)(?:\/|$)/.exec(path)?.[1]
+  return `/images/og/${market ?? 'home'}.jpg`
+}
+
 export function renderSearchPage(template, path, { title, description, canonicalPath = path }) {
   const url = escapeHtml(`${siteUrl}${canonicalPath}`)
   const safeTitle = escapeHtml(title)
@@ -21,6 +28,7 @@ export function renderSearchPage(template, path, { title, description, canonical
   html = replaceOnce(html, /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?\s*>/g, `<meta property="og:url" content="${url}" />`)
   html = replaceOnce(html, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?\s*>/g, `<meta property="og:title" content="${safeTitle}" />`)
   html = replaceOnce(html, /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?\s*>/g, `<meta property="og:description" content="${safeDescription}" />`)
+  html = replaceOnce(html, /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?\s*>/g, `<meta property="og:image" content="${siteUrl}${previewImagePath(canonicalPath)}" />`)
   if (path !== '/') {
     const siteNameSchema = /<script\s+type="application\/ld\+json"\s+data-site-name>[\s\S]*?<\/script>\s*/g
     if ([...html.matchAll(siteNameSchema)].length !== 1) throw new Error('Expected one site name schema block for the homepage')
