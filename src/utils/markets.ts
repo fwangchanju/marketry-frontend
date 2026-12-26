@@ -22,7 +22,7 @@ export type SnapshotMarketInfo = (typeof SNAPSHOT_MARKET_LIST)[number]
 const ADMIN_ONLY_SEGMENTS: readonly string[] = []
 
 export function isAdminOnlyMarketPath(pathname: string): boolean {
-  return ADMIN_ONLY_SEGMENTS.includes(/^\/(?:map|graph|summary|sector|stock|chart)\/([^/?]+)/.exec(pathname)?.[1] ?? '')
+  return ADMIN_ONLY_SEGMENTS.includes(/^\/(?:map|graph|sector|stock|chart)\/([^/?]+)/.exec(pathname)?.[1] ?? '')
 }
 
 // 스냅샷 시장 화면의 주소 앞 조각. 시장 이름이 뒤에 붙는다(/map/japan, /summary/usa, /sector/japan …).
@@ -39,7 +39,7 @@ export function snapshotMarketBySegment(segment: string | null | undefined): Sna
 
 // 이 주소의 시장이 쓰는 거래소 칸 이름. 한국과 시장이 없는 주소(가이드)는 한국거래소다.
 export function exchangeNameOf(pathname: string): string {
-  return snapshotMarketBySegment(/^\/(?:map|graph|summary|sector|stock)\/([^/?]+)/.exec(pathname)?.[1])?.exchangeName ?? '한국거래소'
+  return snapshotMarketBySegment(/^\/(?:map|graph|sector|stock)\/([^/?]+)/.exec(pathname)?.[1])?.exchangeName ?? '한국거래소'
 }
 
 export function snapshotRoute(basePath: SnapshotBasePath, id: SnapshotMarket): string {

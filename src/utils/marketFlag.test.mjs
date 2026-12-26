@@ -33,7 +33,7 @@ test('내 기준 표시가 붙은 목록 주소도 각자의 국기다', () => {
 })
 
 test('시장 화면이 아니면 국기가 없다', () => {
-  for (const path of ['/', '/home', '/summary/korea', '/compare', '/admin/member', '/admin/message', '/info/terms', '/profile', '/login']) {
+  for (const path of ['/', '/compare', '/admin/member', '/admin/message', '/info/terms', '/profile', '/login']) {
     assert.equal(flagForPath(path), null, path)
   }
 })

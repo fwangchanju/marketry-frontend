@@ -8,7 +8,7 @@ test('SECTOR와 STOCK 화면은 따로 센다', () => {
   assert.equal(metricPageFromPath('/stock/japan'), 'STOCK')
   // 옛 주소는 새 주소로 옮겨진 뒤에 센다.
   assert.equal(metricPageFromPath('/custom/sector'), null)
-  assert.equal(metricPageFromPath('/summary/korea'), 'SUMMARY')
+  assert.equal(metricPageFromPath('/'), 'SUMMARY')
   assert.equal(metricPageFromPath('/map/korea'), 'MAP')
   assert.equal(metricPageFromPath('/admin/stats'), null)
 })

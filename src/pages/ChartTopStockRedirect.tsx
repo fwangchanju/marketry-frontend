@@ -13,7 +13,7 @@ import { MOBILE_MARKET_BADGE, type RouteMarket } from '@/utils/mobileMarketRoute
 export default function ChartTopStockRedirect() {
   const { market: marketParam } = useParams()
   const market = CHART_MARKETS.find(item => item === marketParam) as RouteMarket | undefined
-  if (!market) return <Navigate to="/summary/korea" replace />
+  if (!market) return <Navigate to="/" replace />
   return <MarketryChartTree market={market}>{tree => <TopRedirect market={market} tree={tree} />}</MarketryChartTree>
 }
 
