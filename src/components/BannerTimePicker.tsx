@@ -112,7 +112,7 @@ export default function BannerTimePicker({
                               updateTime(isHour ? option : hour, isHour ? minute : option)
                               setOpenColumn(null)
                             }}
-                            className={`${DROPDOWN_SNAP_ITEM_CLASS} flex h-[25px] w-full items-center border-0 bg-transparent px-3 text-left text-[13px] font-medium text-ui-white transition-colors hover:bg-ui-white/10 focus-visible:bg-ui-white/10 focus-visible:outline-none`}
+                            className={`${DROPDOWN_SNAP_ITEM_CLASS} flex h-[25px] w-full items-center border-0 bg-transparent px-3 text-left text-[13px] font-medium text-ui-white transition-colors hover:bg-[var(--ui-popup-row-hover)] focus-visible:bg-[var(--ui-popup-row-hover)] focus-visible:outline-none`}
                           >
                             {option}
                           </button>

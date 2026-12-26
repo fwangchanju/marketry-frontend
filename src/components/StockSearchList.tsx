@@ -48,7 +48,7 @@ export default function StockSearchList({ results, activeIndex, onActivate, onSe
               onMouseDown={event => event.preventDefault()}
               onClick={() => onSelect(row)}
               onMouseEnter={() => onActivate(index)}
-              className={`block w-full p-0 text-left ${DROPDOWN_ITEM_CLASS} !px-0 ${DROPDOWN_SNAP_ITEM_CLASS} ${index === activeIndex ? 'bg-ui-white/10' : 'bg-transparent'}`}
+              className={`block w-full p-0 text-left ${DROPDOWN_ITEM_CLASS} !px-0 ${DROPDOWN_SNAP_ITEM_CLASS} ${index === activeIndex ? 'bg-[var(--ui-popup-row-hover)]' : 'bg-transparent'}`}
             >
               <Columns rowPx={rowPx} name={row.name} nameClassName={selectable ? '' : 'opacity-50'}>
                 {selectable

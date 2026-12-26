@@ -3,7 +3,7 @@ import { swallowNextClick } from '@/utils/swallowNextClick'
 
 // 팝업 목록에서 손가락을 누른 채 위아래로 밀면 손가락 밑 항목으로 바탕이 따라가고, 손을 뗀 항목이 선택된다(아이폰 길게 누르기 메뉴와 같은 방식, 2026-11-27 사용자 결정).
 // 마우스는 건드리지 않는다(PC는 기존 마우스 올림·클릭 그대로). 항목에는 data-slide-item을, 누르는 중인 항목에는 data-touch-active를 붙인다.
-// 사용법: 목록을 감싸는 요소에 반환값을 그대로 펼쳐 넣고, 항목 버튼에 data-slide-item과 data-[touch-active]:bg-ui-white/10 같은 바탕을 준다.
+// 사용법: 목록을 감싸는 요소에 반환값을 그대로 펼쳐 넣고, 항목 버튼에 data-slide-item과 data-[touch-active]:bg-[var(--ui-popup-row-hover)] 같은 바탕을 준다.
 // 막힌 항목(aria-disabled="true")은 바탕도 선택도 하지 않는다. 손을 목록 밖에서 떼면 아무것도 고르지 않는다.
 const ITEM_SELECTOR = '[data-slide-item]'
 const ACTIVE_ATTR = 'data-touch-active'

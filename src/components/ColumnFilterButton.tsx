@@ -200,7 +200,7 @@ export default function ColumnFilterButton({ label, getOptions, optionOrder, lab
           <ul ref={optionsRef} className="column-filter-options m-0 list-none snap-y snap-mandatory scroll-pt-7 overflow-y-scroll [overflow-anchor:none] p-0" style={{ maxHeight: dropdownListMaxHeight(FILTER_VISIBLE_ROWS, FILTER_ROW_PX) }}>
             {sortedOptions.length >= SEARCH_MIN_OPTIONS && shownOptions.length > 0 && (
               <li className="sticky top-0 z-10 bg-[var(--ui-panel)]">
-                <label className="flex h-7 cursor-pointer items-center gap-2 px-3 hover:bg-ui-white/10">
+                <label className="flex h-7 cursor-pointer items-center gap-2 px-3 hover:bg-[var(--ui-popup-row-hover)]">
                   <input
                     type="checkbox"
                     className="thin-check shrink-0"
@@ -215,7 +215,7 @@ export default function ColumnFilterButton({ label, getOptions, optionOrder, lab
             {shownOptions.length === 0 && <li className="px-3 py-1 text-ui-muted">검색 결과가 없습니다.</li>}
             {shownOptions.map(value => (
               <li key={value} className={DROPDOWN_SNAP_ITEM_CLASS}>
-                <label data-hint={hintOf?.(value)} className="flex h-7 cursor-pointer items-center gap-2 px-3 hover:bg-ui-white/10">
+                <label data-hint={hintOf?.(value)} className="flex h-7 cursor-pointer items-center gap-2 px-3 hover:bg-[var(--ui-popup-row-hover)]">
                   <input type="checkbox" className="thin-check shrink-0" checked={!excluded.has(value)} onChange={() => toggleOption(value)} />
                   <span className={`min-w-0 truncate ${isProtected?.(value) ? PROTECTED_SECTOR_TEXT_CLASS : ''}`}>{labelOf(value)}</span>
                 </label>

@@ -106,7 +106,7 @@ export default function SettingsDropdown<K extends string>({ options, value, onC
                 onChange(option.key)
                 setIsOpen(false)
               }}
-              className={`${option.disabled ? 'cursor-not-allowed bg-ui-control text-ui-muted opacity-35' : 'bg-transparent text-ui-white transition-colors hover:bg-ui-white/10 focus-visible:bg-ui-white/10'} flex w-full items-center justify-between rounded-none border-0 py-0 ${compact ? 'pl-1.5 pr-1 text-xs' : 'px-3 text-[13px]'} text-left font-medium focus-visible:outline-none`}
+              className={`${option.disabled ? 'cursor-not-allowed bg-ui-control text-ui-muted opacity-35' : 'bg-transparent text-ui-white transition-colors hover:bg-[var(--ui-popup-row-hover)] focus-visible:bg-[var(--ui-popup-row-hover)]'} flex w-full items-center justify-between rounded-none border-0 py-0 ${compact ? 'pl-1.5 pr-1 text-xs' : 'px-3 text-[13px]'} text-left font-medium focus-visible:outline-none`}
               style={{ height: compact ? COMPACT_ROW_HEIGHT : MENU_ROW_HEIGHT, ...(textPadLeft !== undefined ? { paddingLeft: textPadLeft } : {}) }}
             >
               <span className={`truncate ${centerLabel ? 'min-w-0 flex-1 text-center' : ''}`}>{option.label}</span>

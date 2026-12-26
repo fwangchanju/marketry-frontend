@@ -3,6 +3,6 @@
 // 머리줄 글자 모양(굵기·색).
 export const POPUP_HEADER_TEXT_CLASS = 'font-semibold text-ui-muted'
 
-// 고르는 팝업 줄의 바탕 — 고른 줄은 청록 바탕을 줄 전체(팝업 양 끝까지)에 깔고, 나머지는 마우스 올림·손가락 누름 때 흰색 10%.
+// 고르는 팝업 줄의 바탕 — 고른 줄은 청록 바탕을 줄 전체(팝업 양 끝까지)에 깔고, 나머지는 마우스 올림·손가락 누름 때 글자색 20%(--ui-popup-row-hover).
 export const POPUP_ROW_SELECTED_CLASS = 'bg-[var(--brand-surface)]'
-export const POPUP_ROW_IDLE_CLASS = 'bg-transparent hover:bg-ui-white/10 data-[touch-active]:bg-ui-white/10'
+export const POPUP_ROW_IDLE_CLASS = 'bg-transparent hover:bg-[var(--ui-popup-row-hover)] data-[touch-active]:bg-[var(--ui-popup-row-hover)]'
