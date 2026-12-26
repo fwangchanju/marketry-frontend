@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { isClosedOn } from './compareClosed.ts'
+import { compareHolidays, compareOpenDays } from './compareCalendar.ts'
 import { buildCompareRows } from './compareRows.ts'
 import { usaCompareDay } from './compareUsaDay.ts'
 
@@ -32,4 +34,37 @@ test('같은 날짜의 미국 장이 열리기 전이면 비운다', () => {
 test('정규장이 열려 있으면 최신 시세를 쓰고, 애프터마켓이면 정규장 종가를 쓴다', () => {
   assert.deepEqual(usaCompareDay(TIMES, '2026-12-23T10:00:00', '2026-12-23', 'same'), { time: null })
   assert.deepEqual(usaCompareDay([...TIMES, '2026-12-23T16:00:00'], '2026-12-23T17:00:00', '2026-12-23', 'same'), { time: '2026-12-23T16:00:00' })
+})
+
+test('기준 날짜에 쉰 국가만 휴장이다', () => {
+  const closed = (market, now, rest = {}) => isClosedOn({ market, date: '2026-12-25', hasQuotes: false, isKoreaHoliday: false, now: new Date(now), ...rest })
+  // 시세가 있으면 휴장이 아니고, 한국은 거래 일정이 휴장이면 장중에도 휴장이다.
+  assert.equal(closed('JAPAN', '2026-12-26T18:00:00+09:00', { hasQuotes: true }), false)
+  assert.equal(closed('KOREA', '2026-12-25T10:00:00+09:00', { isKoreaHoliday: true }), true)
+  assert.equal(closed('KOREA', '2026-12-25T10:00:00+09:00'), false)
+  assert.equal(closed('KOREA', '2026-12-26T18:00:00+09:00'), true)
+  // 일본은 휴장일 목록으로 장 시작 전에도 안다.
+  assert.equal(closed('JAPAN', '2026-12-31T08:00:00+09:00', { date: '2026-12-31' }), true)
+  assert.equal(closed('JAPAN', '2026-12-25T09:01:00+09:00'), false)
+  // 대만·미국은 현지에서 장이 끝날 때까지 시세가 없어야 휴장이다.
+  assert.equal(closed('TAIWAN', '2026-12-25T14:29:00+08:00'), false)
+  assert.equal(closed('TAIWAN', '2026-12-25T14:30:00+08:00'), true)
+  assert.equal(closed('USA', '2026-12-25T16:59:00-05:00'), false)
+  assert.equal(closed('USA', '2026-12-25T17:00:00-05:00'), true)
+})
+
+test('COMPARE 달력은 한 국가라도 열린 날을 고를 수 있고, 모두 쉰 평일만 휴장일이다', () => {
+  const korea = [{ date: '2026-12-24', snapshotTime: '2026-12-24T15:35:00' }]
+  const others = [
+    { times: ['2026-11-30T15:30:00', '2026-12-24T15:30:00', '2026-12-25T09:05:00', '2026-12-25T15:30:00'], closeClock: null },
+    { times: ['2026-12-23T16:00:00', '2026-12-23T19:55:00'], closeClock: '16:00' },
+  ]
+  const days = compareOpenDays('2026-12', korea, others)
+  assert.deepEqual(days, [
+    { date: '2026-12-23', snapshotTime: '2026-12-23T16:00:00' },
+    { date: '2026-12-24', snapshotTime: '2026-12-24T15:35:00' },
+    { date: '2026-12-25', snapshotTime: '2026-12-25T15:30:00' },
+  ])
+  // 22일은 모두 쉰 평일, 26일은 주말, 28일은 최신 날짜 뒤다.
+  assert.deepEqual([...compareHolidays(['2026-12-22', '2026-12-25', '2026-12-26', '2026-12-28'], days, '2026-12-25')], ['2026-12-22'])
 })

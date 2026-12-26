@@ -16,24 +16,29 @@ import { MOBILE_TOUCH_MIN_HEIGHT_CLASS } from '@/utils/mobilePopupScale'
 import { useMobileToolbar } from '@/components/MobileToolbarContext'
 import { IconCornerDownRight } from '@tabler/icons-react'
 import { useSnapshotDays, useTradingDayGap } from '@/hooks/useHeatmap'
+import { useCompareCalendarDays, useCompareCalendarGap } from '@/hooks/useCompareCalendar'
 import { useKoreanCalendarHolidays } from '@/hooks/useKoreanCalendarHolidays'
 import { isJapanMarketClosed } from '@/utils/japanMarketCalendar'
 import { getKstDate } from '@/utils/tradingWindow'
 import Spinner from '@/components/Spinner'
 import { toSnapshotDateLabel } from '@/utils/format'
 import type { MarketQuery } from '@/types/api'
+import { compareHolidays } from '@/utils/compareCalendar'
 import { findPeriodStart, monthsBefore } from '@/utils/calendarPeriod'
 import { keepCloseRows, type CloseDay } from '@/utils/snapshotPick'
 import { SNAPSHOT_MARKET_LIST, type SnapshotMarket } from '@/utils/markets'
 import { SNAPSHOT_CLOSE_CLOCK } from '@/utils/snapshotCloseClock'
 
-type CalendarMarket = MarketQuery | SnapshotMarket
+// COMPARE는 시장이 아니라 네 국가를 함께 보는 달력이다. 거래일 기준은 utils/compareCalendar.ts에 따로 있다.
+type CalendarMarket = MarketQuery | SnapshotMarket | 'COMPARE'
 
 // 달력에서 고를 수 있는 가장 이른 달. 서버 데이터는 2019년 12월(거래일 2일)부터 있지만 2020년 1월부터만 쓴다.
 const CALENDAR_FIRST_MONTH = '2020-01'
 
 // 스냅샷 시장(일본·미국)은 저장된 스냅샷 날짜 목록으로 달력을 채운다. 한국처럼 월별 조회나 휴장 일정 조회를 하지 않는다.
 const isSnapshotMarket = (market: CalendarMarket) => SNAPSHOT_MARKET_LIST.some(item => item.id === market)
+// 한국 목록을 물을 때의 시장. 스냅샷 시장은 조회를 끄므로 값에 뜻이 없다.
+const koreaMarketOf = (market: CalendarMarket): MarketQuery => (market === 'COMPARE' ? 'ALL_STOCK' : isSnapshotMarket(market) ? 'KOSPI' : (market as MarketQuery))
 
 // 스냅샷 시장의 스냅샷 시각 목록. 시장마다 훅을 부르고 해당 시장 것만 켠다(훅은 조건부로 부를 수 없다).
 function useSnapshotTimes(market: CalendarMarket, enabled = true) {
@@ -50,8 +55,8 @@ function useYearStepTargetMonth(market: CalendarMarket, month: ShownMonth, enabl
   const isBeforeFirst = (key: string) => key < CALENDAR_FIRST_MONTH
   const korea = useQueries({
     queries: windowMonths.map(key => ({
-      queryKey: heatmapKeys.snapshotDays(isSnapshotMarket(market) ? 'KOSPI' : (market as MarketQuery), key),
-      queryFn: () => getSnapshotDays(isSnapshotMarket(market) ? 'KOSPI' : (market as MarketQuery), key),
+      queryKey: heatmapKeys.snapshotDays(koreaMarketOf(market), key),
+      queryFn: () => getSnapshotDays(koreaMarketOf(market), key),
       enabled: enabled && !isSnapshotMarket(market),
       retry: 1,
     })),
@@ -76,8 +81,10 @@ function useYearStepTargetMonth(market: CalendarMarket, month: ShownMonth, enabl
 const monthDiffOf = (from: string, to: string) => (Number(to.slice(0, 4)) * 12 + Number(to.slice(5, 7))) - (Number(from.slice(0, 4)) * 12 + Number(from.slice(5, 7)))
 
 function useCalendarDays(market: CalendarMarket, month: string, options?: { enabled?: boolean; retry?: number | false }) {
-  const korea = useSnapshotDays(isSnapshotMarket(market) ? 'KOSPI' : (market as MarketQuery), month, { ...options, enabled: !isSnapshotMarket(market) && (options?.enabled ?? true) })
+  const korea = useSnapshotDays(koreaMarketOf(market), month, { ...options, enabled: !isSnapshotMarket(market) && (options?.enabled ?? true) })
+  const compare = useCompareCalendarDays(month, { ...options, enabled: market === 'COMPARE' && (options?.enabled ?? true) })
   const japan = useSnapshotTimes(market, options?.enabled ?? true)
+  if (market === 'COMPARE') return compare
   if (!isSnapshotMarket(market)) return korea
   // 날짜마다 그날의 마지막 시세(미국은 종가 줄이 있으면 그 줄)를 쓴다.
   const byDate = new Map(keepCloseRows((japan.data ?? []).filter(time => time.startsWith(month)), market === 'USA' ? SNAPSHOT_CLOSE_CLOCK.USA : null).map(time => [time.slice(0, 10), time]))
@@ -85,8 +92,11 @@ function useCalendarDays(market: CalendarMarket, month: string, options?: { enab
 }
 
 function useCalendarGap(market: CalendarMarket, from: string | null, to: string | null) {
-  const korea = useTradingDayGap(isSnapshotMarket(market) ? null : from, isSnapshotMarket(market) ? null : to)
+  const usesKoreaGap = !isSnapshotMarket(market) && market !== 'COMPARE'
+  const korea = useTradingDayGap(usesKoreaGap ? from : null, usesKoreaGap ? to : null)
+  const compareGap = useCompareCalendarGap(from, to, market === 'COMPARE')
   const japan = useSnapshotTimes(market, from !== null && to !== null)
+  if (market === 'COMPARE') return { data: compareGap }
   if (!isSnapshotMarket(market)) return korea
   const days = new Set((japan.data ?? []).map(time => time.slice(0, 10)))
   return { ...japan, data: japan.data && from && to ? [...days].filter(date => date > from && date <= to).length : undefined }
@@ -197,18 +207,20 @@ function MonthGrid({ market, holidayColor, month, onMoveMonth, onSetMonth, isMon
   const isNextYearDisabled = liveDate !== null && toMonthKey(addMonths(month, 12)) > liveDate.slice(0, 7)
 
   const { firstWeekday, daysInMonth, cells } = monthCells(month)
-  const koreaHolidays = useKoreanCalendarHolidays(monthKey, cells, liveDate, !isSnapshotMarket(market))
+  const koreaHolidays = useKoreanCalendarHolidays(monthKey, cells, liveDate, !isSnapshotMarket(market) && market !== 'COMPARE')
   const japanTimes = useSnapshotTimes(market)
   const japanDates = new Set((japanTimes.data ?? []).map(time => time.slice(0, 10)))
   const latestJapanDate = japanTimes.data?.at(-1)?.slice(0, 10)
   const firstJapanDate = japanTimes.data?.[0]?.slice(0, 10)
   // 스냅샷 시장은 저장된 첫날~마지막 날 사이에 스냅샷이 없는 평일을 휴장으로 본다. 일본은 휴장일 목록(isJapanMarketClosed)도 같이 쓴다.
-  const holidayDates = isSnapshotMarket(market) ? new Set(cells.flatMap(day => {
+  const holidayDates = market === 'COMPARE'
+    ? days === undefined ? new Set<string>() : compareHolidays(cells.flatMap(day => (day === null ? [] : [`${monthKey}-${String(day).padStart(2, '0')}`])), days, liveDate)
+    : isSnapshotMarket(market) ? new Set(cells.flatMap(day => {
     if (day === null) return []
     const date = `${monthKey}-${String(day).padStart(2, '0')}`
     return ((market === 'JAPAN' && isJapanMarketClosed(date)) || (firstJapanDate && latestJapanDate && date >= firstJapanDate && date <= latestJapanDate && !japanDates.has(date))) ? [date] : []
   })) : koreaHolidays.holidayDates
-  const pendingScheduleDates = isSnapshotMarket(market) ? new Set<string>() : koreaHolidays.pendingScheduleDates
+  const pendingScheduleDates = isSnapshotMarket(market) || market === 'COMPARE' ? new Set<string>() : koreaHolidays.pendingScheduleDates
 
   return (
     <div className="relative w-60 shrink-0">

@@ -22,13 +22,15 @@ import { buildCompareRows, type CompareCell } from '@/utils/compareRows'
 import type { UsaLead } from '@/utils/compareUsaDay'
 import type { FlowSeries } from '@/utils/dayFlow'
 import { flowSlotAt, hideFlowCursor, placeFlowCursor } from '@/utils/flowCursor'
-import { resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
+import { resolveHeatmapColor, resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { KOREA_FLAG, flagOfSnapshotMarket } from '@/utils/marketFlag'
 
 export interface CompareColumn {
   id: MarketId
   // 이 칸의 시세 시각(그 국가 현지). 보여 줄 장이 없으면 null이다.
   time: string | null
+  // 기준 날짜에 쉰 국가의 그 날짜(yyyy-MM-dd). 값은 비우고 머리의 시각 자리에 이 날짜와 휴장을 적는다.
+  closedDate?: string
   index: { name: string; value: number | null; series?: FlowSeries }
   cells: readonly CompareCell[]
   slotCount: number
@@ -90,7 +92,9 @@ export default function CompareScreen({ columns, lead, onToggleLead, state, colo
   const { colorScale, legendSwatches } = colors
   // 국가 이름을 누르면 그 국가 순서로 줄이 바뀐다. 처음에는 맨 앞 국가이고, 미국 장을 바꾸면 다시 맨 앞 국가로 돌아간다.
   const [pickedSort, setPickedSort] = useState<MarketId | null>(null)
-  const sortBy = pickedSort ?? columns[0].id
+  // 쉰 국가는 값이 없어 순서의 기준이 되지 못한다. 그때는 장이 열린 맨 앞 국가를 쓴다.
+  const sortable = columns.filter(column => column.closedDate === undefined)
+  const sortBy = (sortable.find(column => column.id === pickedSort) ?? sortable[0] ?? columns[0]).id
   const rows = useMemo(() => buildCompareRows(Object.fromEntries(columns.map(column => [column.id, column.cells])), sortBy), [columns, sortBy])
   const isReady = state.status === 'ready'
   const { ref: cursorRef, move: moveCursor, hide: hideCursor } = useCompareCursor(columns)
@@ -142,9 +146,9 @@ export default function CompareScreen({ columns, lead, onToggleLead, state, colo
 }
 
 function CompareHead({ column, isSorted, colorScale, onSort }: { column: CompareColumn; isSorted: boolean; colorScale: ColorScaleConfig; onSort: () => void }) {
-  const { id, time, index, slotCount } = column
+  const { id, time, closedDate, index, slotCount } = column
   return (
-    <button type="button" data-compare-head={id} aria-pressed={isSorted} onClick={onSort} className="@container flex min-w-0 cursor-pointer flex-col gap-0.5 border-0 bg-transparent px-2 pt-0.5 pb-0.5 text-left text-ui-white hover:bg-ui-white/10 focus-visible:outline focus-visible:outline-ui-white">
+    <button type="button" data-compare-head={id} aria-pressed={isSorted} disabled={closedDate !== undefined} onClick={onSort} className="@container flex min-w-0 enabled:cursor-pointer flex-col gap-0.5 border-0 bg-transparent px-2 pt-0.5 pb-0.5 text-left text-ui-white enabled:hover:bg-ui-white/10 focus-visible:outline focus-visible:outline-ui-white">
       <span className="relative flex w-full items-center gap-[7px] @max-[170px]:gap-[5px] text-[16px] font-bold whitespace-nowrap">
         <MarketFlagIcon flag={id === 'KOREA' ? KOREA_FLAG : flagOfSnapshotMarket(id)} className="!h-4" />
         {/* 국기로 구분하므로 국가 이름은 화면에 쓰지 않고 읽어 주는 이름으로만 둔다(2026-12-24 사용자 결정). */}
@@ -153,10 +157,11 @@ function CompareHead({ column, isSorted, colorScale, onSort }: { column: Compare
         {/* 칸이 좁으면 시각이 밀리지 않게 국기 왼쪽 여백에 둔다. */}
         {isSorted && <span aria-hidden="true" className="text-[11px] text-[var(--brand)] @max-[170px]:absolute @max-[170px]:-left-3">▼</span>}
         {/* 창 너비와 상관없이 날짜와 시각을 두 줄로 둔다(2026-12-24 사용자 결정). 좁은 칸에서도 지수 이름이 잘리지 않는다. 아래 등락률 글자(약 44px, 오른쪽 빈자리 8px)와 가운데를 맞춘 자리다. */}
-        {time && (
+        {(time || closedDate) && (
           <span className="mr-[14px] ml-auto flex w-[32px] shrink-0 flex-col items-center text-[11px] leading-[12px] font-medium tabular-nums text-ui-muted">
-            <span>{time.slice(5, 10)}</span>
-            <span>{time.slice(11, 16)}</span>
+            <span>{(closedDate ?? time)?.slice(5, 10)}</span>
+            {/* 달력의 휴장일과 같은 색이다. 날짜는 다른 국가와 같은 회색으로 둔다(2026-12-26 사용자 결정). */}
+            {closedDate ? <span style={{ color: resolveHeatmapColor(5, colorScale) }}>휴장</span> : <span>{time?.slice(11, 16)}</span>}
           </span>
         )}
       </span>

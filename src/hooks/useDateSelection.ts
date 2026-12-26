@@ -9,7 +9,8 @@ export type AnyMarket = MarketQuery | SnapshotMarket
 
 export interface SnapshotPick {
   // 고른 시점의 시장 — 다른 시장에서는 그 시장의 같은 날짜(없으면 이전 거래일) 종가 시각을 다시 찾는다.
-  market: AnyMarket
+  // COMPARE에서 고른 날짜는 어느 시장의 것도 아니라서 모든 시장이 날짜로 다시 찾는다.
+  market: AnyMarket | 'COMPARE'
   snapshotTime: string
 }
 
