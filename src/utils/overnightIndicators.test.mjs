@@ -11,7 +11,7 @@ test('지표는 상품만 네 개이고 나머지 묶음은 다섯 개이며 겹
 })
 
 test('묶음은 목록의 첫 지표로 시작하고 고른 지표로 바뀐다', () => {
-  assert.deepEqual(INDICATOR_GROUPS.map(group => chartLabelOf(group, null).code), ['SP500_FUTURES', 'SOXX', 'USD_KRW', 'WTI_FUTURES'])
+  assert.deepEqual(INDICATOR_GROUPS.map(group => chartLabelOf(group, null).code), ['SP500_FUTURES', 'SOXX', 'DOLLAR_INDEX', 'WTI_FUTURES'])
   const group = INDICATOR_GROUPS.find(item => item.title === '반도체')
   assert.equal(chartLabelOf(group, 'MICRON').code, 'MICRON')
 })

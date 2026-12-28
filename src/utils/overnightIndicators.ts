@@ -68,10 +68,10 @@ export const INDICATOR_GROUPS: readonly IndicatorGroup[] = [
   {
     title: '환율·금리',
     items: [
-      { code: 'USD_KRW', name: '달러/원', decimals: 2 },
-      { code: 'USD_JPY', name: '달러/엔', decimals: 3 },
-      { code: 'USD_EUR', name: '달러/유로', decimals: 4 },
       { code: 'DOLLAR_INDEX', name: 'DXY', decimals: 3 },
+      { code: 'USD_EUR', name: '달러/유로', decimals: 4 },
+      { code: 'USD_JPY', name: '달러/엔', decimals: 3 },
+      { code: 'USD_KRW', name: '달러/원', decimals: 2 },
       { code: 'US_TREASURY_10Y', name: '미국 10년물 금리', decimals: 3 },
     ],
   },
