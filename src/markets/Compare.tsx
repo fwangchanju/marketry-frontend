@@ -33,7 +33,7 @@ import type { SnapshotMarket } from '@/utils/markets'
 import { collectItems, computeSectorAverage } from '@/utils/sectorAverage'
 import { collectAtDepth } from '@/utils/sectorDepth'
 import { previousMonthKey } from '@/utils/snapshotPick'
-import { TAIWAN_INDEX_SLOT_COUNT, TAIWAN_INDEX_SLOT_LABELS, taipeiToday, taiwanIndexDay } from '@/utils/taiwanIndexDay'
+import { TAIWAN_INDEX_SLOT_COUNT, TAIWAN_INDEX_SLOT_LABELS, isTaiwanClosePending, taipeiToday, taiwanIndexDay } from '@/utils/taiwanIndexDay'
 
 const NO_CELLS: CompareCell[] = []
 
@@ -76,14 +76,14 @@ function useAsiaDay(market: 'JAPAN' | 'TAIWAN'): SnapshotFixedDay {
 }
 
 // 가권 지수만 장중 값을 받는다. 달력에서 날짜를 고르면 그날 값만 쓴다.
-function useTaiwanIndex(column: CompareColumn, isPast: boolean): { column: CompareColumn; todayDate: string | null } {
+function useTaiwanIndex(column: CompareColumn, isPast: boolean): { column: CompareColumn; todayTime: string | null } {
   const closeDay = column.time?.slice(0, 10) ?? null
   const closeDayQuotes = useMarketIndexQuotes('TAIWAN', closeDay)
   const todayQuotes = useMarketIndexQuotes('TAIWAN', isPast ? null : taipeiToday())
   const day = taiwanIndexDay({ closeDay, closeRate: column.index.value, closeDayQuotes: closeDayQuotes.data, todayQuotes: isPast ? undefined : todayQuotes.data })
   return {
     column: { ...column, index: { ...column.index, ...day }, slotCount: TAIWAN_INDEX_SLOT_COUNT, slotLabels: TAIWAN_INDEX_SLOT_LABELS.slice(0, day.series?.length ?? 0) },
-    todayDate: isPast ? null : todayQuotes.data?.at(-1)?.snapshotTime.slice(0, 10) ?? null,
+    todayTime: isPast ? null : todayQuotes.data?.at(-1)?.snapshotTime ?? null,
   }
 }
 
@@ -106,7 +106,8 @@ export default function Compare() {
   const japan = useSnapshotColumn('JAPAN', useAsiaDay('JAPAN'), avgChangeRateUseSimple)
   const taiwan = useSnapshotColumn('TAIWAN', useAsiaDay('TAIWAN'), avgChangeRateUseSimple)
 
-  const { column: taiwanColumn, todayDate: taiwanTodayDate } = useTaiwanIndex(taiwan.column, pinned !== null)
+  const { column: taiwanColumn, todayTime: taiwanTodayTime } = useTaiwanIndex(taiwan.column, pinned !== null)
+  const taiwanTodayDate = taiwanTodayTime?.slice(0, 10) ?? null
 
   // 기준 날짜 — 고른 날짜, 없으면 아시아 세 시장의 최신 날짜 중 가장 늦은 날(한국만 쉬는 날에는 일본·대만 날짜).
   // 지난 날짜를 보는 동안 data는 그날 것이라, 달력이 쓰는 최신 날짜(liveDate)는 기억해 둔 최신 시각으로 정한다.
@@ -114,6 +115,10 @@ export default function Compare() {
   const isAsiaReady = !settings.isLoading && !japan.isLoading && !taiwan.isLoading
   const liveDate = isAsiaReady ? liveDates.reduce((latest, date) => (date !== null && (latest === null || date > latest) ? date : latest), null) : null
   const asiaDate = pinned?.snapshotTime.slice(0, 10) ?? liveDate
+
+  // 대만은 그날 종가가 들어오기 전까지 그룹을 비우고 가권의 오늘 장중 값만 둔다. 가권도 아직 없으면 칸을 모두 비운다(2026-12-28 사용자 결정).
+  const isTaiwanPending = isTaiwanClosePending({ closeDay: taiwan.column.time?.slice(0, 10) ?? null, baseDate: asiaDate, todayDate: taiwanTodayDate })
+  const taiwanShown = !isTaiwanPending ? taiwanColumn : taiwanTodayTime ? { ...taiwanColumn, time: taiwanTodayTime, cells: NO_CELLS } : emptyColumn(taiwanColumn)
 
   const { now } = useMarketTradingSchedule()
   const koreaSchedule = useQuery({
@@ -156,7 +161,7 @@ export default function Compare() {
   const isLoading = settings.isLoading || isKoreaResolving || koreaIndex.isLoading || koreaSchedule.isLoading || isUsaResolving || others.some(source => source.isLoading)
   const retry = () => { void Promise.all([settings.refetchHeatmap(), ...(isKoreaLookupError ? pinnedDays.map(days => days.refetch()) : []), ...others.map(source => source.refetch())]) }
   const isPast = pinned !== null
-  const asia = [markClosed(korea), markClosed(japan.column), markClosed(taiwanColumn, taiwanTodayDate)]
+  const asia = [markClosed(korea), markClosed(japan.column), markClosed(taiwanShown, taiwanTodayDate)]
   return (
     <CompareScreen
       columns={lead === 'previous' ? [usaColumn, ...asia] : [...asia, usaColumn]}
