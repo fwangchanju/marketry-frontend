@@ -247,8 +247,8 @@ export default function AdminDashboardPage() {
                 <HorizontalBarsChart
                   ariaLabel="화면별 열림 수"
                   showPercent
-                  // 순서는 좌측 메뉴 순서(화면 속도·오류 표와 같다, 2026-12-06 사용자 결정). 많고 적음은 막대 길이로 본다.
-                  rows={shownPages(dashboardMetrics.data.pages).sort((a, b) => DASHBOARD_PAGE_ORDER.indexOf(a.page) - DASHBOARD_PAGE_ORDER.indexOf(b.page)).map(row => ({
+                  // 많이 본 순서다(2026-12-28 사용자 결정). 횟수가 같으면 메뉴 순서다.
+                  rows={shownPages(dashboardMetrics.data.pages).sort((a, b) => b.pageLoads - a.pageLoads || DASHBOARD_PAGE_ORDER.indexOf(a.page) - DASHBOARD_PAGE_ORDER.indexOf(b.page)).map(row => ({
                     key: row.page,
                     label: DASHBOARD_PAGE_LABELS[row.page] ?? row.page,
                     count: row.pageLoads,
