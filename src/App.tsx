@@ -14,6 +14,7 @@ import { useIsNarrowScreen } from './hooks/useIsNarrowScreen'
 import { useSession } from './hooks/useSession'
 import { isAdminSession } from './utils/adminAccess'
 import { metricPageFromPath, reportClientMetric } from './utils/clientMetrics'
+import { adminAiTag } from './utils/adminAiVisit'
 import { isVisitIgnored } from './utils/visitIgnore'
 
 // 화면별로 코드를 나눠 받는다. 모바일 SUMMARY·지도는 첫 화면이라 바로 번들에 두고,
@@ -48,8 +49,8 @@ function ClientMetricsReporter() {
   const { data: session, isLoading } = useSession(page !== null)
   const isAdmin = isAdminSession(session)
   useEffect(() => {
-    // "많이 본 화면"이 방문자 기준이 되도록, 방문 집계에서 뺀 브라우저(관리자·에이전트 확인용)와 텔레그램 캡처(?capture)는 화면 열림을 보내지 않는다(2026-12-04).
-    if (!page || isLoading || isAdmin || isVisitIgnored() || new URLSearchParams(window.location.search).has('capture')) return
+    // "많이 본 화면"이 방문자 기준이 되도록, 방문 집계에서 뺀 브라우저(관리자·에이전트 확인용)와 관리자가 쓰는 AI 비서, 텔레그램 캡처(?capture)는 화면 열림을 보내지 않는다(2026-12-04).
+    if (!page || isLoading || isAdmin || isVisitIgnored() || adminAiTag() !== null || new URLSearchParams(window.location.search).has('capture')) return
     const startedAt = performance.now()
     let secondFrame = 0
     const firstFrame = requestAnimationFrame(() => {

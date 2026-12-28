@@ -55,7 +55,7 @@ export function getAdminVisitors(days: number, signal?: AbortSignal) {
   return client.get('/admin/members/visitors', { params: { days }, signal }).then(response => VisitorDailySchema.parse(response.data))
 }
 
-const VisitorSourceSchema = z.array(z.object({ source: z.enum(['NAVER', 'GOOGLE', 'DIRECT', 'ADMIN_AI', 'OTHER']), visitors: z.number() }))
+const VisitorSourceSchema = z.array(z.object({ source: z.enum(['NAVER', 'GOOGLE', 'DIRECT', 'OTHER']), visitors: z.number() }))
 
 const BotVisitSchema = z.object({
   byName: z.array(z.object({ name: z.string(), visits: z.number() })),

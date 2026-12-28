@@ -1,5 +1,6 @@
 import client from './client'
 import { AuthSessionResponseSchema } from '@/types/api'
+import { adminAiTag } from '@/utils/adminAiVisit'
 import { isVisitIgnored } from '@/utils/visitIgnore'
 import { isNarrowScreen } from '@/hooks/useIsNarrowScreen'
 
@@ -41,7 +42,7 @@ function visitHeaders(): Record<string, string> {
   } catch {
     // 읽을 수 없는 이전 페이지 주소는 보내지 않는다(서버는 없는 것으로 본다).
   }
-  const utmSource = new URLSearchParams(window.location.search).get('utm_source')
+  const utmSource = adminAiTag() ?? new URLSearchParams(window.location.search).get('utm_source')
   if (utmSource && /^[\w.-]+$/.test(utmSource) && utmSource.length <= MAX_SOURCE_LENGTH) headers['X-Visit-Source'] = utmSource
   if (isVisitIgnored()) headers['X-Visit-Ignore'] = '1'
   // 방문자 통계의 PC·MOBILE 구분 — 사이트가 MOBILE 화면을 쓰는 기준과 같다(2026-12-04).

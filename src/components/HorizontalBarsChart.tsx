@@ -28,7 +28,7 @@ export default function HorizontalBarsChart({ rows, ariaLabel, showPercent = fal
           <span className={`whitespace-nowrap text-right text-sm font-medium ${row.textClass}`}>{row.label}</span>
           <span className="flex h-5 min-w-0 flex-1 items-center gap-2">
       <span className={`block h-full min-w-px rounded-[2px] ${row.barClass}`} style={{ flexBasis: 0, flexGrow: row.count, opacity: row.count > 0 ? 1 : 0.2 }} />
-            {row.count > 0 && <span className="shrink-0 whitespace-nowrap text-xs font-medium tabular-nums text-ui-text">{formatCount(row.count)}{showPercent && <span className="ml-1 text-ui-muted">({percentText(row.count, total)})</span>}</span>}
+            {(row.count > 0 || showPercent) && <span className="shrink-0 whitespace-nowrap text-xs font-medium tabular-nums text-ui-text">{formatCount(row.count)}{showPercent && row.count > 0 && <span className="ml-1 text-ui-muted">({percentText(row.count, total)})</span>}</span>}
             <span aria-hidden="true" className="min-w-0" style={{ flexBasis: 0, flexGrow: Math.max(0, max - row.count) }} />
           </span>
         </div>
