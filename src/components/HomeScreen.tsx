@@ -14,7 +14,7 @@ import type { MarketColors, MarketDataState } from '@/markets/marketContract'
 import { FRAME_BADGE_CLASS } from '@/utils/frameBadge'
 import { resolveHeatmapExtremeColor } from '@/utils/heatmapColorScale'
 import {
-  GROUP_ROW_COUNT, INDICATOR_GROUPS, changeFrom, chartLabelOf, formatPrice, isBeforeTrading, kstDateTime, listPrice, nightChart, nightPosition, nightProgress, widestListPrice,
+  GROUP_ROW_COUNT, INDICATOR_GROUPS, changeFrom, chartLabelOf, formatPrice, isBeforeTrading, waitingMessage, kstDateTime, listPrice, nightChart, nightPosition, nightProgress, widestListPrice,
   type IndicatorChange, type IndicatorGroup, type IndicatorLabel, type ListPrice, type NightTimes, type OvernightIndicator,
 } from '@/utils/overnightIndicators'
 
@@ -132,7 +132,7 @@ function IndicatorChart({ label, indicator, night, progress, colors }: { label: 
         )}
       </div>
       {isWaiting ? (
-        <div data-home-waiting className="flex min-h-10 flex-1 items-center justify-center text-[14px] text-ui-muted">거래 시작 전</div>
+        <div data-home-waiting className="flex min-h-10 flex-1 items-center justify-center text-[14px] text-ui-muted">{waitingMessage(label.code, night)}</div>
       ) : (
         <NightLine indicator={indicator} night={night} open={open} close={close} colors={colors} />
       )}

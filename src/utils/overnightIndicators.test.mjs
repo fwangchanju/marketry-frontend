@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { INDICATOR_GROUPS, changeFrom, chartLabelOf, isBeforeTrading, kstDateTime, listPrice, nightChart, nightPosition, nightProgress, widestListPrice } from './overnightIndicators.ts'
+import { INDICATOR_GROUPS, changeFrom, chartLabelOf, isBeforeTrading, waitingMessage, kstDateTime, listPrice, nightChart, nightPosition, nightProgress, widestListPrice } from './overnightIndicators.ts'
 
 const night = { start: '2026-12-23T11:00:00Z', end: '2026-12-23T23:00:00Z', regularOpen: '2026-12-23T14:30:00Z', regularClose: '2026-12-23T21:00:00Z' }
 const indicator = over => ({ code: 'SP500_FUTURES', price: 110, previousClose: 90, basePrice: 100, endPrice: 110, points: [], ...over })
@@ -86,6 +86,12 @@ test('거래 시작 전은 정규장이 끝나기 전까지 거래가 없는 지
   assert.equal(isBeforeTrading(empty, night, { time: '2026-12-23T12:00:00Z' }), true)
   assert.equal(isBeforeTrading(empty, night, { time: night.end }), false)
   assert.equal(isBeforeTrading(indicator({ points: [{ time: '2026-12-23T11:05:00Z', price: 1 }] }), night, { time: '2026-12-23T12:00:00Z' }), false)
+})
+
+test('10년물 금리는 값을 받기 시작하는 시각을 적고 서머타임에는 한 시간 빠르다', () => {
+  assert.equal(waitingMessage('US_TREASURY_10Y', { ...night, regularOpen: '2026-12-28T14:30:00Z' }), '22:20부터 데이터 제공')
+  assert.equal(waitingMessage('US_TREASURY_10Y', { ...night, regularOpen: '2026-07-01T13:30:00Z' }), '21:20부터 데이터 제공')
+  assert.equal(waitingMessage('VIX', night), '거래 시작 전')
 })
 
 test('막대 양 끝은 한국 날짜와 요일, 시각이다', () => {

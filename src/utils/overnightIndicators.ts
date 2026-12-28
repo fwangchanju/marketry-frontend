@@ -158,6 +158,16 @@ export function isBeforeTrading(indicator: OvernightIndicator, night: NightTimes
 
 const KST_OFFSET_MS = 9 * 60 * 60_000
 
+// 차트에 아직 그릴 값이 없을 때의 문구. 10년물 금리는 그 시간에도 거래되지만 출처(야후)가 미국 08:20부터만 값을 주므로 그 시각을 적는다(2026-12-28 사용자 결정).
+// 정규장 시작(미국 09:30)에서 거꾸로 세어 서머타임에는 21:20이 된다.
+const TREASURY_MINUTES_BEFORE_OPEN = 70
+
+export function waitingMessage(code: string, night: NightTimes): string {
+  if (code !== 'US_TREASURY_10Y') return '거래 시작 전'
+  const start = new Date(Date.parse(night.regularOpen) - TREASURY_MINUTES_BEFORE_OPEN * 60_000).toISOString()
+  return `${kstDateTime(start).clock}부터 데이터 제공`
+}
+
 // 한국 날짜와 시각. 연도는 좁은 창에서 빼려고 따로 준다.
 export function kstDateTime(time: string): { year: string; date: string; clock: string } {
   const kst = new Date(Date.parse(time) + KST_OFFSET_MS).toISOString().slice(0, 19)
