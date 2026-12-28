@@ -13,7 +13,7 @@ export interface OvernightIndicator {
   price: number
   // 그 밤에 거래가 없으면 null
   previousClose: number | null
-  // 20시 값. 출처가 주지 않은 밤은 null이다(미국 조기 폐장일의 선물).
+  // 20시 값. 출처가 주지 않으면 null이다(미국 10년물 금리는 늘, 선물은 미국 조기 폐장일).
   basePrice: number | null
   // 08시까지의 마지막 값
   endPrice: number | null
@@ -42,7 +42,7 @@ export interface IndicatorGroup {
 // 묶음마다 목록에 두는 칸 수. 지표가 모자란 묶음(상품)은 남는 칸을 비워 줄 높이를 다른 묶음과 맞춘다(2026-12-26 사용자 결정).
 export const GROUP_ROW_COUNT = 5
 
-// 묶음 네 개와 목록의 지표. 왼쪽은 위부터 미국 시장·금리·환율, 오른쪽은 반도체·상품이다(2026-12-26 사용자 결정).
+// 묶음 네 개와 목록의 지표. 왼쪽은 위부터 `미국 시장`·`환율·금리`, 오른쪽은 `반도체`·`상품`이다(2026-12-26 사용자 결정). 미국 10년물 금리는 밤 10시 무렵까지 값이 없어 기본 차트로 두지 않고 목록 끝에 둔다(2026-12-28 사용자 결정).
 // 다우 선물은 정수로만 거래되지만 다른 지표처럼 소수 두 자리로 적는다(2026-12-26 사용자 결정).
 export const INDICATOR_GROUPS: readonly IndicatorGroup[] = [
   {
@@ -66,13 +66,13 @@ export const INDICATOR_GROUPS: readonly IndicatorGroup[] = [
     ],
   },
   {
-    title: '금리·환율',
+    title: '환율·금리',
     items: [
-      { code: 'US_TREASURY_10Y', name: '미국 10년물 금리', decimals: 3 },
-      { code: 'DOLLAR_INDEX', name: 'DXY', decimals: 3 },
-      { code: 'USD_EUR', name: '달러/유로', decimals: 4 },
-      { code: 'USD_JPY', name: '달러/엔', decimals: 3 },
       { code: 'USD_KRW', name: '달러/원', decimals: 2 },
+      { code: 'USD_JPY', name: '달러/엔', decimals: 3 },
+      { code: 'USD_EUR', name: '달러/유로', decimals: 4 },
+      { code: 'DOLLAR_INDEX', name: 'DXY', decimals: 3 },
+      { code: 'US_TREASURY_10Y', name: '미국 10년물 금리', decimals: 3 },
     ],
   },
   {
@@ -104,7 +104,7 @@ export interface ListPrice {
   isTailOutside: boolean
 }
 
-// 목록의 현재 값은 소수점을 세로로 맞춘다(2026-12-26 사용자 결정). 세 자리 지표가 절반을 넘는 묶음(금리·환율)은 모두 세 자리로 적고, 그 밖에는 세 자리 지표(은·구리)만 작은 자리를 끝선 밖에 단다.
+// 목록의 현재 값은 소수점을 세로로 맞춘다(2026-12-26 사용자 결정). 세 자리 지표가 절반을 넘는 묶음(환율·금리)은 모두 세 자리로 적고, 그 밖에는 세 자리 지표(은·구리)만 작은 자리를 끝선 밖에 단다.
 export function listPrice(value: number, label: IndicatorLabel, group: IndicatorGroup): ListPrice {
   const hasTailColumn = group.items.filter(item => item.decimals >= 3).length * 2 > group.items.length
   if (!hasTailColumn && label.decimals < 3) return { main: formatPrice(value, 2), tail: null, isTailOutside: false }
@@ -143,11 +143,14 @@ export function nightPosition(time: string, night: NightTimes): number {
   return ((Date.parse(time) - start) / (Date.parse(night.end) - start)) * 100
 }
 
+// 값은 5분 간격이라 툴바 시각도 5분 단위로 내려 적는다(2026-12-28 사용자 결정).
+const SLOT_MS = 5 * 60_000
+
 // 밤의 어디까지 값을 받았는지(%). 받은 지표 중 가장 늦은 시각이고, 08시가 지났으면 거래가 일찍 끝난 밤이라도 끝까지 찬 것으로 본다.
 export function nightProgress(indicators: readonly OvernightIndicator[], night: NightTimes, now: number): { position: number; time: string } {
   if (now >= Date.parse(night.end)) return { position: 100, time: night.end }
   const last = Math.max(Date.parse(night.start), ...indicators.flatMap(indicator => indicator.points.slice(-1)).map(point => Date.parse(point.time)))
-  const time = new Date(last).toISOString()
+  const time = new Date(Math.floor(last / SLOT_MS) * SLOT_MS).toISOString()
   return { position: Math.min(100, nightPosition(time, night)), time }
 }
 

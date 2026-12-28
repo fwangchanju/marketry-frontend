@@ -6,12 +6,12 @@ const night = { start: '2026-12-23T11:00:00Z', end: '2026-12-23T23:00:00Z', regu
 const indicator = over => ({ code: 'SP500_FUTURES', price: 110, previousClose: 90, basePrice: 100, endPrice: 110, points: [], ...over })
 
 test('지표는 상품만 네 개이고 나머지 묶음은 다섯 개이며 겹치지 않는다', () => {
-  assert.deepEqual(INDICATOR_GROUPS.map(group => [group.title, group.items.length]), [['미국 시장', 5], ['반도체', 5], ['금리·환율', 5], ['상품', 4]])
+  assert.deepEqual(INDICATOR_GROUPS.map(group => [group.title, group.items.length]), [['미국 시장', 5], ['반도체', 5], ['환율·금리', 5], ['상품', 4]])
   assert.equal(new Set(INDICATOR_GROUPS.flatMap(group => group.items).map(label => label.code)).size, 19)
 })
 
 test('묶음은 목록의 첫 지표로 시작하고 고른 지표로 바뀐다', () => {
-  assert.deepEqual(INDICATOR_GROUPS.map(group => chartLabelOf(group, null).code), ['SP500_FUTURES', 'SOXX', 'US_TREASURY_10Y', 'WTI_FUTURES'])
+  assert.deepEqual(INDICATOR_GROUPS.map(group => chartLabelOf(group, null).code), ['SP500_FUTURES', 'SOXX', 'USD_KRW', 'WTI_FUTURES'])
   const group = INDICATOR_GROUPS.find(item => item.title === '반도체')
   assert.equal(chartLabelOf(group, 'MICRON').code, 'MICRON')
 })
@@ -78,6 +78,8 @@ test('현재 값 칸의 폭은 묶음에서 가장 긴 값이 정하고, 받은 
 test('밤 동안에는 가장 늦게 받은 값의 시각까지, 08시가 지나면 끝까지 찬다', () => {
   const indicators = [indicator({ points: [{ time: '2026-12-23T16:00:00Z', price: 1 }] }), indicator({ points: [{ time: '2026-12-23T17:00:00Z', price: 1 }] }), indicator({ points: [] })]
   assert.deepEqual(nightProgress(indicators, night, Date.parse('2026-12-23T17:04:00Z')), { position: 50, time: '2026-12-23T17:00:00.000Z' })
+  const live = [indicator({ points: [{ time: '2026-12-23T17:03:57Z', price: 1 }] })]
+  assert.deepEqual(nightProgress(live, night, Date.parse('2026-12-23T17:04:00Z')), { position: 50, time: '2026-12-23T17:00:00.000Z' })
   assert.deepEqual(nightProgress(indicators, night, Date.parse('2026-12-23T23:00:00Z')), { position: 100, time: night.end })
 })
 
