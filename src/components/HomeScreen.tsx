@@ -37,6 +37,9 @@ type NightProgress = ReturnType<typeof nightProgress>
 const colorOf = (change: IndicatorChange, colors: DirectionColors) =>
   change.direction === 0 ? 'var(--ui-white)' : change.direction > 0 ? colors.up : colors.down
 
+// 20시 대비 배지: 검정 바탕에 짙은 청록 외곽선, 글자는 등락 색(2026-12-29 사용자 결정). 목록과 그래프 아래 화살표가 같이 쓴다.
+const NIGHT_BADGE_CLASS = 'bg-ui-background inset-ring inset-ring-brand-surface'
+
 // PC HOME — 한국 장이 닫힌 뒤(20시~08시) 해외 지표가 얼마나 움직였는지 한눈에 보는 화면(2026-12-26 사용자 결정).
 export default function HomeScreen({ state, night, indicators, receivedAt, colors }: {
   state: MarketDataState
@@ -138,7 +141,7 @@ function IndicatorChart({ label, indicator, night, progress, colors }: { label: 
         <NightLine indicator={indicator} night={night} open={open} close={close} colors={colors} />
       )}
       <div className="mt-1 flex shrink-0 justify-between text-[12px] text-ui-muted"><span>20:00</span><span>08:00</span></div>
-      {isWaiting ? <div className="mt-1 h-5 shrink-0" /> : <NightArrow change={nightChange} position={progress.position} />}
+      {isWaiting ? <div className="mt-1 h-5 shrink-0" /> : <NightArrow change={nightChange} position={progress.position} colors={colors} />}
     </div>
   )
 }
@@ -179,11 +182,11 @@ function NightLine({ indicator, night, open, close, colors }: { indicator: Overn
 }
 
 // 20시에서 마지막으로 받은 시각까지 이어진 화살표와 그 사이의 등락률(2026-12-26 사용자 결정). 초저녁에도 등락률이 들어가게 84px보다 짧아지지 않는다. 20시 값을 받지 못한 밤에는 화살표만 둔다.
-function NightArrow({ change, position }: { change: IndicatorChange | null; position: number }) {
+function NightArrow({ change, position, colors }: { change: IndicatorChange | null; position: number; colors: DirectionColors }) {
   return (
     <div data-home-arrow className="mt-1 flex h-5 min-w-[84px] shrink-0 items-center" style={{ width: `${position}%` }}>
       <span aria-hidden="true" className="h-0.5 min-w-2 flex-1 bg-brand-surface" />
-      {change && <span data-home-night-change className="bg-brand-surface px-[7px] text-[14px] leading-5 font-bold text-ui-on-dark @max-[250px]/chart:px-[5px] @max-[250px]/chart:text-[12px] @max-[250px]/chart:leading-[18px]">{change.rate}</span>}
+      {change && <span data-home-night-change className={`${NIGHT_BADGE_CLASS} px-[7px] text-[14px] leading-5 font-bold @max-[250px]/chart:px-[5px] @max-[250px]/chart:text-[12px] @max-[250px]/chart:leading-[18px]`} style={{ color: colorOf(change, colors) }}>{change.rate}</span>}
       <span aria-hidden="true" className="relative h-0.5 min-w-2 flex-1 bg-brand-surface after:absolute after:top-1/2 after:right-0 after:h-[7px] after:w-[7px] after:-translate-y-1/2 after:rotate-45 after:border-t-2 after:border-r-2 after:border-brand-surface after:content-['']" />
     </div>
   )
@@ -209,7 +212,7 @@ function IndicatorButton({ group, widestPrice, label, indicator, pressed, colors
         </span>
         <span data-home-day-change className={`w-[61px] shrink-0 text-right text-[14px] @max-[480px]/group:w-[49px] @max-[480px]/group:text-[12px] ${DAY_CHANGE_FADE}`} style={change ? { color: colorOf(change, colors) } : undefined}>{change?.rate}</span>
         <span className="flex w-16 shrink-0 @max-[480px]/group:w-[50px]">
-          {nightChange && <span data-home-night-change className="flex-1 bg-brand-surface py-px text-center text-[13px] leading-[18px] text-ui-on-dark @max-[480px]/group:py-0 @max-[480px]/group:text-[11px] @max-[480px]/group:leading-4">{nightChange.rate}</span>}
+          {nightChange && <span data-home-night-change className={`flex-1 ${NIGHT_BADGE_CLASS} py-px text-center text-[13px] leading-[18px] @max-[480px]/group:py-0 @max-[480px]/group:text-[11px] @max-[480px]/group:leading-4`} style={{ color: colorOf(nightChange, colors) }}>{nightChange.rate}</span>}
         </span>
       </span>
     </button>
@@ -225,18 +228,15 @@ function PriceText({ price }: { price: ListPrice }) {
   )
 }
 
-// 툴바 줄에서 20시~08시 중 어디까지 값을 받았는지 보기만 하는 막대(2026-12-26 사용자 결정). 눈금은 미국 정규장의 시작과 끝이고, 시각 글자가 덮어도 위로 5px 보이게 위쪽을 더 길게 둔다(2026-12-28 사용자 결정).
+// 툴바 줄에서 20시~08시 중 어디까지 값을 받았는지 보기만 하는 막대(2026-12-26 사용자 결정). 눈금은 미국 정규장의 시작과 끝이다. 받은 시각은 글자로 적지 않는다(2026-12-28 사용자 결정).
 function NightProgressBar({ night, progress }: { night: NightTimes; progress: NightProgress }) {
   const isDone = progress.position >= 100
-  // 끝에 가까우면 시각 글자가 막대 밖으로 나가지 않게 찬 부분의 왼쪽에 붙인다.
-  const isLabelBefore = progress.position > 82
   return (
     <div data-home-progress className={`mr-2 ml-3 flex min-w-0 flex-1 items-center gap-2.5 whitespace-nowrap text-ui-white ${FONT_BAR_TIME}`}>
       <NightEdge time={night.start} />
       <div aria-hidden="true" className="relative h-1 min-w-0 flex-[0_1_300px] bg-ui-white/16">
         <span className="absolute inset-y-0 left-0 bg-brand" style={{ width: `${progress.position}%` }} />
-        {[night.regularOpen, night.regularClose].map(time => <span key={time} className="absolute -top-2.5 h-4.5 w-px bg-ui-white/45" style={{ left: `${nightPosition(time, night)}%` }} />)}
-        {!isDone && <span className={`absolute top-1/2 -translate-y-1/2 bg-ui-background px-1.5 font-bold text-brand ${isLabelBefore ? '-translate-x-full' : ''}`} style={{ left: `${progress.position}%` }}>{kstDateTime(progress.time).clock}</span>}
+        {[night.regularOpen, night.regularClose].map(time => <span key={time} className="absolute -top-1 h-3 w-px bg-ui-white/45" style={{ left: `${nightPosition(time, night)}%` }} />)}
       </div>
       <NightEdge time={night.end} isMuted={!isDone} />
     </div>
