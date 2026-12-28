@@ -35,7 +35,7 @@ export default function BannerPreview({
       {type === 'NOTICE'
         ? <NoticeBanner title={title || '제목을 입력해 주세요.'} text={text || '내용을 입력해 주세요.'} linkUrl={null} size={size} preview textScalePercent={textScalePercent} textBold={textBold} />
         : imageUrl
-          ? <BannerImage src={imageUrl} title={title || '이미지 배너'} size={size} preview />
+          ? <BannerImage src={imageUrl} title={title || '이미지 배너'} preview />
           : emptyAdPreview
             ? <div className="w-full px-5 text-ui-background"><BannerTitleRow type="AD" title="파일을 선택해 주세요." titleFontSize={noticeBannerMetrics(size.height).titleFontSize} /></div>
             : <span className="text-center text-sm text-ui-muted">{emptyMessage}</span>}
