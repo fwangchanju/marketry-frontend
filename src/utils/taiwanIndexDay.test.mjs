@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { TAIWAN_INDEX_SLOT_COUNT, taipeiToday, taiwanIndexDay, taiwanIndexSeries } from './taiwanIndexDay.ts'
+import { TAIWAN_INDEX_SLOT_COUNT, isTaiwanClosePending, taipeiToday, taiwanIndexDay, taiwanIndexSeries } from './taiwanIndexDay.ts'
 
 const quote = (time, changeRate) => ({ snapshotTime: `${time}:00`, changeRate })
 
@@ -25,6 +25,15 @@ test('오늘 종가가 없으면 오늘 장중 값, 들어오면 거래소 종�
 test('개장 전이나 휴장이라 오늘 값이 없으면 앞 거래일을 그대로 둔다', () => {
   const day = taiwanIndexDay({ closeDay: '2026-12-23', closeRate: -3.61, closeDayQuotes: [quote('2026-12-23T09:05', -1)], todayQuotes: [] })
   assert.deepEqual(day, { value: -3.61, series: [null, -1] })
+})
+
+test('보는 날의 종가가 들어오기 전에만 그룹을 비운다', () => {
+  assert.equal(isTaiwanClosePending({ closeDay: '2026-12-24', baseDate: '2026-12-28', todayDate: '2026-12-28' }), true)
+  assert.equal(isTaiwanClosePending({ closeDay: '2026-12-24', baseDate: '2026-12-28', todayDate: null }), true)
+  assert.equal(isTaiwanClosePending({ closeDay: '2026-12-24', baseDate: '2026-12-24', todayDate: '2026-12-28' }), true)
+  assert.equal(isTaiwanClosePending({ closeDay: '2026-12-28', baseDate: '2026-12-28', todayDate: '2026-12-28' }), false)
+  assert.equal(isTaiwanClosePending({ closeDay: '2026-12-24', baseDate: '2026-12-24', todayDate: null }), false)
+  assert.equal(isTaiwanClosePending({ closeDay: null, baseDate: '2026-12-28', todayDate: null }), false)
 })
 
 test('날짜는 타이베이 기준이다', () => {

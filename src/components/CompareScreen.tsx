@@ -90,8 +90,8 @@ export default function CompareScreen({ columns, lead, onToggleLead, state, colo
   const { colorScale, legendSwatches } = colors
   // 국가 이름을 누르면 그 국가 순서로 줄이 바뀐다. 처음에는 맨 앞 국가이고, 미국 장을 바꾸면 다시 맨 앞 국가로 돌아간다.
   const [pickedSort, setPickedSort] = useState<MarketId | null>(null)
-  // 쉰 국가는 값이 없어 순서의 기준이 되지 못한다. 그때는 장이 열린 맨 앞 국가를 쓴다.
-  const sortable = columns.filter(column => column.closedDate === undefined)
+  // 그룹 값이 없는 국가(휴장, 종가 전의 대만)는 순서의 기준이 되지 못한다. 그때는 값이 있는 맨 앞 국가를 쓴다.
+  const sortable = columns.filter(column => column.cells.length > 0)
   const sortBy = (sortable.find(column => column.id === pickedSort) ?? sortable[0] ?? columns[0]).id
   const rows = useMemo(() => buildCompareRows(Object.fromEntries(columns.map(column => [column.id, column.cells])), sortBy), [columns, sortBy])
   const isReady = state.status === 'ready'
@@ -146,7 +146,7 @@ export default function CompareScreen({ columns, lead, onToggleLead, state, colo
 function CompareHead({ column, isSorted, colorScale, onSort }: { column: CompareColumn; isSorted: boolean; colorScale: ColorScaleConfig; onSort: () => void }) {
   const { id, time, closedDate, index, slotCount } = column
   return (
-    <button type="button" data-compare-head={id} aria-pressed={isSorted} disabled={closedDate !== undefined} onClick={onSort} className="@container flex min-w-0 enabled:cursor-pointer flex-col gap-0.5 border-0 bg-transparent px-2 pt-0.5 pb-0.5 text-left text-ui-white enabled:hover:bg-ui-white/10 focus-visible:outline focus-visible:outline-ui-white">
+    <button type="button" data-compare-head={id} aria-pressed={isSorted} disabled={column.cells.length === 0} onClick={onSort} className="@container flex min-w-0 enabled:cursor-pointer flex-col gap-0.5 border-0 bg-transparent px-2 pt-0.5 pb-0.5 text-left text-ui-white enabled:hover:bg-ui-white/10 focus-visible:outline focus-visible:outline-ui-white">
       <span className="relative flex w-full items-center gap-[7px] @max-[170px]:gap-[5px] text-[16px] font-bold whitespace-nowrap">
         <MarketFlagIcon flag={id === 'KOREA' ? KOREA_FLAG : flagOfSnapshotMarket(id)} className="!h-4" />
         {/* 국기로 구분하므로 국가 이름은 화면에 쓰지 않고 읽어 주는 이름으로만 둔다(2026-12-24 사용자 결정). */}

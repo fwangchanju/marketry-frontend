@@ -1,6 +1,6 @@
 import type { IntradayIndexQuote } from './indexChange'
 
-// COMPARE의 가권 칸에 그릴 하루. 종목은 종가만 받으므로 장중에는 지수만 오늘 값이고 그룹은 앞 거래일 종가다.
+// COMPARE의 가권 칸에 그릴 하루. 종목은 종가만 받으므로 장중에는 지수만 오늘 값이고 그룹은 그날 종가가 들어올 때까지 비운다.
 const OPEN_MINUTE = 9 * 60
 const CLOSE_MINUTE = 13 * 60 + 30
 const SLOT_MINUTES = 5
@@ -36,6 +36,12 @@ export function taiwanIndexDay({ closeDay, closeRate, closeDayQuotes, todayQuote
   const last = todayQuotes?.at(-1)
   if (last && (closeDay === null || last.snapshotTime.slice(0, 10) > closeDay)) return { value: last.changeRate, series: taiwanIndexSeries(todayQuotes) }
   return { value: closeRate, series: taiwanIndexSeries(closeDayQuotes) }
+}
+
+// 보는 날의 종가가 아직 안 들어왔는가. 그동안 앞 거래일의 그룹 등락률을 두면 다른 국가와 날짜가 벌어져 비운다(2026-12-28 사용자 결정).
+// 한국·일본이 쉬고 대만만 연 날에는 기준 날짜가 앞 거래일이라 가권의 오늘 날짜도 함께 본다.
+export function isTaiwanClosePending({ closeDay, baseDate, todayDate }: { closeDay: string | null; baseDate: string | null; todayDate: string | null }): boolean {
+  return closeDay !== null && [baseDate, todayDate].some(date => date !== null && date > closeDay)
 }
 
 // 타이베이의 오늘 날짜(YYYY-MM-DD).
