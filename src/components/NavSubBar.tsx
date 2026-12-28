@@ -23,9 +23,9 @@ interface MenuLink {
 
 // 국가가 없는 첫 화면이라 사이트 주소 그대로다(2026-12-26 사용자 결정).
 const HOME_PATH = '/'
-// HOME(옛 이름 SUMMARY)이 맨 위이고 COMPARE는 CHART 아래다. SECTOR 앞만 띄운다(2026-12-24 사용자 결정).
+// HOME(옛 이름 SUMMARY)이 맨 위이고 COMPARE가 그다음이다(2026-12-28 사용자 결정). SECTOR 앞만 띄운다(2026-12-24 사용자 결정).
+const HOME_LINK: MenuLink = { to: HOME_PATH, label: 'Home', icon: 'home' }
 const BASE_LINKS: MenuLink[] = [
-  { to: HOME_PATH, label: 'Home', icon: 'home' },
   { to: marketRoute('/map', 'ALL_STOCK'), label: 'Map', icon: 'composition' },
   { to: marketRoute('/graph', 'ALL_STOCK'), label: 'Graph', icon: 'bar-chart' },
 ]
@@ -130,7 +130,7 @@ export default function NavSubBar({ actions }: Props) {
     return link
   })
   const chartLink = snapshotSegment ? { ...CHART_LINK, to: `/chart/${snapshotSegment}` } : CHART_LINK
-  const viewLinks = [...baseLinks, chartLink, COMPARE_LINK]
+  const viewLinks = [HOME_LINK, COMPARE_LINK, ...baseLinks, chartLink]
   const links = isAdmin ? [...viewLinks, ...sheetLinks, ADMIN_LINK] : [...viewLinks, ...sheetLinks]
 
   const isLinkActive = (to: string) => {
