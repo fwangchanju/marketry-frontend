@@ -262,7 +262,7 @@ function BannerDraftSlot({ draft, savedCampaign, onMetricsChange }: { draft: Ban
   }, [draft.type, draft.textScalePercent, onMetricsChange])
   return (
     <div ref={previewSlotRef} aria-hidden="true" inert data-ad-banner-slot="728x90" data-banner-draft-preview="" className="pointer-events-none fixed left-[-10000px] top-0 h-[90px] w-[728px] overflow-hidden">
-      <BannerPreview type={draft.type} title={draft.title} text={draft.text} imageUrl={imageUrl} size={{ width: 728, height: 90 }} textScalePercent={draft.textScalePercent} textBold={draft.textBold} emptyMessage="이미지를 선택해 주세요." className="border-0 bg-transparent" framed={false} />
+      <BannerPreview type={draft.type} title={draft.title} text={draft.text} linkUrl={normalizeBannerLink(draft.linkUrl) || null} imageUrl={imageUrl} size={{ width: 728, height: 90 }} textScalePercent={draft.textScalePercent} textBold={draft.textBold} emptyMessage="이미지를 선택해 주세요." className="border-0 bg-transparent" framed={false} />
     </div>
   )
 }
@@ -286,6 +286,7 @@ function BannerEditorPreviews({ draft, campaign }: { draft: BannerDraftInput; ca
         type={draft.type}
         title={draft.title}
         text={draft.text}
+        linkUrl={normalizeBannerLink(draft.linkUrl) || null}
         imageUrl={draftImage?.file === draft.file ? draftImage.url : campaign?.hasImage ? campaignImageUrl(campaign) : null}
         textScalePercent={draft.textScalePercent}
         textBold={draft.textBold}
@@ -406,6 +407,7 @@ export default function AdminBannerPage() {
   })
   const cancelScheduleMutation = useMutation({
     mutationFn: cancelBannerSchedule,
+    meta: { skipGlobalError: true },
     onSuccess: handleStatusChanged,
     onError: error => void appAlert(isAxiosError(error) ? String(error.response?.data?.detail ?? error.response?.data?.message ?? '예약을 취소하지 못했습니다. 다시 시도해 주세요.') : '예약을 취소하지 못했습니다. 다시 시도해 주세요.', { title: '예약 취소 실패' }),
   })
@@ -426,6 +428,7 @@ export default function AdminBannerPage() {
   })
   const deleteMutation = useMutation({
     mutationFn: deleteBannerCampaign,
+    meta: { skipGlobalError: true },
     onSuccess: async () => {
       setDraftGeneration(value => value + 1)
       await returnToList(activeType, undefined, () => ({ ...initialDraft(), type: activeType, ...(activeType === 'AD' ? { title: '', text: '' } : {}) }))
@@ -628,7 +631,7 @@ export default function AdminBannerPage() {
               <span className="tabular-nums text-ui-muted">{item.status === 'DRAFT' ? '게시 기간: 미정' : `게시 기간: ${formatScheduledAt(item.startsAt)} ~ ${item.endsAt ? formatScheduledAt(item.endsAt) : '종료 없음'}`}</span>
             </div>
             <span aria-hidden="true" className="mx-auto flex h-[90px] w-full max-w-[728px] items-center justify-center overflow-hidden">
-              <BannerPreview type={item.type} title={item.title} text={item.text ?? ''} imageUrl={item.hasImage ? campaignImageUrl(item) : null} textScalePercent={item.textScalePercent} textBold={item.textBold} />
+              <BannerPreview type={item.type} title={item.title} text={item.text ?? ''} linkUrl={item.linkUrl} imageUrl={item.hasImage ? campaignImageUrl(item) : null} textScalePercent={item.textScalePercent} textBold={item.textBold} />
             </span>
           </button>
         ))}
@@ -793,6 +796,9 @@ export default function AdminBannerPage() {
                         if (fitsNoticeBanner(nextText, draft.textScalePercent, draft.textBold)) {
                           changeDraft({ text: nextText })
                           setNoticeLimitMessage('')
+                        } else if (nextText.length < draft.text.length) {
+                          // 링크를 나중에 넣어 이미 한도를 넘은 글은 지우는 동안에도 넘치므로, 줄이는 입력은 받는다.
+                          changeDraft({ text: nextText })
                         } else {
                           setNoticeLimitMessage('현재 배너에 표시할 수 있는 분량을 모두 입력했습니다.')
                         }
