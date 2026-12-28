@@ -29,7 +29,7 @@ interface DirectionColors {
   down: string
 }
 
-// 20시 이후 등락률(청록 배지)이 먼저 보이게 전일 대비는 옅게 둔다(2026-12-26 사용자 결정).
+// 20시 이후 등락률(배지)이 먼저 보이게 전일 대비는 옅게 둔다(2026-12-26 사용자 결정).
 const DAY_CHANGE_FADE = 'opacity-60'
 
 type NightProgress = ReturnType<typeof nightProgress>
@@ -119,26 +119,32 @@ function IndicatorChart({ label, indicator, night, progress, colors }: { label: 
   const change = indicator ? changeFrom(indicator.price, indicator.previousClose, label.decimals) : null
   const nightChange = indicator ? changeFrom(indicator.endPrice, indicator.basePrice, label.decimals) : null
   const isWaiting = indicator !== undefined && isBeforeTrading(indicator, night, progress)
+  // 전일 대비의 양옆 선은 세로선과 한 짝이라 그래프가 있을 때만 긋는다.
+  const hasBracket = change !== null && !isWaiting
   const open = nightPosition(night.regularOpen, night)
   const close = nightPosition(night.regularClose, night)
   return (
     <div data-home-chart={label.code} className="@container/chart flex min-h-0 min-w-0 flex-1 flex-col">
       {/* 차트 이름은 STATS의 차트 제목과 같은 배지다(2026-12-26 사용자 결정). */}
       <h3 className={`${FRAME_BADGE_CLASS} self-start`}>{label.name}</h3>
-      {/* 정규장 마감 값이라 정규장 세로선 두 개의 가운데에 둔다(2026-12-26 사용자 결정). 세로선은 그래프 안에만 긋고 이 값 옆에는 두지 않는다(2026-12-28 사용자 결정). */}
+      {/* 정규장 마감 값이라 정규장 세로선 두 개의 가운데에 둔다(2026-12-26 사용자 결정). 전일 대비의 양옆에 세로선까지 닿는 가로선을 그어 정규장 구간의 값임을 보인다(2026-12-29 사용자 결정). 차트가 좁으면 토막이 되므로 긋지 않는다. */}
       <div className="mt-1 flex h-[53px] shrink-0 flex-col items-center font-bold whitespace-nowrap" style={{ marginLeft: `${open}%`, width: `${close - open}%` }}>
         <strong className="text-[22px] leading-[26px] @max-[250px]/chart:text-[17px] @max-[250px]/chart:leading-[22px]">{indicator ? formatPrice(indicator.price, label.decimals) : '-'}</strong>
         {change && (
-          <span className={`text-[14px] leading-[21px] @max-[250px]/chart:text-[12px] ${DAY_CHANGE_FADE}`} style={{ color: colorOf(change, colors) }}>
-            <span className="@max-[250px]/chart:hidden">{change.amount} ({change.rate})</span>
-            <span className="hidden @max-[250px]/chart:inline">{change.rate}</span>
+          <span className="flex w-full items-center justify-center gap-2">
+            {hasBracket && <BracketLine />}
+            <span className={`text-[14px] leading-[21px] @max-[250px]/chart:text-[12px] ${DAY_CHANGE_FADE}`} style={{ color: colorOf(change, colors) }}>
+              <span className="@max-[250px]/chart:hidden">{change.amount} ({change.rate})</span>
+              <span className="hidden @max-[250px]/chart:inline">{change.rate}</span>
+            </span>
+            {hasBracket && <BracketLine />}
           </span>
         )}
       </div>
       {isWaiting ? (
         <div data-home-waiting className="flex min-h-10 flex-1 items-center justify-center text-[14px] text-ui-muted">{waitingMessage(label.code, night)}</div>
       ) : (
-        <NightLine indicator={indicator} night={night} open={open} close={close} colors={colors} />
+        <NightLine indicator={indicator} night={night} open={open} close={close} hasBracket={hasBracket} colors={colors} />
       )}
       <div className="mt-1 flex shrink-0 justify-between text-[12px] text-ui-muted"><span>20:00</span><span>08:00</span></div>
       {isWaiting ? <div className="mt-1 h-5 shrink-0" /> : <NightArrow change={nightChange} position={progress.position} colors={colors} />}
@@ -146,7 +152,11 @@ function IndicatorChart({ label, indicator, night, progress, colors }: { label: 
   )
 }
 
-function NightLine({ indicator, night, open, close, colors }: { indicator: OvernightIndicator | undefined; night: NightTimes; open: number; close: number; colors: DirectionColors }) {
+function BracketLine() {
+  return <span aria-hidden="true" className="hidden h-px flex-1 bg-ui-white/20 @min-[360px]/chart:block" />
+}
+
+function NightLine({ indicator, night, open, close, hasBracket, colors }: { indicator: OvernightIndicator | undefined; night: NightTimes; open: number; close: number; hasBracket: boolean; colors: DirectionColors }) {
   const id = useId()
   const chart = indicator ? nightChart(indicator, night) : null
   // 정규장이 아닌 시간은 흐리게 그린다. 선 끝이 잘리지 않게 양옆을 조금 넘겨 자른다.
@@ -175,8 +185,9 @@ function NightLine({ indicator, night, open, close, colors }: { indicator: Overn
         }))}
         {/* 가로 점선은 20시 값이다. 20시 값을 받지 못한 밤에는 없다. */}
         {chart && indicator?.basePrice != null && <path d={`M0 ${chart.baseY}H100`} stroke="var(--brand)" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />}
-        <path d={`M${open} 0V100M${close} 0V100`} stroke="var(--ui-white)" strokeOpacity={0.2} vectorEffect="non-scaling-stroke" />
       </svg>
+      {/* 정규장 시작과 끝. 가로선이 있으면 전일 대비 높이(그래프 위 23px)부터 바닥까지 선 하나로 긋는다(2026-12-29 사용자 결정). */}
+      {[open, close].map(position => <span key={position} data-home-session-line className={`absolute top-0 bottom-0 w-px bg-ui-white/20 ${hasBracket ? '@min-[360px]/chart:-top-[23px]' : ''}`} style={{ left: `calc(${position}% - 0.5px)` }} />)}
     </div>
   )
 }

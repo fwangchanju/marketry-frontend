@@ -143,7 +143,7 @@ export function nightPosition(time: string, night: NightTimes): number {
   return ((Date.parse(time) - start) / (Date.parse(night.end) - start)) * 100
 }
 
-// 값은 5분 간격이라 툴바 시각도 5분 단위로 내려 적는다(2026-12-28 사용자 결정).
+// 값은 5분 간격이라 툴바 막대도 5분 단위로 내려 채운다(2026-12-28 사용자 결정).
 const SLOT_MS = 5 * 60_000
 
 // 밤의 어디까지 값을 받았는지(%). 받은 지표 중 가장 늦은 시각이고, 08시가 지났으면 거래가 일찍 끝난 밤이라도 끝까지 찬 것으로 본다.
