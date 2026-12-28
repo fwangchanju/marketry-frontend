@@ -33,8 +33,9 @@ export function NoticeBanner({ title, text, linkUrl, size, preview = false, text
 }
 
 
-export function BannerImage({ src, title, size, linkUrl, preview = false }: { src: string; title: string; size: AdBannerSize; linkUrl?: string | null; preview?: boolean }) {
-  const image = <img src={src} alt={title} className="h-full w-full object-contain" width={size.width} height={size.height} />
+// 그림에 width=728·height=90을 함께 적으면 광고 차단 프로그램(AdGuard 등)이 광고로 보고 숨긴다. 크기는 바깥 칸이 정하므로 여기에는 적지 않는다.
+export function BannerImage({ src, title, linkUrl, preview = false }: { src: string; title: string; linkUrl?: string | null; preview?: boolean }) {
+  const image = <img src={src} alt={title} className="h-full w-full object-contain" />
   return linkUrl && !preview
     ? <a href={linkUrl} className="block h-full w-full no-underline">{image}</a>
     : image
