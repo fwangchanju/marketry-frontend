@@ -14,7 +14,7 @@ import type { MarketColors, MarketDataState } from '@/markets/marketContract'
 import { FRAME_BADGE_CLASS } from '@/utils/frameBadge'
 import { resolveHeatmapExtremeColor } from '@/utils/heatmapColorScale'
 import {
-  GROUP_ROW_COUNT, INDICATOR_GROUPS, changeFrom, chartLabelOf, formatPrice, isBeforeTrading, kstDateTime, listPrice, nightChart, nightPosition, nightProgress, widestListPrice,
+  GROUP_ROW_COUNT, INDICATOR_GROUPS, changeFrom, chartLabelOf, formatPrice, isBeforeTrading, waitingMessage, kstDateTime, listPrice, nightChart, nightPosition, nightProgress, widestListPrice,
   type IndicatorChange, type IndicatorGroup, type IndicatorLabel, type ListPrice, type NightTimes, type OvernightIndicator,
 } from '@/utils/overnightIndicators'
 
@@ -94,7 +94,8 @@ function IndicatorGroupPanel({ group, indicators, night, progress, colors }: { g
     <section data-home-group={group.title} aria-labelledby={titleId} className="@container/group min-h-0 min-w-0 bg-ui-surface p-3">
       <div className="flex h-full gap-3 @max-[480px]/group:gap-2">
         <IndicatorChart label={chartLabel} indicator={indicatorOf(chartLabel)} night={night} progress={progress} colors={colors} />
-        <div className="flex w-[clamp(253px,36%,280px)] @max-[480px]/group:w-[203px] shrink-0 flex-col border-l border-ui-white/12">
+        {/* 목록 폭은 숫자가 들어가는 만큼만 둔다. 넓은 창에서 늘리면 전일 대비 앞이 빈다(2026-12-28 사용자 결정). */}
+        <div className="flex w-[253px] @max-[480px]/group:w-[203px] shrink-0 flex-col border-l border-ui-white/12">
           {/* 묶음 이름 줄의 오른쪽이 목록의 머리글이다. 칸 폭과 간격은 아래 IndicatorButton의 숫자 줄과 같다(2026-12-26 사용자 결정). */}
           <div className="flex shrink-0 items-center gap-2.5 border-b border-ui-white/12 pb-2 pl-2.5 text-[12px] leading-5 whitespace-nowrap text-ui-muted @max-[480px]/group:gap-1.5 @max-[480px]/group:pl-2 @max-[480px]/group:text-[11px]">
             <h2 id={titleId} className="flex flex-1 items-center gap-[7px] text-[16px] leading-5 font-bold text-ui-white @max-[480px]/group:text-[15px]"><HomeGroupIcon group={group.title} />{group.title}</h2>
@@ -121,8 +122,8 @@ function IndicatorChart({ label, indicator, night, progress, colors }: { label: 
     <div data-home-chart={label.code} className="@container/chart flex min-h-0 min-w-0 flex-1 flex-col">
       {/* 차트 이름은 STATS의 차트 제목과 같은 배지다(2026-12-26 사용자 결정). */}
       <h3 className={`${FRAME_BADGE_CLASS} self-start`}>{label.name}</h3>
-      {/* 정규장 마감 값이라 정규장 세로선 두 개의 가운데에 둔다(2026-12-26 사용자 결정). 선은 아래 그래프의 세로선과 이어진다. */}
-      <div className={`mt-1 flex h-[53px] shrink-0 flex-col items-center border-x font-bold whitespace-nowrap ${isWaiting ? 'border-transparent' : 'border-ui-white/20'}`} style={{ marginLeft: `${open}%`, width: `${close - open}%` }}>
+      {/* 정규장 마감 값이라 정규장 세로선 두 개의 가운데에 둔다(2026-12-26 사용자 결정). 세로선은 그래프 안에만 긋고 이 값 옆에는 두지 않는다(2026-12-28 사용자 결정). */}
+      <div className="mt-1 flex h-[53px] shrink-0 flex-col items-center font-bold whitespace-nowrap" style={{ marginLeft: `${open}%`, width: `${close - open}%` }}>
         <strong className="text-[22px] leading-[26px] @max-[250px]/chart:text-[17px] @max-[250px]/chart:leading-[22px]">{indicator ? formatPrice(indicator.price, label.decimals) : '-'}</strong>
         {change && (
           <span className={`text-[14px] leading-[21px] @max-[250px]/chart:text-[12px] ${DAY_CHANGE_FADE}`} style={{ color: colorOf(change, colors) }}>
@@ -132,7 +133,7 @@ function IndicatorChart({ label, indicator, night, progress, colors }: { label: 
         )}
       </div>
       {isWaiting ? (
-        <div data-home-waiting className="flex min-h-10 flex-1 items-center justify-center text-[14px] text-ui-muted">거래 시작 전</div>
+        <div data-home-waiting className="flex min-h-10 flex-1 items-center justify-center text-[14px] text-ui-muted">{waitingMessage(label.code, night)}</div>
       ) : (
         <NightLine indicator={indicator} night={night} open={open} close={close} colors={colors} />
       )}
@@ -224,7 +225,7 @@ function PriceText({ price }: { price: ListPrice }) {
   )
 }
 
-// 툴바 줄에서 20시~08시 중 어디까지 값을 받았는지 보기만 하는 막대(2026-12-26 사용자 결정). 눈금은 미국 정규장의 시작과 끝이다.
+// 툴바 줄에서 20시~08시 중 어디까지 값을 받았는지 보기만 하는 막대(2026-12-26 사용자 결정). 눈금은 미국 정규장의 시작과 끝이고, 시각 글자가 덮어도 위로 5px 보이게 위쪽을 더 길게 둔다(2026-12-28 사용자 결정).
 function NightProgressBar({ night, progress }: { night: NightTimes; progress: NightProgress }) {
   const isDone = progress.position >= 100
   // 끝에 가까우면 시각 글자가 막대 밖으로 나가지 않게 찬 부분의 왼쪽에 붙인다.
@@ -234,7 +235,7 @@ function NightProgressBar({ night, progress }: { night: NightTimes; progress: Ni
       <NightEdge time={night.start} />
       <div aria-hidden="true" className="relative h-1 min-w-0 flex-[0_1_300px] bg-ui-white/16">
         <span className="absolute inset-y-0 left-0 bg-brand" style={{ width: `${progress.position}%` }} />
-        {[night.regularOpen, night.regularClose].map(time => <span key={time} className="absolute -top-1 h-3 w-px bg-ui-white/45" style={{ left: `${nightPosition(time, night)}%` }} />)}
+        {[night.regularOpen, night.regularClose].map(time => <span key={time} className="absolute -top-2.5 h-4.5 w-px bg-ui-white/45" style={{ left: `${nightPosition(time, night)}%` }} />)}
         {!isDone && <span className={`absolute top-1/2 -translate-y-1/2 bg-ui-background px-1.5 font-bold text-brand ${isLabelBefore ? '-translate-x-full' : ''}`} style={{ left: `${progress.position}%` }}>{kstDateTime(progress.time).clock}</span>}
       </div>
       <NightEdge time={night.end} isMuted={!isDone} />
