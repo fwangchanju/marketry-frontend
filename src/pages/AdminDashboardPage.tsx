@@ -30,10 +30,10 @@ const DASHBOARD_CARD_MIN_HEIGHT = 280
 // 칸 사이는 HOME과 같은 6px(gap-1.5)이다(2026-12-26 사용자 결정). 칸 높이 계산에도 쓰므로 값을 같이 바꾼다.
 const DASHBOARD_GRID_GAP = 6
 // 접속 빈도 구간의 막대 색 — 자주 올수록 진한 청록이고, 한 번도 안 온 회원은 흐린 회색이다.
-const VISITOR_SOURCE_LABELS = { DIRECT: '직접 방문', GOOGLE: '구글', NAVER: '네이버', OTHER: '기타' } as const
-// 봇 접속(botGroups)의 구글·네이버·기타와 같은 색이다.
-const VISITOR_SOURCE_COLORS = { DIRECT: 'var(--brand-surface)', GOOGLE: 'var(--brand)', NAVER: 'color-mix(in srgb, var(--brand) 50%, var(--ui-white))', OTHER: 'var(--ui-muted)' } as const
-const VISITOR_SOURCE_ORDER = ['DIRECT', 'GOOGLE', 'NAVER', 'OTHER']
+const VISITOR_SOURCE_LABELS = { DIRECT: '직접 방문', GOOGLE: '구글', NAVER: '네이버', ADMIN_AI: '관리자 AI', OTHER: '기타' } as const
+// 봇 접속(botGroups)의 구글·네이버·기타와 같은 색이다. 관리자 AI는 관리자가 쓰는 AI 비서이고(주소의 utm_source가 muse·pickle·ai-이름), 관리자 전용 색을 쓴다(2026-12-28).
+const VISITOR_SOURCE_COLORS = { DIRECT: 'var(--brand-surface)', GOOGLE: 'var(--brand)', NAVER: 'color-mix(in srgb, var(--brand) 50%, var(--ui-white))', ADMIN_AI: 'var(--admin-only)', OTHER: 'var(--ui-muted)' } as const
+const VISITOR_SOURCE_ORDER = ['DIRECT', 'GOOGLE', 'NAVER', 'ADMIN_AI', 'OTHER']
 const DASHBOARD_PAGE_ORDER = ['MAP', 'GRAPH', 'SUMMARY', 'SECTOR', 'STOCK', 'CHART']
 const DASHBOARD_PAGE_LABELS: Record<string, string> = { SUMMARY: 'HOME', MAP: 'MAP', GRAPH: 'GRAPH', SECTOR: 'SECTOR', STOCK: 'STOCK', CHART: 'CHART' }
 // 지금 있는 화면만 보인다. SECTOR·STOCK을 따로 세기 전(2026-12-04 이전) 기록은 둘로 나눌 수 없어 뺀다(2026-12-06 사용자 결정).
