@@ -8,12 +8,14 @@ export const BOT_GROUPS = [
   { key: 'naver', label: '네이버', color: 'color-mix(in srgb, var(--brand) 50%, var(--ui-white))' },
   { key: 'daum', label: '다음', color: 'color-mix(in srgb, var(--brand) 20%, var(--ui-white))' },
   { key: 'bing', label: '빙', color: 'color-mix(in srgb, var(--brand) 45%, var(--ui-background))' },
+  // 관리자가 쓰는 AI 비서(주소의 utm_source가 muse·pickle·ai-이름). 관리자 전용 색을 쓴다(2026-12-28 사용자 결정).
+  { key: 'adminAi', label: '관리자 AI', color: 'var(--admin-only)' },
   { key: 'other', label: '기타', color: 'var(--ui-muted)' },
 ] as const
 export type BotGroupKey = (typeof BOT_GROUPS)[number]['key']
 export type BotDay = { date: string; counts: Partial<Record<BotGroupKey, number>> }
 
-const NAME_TO_GROUP: Record<string, BotGroupKey> = { google: 'google', naver: 'naver', yeti: 'naver', daum: 'daum', daumoa: 'daum', bing: 'bing', headless: 'headless' }
+const NAME_TO_GROUP: Record<string, BotGroupKey> = { google: 'google', naver: 'naver', yeti: 'naver', daum: 'daum', daumoa: 'daum', bing: 'bing', headless: 'headless', 'admin-ai': 'adminAi' }
 
 export const botGroupOf = (name: string): BotGroupKey => NAME_TO_GROUP[name] ?? 'other'
 
