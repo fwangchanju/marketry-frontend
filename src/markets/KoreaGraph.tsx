@@ -138,7 +138,7 @@ export default function KoreaGraph() {
         useSimpleAverage: avgChangeRateUseSimple, setUseSimpleAverage: onChangeAvgChangeRateUseSimple,
         beforeMinutes, setBeforeMinutes,
         showDelta, toggleDelta: () => setGraphMode(showDelta ? 'current' : 'delta'),
-        beforeNodes: displayBefore?.items ?? [], deltaIndexBars, deltaLock: null, isDailyBasis: changeRateMode === 'daily',
+        beforeNodes: displayBefore?.items ?? [], deltaIndexBars, isDailyBasis: changeRateMode === 'daily',
       }}
       menu={marketMenu('/graph', market, true)}
       taxonomy={settingsModalProps.taxonomy}

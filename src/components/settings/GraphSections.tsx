@@ -1,5 +1,4 @@
 import { SlidingHighlight } from '@/components/SlidingHighlight'
-import type { ReactNode } from 'react'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
 import { SettingDescription, SettingNotSavedMark, SettingPlainTitle } from '@/components/settings/SettingItemParts'
 import { DepthStairSelect } from '@/components/settings/DepthStairs'
@@ -45,15 +44,12 @@ export function SettingsAverageModeSection({
   enabled,
   onToggle,
   toggleDisabled = false,
-  toggleDisabledHint = <>기간 등락률을 보는 동안에는<br />N분 전 대비로 바꿀 수 없습니다.</>,
 }: {
   avgChangeRateUseSimple: boolean
   onChange: (useSimple: boolean) => void
   enabled: boolean
   onToggle: () => void
   toggleDisabled?: boolean
-  // 토글을 누를 수 없는 이유(기본은 기간 등락률 보기 중). 시장마다 이유가 다르면 그 이유를 준다(종가만 저장하는 시장 등).
-  toggleDisabledHint?: ReactNode
 }) {
   const options: { value: boolean; label: string; icon: SettingsSectionIconName }[] = [
     { value: false, label: '시총 가중', icon: 'composition' },
@@ -65,7 +61,7 @@ export function SettingsAverageModeSection({
         <SettingPlainTitle dimmed={!enabled} draftKeys={['heatmap.avgChangeRateUseSimple']}>등락률 기준</SettingPlainTitle>
         <span className="relative inline-flex">
           <ToggleSwitch checked={enabled} onChange={onToggle} label="등락률 그래프" hideLabel disabled={toggleDisabled} />
-          {toggleDisabled && <BlockedClickHint className="-inset-1">{toggleDisabledHint}</BlockedClickHint>}
+          {toggleDisabled && <BlockedClickHint className="-inset-1">기간 등락률을 보는 동안에는<br />N분 전 대비로 바꿀 수 없습니다.</BlockedClickHint>}
         </span>
       </div>
       <div className={`settings-average-control ${enabled ? '' : 'opacity-35'}`}>
@@ -114,7 +110,6 @@ export function SettingsBeforeMinutesSection({
   enabled,
   onToggle,
   disabled = false,
-  lockedReason,
 }: {
   beforeMinutes: number
   onChange: (minutes: number) => void
@@ -122,10 +117,7 @@ export function SettingsBeforeMinutesSection({
   onToggle: () => void
   // 기간 등락률을 보는 동안처럼 잠깐 쓸 수 없을 때(클릭하면 안내가 뜬다).
   disabled?: boolean
-  // 이 시장에서는 아예 쓸 수 없을 때 — 등락률 색상의 고정 항목처럼 흐리게 두고 눌러지지 않게 하며, 마우스를 올리면 이유를 보여 준다.
-  lockedReason?: ReactNode
 }) {
-  const locked = lockedReason !== undefined
   // URL 파라미터로 옵션에 없는 값(예: 10)이 들어와도 슬라이더는 가장 가까운 칸을 가리킨다.
   const index = BEFORE_MINUTES_OPTIONS.reduce(
     (best, minutes, i) =>
@@ -134,13 +126,13 @@ export function SettingsBeforeMinutesSection({
   )
   return (
     <div className="settings-second-depth-metric settings-graph-item relative mt-6 text-sm">
-      {(disabled || locked) && <BlockedClickHint className="inset-0" showOnHover={locked}>{lockedReason ?? <>기간 등락률을 보는 동안에는<br />N분 전 대비를 사용할 수 없습니다.</>}</BlockedClickHint>}
+      {disabled && <BlockedClickHint className="inset-0">기간 등락률을 보는 동안에는<br />N분 전 대비를 사용할 수 없습니다.</BlockedClickHint>}
       <div className="flex max-w-full items-center justify-between text-left text-[15px] font-medium leading-[22px]">
-        <div className={`flex items-center gap-1 ${locked ? 'opacity-35' : ''}`}>
+        <div className="flex items-center gap-1">
           <SettingPlainTitle dimmed={!enabled} draftKeys={['heatmap.graphMode']}>비교 시점</SettingPlainTitle>
           <SettingNotSavedMark />
         </div>
-        <ToggleSwitch checked={enabled} onChange={onToggle} label="비교 그래프" hideLabel disabled={disabled || locked} />
+        <ToggleSwitch checked={enabled} onChange={onToggle} label="비교 그래프" hideLabel disabled={disabled} />
       </div>
       <div className={`settings-before-minutes-control ${enabled ? '' : 'opacity-35'}`}>
         <SettingDescription>현재 등락률과 비교할 시점</SettingDescription>
@@ -150,7 +142,7 @@ export function SettingsBeforeMinutesSection({
             labels={BEFORE_MINUTES_OPTIONS.map(minutes => `${minutes}분`)}
             ariaLabel="비교 시점(분 전)"
             onChange={i => onChange(BEFORE_MINUTES_OPTIONS[i])}
-            disabled={disabled || locked || !enabled}
+            disabled={disabled || !enabled}
           />
         </div>
       </div>

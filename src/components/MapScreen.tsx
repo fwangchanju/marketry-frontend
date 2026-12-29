@@ -145,7 +145,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const { valueRange, sectorExclusion } = filters
   const { colorScale, strongIndustryColor, legendSwatches } = colors
   const { marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch, tile, canExclude, labelMinAreaPercent, stockLabelMode, decimalPlaces, topPickSectorKeys } = heatmap
-  // 그룹·종목 우클릭 창의 하루 흐름. 선은 전일 종가 대비 하루 보기에서만 맞으므로 GRAPH와 같은 조건에서만 쓰고, 나머지(기간·재생 중·대만)는 기본 팝업을 띄운다.
+  // 그룹·종목 우클릭 창의 하루 흐름. 선은 전일 종가 대비 하루 보기에서만 맞으므로 GRAPH와 같은 조건에서만 쓰고, 나머지(기간·재생 중)는 기본 팝업을 띄운다.
   const { replay } = market.period
   const flowRange = useMemo(
     () => (map.isDailyBasis && market.period.rangeStart === null && replay && !replay.isOpen ? graphFlowRange(replay, market.period.snapshotTime, market.id) : null),

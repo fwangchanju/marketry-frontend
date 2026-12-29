@@ -10,8 +10,8 @@ import { hasSnapshotReplay, snapshotCloseTime } from '@/utils/replayTimes'
 
 type IndexQuotes = Record<string, IntradayIndexQuote[]>
 
-// 시장마다 하루치 등락률을 받는 주소와 장중 지수. 종가만 저장하는 시장(대만)은 선 자체가 없다.
-const SOURCES: Record<MarketId, { path: string; indexes: (date: string) => Promise<IndexQuotes> } | null> = {
+// 시장마다 하루치 등락률을 받는 주소와 장중 지수.
+const SOURCES: Record<MarketId, { path: string; indexes: (date: string) => Promise<IndexQuotes> }> = {
   KOREA: {
     path: '/map/day-flow',
     indexes: async date => {
@@ -27,7 +27,10 @@ const SOURCES: Record<MarketId, { path: string; indexes: (date: string) => Promi
     path: '/usa/quotes/day-flow',
     indexes: async date => ({ 'market-index:SP500': (await client.get<IntradayIndexQuote[]>('/usa/index-quotes', { params: { date } })).data }),
   },
-  TAIWAN: null,
+  TAIWAN: {
+    path: '/taiwan/quotes/day-flow',
+    indexes: async date => ({ 'market-index:TAIEX': (await client.get<IntradayIndexQuote[]>('/taiwan/index-quotes', { params: { date } })).data }),
+  },
 }
 
 const RETRY_INCOMPLETE_MS = 60_000
@@ -43,10 +46,10 @@ export function useDayFlow(market: MarketId, times: readonly string[] | null, en
   const from = times?.[0] ?? null
   const to = times?.at(-1) ?? null
   const query = useQuery({
-    enabled: enabled && source !== null && from !== null && to !== null,
+    enabled: enabled && from !== null && to !== null,
     queryKey: ['day-flow', market, from, to],
     queryFn: async () => {
-      if (source === null || from === null || to === null) throw new Error('하루 흐름을 받을 수 없는 시장이다.')
+      if (from === null || to === null) throw new Error('하루 흐름을 받을 시각이 없다.')
       const [flow, indexes] = await Promise.all([
         client.get<DayFlow>(source.path, { params: { from, to } }).then(response => response.data),
         // 지수를 못 받아도 그룹과 종목의 선은 그린다.

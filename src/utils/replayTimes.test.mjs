@@ -49,7 +49,10 @@ test('일본 종가를 15:35에도 저장하던 날은 확인한 15:30까지만 
   assert.deepEqual(snapshotReplayTimes('JAPAN', saved, '2026-12-23'), ['2026-12-23T15:25:00', '2026-12-23T15:30:00'])
 })
 
-test('대만은 하루에 종가만 있어 재생하지 않는다', () => {
-  assert.equal(hasSnapshotReplay('TAIWAN'), false)
-  assert.equal(hasSnapshotReplay('JAPAN'), true)
+test('대만은 09:05~13:30을 재생하고 한국은 따로 만든다', () => {
+  const saved = ['2026-12-30T13:30:00', '2026-12-30T09:05:00', '2026-12-29T13:30:00']
+  assert.deepEqual(snapshotReplayTimes('TAIWAN', saved, '2026-12-30'), ['2026-12-30T09:05:00', '2026-12-30T13:30:00'])
+  assert.equal(snapshotReplaySlotCount('TAIWAN', ['2026-12-30T09:05:00', '2026-12-30T09:10:00']), 54)
+  assert.equal(hasSnapshotReplay('TAIWAN'), true)
+  assert.equal(hasSnapshotReplay('KOREA'), false)
 })

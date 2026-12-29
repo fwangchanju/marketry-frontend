@@ -17,7 +17,7 @@ export const TAIWAN_MAP_DRAFT_KEY_MAP: Readonly<Record<string, string>> = Object
   Object.entries(JAPAN_MAP_DRAFT_KEY_MAP).map(([key, name]) => [key, name.replace(JAPAN_MAP_SETTING_PREFIX, TAIWAN_MAP_SETTING_PREFIX)]),
 )
 export const TAIWAN_SETTINGS_TAB_STORAGE = { map: 'Map', graph: 'Graph', stock: 'Stock', sector: 'Sector' } as const
-export const TAIWAN_REFRESH_HELP = '하루 한 번 종가로 갱신됩니다.'
+export const TAIWAN_REFRESH_HELP = '5분마다 갱신됩니다.\n시세는 약 20분 지연됩니다.'
 
 export function isTaiwanMapCapture() {
   return window.location.pathname === '/map/taiwan' && new URLSearchParams(window.location.search).get('capture') === 'mobile'

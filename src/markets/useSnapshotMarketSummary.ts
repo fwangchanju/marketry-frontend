@@ -32,7 +32,7 @@ export interface SnapshotFixedDay { time: string | null; isResolving: boolean }
 // 스냅샷 목록으로 시세를 주는 시장의 SUMMARY 데이터. 시장마다 다른 값은 SNAPSHOT_MARKETS에서만 온다.
 // allowReplay — PC MAP·GRAPH의 하루 재생과 MOBILE GRAPH의 하루 흐름 선에 켠다(텔레그램 캡처·SUMMARY는 끈다, 한국과 같다).
 export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: SnapshotTaxonomy, hideStaleQuotes = false, allowReplay = false, fixedDay: SnapshotFixedDay | null = null): SnapshotSource {
-  const { hidesStaleQuotes, currencyUnit, settingPrefix, intradayDelta, session, refreshHelp } = SNAPSHOT_MARKETS[market]
+  const { hidesStaleQuotes, currencyUnit, settingPrefix, session, refreshHelp } = SNAPSHOT_MARKETS[market]
   const { routeSegment, badgeLabel } = snapshotMarketInfo(market)
   // 내 기준 모드(관리자)는 MARKETRY에 올리기 전 사본 분류로 그린다.
   const { sectors, classifications } = useSnapshotClassification(market, taxonomy)
@@ -147,7 +147,6 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
     sessionChip: snapshotTime ? session(snapshotTime) : null,
     refreshHelp: refreshHelp(snapshotTime),
     basis: { choice, visible: basisVisible, lockedChoices: isCloseReady ? [] : ['close', 'afterHours'], onChange: setStoredChoice, isCloseView: closeViewTime !== null },
-    intradayDelta,
     tabStorageName: 'Summary',
     settingPrefix: snapshotSettingKey(settingPrefix, taxonomy),
     currencyUnit,
