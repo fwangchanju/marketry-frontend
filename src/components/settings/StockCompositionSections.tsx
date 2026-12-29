@@ -98,7 +98,7 @@ export function SettingsMarketValueSection({
 
 // 종목 구성 탭의 "등락 방향" — 제목 오른쪽 스위치로 켜고 끈다(끄면 전체 종목). 켜면 상승·하락·아웃퍼폼·언더퍼폼 중 하나를 고른다(2026-12-25 사용자 결정).
 // 상승·하락은 0%와, 아웃퍼폼·언더퍼폼은 지수와 비교한다. 비교할 지수가 없으면 뒤의 두 버튼만 이유와 함께 막는다.
-// 고른 버튼은 저장하고, 켜기·끄기는 켜 둔 채 잊지 않게 이 탭의 메모리에만 둔다(모드마다 따로). 항목 높이 180px, 제목 번호는 탭의 번호를 이어서 매긴다.
+// 고른 버튼과 켜기·끄기 모두 저장하지 않고 이 탭의 메모리에만 둔다(모드마다 따로, 2026-12-29 사용자 결정). 항목 높이 180px, 제목 번호는 탭의 번호를 이어서 매긴다.
 export function SettingsStockChangeSection({
   enabled,
   onToggle,
@@ -111,8 +111,8 @@ export function SettingsStockChangeSection({
     <div className="settings-third-stock-change settings-admin-item h-[180px] text-sm text-ui-white">
       <div className="flex max-w-full items-center justify-between text-[15px] leading-[22px]">
         <div className="flex items-center gap-1">
-          <SettingPlainTitle dimmed={!enabled} draftKeys={['heatmap.stockChangeBasis', 'heatmap.stockChangeDirection']}>등락 방향</SettingPlainTitle>
-          <SettingNotSavedMark hint="새로고침하면 토글이 꺼집니다." />
+          <SettingPlainTitle dimmed={!enabled}>등락 방향</SettingPlainTitle>
+          <SettingNotSavedMark />
         </div>
         <ToggleSwitch checked={enabled} onChange={onToggle} label="종목 등락 방향" hideLabel />
       </div>
