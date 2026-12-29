@@ -23,6 +23,7 @@ import { useTransientSetting } from '@/hooks/useTransientSetting'
 import type { ChangeRateChoice } from '@/api/heatmap'
 import { INFREQUENT_DATA_CACHE } from '@/hooks/cacheConfig'
 import { indexHiddenReason } from '@/utils/indexChange'
+import { koreaTimeHelp } from '@/utils/koreaTimeHelp'
 import { usaSessionAt } from '@/utils/usaMarketSession'
 import { usaShownTime } from '@/utils/usaEarlyClose'
 
@@ -119,6 +120,7 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
   const preferences = useUserPreferences()
   const defaults = useDefaultPreferences()
   const isSettingsLoading = defaults.isLoading || (isLoggedIn && !preferences.isLoaded && !preferences.isError)
+  const clockTime = market === 'USA' && snapshotTime !== null ? usaShownTime(snapshotTime) : snapshotTime
   const required = [quotes, sectors, classifications, names, listed, ...(needsClosePrices ? [closeQuotes] : [])]
   return {
     market,
@@ -127,7 +129,7 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
     treeOf,
     snapshotTimes: times.data,
     snapshotTime,
-    clockTime: market === 'USA' && snapshotTime !== null ? usaShownTime(snapshotTime) : snapshotTime,
+    clockTime,
     liveSnapshotTime,
     rangeStart,
     isPinned: selectedTime !== null,
@@ -145,7 +147,7 @@ export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: Snaps
     indexBars: index.indexBars,
     refetchAll: () => Promise.all([...required.map(query => query.refetch()), times.refetch(), ...(previousTime ? [previousQuotes.refetch()] : []), ...(rangeStart ? [periodQuotes.refetch()] : [])]),
     sessionChip: snapshotTime ? session(snapshotTime) : null,
-    refreshHelp: refreshHelp(snapshotTime),
+    refreshHelp: [refreshHelp(snapshotTime), koreaTimeHelp(market, clockTime)].filter(Boolean).join('\n'),
     basis: { choice, visible: basisVisible, lockedChoices: isCloseReady ? [] : ['close', 'afterHours'], onChange: setStoredChoice, isCloseView: closeViewTime !== null },
     tabStorageName: 'Summary',
     settingPrefix: snapshotSettingKey(settingPrefix, taxonomy),
