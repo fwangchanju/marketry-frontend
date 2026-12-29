@@ -1,7 +1,7 @@
 import { useSession } from '@/hooks/useSession'
 import { isAdminSession } from '@/utils/adminAccess'
 import { isAdminOnlyMarketPath } from '@/utils/markets'
-import { useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDownIcon } from '@/components/icons/AppIcons'
@@ -13,6 +13,10 @@ import ToolbarPopup from '@/components/ToolbarPopup'
 import PopupHeader, { PopupListDot } from '@/components/PopupHeader'
 import { POPUP_ROW_IDLE_CLASS, POPUP_ROW_SELECTED_CLASS } from '@/components/popupHeaderStyle'
 import { useTouchSlideSelect } from '@/hooks/useTouchSlideSelect'
+import { stepItem, wheelStep } from '@/utils/wheelStep'
+
+// 국가가 바뀌면 화면이 새로 만들어질 수 있어 마지막으로 휠을 굴린 시각은 부품 밖에 둔다.
+let lastWheelAt = -Infinity
 
 export interface ToolbarModeMenuItem {
   label: string
@@ -51,6 +55,7 @@ function MarketMenuFlag({ path }: { path: string }) {
 // 배지 위로 튀어나오던 페이지 이름(MAP 등) 글자는 2026-12-19 사용자 결정으로 뺐다. page는 부르는 쪽 호환을 위해 받기만 한다.
 // 그 자리(배지 윗변)에는 지금 보는 시장의 작은 국기를 걸친다(2026-12-24 사용자 결정, 왼쪽 메뉴 맨 위에서 옮김). 상단 영역은 침범하지 않게 구분선(4px)만큼만 올린다.
 // PC 화면과 공유 이미지·텔레그램 이미지에 있다(이미지 둘레 여백도 4px라 잘리지 않는다). 실제 MOBILE 화면에는 두지 않는다.
+// 목록이 있는 배지는 그 위에서 휠을 굴려 목록의 다음(아래로)·이전(위로) 항목으로 옮긴다(2026-12-29 사용자 결정).
 export default function ToolbarModeText({ label, showChevron = false, menu: allMenu }: { page: string; label: string; showChevron?: boolean; menu?: ToolbarModeMenuItem[] }) {
   const { isMobile } = useMobileToolbar()
   const navigate = useNavigate()
@@ -67,6 +72,25 @@ export default function ToolbarModeText({ label, showChevron = false, menu: allM
   const { data: session } = useSession()
   const menu = allMenu?.filter(item => isAdminSession(session) || !isAdminOnlyMarketPath(item.to))
   const isMenu = menu !== undefined && menu.length > 0
+  const canWheel = isMenu && !isMobile
+  const onWheel = useEffectEvent((event: WheelEvent) => {
+    // Ctrl+휠은 브라우저 확대다.
+    if (event.ctrlKey || !menu) return
+    event.preventDefault()
+    const step = wheelStep(event.deltaY, event.timeStamp, lastWheelAt)
+    lastWheelAt = event.timeStamp
+    if (step === 0) return
+    setIsOpen(false)
+    navigate(stepItem(menu, step).to)
+  })
+  // React의 onWheel은 화면 스크롤을 막지 못해 직접 건다.
+  useEffect(() => {
+    const badge = rootRef.current
+    if (!canWheel || !badge) return
+    const listener = (event: WheelEvent) => onWheel(event)
+    badge.addEventListener('wheel', listener, { passive: false })
+    return () => badge.removeEventListener('wheel', listener)
+  }, [canWheel])
   return (
     <div
       ref={rootRef}
