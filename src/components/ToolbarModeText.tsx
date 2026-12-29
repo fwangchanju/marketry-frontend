@@ -1,7 +1,7 @@
 import { useSession } from '@/hooks/useSession'
 import { isAdminSession } from '@/utils/adminAccess'
 import { isAdminOnlyMarketPath } from '@/utils/markets'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDownIcon } from '@/components/icons/AppIcons'
@@ -13,10 +13,8 @@ import ToolbarPopup from '@/components/ToolbarPopup'
 import PopupHeader, { PopupListDot } from '@/components/PopupHeader'
 import { POPUP_ROW_IDLE_CLASS, POPUP_ROW_SELECTED_CLASS } from '@/components/popupHeaderStyle'
 import { useTouchSlideSelect } from '@/hooks/useTouchSlideSelect'
-import { stepItem, wheelStep } from '@/utils/wheelStep'
-
-// 국가가 바뀌면 화면이 새로 만들어질 수 있어 마지막으로 휠을 굴린 시각은 부품 밖에 둔다.
-let lastWheelAt = -Infinity
+import { useWheelStep } from '@/hooks/useWheelStep'
+import { stepItem } from '@/utils/wheelStep'
 
 export interface ToolbarModeMenuItem {
   label: string
@@ -72,25 +70,11 @@ export default function ToolbarModeText({ label, showChevron = false, menu: allM
   const { data: session } = useSession()
   const menu = allMenu?.filter(item => isAdminSession(session) || !isAdminOnlyMarketPath(item.to))
   const isMenu = menu !== undefined && menu.length > 0
-  const canWheel = isMenu && !isMobile
-  const onWheel = useEffectEvent((event: WheelEvent) => {
-    // Ctrl+휠은 브라우저 확대다.
-    if (event.ctrlKey || !menu) return
-    event.preventDefault()
-    const step = wheelStep(event.deltaY, event.timeStamp, lastWheelAt)
-    lastWheelAt = event.timeStamp
-    if (step === 0) return
+  useWheelStep(rootRef, isMenu && !isMobile, step => {
+    if (!menu) return
     setIsOpen(false)
     navigate(stepItem(menu, step).to)
   })
-  // React의 onWheel은 화면 스크롤을 막지 못해 직접 건다.
-  useEffect(() => {
-    const badge = rootRef.current
-    if (!canWheel || !badge) return
-    const listener = (event: WheelEvent) => onWheel(event)
-    badge.addEventListener('wheel', listener, { passive: false })
-    return () => badge.removeEventListener('wheel', listener)
-  }, [canWheel])
   return (
     <div
       ref={rootRef}
