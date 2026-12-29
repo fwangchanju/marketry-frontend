@@ -40,7 +40,6 @@ import type { TaxonomyKey } from '@/utils/taxonomyNames'
 
 // 공통 설정 탭은 MAP에만 둔다. 색과 초기화가 MAP과 같은 값이라 여기서는 뺐다(2026-12-26 사용자 결정).
 const SECTION_ORDER: SettingsPanelSectionId[] = ['graph', 'composition']
-const noop = () => {}
 
 type LeadPick = 'up' | 'down' | 'cap'
 const LEAD_TITLES: Record<LeadPick, string> = { up: '그룹 내 상위종목', down: '그룹 내 하위종목', cap: '그룹 내 대표종목' }
@@ -72,13 +71,13 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const openStockChart = useOpenStockChart()
   const { tree, indexBars, state, period, isMineEmpty, features } = market
   const { valueRange, sectorExclusion } = filters
-  const { depth, selectableDepth, useSimpleAverage, showDelta, beforeNodes, deltaIndexBars, deltaLock, beforeMinutes, toggleDelta } = graph
+  const { depth, selectableDepth, useSimpleAverage, showDelta, beforeNodes, deltaIndexBars, beforeMinutes, toggleDelta } = graph
   const { colorScale, strongIndustryColor, legendSwatches } = colors
   const isRange = period.rangeStart !== null
   const excludedSectorIds = sectorExclusion.excludedIds as Set<number>
   const excludedTiers = valueRange.excluded
 
-  // 선은 전일 종가 대비 등락률이라, 화면 숫자의 기준이 같은 하루 보기에서만 쓴다. 종가만 저장하는 시장은 재생 시각이 없어 빠진다.
+  // 선은 전일 종가 대비 등락률이라, 화면 숫자의 기준이 같은 하루 보기에서만 쓴다.
   const replay = period.replay
   const canShowFlow = !showDelta && !isRange && graph.isDailyBasis && replay !== null && !replay.isOpen
   const [prefersFlow, setPrefersFlow] = useLocalPersistedState('graph.flowView', false)
@@ -238,8 +237,8 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
           </SettingsPanelGroup>
           <SettingsPanelGroup section="graph">
             <SettingsGraphDepthSection depth={graph.depth} onChange={graph.setDepth} selectableDepth={selectableDepth} />
-            <SettingsAverageModeSection avgChangeRateUseSimple={useSimpleAverage} onChange={graph.setUseSimpleAverage} enabled={!showDelta} onToggle={deltaLock ? noop : toggleDelta} toggleDisabled={deltaLock !== null || isRange} toggleDisabledHint={deltaLock?.average} />
-            <SettingsBeforeMinutesSection beforeMinutes={beforeMinutes} onChange={deltaLock ? noop : graph.setBeforeMinutes} enabled={showDelta} onToggle={deltaLock ? noop : toggleDelta} disabled={isRange} lockedReason={deltaLock?.before} />
+            <SettingsAverageModeSection avgChangeRateUseSimple={useSimpleAverage} onChange={graph.setUseSimpleAverage} enabled={!showDelta} onToggle={toggleDelta} toggleDisabled={isRange} />
+            <SettingsBeforeMinutesSection beforeMinutes={beforeMinutes} onChange={graph.setBeforeMinutes} enabled={showDelta} onToggle={toggleDelta} disabled={isRange} />
           </SettingsPanelGroup>
         </SettingsPanel>
       )}

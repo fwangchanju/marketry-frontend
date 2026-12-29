@@ -42,9 +42,6 @@ export interface CompareColumn {
 const SECTION_ORDER: SettingsPanelSectionId[] = ['sheet']
 const COUNTRY_NAMES: Record<MarketId, string> = { KOREA: '한국', JAPAN: '일본', TAIWAN: '대만', USA: '미국' }
 const BRAND = 'var(--brand)'
-// 아직 장중 시세를 받지 않는 국가. 그룹 선 자료가 하나도 없는 동안만 선 자리에 문구를 흐리게 둔다(2026-12-24 사용자 결정).
-// 자료가 들어오면 문구 대신 선이 나오고 세로 점선도 그룹까지 이어진다. 그때 이 목록을 고치지 않아도 된다.
-const PENDING_GROUP_LINE_MARKETS: readonly MarketId[] = ['TAIWAN']
 const hasGroupLine = (column: CompareColumn) => column.cells.some(cell => cell.series !== undefined)
 
 // 마우스를 올린 시각의 세로 점선(2026-12-24 사용자 결정). 지수 선과 그룹 선의 폭이 같아 한 줄이 칸 전체에서 같은 시각이다.
@@ -90,7 +87,7 @@ export default function CompareScreen({ columns, lead, onToggleLead, state, colo
   const { colorScale, legendSwatches } = colors
   // 국가 이름을 누르면 그 국가 순서로 줄이 바뀐다. 처음에는 맨 앞 국가이고, 미국 장을 바꾸면 다시 맨 앞 국가로 돌아간다.
   const [pickedSort, setPickedSort] = useState<MarketId | null>(null)
-  // 그룹 값이 없는 국가(휴장, 종가 전의 대만)는 순서의 기준이 되지 못한다. 그때는 값이 있는 맨 앞 국가를 쓴다.
+  // 그룹 값이 없는 국가(휴장, 개장 전의 대만)는 순서의 기준이 되지 못한다. 그때는 값이 있는 맨 앞 국가를 쓴다.
   const sortable = columns.filter(column => column.cells.length > 0)
   const sortBy = (sortable.find(column => column.id === pickedSort) ?? sortable[0] ?? columns[0]).id
   const rows = useMemo(() => buildCompareRows(Object.fromEntries(columns.map(column => [column.id, column.cells])), sortBy), [columns, sortBy])
@@ -130,7 +127,7 @@ export default function CompareScreen({ columns, lead, onToggleLead, state, colo
               {rows.map(row => (
                 <div key={row.name} data-compare-row={row.name} className="group contents">
                   <div className={`flex min-w-0 items-center border-t border-ui-white/10 px-1 font-bold group-hover:bg-ui-white/10 ${GRAPH_NAME_CELL_CLASS}`}><span className="truncate">{row.name}</span></div>
-                  {columns.map(column => <CompareCellView key={column.id} cell={row.cells[column.id]} isPending={PENDING_GROUP_LINE_MARKETS.includes(column.id) && !hasGroupLine(column)} slotCount={column.slotCount} colorScale={colorScale} />)}
+                  {columns.map(column => <CompareCellView key={column.id} cell={row.cells[column.id]} slotCount={column.slotCount} colorScale={colorScale} />)}
                 </div>
               ))}
               <FlowCursor ref={cursorRef} />
@@ -173,15 +170,13 @@ function CompareHead({ column, isSorted, colorScale, onSort }: { column: Compare
   )
 }
 
-function CompareCellView({ cell, isPending, slotCount, colorScale }: { cell: CompareCell | undefined; isPending: boolean; slotCount: number; colorScale: ColorScaleConfig }) {
+function CompareCellView({ cell, slotCount, colorScale }: { cell: CompareCell | undefined; slotCount: number; colorScale: ColorScaleConfig }) {
   return (
     <div className="flex min-w-0 items-center border-t border-ui-white/10 px-2 group-hover:bg-ui-white/10">
       {cell && (
         <FlowWithValue size="compare" value={cell.value} colorScale={colorScale}>
           <div className="h-full max-h-[44px] min-w-0 flex-1">
-            {isPending
-              ? <span className="flex h-full items-center justify-center truncate text-[12px] text-ui-muted opacity-50">준비 중</span>
-              : <FlowLine series={cell.series} slotCount={slotCount} upColor={resolveHeatmapExtremeColor(1, colorScale)} downColor={resolveHeatmapExtremeColor(-1, colorScale)} showEnd={false} />}
+            <FlowLine series={cell.series} slotCount={slotCount} upColor={resolveHeatmapExtremeColor(1, colorScale)} downColor={resolveHeatmapExtremeColor(-1, colorScale)} showEnd={false} />
           </div>
         </FlowWithValue>
       )}

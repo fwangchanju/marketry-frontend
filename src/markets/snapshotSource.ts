@@ -48,7 +48,6 @@ export interface SnapshotSource {
   // 종목 구성 탭의 시가총액 범위(지도·그래프와 같은 저장 값)와 금액 단위.
   settingPrefix: string
   currencyUnit: CurrencyUnit
-  intradayDelta: boolean
   // 설정창의 "n/m종목"의 m.
   totalCount: number
 }

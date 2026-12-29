@@ -55,7 +55,6 @@ export interface MarketFeatures {
   // 정해진 시간대에 종목을 거르는 동안의 안내.
   timeWindowNotice: ReactNode | null
   exchangeTaxonomy: boolean
-  intradayDelta: boolean
 }
 
 export interface MarketScreenData {
@@ -105,8 +104,6 @@ export interface MarketGraph {
   toggleDelta: () => void
   beforeNodes: HeatmapSectorNode[]
   deltaIndexBars: MarketIndexBar[]
-  // "N분 전 대비"를 아예 쓸 수 없는 시장의 이유. 쓸 수 있으면 null이다.
-  deltaLock: { average: ReactNode; before: ReactNode } | null
   // 화면의 등락률이 전일 종가 대비인지. 시간외처럼 기준이 다르면 하루 흐름 선과 숫자가 맞지 않아 선을 쓰지 않는다.
   isDailyBasis: boolean
 }

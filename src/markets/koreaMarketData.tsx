@@ -62,7 +62,6 @@ export function koreaMarketData(settings: KoreaSettings, indexBars: MarketScreen
       afterHours: true,
       timeWindowNotice: <NxtOnlyNotice active={nxtOnly && nxtOnlyWindow !== null && !isPastSnapshot && rangeStartTime === undefined} window={nxtOnlyWindow} ready={!isLoading && !isError && Boolean(data?.snapshotTime)} nodes={rootNodes} />,
       exchangeTaxonomy: true,
-      intradayDelta: true,
     },
   }
 }

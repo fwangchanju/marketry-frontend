@@ -21,16 +21,10 @@ import { subtractMinutesFromSnapshotTime } from '@/utils/snapshotTime'
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
 import { snapshotPanel } from '@/markets/marketPanel'
 
-// 종가만 저장되는 시장은 장중 비교를 쓸 수 없다.
-const CLOSE_ONLY_LOCK = {
-  average: <>종가만 저장되는 시장이라<br />N분 전 대비로 바꿀 수 없습니다.</>,
-  before: <>종가만 저장되는 시장이라<br />N분 전 대비를 사용할 수 없습니다.</>,
-}
-
 // 스냅샷 시장의 PC GRAPH 데이터를 공통 화면에 넘긴다.
 export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   const navigate = useNavigate()
-  const { index, intradayDelta, graphDepth, routeMarket, tabStorage } = SNAPSHOT_MARKETS[market]
+  const { index, graphDepth, routeMarket, tabStorage } = SNAPSHOT_MARKETS[market]
   const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy(market)
   // 하루 재생은 PC GRAPH에서만 켠다(이 화면은 PC 전용, 텔레그램 캡처 제외).
   const source = useSnapshotMarketSummary(market, taxonomy, false, new URLSearchParams(window.location.search).get('capture') !== 'mobile')
@@ -45,7 +39,7 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   const colorSettings = useSnapshotColorSettings({ taxonomy, participantScope: routeMarket })
   const { colorScale } = colorSettings
   // 재생하는 동안은 한국과 같이 N분 전 대비를 끄고 그 시각의 등락률만 보여 준다.
-  const showDelta = intradayDelta && rangeStart === null && !(source.replay?.isOpen ?? false) && preferences.graphMode === 'delta'
+  const showDelta = rangeStart === null && !(source.replay?.isOpen ?? false) && preferences.graphMode === 'delta'
   // N분 전 시세가 저장돼 있을 때만 비교한다. 없으면 비교 막대가 비어 안내 문구를 보여 준다.
   const beforeTime = useMemo(() => {
     if (!showDelta || !snapshotTime) return null
@@ -54,12 +48,10 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   }, [showDelta, snapshotTime, source.clockTime, snapshotTimes, beforeMinutes])
   const beforeQuotes = useMarketQuotes(market, beforeTime, beforeTime !== null)
   const beforeNodes = useMemo(() => (beforeTime === null ? [] : treeOf(beforeQuotes.data)), [beforeTime, treeOf, beforeQuotes.data])
-  // 장중 지수를 저장하는 시장만 지수 막대를 비교한다. 저장하지 않는 시장(미국)은 조회하지 않는다.
-  const indexIntraday = showDelta && index.hasIntraday
-  const indexNow = useMarketIndexQuotes(market, indexIntraday && snapshotTime ? snapshotTime.slice(0, 10) : null)
-  const indexBefore = useMarketIndexQuotes(market, indexIntraday && beforeTime ? beforeTime.slice(0, 10) : null)
+  const indexNow = useMarketIndexQuotes(market, showDelta && snapshotTime ? snapshotTime.slice(0, 10) : null)
+  const indexBefore = useMarketIndexQuotes(market, showDelta && beforeTime ? beforeTime.slice(0, 10) : null)
   const deltaValue = showDelta ? graphIndexValue({ showDelta: true, nowRate: intradayRateAt(indexNow.data, snapshotTime), beforeRate: intradayRateAt(indexBefore.data, beforeTime), dailyRate: null }) : null
-  const deltaIndexBars = useMemo<MarketIndexBar[]>(() => [deltaValue === null ? { key: index.key, name: index.name, value: null, reason: index.hasIntraday ? '비교할 지수 값이 없습니다.' : '장중 지수는 저장하지 않아 비교할 수 없습니다.' } : { key: index.key, name: index.name, value: deltaValue }], [index, deltaValue])
+  const deltaIndexBars = useMemo<MarketIndexBar[]>(() => [deltaValue === null ? { key: index.key, name: index.name, value: null, reason: '비교할 지수 값이 없습니다.' } : { key: index.key, name: index.name, value: deltaValue }], [index, deltaValue])
   const shownCount = useMemo(() => countVisibleItems(tree, sectorExclusion.excludedIds, tierRange.excludedMarketValueTiers), [tree, sectorExclusion.excludedIds, tierRange.excludedMarketValueTiers])
   const isAllLoading = isLoading || isIndexLoading || beforeQuotes.isLoading || indexNow.isLoading || indexBefore.isLoading
   const retrySource = { ...source, isError: isError || beforeQuotes.isError, refetchAll: () => Promise.all([refetchAll(), ...(beforeTime === null ? [] : [beforeQuotes.refetch()])]) }
@@ -73,7 +65,7 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
         useSimpleAverage: preferences.avgChangeRateUseSimple, setUseSimpleAverage: preferences.setAvgChangeRateUseSimple,
         beforeMinutes, setBeforeMinutes: preferences.setBeforeMinutes,
         showDelta, toggleDelta: () => preferences.setGraphMode(showDelta ? 'current' : 'delta'),
-        beforeNodes, deltaIndexBars, deltaLock: intradayDelta ? null : CLOSE_ONLY_LOCK, isDailyBasis: true,
+        beforeNodes, deltaIndexBars, isDailyBasis: true,
       }}
       menu={marketMenu('/graph', market, true)}
       taxonomy={taxonomy}
