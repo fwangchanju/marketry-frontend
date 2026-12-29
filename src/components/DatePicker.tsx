@@ -2,6 +2,9 @@ import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import { useMarketSnapshotTimes } from '@/markets/useMarketQuotes'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { useRef, useState, type ReactNode } from 'react'
+import { useDateSelection } from '@/hooks/useDateSelection'
+import { useWheelStep } from '@/hooks/useWheelStep'
+import { stepTradingDay } from '@/utils/stepTradingDay'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { useQueries } from '@tanstack/react-query'
 import { getSnapshotDays } from '@/api/heatmap'
@@ -112,6 +115,33 @@ function usePeriodStart(market: CalendarMarket, liveDate: string | null, months:
   const { data: next } = useCalendarDays(market, monthKeyOf(1), options)
   if (baseDate === null || previous === undefined || current === undefined || next === undefined) return null
   return findPeriodStart([...previous, ...current, ...next], baseDate)
+}
+
+// 날짜 배지에서 휠을 아래로 굴리면 다음, 위로 굴리면 이전 거래일로 바로 간다(2026-12-29 사용자 결정). 거래일 목록은 배지에 마우스를 올렸을 때 받는다.
+// 기간을 보는 중이거나 MOBILE이면 하지 않는다.
+function useDateWheel({ market, viewedDate, liveDate, enabled, onSelect }: { market: CalendarMarket; viewedDate: string | null; liveDate: string | null; enabled: boolean; onSelect: (snapshotTime: string | null) => void }) {
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const [isHovered, setIsHovered] = useState(false)
+  const { pinned } = useDateSelection()
+  // 지도를 받는 동안 이어서 굴려도 방금 고른 날짜에서 출발한다. 다른 시장에서 고른 날짜는 이 시장의 휴장일일 수 있어 화면에 보이는 날짜를 쓴다.
+  const date = pinned === null ? liveDate : pinned.market === market ? pinned.snapshotTime.slice(0, 10) : viewedDate
+  const monthOf = (delta: number) => (date === null ? '' : toMonthKey(addMonths(toShownMonth(date), delta)))
+  const isMonthInRange = (month: string) => month >= CALENDAR_FIRST_MONTH && liveDate !== null && month <= liveDate.slice(0, 7)
+  const optionsOf = (month: string) => ({ enabled: enabled && isHovered && isMonthInRange(month), retry: 1 })
+  const [previousMonth, currentMonth, nextMonth] = [monthOf(-1), monthOf(0), monthOf(1)]
+  const previous = useCalendarDays(market, previousMonth, optionsOf(previousMonth))
+  const current = useCalendarDays(market, currentMonth, optionsOf(currentMonth))
+  const next = useCalendarDays(market, nextMonth, optionsOf(nextMonth))
+  useWheelStep(buttonRef, enabled, step => {
+    if (date === null || liveDate === null) return
+    const months = [[previousMonth, previous.data], [currentMonth, current.data], [nextMonth, next.data]] as const
+    const needed = months.filter(([month]) => isMonthInRange(month))
+    // 목록을 다 받기 전에 옮기면 거래일을 건너뛸 수 있다.
+    if (needed.some(([, days]) => days === undefined)) return
+    const target = stepTradingDay(needed.flatMap(([, days]) => days ?? []), date, liveDate, step)
+    if (target !== null) onSelect(target.snapshotTime)
+  })
+  return { ref: buttonRef, onMouseEnter: () => setIsHovered(true) }
 }
 
 interface Props {
@@ -396,6 +426,16 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
   const [rangeLeftMonth, setRangeLeftMonth] = useState<ShownMonth>(() => toShownMonth(new Date().toISOString()))
 
   useCloseOnOutside(isOpen, () => setIsOpen(false), [rootRef, popupRef])
+  const wheelProps = useDateWheel({
+    market,
+    viewedDate: viewedSnapshotTime?.slice(0, 10) ?? null,
+    liveDate,
+    enabled: !isMobile && !isViewingRange,
+    onSelect: snapshotTime => {
+      setIsOpen(false)
+      onSelectSnapshotTime(snapshotTime)
+    },
+  })
 
   // 하루 모드에서 넘어오면 선택 날짜를 시작일로 유지한다. 이미 적용한 기간을 다시 열면 두 날짜를 복원한다.
   const prepareRange = (selectedStart: CloseDay | null = null) => {
@@ -660,6 +700,7 @@ export default function DatePicker({ market, viewedSnapshotTime, liveSnapshotTim
   return (
     <span ref={rootRef} className="relative z-40 flex items-center">
       <button
+        {...wheelProps}
         type="button"
         aria-label="날짜 선택"
         aria-expanded={isOpen}
