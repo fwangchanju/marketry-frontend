@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { getSettingsStorageGateVersion, readSettingStorage, subscribeSettingsStorageGate } from '@/utils/settingsStorageGate'
 import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
@@ -11,6 +11,15 @@ import { SECTOR_KOREA, STOCK_KOREA } from '@/utils/sheetRoutes'
 import { lastMarketPath, rememberMarketPath } from '@/utils/lastMarketPath'
 import { useSession } from '@/hooks/useSession'
 import { isAdminSession } from '@/utils/adminAccess'
+import { menuRowPx } from '@/utils/tableBottomLine'
+
+// 메뉴 한 칸의 높이(h-14).
+const MENU_ITEM_PX = 56
+
+function subscribeResize(onChange: () => void) {
+  window.addEventListener('resize', onChange)
+  return () => window.removeEventListener('resize', onChange)
+}
 
 interface MenuLink {
   to: string
@@ -139,6 +148,10 @@ export default function NavSubBar({ actions }: Props) {
   const viewLinks = [HOME_LINK, COMPARE_LINK, ...baseLinks, chartLink, calendarLink]
   const links = isAdmin ? [...viewLinks, ...sheetLinks, ADMIN_LINK] : [...viewLinks, ...sheetLinks]
 
+  // HOME은 표 머리줄(60px)의 가운데, 그 아래 메뉴는 표 두 줄마다 하나씩 그 가운데에 놓는다(2026-12-30 사용자 결정).
+  const rowPx = useSyncExternalStore(subscribeResize, () => menuRowPx(window.innerHeight), () => 30)
+  const itemGap = (index: number) => index === 0 ? 0 : (index === 1 ? 30 + rowPx : 2 * rowPx) - MENU_ITEM_PX
+
   const isLinkActive = (to: string) => {
     if (to === marketRoute('/map', 'ALL_STOCK')) return location.pathname.startsWith('/map/')
     if (to === marketRoute('/graph', 'ALL_STOCK')) return location.pathname.startsWith('/graph/')
@@ -152,12 +165,14 @@ export default function NavSubBar({ actions }: Props) {
 
   return (
     <div className="settings-side-nav fixed bottom-0 left-0 top-[90px] z-30 flex w-20 flex-col items-stretch bg-ui-panel px-2 pb-[24px] text-xs">
-      {/* 첫 메뉴(HOME) 아이콘의 위 끝을 툴바 줄 아래, 본문이 시작하는 줄에 맞춘다(2026-12-25 사용자 결정). */}
-      <div data-nav-menus className="flex h-full flex-col items-stretch gap-1 pt-[31px]">
-        {links.map(link => {
+      <div data-nav-menus className="flex h-full flex-col items-stretch pt-[39px]">
+        {links.map((link, index) => {
           const newLastDay = NEW_LAST_DAYS[link.label]
           return (
-            <div key={link.to} data-nav-menu-item className={`relative flex w-full items-center${link.admin ? ' mt-auto' : ''}${link.label === 'Sector' ? ' mt-14' : ''}`}>
+            <Fragment key={link.to}>
+            {/* SECTOR 앞은 메뉴 한 칸(표 두 줄)을 비운다. 창이 낮아 자리가 모자라면 이 빈칸부터 줄인다. */}
+            {link.label === 'Sector' && <div style={{ flex: `0 1 ${2 * rowPx}px` }} />}
+            <div data-nav-menu-item className={`relative flex w-full shrink-0 items-center${link.admin ? ' mt-auto' : ''}`} style={link.admin ? undefined : { marginTop: itemGap(index) }}>
               <Link to={link.to} className={`flex h-14 w-full flex-col items-center justify-center gap-1 rounded text-[12px] font-semibold uppercase ${link.admin
                 ? `transition-colors hover:text-admin-only-hover ${isLinkActive(link.to) ? 'text-admin-only-hover' : 'text-admin-only'}`
                 : isLinkActive(link.to) ? 'text-[var(--accent)]' : 'text-ui-muted hover:text-ui-white'}`}>
@@ -167,6 +182,7 @@ export default function NavSubBar({ actions }: Props) {
               {/* 새 메뉴 표시는 한 달 동안만(2026-12-30 사용자 결정). 툴바의 NEW처럼 아이콘 왼쪽 위 모서리에 걸친다. */}
               {newLastDay && <NewBadge lastDay={newLastDay} size="small" className="pointer-events-none absolute left-[4px] top-[1px] z-[1]" />}
             </div>
+            </Fragment>
           )
         })}
       </div>

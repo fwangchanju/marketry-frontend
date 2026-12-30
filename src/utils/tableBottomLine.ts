@@ -16,3 +16,10 @@ export function lineGapToHide(visibleBottom: number, rowPx: number): number | nu
   if (rowPx - gap <= 1.01) return 0
   return gap <= NEAR_BORDER_PX ? gap : null
 }
+
+// 왼쪽 메뉴의 한 칸을 STOCK 표 두 줄에 맞출 때 쓰는 한 줄 높이(2026-12-30 사용자 결정). 표가 없는 페이지에서도 메뉴가 같은 자리에 있게 창 높이로 구한다.
+// 215.2: 창 높이에서 표 본문을 뺀 나머지(표 머리줄 아래 끝 186px + 바닥의 안내 문구 줄과 구분선·테두리).
+const OUTSIDE_TABLE_BODY_PX = 215.2
+export function menuRowPx(windowHeight: number): number {
+  return fittedRowPx(windowHeight - OUTSIDE_TABLE_BODY_PX, 30)
+}
