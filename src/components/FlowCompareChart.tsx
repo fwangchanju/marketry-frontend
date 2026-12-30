@@ -3,7 +3,7 @@ import { useElementSize } from '@/hooks/useElementSize'
 import { AXIS_BADGE_HEIGHT, AXIS_BASELINE, AXIS_CENTER, AXIS_FONT, AXIS_HEIGHT, LINE_LABEL_FONT, LINE_LABEL_WEIGHT } from '@/utils/chartAxis'
 import type { FlowSeries } from '@/utils/dayFlow'
 import { flowScale, lastPointAt, spreadLabels, timeTicks, type FlowSlotStore } from '@/utils/flowCompare'
-import { toPctSigned } from '@/utils/format'
+import { toValueLabel } from '@/utils/rankValueLabel'
 
 export interface FlowCompareLine {
   key: string
@@ -92,7 +92,7 @@ function Plot({ group, others, upColor, downColor, slotCount, slotLabels, slots,
   ]
   const time = slot === null ? undefined : slotLabels[slot]
   return (
-    <svg width={width} height={height} role="img" aria-label={`${group.name} 하루 흐름 ${toPctSigned(group.value, 1)}`} className="block text-[13px]" fill="var(--ui-muted)">
+    <svg width={width} height={height} role="img" aria-label={`${group.name} 하루 흐름 ${toValueLabel(group.value, 1)}%`} className="block text-[13px]" fill="var(--ui-muted)">
       {ticks.map(tick => <path key={tick} d={`M${PLOT_LEFT} ${yOf(tick)}H${right}`} stroke="var(--ui-white)" strokeOpacity={0.1} />)}
       {groupPath && parts.map(part => (
         <g key={part.key}>
@@ -117,7 +117,7 @@ function Plot({ group, others, upColor, downColor, slotCount, slotLabels, slots,
       {ends.map((end, index) => (
         <g key={end.key} fill={end.color} data-flow-compare-name={end.key}>
           <text x={right + 10} y={labelYs[index] - 3} fontSize={LINE_LABEL_FONT} fontWeight={LINE_LABEL_WEIGHT}>{shortName(end.name)}</text>
-          <text x={right + 10} y={labelYs[index] + 15} fontSize={LINE_LABEL_FONT} fontWeight={LINE_LABEL_WEIGHT} className="tabular-nums">{toPctSigned(end.value, 1)}</text>
+          <text x={right + 10} y={labelYs[index] + 15} fontSize={LINE_LABEL_FONT} fontWeight={LINE_LABEL_WEIGHT} className="tabular-nums">{toValueLabel(end.value, 1)}%</text>
         </g>
       ))}
       {points.map(point => (
@@ -126,7 +126,7 @@ function Plot({ group, others, upColor, downColor, slotCount, slotLabels, slots,
           {slot !== null && (
             <text x={isNear(point) ? cursorX + (isLeft ? -9 : 9) : point.x + 9} y={(cursorYs.get(point.key) ?? point.y) + 5.5} textAnchor={isNear(point) && isLeft ? 'end' : undefined} fontSize={LINE_LABEL_FONT} fontWeight={LINE_LABEL_WEIGHT} stroke="var(--ui-background)" strokeWidth={5} strokeLinejoin="round" paintOrder="stroke" className="tabular-nums">
               {/* 이름은 일부 선에만 붙이지 않고 모든 선에 붙인다(2026-12-26 사용자 결정). */}
-              {`${shortName(point.name)} ${toPctSigned(point.value, 1)}`}
+              {`${shortName(point.name)} ${toValueLabel(point.value, 1)}%`}
             </text>
           )}
         </g>

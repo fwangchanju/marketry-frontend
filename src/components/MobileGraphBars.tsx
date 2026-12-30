@@ -5,6 +5,8 @@ import type { FlowSeries } from '@/utils/dayFlow'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { resolveHeatmapColor, resolveHeatmapExtremeColor } from '@/utils/heatmapColorScale'
 import { mobileGraphRank } from '@/utils/mobileGraphRank'
+import { toValueLabel } from '@/utils/rankValueLabel'
+import { rateInk } from '@/utils/rateInk'
 
 export interface MobileGraphItem {
   key: string
@@ -44,7 +46,7 @@ export default function MobileGraphBars({ items, flowSlotCount = null, colorScal
               </span>
             </FlowWithValue> : <span className="relative min-w-0 flex-1">
               <span className="block h-[40px] rounded-sm border border-ui-control" style={{ width: `${Math.abs(item.value) / max * 100}%`, backgroundColor: item.reference ? highlightColor : resolveHeatmapColor(item.value, colorScale) }} />
-              <span className="absolute top-1/2 -translate-y-1/2 whitespace-nowrap pl-1 font-bold tabular-nums" style={{ left: `${Math.abs(item.value) / max * 100}%`, color: `color-mix(in srgb, ${resolveHeatmapExtremeColor(item.value, colorScale)} var(--ui-data-text-mix), var(--ui-on-light))` }}>{item.value > 0 ? '+' : ''}{item.value.toFixed(1)}%</span>
+              <span className="absolute top-1/2 -translate-y-1/2 whitespace-nowrap pl-1 font-bold tabular-nums" style={{ left: `${Math.abs(item.value) / max * 100}%`, color: `color-mix(in srgb, ${rateInk(item.value, 1, colorScale)} var(--ui-data-text-mix), var(--ui-on-light))` }}>{toValueLabel(item.value, 1)}%</span>
             </span>}
           </>
           return <div key={item.key} className={`flex min-h-[48px] ${rowCap} flex-1 w-full items-center gap-2 ${flowSlotCount !== null ? 'pr-1' : 'pr-[144px]'} text-left text-[28px]`}>{content}</div>
