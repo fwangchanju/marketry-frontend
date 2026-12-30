@@ -47,15 +47,16 @@ export function leadingGroups(rates: readonly GroupRate[], direction: RateDirect
 }
 
 export interface MonthTotal extends GroupRate {
-  // 그 달에 하루 3위 안에 든 날 수.
-  leadingDays: number
+  // 그 달에 하루 3위 안에 든 날 수. 지수는 순위에 들지 않아 null이다.
+  leadingDays: number | null
 }
 
 // 월간 누적 창에 적는 그룹 수.
 const MONTH_TOTAL_COUNT = 10
 
-// 하루 등락률을 이어 붙인 그 달의 누적. 거래일마다 시세가 있는 그룹만 견준다. 상승은 많이 오른 순서, 하락은 많이 내린 순서다.
-export function monthTotals(days: readonly (readonly GroupRate[])[], direction: RateDirection): MonthTotal[] {
+// 하루 등락률을 이어 붙인 그 달의 누적. 거래일마다 시세가 있는 그룹만 견준다. 상승은 오른 것만 많이 오른 순서, 하락은 내린 것만 많이 내린 순서다.
+// 지수(indexDays)는 비교 기준이라 오르내림과 상관없이 늘 넣고, 그룹 열 개를 고른 뒤 제 순서에 끼운다(2026-12-30 사용자 결정).
+export function monthTotals(days: readonly (readonly GroupRate[])[], direction: RateDirection, indexDays: readonly (readonly { name: string; value: number | null }[])[] = []): MonthTotal[] {
   const totals = new Map<string, { growth: number; dayCount: number; leadingDays: number }>()
   for (const rates of days) {
     const leading = new Set(leadingGroups(rates, direction).map(group => group.name))
@@ -64,11 +65,21 @@ export function monthTotals(days: readonly (readonly GroupRate[])[], direction: 
       totals.set(name, { growth: total.growth * (1 + value / 100), dayCount: total.dayCount + 1, leadingDays: total.leadingDays + (leading.has(name) ? 1 : 0) })
     }
   }
-  return [...totals]
+  // 화면에 0.0%로 적히는 값은 오른 것도 내린 것도 아니다.
+  const isShown = ({ value }: MonthTotal) => (direction === 'up' ? Math.round(value * 10) > 0 : Math.round(value * 10) < 0)
+  const inOrder = (a: MonthTotal, b: MonthTotal) => (direction === 'up' ? b.value - a.value : a.value - b.value)
+  const groups = [...totals]
     .filter(([, total]) => total.dayCount === days.length)
-    .map(([name, { growth, leadingDays }]) => ({ name, value: (growth - 1) * 100, leadingDays }))
-    .sort((a, b) => (direction === 'up' ? b.value - a.value : a.value - b.value))
+    .map(([name, { growth, leadingDays }]): MonthTotal => ({ name, value: (growth - 1) * 100, leadingDays }))
+    .filter(isShown)
+    .sort(inOrder)
     .slice(0, MONTH_TOTAL_COUNT)
+  // 하루라도 값이 없는 지수는 누적이 틀리므로 뺀다.
+  const indexes = (indexDays[0] ?? []).flatMap(({ name }): MonthTotal[] => {
+    const rates = indexDays.map(day => day.find(index => index.name === name)?.value ?? null)
+    return rates.includes(null) ? [] : [{ name, value: (rates.reduce<number>((growth, rate) => growth * (1 + rate! / 100), 1) - 1) * 100, leadingDays: null }]
+  })
+  return [...groups, ...indexes].sort(inOrder)
 }
 
 // 주마다 한 줄인 날짜 칸. 일곱 칸이면 일~토, 다섯 칸이면 월~금이다. 그 달이 아닌 칸은 null이고, 날짜가 하나도 없는 주는 뺀다.

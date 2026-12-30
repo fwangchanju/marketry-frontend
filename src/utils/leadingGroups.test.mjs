@@ -59,9 +59,22 @@ test('월간 누적은 하루 등락률을 이어 붙이고, 빠진 날이 있�
   const day = rates => Object.entries(rates).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value)
   const days = [day({ 로봇: 10, 운송: 3, 금융: 2, 소재: 1, 신설: 50 }), day({ 로봇: 10, 운송: -5, 금융: 2, 소재: 1 })]
   const up = monthTotals(days, 'up')
-  assert.deepEqual(up.map(({ name, value, leadingDays }) => [name, Number(value.toFixed(2)), leadingDays]), [['로봇', 21, 2], ['금융', 4.04, 1], ['소재', 2.01, 1], ['운송', -2.15, 1]])
+  assert.deepEqual(up.map(({ name, value, leadingDays }) => [name, Number(value.toFixed(2)), leadingDays]), [['로봇', 21, 2], ['금융', 4.04, 1], ['소재', 2.01, 1]])
   assert.equal(monthTotals(days, 'down')[0].name, '운송')
   assert.deepEqual(monthTotals([], 'up'), [])
+})
+
+test('월간 누적은 오른 그룹과 내린 그룹을 나누고 지수를 제 순서에 끼운다', () => {
+  const days = [[{ name: '로봇', value: 10 }, { name: '금융', value: 1 }, { name: '운송', value: -3 }], [{ name: '로봇', value: 10 }, { name: '금융', value: 1 }, { name: '운송', value: -1 }]]
+  const indexDays = [[{ name: '코스피', value: 2 }, { name: '코스닥', value: 1 }], [{ name: '코스피', value: 3 }, { name: '코스닥', value: null }]]
+  assert.deepEqual(monthTotals(days, 'up', indexDays).map(({ name, leadingDays }) => [name, leadingDays]), [['로봇', 2], ['코스피', null], ['금융', 2]])
+  // 지수는 올랐어도 하락 쪽에 기준으로 남는다.
+  assert.deepEqual(monthTotals(days, 'down', indexDays).map(({ name }) => name), ['운송', '코스피'])
+  const many = [Array.from({ length: 12 }, (_, index) => ({ name: `그룹${index}`, value: 20 - index }))]
+  const withIndex = monthTotals(many, 'up', [[{ name: '코스피', value: 1 }]])
+  assert.deepEqual(monthTotals([[{ name: '보합', value: -0.04 }]], 'down'), [])
+  assert.equal(withIndex.length, 11)
+  assert.equal(withIndex.at(-1).name, '코스피')
 })
 
 test('등락률 값만 남긴 지도로 계산해도 결과가 같다', () => {
