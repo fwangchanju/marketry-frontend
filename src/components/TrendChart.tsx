@@ -9,12 +9,12 @@ const PLOT_LEFT = 20
 const PLOT_TOP = 12
 const PLOT_BOTTOM = 26
 // 오른쪽 이름과 등락률의 자리.
-const LABEL_WIDTH = 220
+const LABEL_WIDTH = 196
 // 이름 줄의 높이. 줄 간격(LABEL_GAP)보다 낮아 줄과 줄 사이에 끌 수 있는 빈칸이 남는다.
-const LABEL_ROW = 20
-const LABEL_GAP = 26
-// 이름과 등락률의 글자 크기(2026-12-30 사용자 지시로 14에서 키움). GRAPH의 큰 선 그래프(FlowCompareChart)와 같게 둔다.
-const LABEL_FONT = 18
+const LABEL_ROW = 18
+const LABEL_GAP = 24
+// 이름과 등락률의 글자 크기(2026-12-30 사용자 결정, 14는 작고 18은 크다). GRAPH의 큰 선 그래프(FlowCompareChart)와 같게 둔다.
+const LABEL_FONT = 16
 // 세로 점선 옆 이름과 값의 글자 크기.
 const CURSOR_FONT = 16
 const CURSOR_LABEL_GAP = 21
@@ -218,8 +218,8 @@ function Plot({ lines, labels, markedSlot, rateInk, pinnedNames, onPin, width, h
           {!isOutside(ends[index]) && <circle cx={right} cy={yOf(ends[index])} r={3.2} fill={line.color} />}
           {/* 사이트 버튼의 호버 회색은 밝아서 빨간 숫자와 회색 이름이 묻힌다. 설정창 바탕색을 쓴다. */}
           <rect x={right + 7} y={labelYs[index] - LABEL_ROW / 2} width={LABEL_WIDTH - 7} height={LABEL_ROW} rx={3} fill={focused.includes(line.name) || line.name === cursor.name ? 'color-mix(in srgb, var(--ui-panel) 95%, var(--ui-white))' : 'transparent'} className="group-focus-visible:stroke-[var(--brand)]" />
-          <text x={right + 12} y={labelYs[index] + 6.5} fontSize={LABEL_FONT} fontWeight={700} fill={line.color}>{shortName(line.name)}{isOutside(ends[index]) && (ends[index] > 0 ? ' ↑' : ' ↓')}</text>
-          <text x={width - 5} y={labelYs[index] + 6.5} textAnchor="end" fontSize={LABEL_FONT} fontWeight={700} fill={rateInk(ends[index])}>{toPctSigned(ends[index], 1)}</text>
+          <text x={right + 12} y={labelYs[index] + 5.5} fontSize={LABEL_FONT} fontWeight={700} fill={line.color}>{shortName(line.name)}{isOutside(ends[index]) && (ends[index] > 0 ? ' ↑' : ' ↓')}</text>
+          <text x={width - 5} y={labelYs[index] + 5.5} textAnchor="end" fontSize={LABEL_FONT} fontWeight={700} fill={rateInk(ends[index])}>{toPctSigned(ends[index], 1)}</text>
         </g>
       ))}
       {slot !== null && (

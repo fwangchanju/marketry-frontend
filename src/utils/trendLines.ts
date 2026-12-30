@@ -18,8 +18,6 @@ export interface TrendLine {
 // all: 모든 그룹(대분류), edge: 상위와 하위(중·소분류).
 export type TrendGroupView = 'all' | 'edge'
 
-// 최근 거래일 보기의 거래일 수.
-export const RECENT_DAY_COUNT = 20
 // 중·소분류는 선이 너무 많아 누적 상위와 하위만 그린다(2026-12-30 사용자 결정).
 const TOP_COUNT = 10
 const BOTTOM_COUNT = 5
