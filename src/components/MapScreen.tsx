@@ -462,7 +462,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     </div>
   )
   // 종목 지도에서 그룹 등락률로 갈 때 어느 쪽으로 밀어도 따라올 미리보기. 도착 화면과 같은 막대·경로 줄·지수를 그린다.
-  const graphPreviewItems: MobileGraphItem[] = groups.map(group => ({ key: String(group.sectorId), name: group.sectorName, value: group.weightedAvgChangeRate ?? group.simpleAvgChangeRate ?? 0 }))
+  // GRAPH는 늘 전체 그룹에서 시작하므로, 그룹 안에 들어가 있어도 전체 그룹을 그린다.
+  const graphPreviewItems: MobileGraphItem[] = filteredRootNodes.map(group => ({ key: String(group.sectorId), name: group.sectorName, value: group.weightedAvgChangeRate ?? group.simpleAvgChangeRate ?? 0 }))
   for (const bar of indexBars) if (bar.value !== null) graphPreviewItems.push({ key: bar.key, name: bar.name, value: bar.value, reference: true })
   // 지수는 히트맵과 다른 조회에서 오므로, 지수까지 준비된 뒤 막대와 함께 그린다.
   const isGraphPreviewLoading = isLoading || map.isIndexPending
