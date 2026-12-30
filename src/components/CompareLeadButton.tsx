@@ -10,7 +10,7 @@ const RIGHT = 'translate(19.7 8.5)'
 export default function CompareLeadButton({ lead, onToggle }: { lead: UsaLead; onToggle: () => void }) {
   const isPrevious = lead === 'previous'
   return (
-    <button type="button" data-compare-lead={lead} aria-label="미국 거래일 바꾸기" onClick={onToggle} className={`${TOOLBAR_ICON_BUTTON_CLASS} ml-auto cursor-pointer text-ui-text`}>
+    <button type="button" data-compare-lead={lead} aria-label="미국 거래일 바꾸기" onClick={onToggle} className={`${TOOLBAR_ICON_BUTTON_CLASS} cursor-pointer text-ui-text`}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" className={TOOLBAR_ICON_CLASS} aria-hidden="true">
         <g transform={isPrevious ? RIGHT : LEFT}>
           <circle r={1.5} fill="currentColor" stroke="none" />
