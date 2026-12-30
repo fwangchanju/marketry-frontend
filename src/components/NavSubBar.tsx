@@ -31,6 +31,8 @@ const BASE_LINKS: MenuLink[] = [
 ]
 // 종목 차트 화면(CHART) — 지금 보는 나라의 시가총액 1위 종목 차트로 간다(/chart/시장이 종목을 골라 옮긴다, 2026-12-09 사용자 결정).
 const CHART_LINK: MenuLink = { to: '/chart/korea', label: 'Chart', icon: 'line-chart' }
+// 날짜마다 그날의 주도업종을 적는 달력(2026-12-30 사용자 결정).
+const CALENDAR_LINK: MenuLink = { to: '/calendar/korea', label: 'Calendar', icon: 'calendar' }
 // 네 국가를 나란히 보는 화면이라 주소에 국가가 없다.
 const COMPARE_LINK: MenuLink = { to: '/compare', label: 'Compare', icon: 'compare' }
 // 비로그인에게도 열려 있다 — MARKETRY·거래소 시트는 읽고, 내 기준은 비어 있으며 수정하려 할 때 로그인 팝업이 뜬다.
@@ -51,13 +53,14 @@ const ADMIN_LINK: MenuLink = {
 // 아이콘 중심이 글자 대문자 높이의 중심보다 약 1.4px 낮아서 그만큼 올린다(-translate-y-[1.4px]). 선 굵기는 화면에서 모두 약 1.35px가 되도록 잘린 크기에 맞춰 정한다(굵기 × 잘린 변 ÷ 18).
 const NAV_ICON_PX = 24
 const NAV_ICON_STROKE_PX = 1.35
-type NavIconName = Extract<SettingsSectionIconName, 'compare' | 'stock-menu' | 'home' | 'composition' | 'bar-chart' | 'group-edit' | 'member' | 'industry' | 'stock-single' | 'line-chart'>
+type NavIconName = Extract<SettingsSectionIconName, 'compare' | 'stock-menu' | 'home' | 'composition' | 'bar-chart' | 'group-edit' | 'member' | 'industry' | 'stock-single' | 'line-chart' | 'calendar'>
 const NAV_ICON_EXTENT: Record<NavIconName, { cx: number; cy: number; size: number; px?: number }> = {
   home: { cx: 12, cy: 12, size: 18 },
   compare: { cx: 12, cy: 12, size: 18 },
   composition: { cx: 12, cy: 12, size: 16 },
   'bar-chart': { cx: 12, cy: 12, size: 18 },
   'line-chart': { cx: 12, cy: 12, size: 18 },
+  calendar: { cx: 12, cy: 12, size: 20 },
   'group-edit': { cx: 12.31, cy: 12.69, size: 18.62 },
   member: { cx: 12, cy: 12.5, size: 17 },
   industry: { cx: 12, cy: 12, size: 20 },
@@ -130,13 +133,15 @@ export default function NavSubBar({ actions }: Props) {
     return link
   })
   const chartLink = snapshotSegment ? { ...CHART_LINK, to: `/chart/${snapshotSegment}` } : CHART_LINK
-  const viewLinks = [HOME_LINK, COMPARE_LINK, ...baseLinks, chartLink]
+  const calendarLink = snapshotSegment ? { ...CALENDAR_LINK, to: `/calendar/${snapshotSegment}` } : CALENDAR_LINK
+  const viewLinks = [HOME_LINK, COMPARE_LINK, ...baseLinks, chartLink, calendarLink]
   const links = isAdmin ? [...viewLinks, ...sheetLinks, ADMIN_LINK] : [...viewLinks, ...sheetLinks]
 
   const isLinkActive = (to: string) => {
     if (to === marketRoute('/map', 'ALL_STOCK')) return location.pathname.startsWith('/map/')
     if (to === marketRoute('/graph', 'ALL_STOCK')) return location.pathname.startsWith('/graph/')
     if (to.startsWith('/chart/')) return location.pathname.startsWith('/chart/')
+    if (to.startsWith('/calendar/')) return location.pathname.startsWith('/calendar/')
     if (to === SECTOR_KOREA) return location.pathname.startsWith('/sector/')
     if (to === STOCK_KOREA) return location.pathname.startsWith('/stock/')
     if (to === ADMIN_LINK.to) return location.pathname.startsWith('/admin')

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { IconAd, IconBellRinging, IconDeviceDesktopAnalytics, IconMail, IconUsersGroup } from '@tabler/icons-react'
 
-export type SettingsSectionIconName = 'compare' | 'stock-menu' | 'composition' | 'equal-size' | 'industry' | 'stock-display' | 'colors' | 'bar-chart' | 'line-chart' | 'dashboard' | 'home' | 'member' | 'members' | 'experiment' | 'group-edit' | 'stock-single' | 'document' | 'mail' | 'megaphone' | 'ad'
+export type SettingsSectionIconName = 'compare' | 'stock-menu' | 'composition' | 'equal-size' | 'industry' | 'stock-display' | 'colors' | 'bar-chart' | 'line-chart' | 'dashboard' | 'home' | 'member' | 'members' | 'experiment' | 'group-edit' | 'stock-single' | 'calendar' | 'document' | 'mail' | 'megaphone' | 'ad'
 
 interface SettingsSectionIconProps {
   icon: SettingsSectionIconName
@@ -48,6 +48,8 @@ const ICON_SHAPES: Record<Exclude<SettingsSectionIconName, 'dashboard' | 'megaph
       <path d="M7 15l4 -5l3 3l6 -7" />
     </>
   ),
+  // 좌측 메뉴 CALENDAR — 툴바 날짜 배지와 같은 달력 모양.
+  calendar: <path d="M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18" />,
   // 좌측 메뉴 COMPARE — 양팔 저울(2026-12-24 사용자 결정).
   compare: <path d="M12 3v18M8 21h8M4 6h16M6 6l-3 8M6 6l3 8M18 6l-3 8M18 6l3 8M3 14a3 3 0 0 0 6 0zM15 14a3 3 0 0 0 6 0z" />,
   'equal-size': (

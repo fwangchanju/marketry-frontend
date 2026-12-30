@@ -30,6 +30,14 @@ export function sheetMenu(kind: 'sector' | 'stock', current: 'KOREA' | SnapshotM
   ]
 }
 
+// CALENDAR의 목록.
+export function calendarMenu(current: 'KOREA' | SnapshotMarket) {
+  return [
+    { label: 'KOREA', to: '/calendar/korea', active: current === 'KOREA' },
+    ...SNAPSHOT_MARKET_LIST.map(market => ({ label: market.menuLabel, to: snapshotRoute('/calendar', market.id), active: current === market.id })),
+  ]
+}
+
 // 글 페이지(INFO)의 목록. 화면 아래 줄의 안내 링크(이용약관·개인정보처리방침·데이터·가이드·문의)와 같은 순서이고 글자는 각 화면의 배지 제목이다.
 export const INFO_MENU_ITEMS = [
   { label: 'TERMS', to: '/info/terms' },

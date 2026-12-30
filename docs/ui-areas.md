@@ -7,7 +7,7 @@
 | 영역 | 바탕색 | 화면 위치 | 코드 |
 |---|---|---|---|
 | **상단 영역** | `#1a1a1a` (어두운 중립 회색) | 맨 위 줄. 로고, 계정 배지·프로필, 오른쪽 끝 아이콘 버튼 3개(스크린샷·좌우 이동·설정, 마우스를 올려도 툴팁 없음) | `NavBar`, `NavBarPageActions` |
-| **좌측 메뉴** | `#2a2a2a` (중립 회색) | 상단 영역 아래 왼쪽 80px 세로줄. HOME · COMPARE · MAP · GRAPH · CHART · SECTOR · STOCK 메뉴(글자 위에 설정창과 같은 아이콘, CHART는 2026-12-09에 넣었고 지금 나라의 시가총액 1위 종목 차트로 간다), 관리자에게만 맨 아래 ADMIN | `NavSubBar` |
+| **좌측 메뉴** | `#2a2a2a` (중립 회색) | 상단 영역 아래 왼쪽 80px 세로줄. HOME · COMPARE · MAP · GRAPH · CHART · CALENDAR · SECTOR · STOCK 메뉴(글자 위에 설정창과 같은 아이콘, CHART는 2026-12-09에 넣었고 지금 나라의 시가총액 1위 종목 차트로 간다), 관리자에게만 맨 아래 ADMIN | `NavSubBar` |
 | **메인 영역** | `#0a0a0a` (거의 검정) | 가운데. 페이지마다 다르다(MAP은 히트맵, GRAPH는 그룹과 그룹 내 상위·하위종목 두 칸, SECTOR·STOCK은 표). 화면 스크린샷은 메인 영역에서 맨 아래 줄(면책 문구·범례)을 뺀 부분만 찍는다. | `src/components/MapScreen.tsx`, `GraphScreen.tsx`, `SheetScreen.tsx` |
 | **사이드 영역** (설정창·정보 패널) | `#2a2a2a` (중립 회색) | 옆에 붙은 설정·정보 영역. 이동 버튼으로 왼쪽과 오른쪽을 바꿀 수 있고 접을 수도 있다. | `SettingsPanel`, `PageInfoPanel` |
 
@@ -107,7 +107,7 @@
 | PC·MOBILE을 폭으로 나누는 진입 | `Responsive` + 시장 + 화면 (`ResponsiveKoreaGraph`, `ResponsiveSnapshotGraph`) | - |
 | 주소에 쓰는 시장 이름 | `RouteMarket` (`korea`·`japan`·`usa`) | 주소 /map/korea 등 |
 | 좌측 메뉴 | `NavSubBar` | 좌측 메뉴 |
-| 좌측 메뉴의 메뉴(HOME·COMPARE·MAP·GRAPH·CHART·SECTOR·STOCK·ADMIN)는 누르면 해당 페이지로 바로 이동한다. 하위 목록은 두지 않으며, 시장과 어드민 하위 화면은 좌상단 배지 목록에서 고른다. 국가가 없는 HOME·COMPARE에서 다른 메뉴를 누르면 마지막에 보던 시장으로 간다(`lastMarketPath`, `nav.lastMarket`) | `NavSubBar`의 메뉴 목록 | 메뉴 목록 |
+| 좌측 메뉴의 메뉴(HOME·COMPARE·MAP·GRAPH·CHART·CALENDAR·SECTOR·STOCK·ADMIN)는 누르면 해당 페이지로 바로 이동한다. 하위 목록은 두지 않으며, 시장과 어드민 하위 화면은 좌상단 배지 목록에서 고른다. 국가가 없는 HOME·COMPARE에서 다른 메뉴를 누르면 마지막에 보던 시장으로 간다(`lastMarketPath`, `nav.lastMarket`) | `NavSubBar`의 메뉴 목록 | 메뉴 목록 |
 | **좌측 세로 메뉴**(화면 왼쪽 80px 줄, HOME·COMPARE·MAP·GRAPH·CHART·SECTOR·STOCK·ADMIN 아이콘). 맨 위부터 빈자리 없이 시작한다(2026-12-24에 시장 국기를 툴바 시장 배지로 옮기고 그 자리를 채웠다). 아이콘 칸은 높이 56px, 칸 사이 4px(중심 간격 60px)이고 SECTOR 앞만 60px 더 띄운다 | `NavSubBar` | 좌측 세로 메뉴 |
 | 툴바 맨 왼쪽의 현재 시장·화면 이름 배지 (서브 청록색 박스 + 흰 제목 글자. PC 시장 화면(MAP·GRAPH·CHART·SECTOR·STOCK)에서는 배지 윗변 왼쪽에 지금 시장의 국기(높이 9px, 3:2)를 걸친다. 국기는 상단 영역 바로 아래에서 시작해 침범하지 않고, 눌러도 아무 일도 없으며, 공유 이미지·텔레그램 이미지에도 그대로 담는다(실제 MOBILE 화면에는 없음, 2026-12-24 사용자 결정). 한국은 KOREA·KOSPI·KOSDAQ 모두 태극기다. 목록이 열리는 배지(시장 화면·INFO·ADMIN)는 그 위에서 휠을 아래로 굴리면 목록의 다음, 위로 굴리면 이전 항목으로 옮긴다(한 번 굴릴 때 한 칸, 끝에서는 처음으로, 2026-12-29 사용자 결정, `wheelStep.ts`). 배지를 누르면 열리는 PC 목록도 나라 이름 왼쪽에 국기(높이 11px)를 둔다(2026-12-25 사용자 결정). 배지 너비 100px, 꺽쇠가 없는 COMPARE·PROFILE 배지는 꺽쇠 자리를 비우지 않고 글자를 박스 전체의 가운데에 둔다, 2026-12-26 사용자 결정). 시장 배지는 왼쪽 글자 뒤가 아니라 오른쪽 끝에 12px 아래 꺽쇠를 두고 제목 글자는 꺽쇠를 뺀 왼쪽 칸의 가운데에 두며(2026-11-15 사용자 결정, 박스 전체 가운데가 아님), 누르면 아래에 시장 목록이 열린다. 목록은 한국 지도·그래프·섹터·종목에서 KOREA·KOSPI·KOSDAQ(섹터·종목은 KOREA)을 보이고, 특별 회원·관리자는 JAPAN·USA를 더 본다. 목록 창은 `DROPDOWN_PANEL_CLASS`(상단 버튼 드롭다운과 같은 규격)를 쓰고, 고른 줄은 짙은 청록 바탕이다. KOSPI·KOSDAQ은 KOREA 아래 단계라 들여쓰고 `▸`를 붙이며, 특별 회원 전용 JAPAN·USA는 보라 글자(`--sub-purple`)로 구분한다. 일본·미국 화면은 항상 해당 목록을 보인다. 어드민 배지는 MEMBER·STATS·MESSAGE·DEFAULT·BANNER 목록을 연다 | `ToolbarModeText`, `marketMenu.ts`, `MarketFlagIcon`, `marketFlag.ts` | 제목 배지 |
 | 툴바의 날짜·시각·시장 시간대·제외 종목 회색 직사각형. PC의 날짜는 그 위에서 휠을 아래로 굴리면 다음 거래일, 위로 굴리면 이전 거래일로 바로 간다(휴장일은 건너뛰고 최근일에서 멈춘다. 기간을 보는 중에는 하지 않는다, 2026-12-29 사용자 결정, `useDateWheel`) | `ToolbarChip` | 칩 |
@@ -145,7 +145,7 @@
 |---|---|---|
 | 상단 | 로고 · 계정 배지·프로필 · 오른쪽 버튼 4개 | `NavBar`, `NavBarPageActions` |
 | 툴바 | 시장 배지 국기 | `MarketFlagIcon` |
-| 좌측 메뉴 | 메뉴 (HOME·COMPARE·MAP·GRAPH·CHART·SECTOR·STOCK, 관리자는 ADMIN) | `NavSubBar` |
+| 좌측 메뉴 | 메뉴 (HOME·COMPARE·MAP·GRAPH·CHART·CALENDAR·SECTOR·STOCK, 관리자는 ADMIN) | `NavSubBar` |
 | 메인 | 툴바 (메인 영역 맨 윗줄) | `Toolbar` (MAP·GRAPH 페이지가 함께 씀) |
 | 메인 | 기준 날짜 | `MapScreen` 안 |
 | 메인 | 기준 시각 | `PageRefreshButton` |
@@ -261,6 +261,16 @@
 - 출처가 20시 값을 주지 않는 밤(미국 조기 폐장일의 선물)은 점선과 배지를 비운다. 미국 10년물 금리는 출처에 20시 값이 늘 없어 항상 비운다(2026-12-28 사용자 결정).
 - 그 밤의 거래가 아직 시작되지 않은 지표(밤 10시 무렵까지의 미국 10년물 금리)는 차트 자리에 `거래 시작 전`이라고 적고(미국 10년물 금리는 출처가 값을 주기 시작하는 시각을 `22:20부터 데이터 제공`처럼 적는다, 2026-12-28 사용자 결정) 등락률과 배지를 비운 채 전일 값만 보인다(2026-12-26 사용자 결정).
 - 차트 이름은 STATS의 차트 제목과 같은 배지(`FRAME_BADGE_CLASS`)이고 국기·점을 붙이지 않는다(2026-12-26 사용자 결정).
+
+## 주도업종 달력(CALENDAR)
+
+주소는 `/calendar/korea`·`japan`·`taiwan`·`usa`이고 PC 전용이다(2026-12-30 사용자 결정). 코드는 `markets/Calendar.tsx`·`useKoreaCalendar.ts`·`useSnapshotCalendar.ts`(데이터)와 `CalendarScreen.tsx`(화면)다.
+
+- 월~금 다섯 칸이고, 칸마다 날짜·지수(한국은 코스피와 코스닥 둘)·그날 등락률이 높은 대분류 3개를 적는다. 증시 일정은 적지 않는다. 시세가 없는 지난 평일은 `휴장`이고 가장 최근 날은 청록 테두리다.
+- 달력의 테두리는 SECTOR·STOCK 표와 자리·색이 같다. 본문 위에 배지 줄을 두지 않고, 월 고르기는 툴바에 둔다.
+- 분류는 MARKETRY만 쓰고, 제외한 그룹·종목 범위·평균 방식은 그 국가의 GRAPH와 같다. 업종이 아닌 그룹(미분류·신규 상장·신규 편입·거래 정지)은 뺀다(`leadingGroups.ts`).
+- 그룹을 누르면 그 달에 상위에 든 날만 진하게 남고, 툴바에 든 날 수를 적는다. 다시 누르면 풀린다.
+- 날짜마다 그날 종가를 받는다(5분 시세는 쓰지 않는다). 오늘은 종가가 나오기 전까지 지금 시세이고, 프리마켓에는 비워 둔다. 요청은 `requestQueue.ts`가 나누어 보낸다.
 
 ## 네 국가 비교 화면(COMPARE)
 

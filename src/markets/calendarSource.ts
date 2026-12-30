@@ -1,0 +1,21 @@
+import type { MarketDataState, MarketColors } from '@/markets/marketContract'
+import type { GroupRate } from '@/utils/leadingGroups'
+
+export interface CalendarDay {
+  // null이면 아직 받는 중이다.
+  groups: GroupRate[] | null
+  indexes: { name: string; value: number | null }[]
+}
+
+export interface CalendarSource {
+  // 시세가 있는 날만 들어 있다.
+  days: ReadonlyMap<string, CalendarDay>
+  // 가장 최근 시세의 날짜. 이 앞의 평일에 시세가 없으면 휴장이다.
+  liveDate: string | null
+  state: MarketDataState
+  colors: MarketColors
+  isComplete: boolean
+}
+
+// 달력이 시작하는 달. 저장된 시세는 2019년 마지막 거래일부터다.
+export const CALENDAR_FIRST_MONTH = '2020-01'
