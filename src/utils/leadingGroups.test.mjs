@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { leadingGroups, weekdayRows } from './leadingGroups.ts'
+import { calendarRows, leadingGroups } from './leadingGroups.ts'
 
 const item = (changeRate, totalMarketValue = 1) => ({ changeRate, totalMarketValue, marketValueTier: '대형주' })
 const node = (sectorId, sectorName, items) => ({ sectorId, sectorName, items, children: [] })
@@ -17,12 +17,22 @@ test('평균 방식에 따라 값이 다르다', () => {
 })
 
 test('월~금 칸만 만들고 평일이 없는 주는 두지 않는다', () => {
-  const december = weekdayRows('2026-12')
+  const december = calendarRows('2026-12', 5)
   assert.equal(december.length, 5)
   assert.deepEqual(december[0], [null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'])
   assert.deepEqual(december[4], ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', null])
   // 2026년 8월 1일은 토요일이라 첫 줄이 3일부터다.
-  assert.equal(weekdayRows('2026-08')[0][0], '2026-08-03')
+  assert.equal(calendarRows('2026-08', 5)[0][0], '2026-08-03')
   // 2027년 1월 31일은 일요일이다.
-  assert.equal(weekdayRows('2027-01').at(-1)[4], '2027-01-29')
+  assert.equal(calendarRows('2027-01', 5).at(-1)[4], '2027-01-29')
+})
+
+test('일곱 칸이면 일요일이 맨 앞이다', () => {
+  const december = calendarRows('2026-12', 7)
+  assert.deepEqual(december[0], [null, null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'])
+  assert.equal(december[1][0], '2026-12-06')
+  // 2026년 8월은 토요일에 시작해 월요일에 끝나 여섯 줄이다.
+  const august = calendarRows('2026-08', 7)
+  assert.equal(august.length, 6)
+  assert.deepEqual(august[5].slice(0, 3), ['2026-08-30', '2026-08-31', null])
 })

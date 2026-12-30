@@ -26,16 +26,17 @@ export function leadingGroups(tree: HeatmapSectorNode[], excludedIds: ReadonlySe
     .slice(0, LEADING_GROUP_COUNT)
 }
 
-// 월~금 다섯 칸짜리 주 목록. 그 달이 아닌 칸은 null이고, 평일이 하나도 없는 주는 뺀다.
-export function weekdayRows(month: string): (string | null)[][] {
+// 주마다 한 줄인 날짜 칸. 일곱 칸이면 일~토, 다섯 칸이면 월~금이다. 그 달이 아닌 칸은 null이고, 날짜가 하나도 없는 주는 뺀다.
+export function calendarRows(month: string, columns: 5 | 7): (string | null)[][] {
   const [year, monthNumber] = month.split('-').map(Number)
   const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()
   const rows: (string | null)[][] = []
   for (let day = 1; day <= lastDay; day++) {
     const weekday = new Date(Date.UTC(year, monthNumber - 1, day)).getUTCDay()
-    if (weekday === 0 || weekday === 6) continue
-    if (rows.length === 0 || weekday === 1) rows.push([null, null, null, null, null])
-    rows[rows.length - 1][weekday - 1] = `${month}-${String(day).padStart(2, '0')}`
+    const column = columns === 7 ? weekday : weekday - 1
+    if (column < 0 || column >= columns) continue
+    if (rows.length === 0 || column === 0) rows.push(Array.from({ length: columns }, () => null))
+    rows[rows.length - 1][column] = `${month}-${String(day).padStart(2, '0')}`
   }
   return rows
 }
