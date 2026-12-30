@@ -76,7 +76,9 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
     onSelectMonth(next === liveMonth ? null : next)
   }
   const bodyRef = useRef<HTMLDivElement>(null)
-  const { width } = useElementSize(bodyRef, state.status !== 'loading' && state.status !== 'error')
+  const { width, height } = useElementSize(bodyRef, state.status !== 'loading' && state.status !== 'error')
+  // 테두리 2px과 요일 줄 29px을 뺀 높이를 주가 나눠 갖는다. 119px은 날짜 칸의 최소 높이(118px)와 선 1px이다.
+  const weekHeight = (weeks: number) => Math.max(119, (height - 31) / weeks)
   const hasSideRanking = width >= SIDE_RANKING_MIN_WIDTH
   const rows = shownMonth === null ? [] : calendarRows(shownMonth)
   const monthRates = [...days.values()].flatMap(day => day.groups ? [day.groups[depth - 1]] : [])
@@ -135,7 +137,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
                 </div>
               </ScrollArea>
             </div>
-            {totalsProps && hasSideRanking && <CalendarMonthRanking {...totalsProps} rateInk={value => rateColor(value, colorScale)} isLoading={!isComplete} />}
+            {totalsProps && hasSideRanking && <CalendarMonthRanking {...totalsProps} rateInk={value => rateColor(value, colorScale)} isLoading={!isComplete} weekHeight={weekHeight(rows.length)} />}
           </div>
         )}
       </div>

@@ -34,22 +34,25 @@ export function TotalsColumns() {
 }
 
 // 순위 줄. 줄을 누르면 달력에서 그 그룹이 상위에 든 날만 진하게 남는다(2026-12-30 사용자 결정).
-export function TotalsRows({ totals, direction, pickedGroup, onPick, rateText, rateInk, rowClass, indexClass, indexNameClass, groupClass, pickedClass }: Pick<MonthTotalsProps, 'direction' | 'pickedGroup' | 'onPick' | 'rateText' | 'rateInk'> & {
+export function TotalsRows({ totals, direction, pickedGroup, onPick, rateText, rateInk, rowClass, indexClass, indexNameClass, groupClass, pickedClass, rowHeight }: Pick<MonthTotalsProps, 'direction' | 'pickedGroup' | 'onPick' | 'rateText' | 'rateInk'> & {
   totals: readonly MonthTotal[]
   rowClass: string
   indexClass: string
   indexNameClass: string
   groupClass: string
   pickedClass: string
+  // 줄마다 높이를 따로 줄 때만 넘긴다.
+  rowHeight?: (index: number) => number
 }) {
   const groupNames = totals.flatMap(({ name, leadingDays }) => leadingDays === null ? [] : [name])
   return (
     <>
       {groupNames.length === 0 && <p className="py-3 text-center text-ui-muted">{direction === 'up' ? '오른' : '내린'} 그룹이 없습니다.</p>}
-      {totals.map(({ name, value, leadingDays }) => {
+      {totals.map(({ name, value, leadingDays }, index) => {
+        const style = rowHeight && { height: rowHeight(index) }
         // 지수는 GRAPH처럼 초록 이름으로 제 순서에 끼우고 순위를 매기지 않는다. 기준선으로 보이게 옅은 초록 바탕을 깐다(2026-12-30 사용자 결정).
         if (leadingDays === null) return (
-          <div key={name} data-month-index={name} className={`${rowClass} ${indexClass} tabular-nums`}>
+          <div key={name} data-month-index={name} style={style} className={`${rowClass} ${indexClass} tabular-nums`}>
             <span className={`col-start-2 truncate font-semibold ${indexNameClass}`}>{name}</span>
             <b className="text-right" style={{ color: rateInk(value) }}>{rateText(value)}</b>
           </div>
@@ -57,7 +60,7 @@ export function TotalsRows({ totals, direction, pickedGroup, onPick, rateText, r
         // 하루도 3위 안에 든 적이 없으면 달력에서 짚어 줄 날이 없어 누르지 않는다.
         const isPicked = pickedGroup === name
         return (
-          <button key={name} type="button" data-month-total={name} aria-pressed={isPicked} disabled={leadingDays === 0} onClick={() => onPick(isPicked ? null : name)} className={`${rowClass} text-left text-ui-white tabular-nums enabled:cursor-pointer ${groupClass} ${isPicked ? pickedClass : ''}`}>
+          <button key={name} type="button" data-month-total={name} style={style} aria-pressed={isPicked} disabled={leadingDays === 0} onClick={() => onPick(isPicked ? null : name)} className={`${rowClass} text-left text-ui-white tabular-nums enabled:cursor-pointer ${groupClass} ${isPicked ? pickedClass : ''}`}>
             <span className="text-ui-muted">{groupNames.indexOf(name) + 1}</span>
             <span className="truncate font-semibold">{name}</span>
             <b className="text-right" style={{ color: rateInk(value) }}>{rateText(value)}</b>
