@@ -2,15 +2,15 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getActiveBanner, type ActiveBanner } from '@/api/adminBanners'
 import { BannerImage, NoticeBanner } from '@/components/BannerContent'
-import AdBannerSlot, { type AdBannerSize } from '@/components/AdBannerSlot'
+import AdBannerSlot from '@/components/AdBannerSlot'
 
 const SLIDE_DURATION_MS = 450
 
-function bannerContent(banner: ActiveBanner, size: AdBannerSize) {
+function bannerContent(banner: ActiveBanner) {
   return banner.type === 'AD' && banner.imageUrl ? (
     <BannerImage src={banner.imageUrl} title={banner.title ?? '배너'} linkUrl={banner.linkUrl} />
   ) : banner.type === 'NOTICE' ? (
-    <NoticeBanner title={banner.title ?? '공지'} text={banner.text ?? ''} linkUrl={banner.linkUrl} size={size} textScalePercent={banner.textScalePercent} textBold={banner.textBold} />
+    <NoticeBanner title={banner.title ?? '공지'} text={banner.text ?? ''} linkUrl={banner.linkUrl} />
   ) : null
 }
 
@@ -47,12 +47,10 @@ export default function ActiveBannerSlot() {
   if (!banner?.active) return null
   return (
     <AdBannerSlot>
-      {size => (
-        <div className="relative h-full w-full overflow-hidden">
-          {outgoingBanner && <div className="active-banner-slide-out absolute inset-0">{bannerContent(outgoingBanner, size)}</div>}
-          <div className={outgoingBanner ? 'active-banner-slide-in absolute inset-0' : 'h-full w-full'}>{bannerContent(banner, size)}</div>
-        </div>
-      )}
+      <div className="relative h-full w-full overflow-hidden">
+        {outgoingBanner && <div className="active-banner-slide-out absolute inset-0">{bannerContent(outgoingBanner)}</div>}
+        <div className={outgoingBanner ? 'active-banner-slide-in absolute inset-0' : 'h-full w-full'}>{bannerContent(banner)}</div>
+      </div>
     </AdBannerSlot>
   )
 }

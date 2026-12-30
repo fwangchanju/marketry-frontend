@@ -90,7 +90,6 @@ const NAV_ICON_EXTENT: Record<NavIconName, { cx: number; cy: number; size: numbe
   'stock-menu': { cx: 12, cy: 12, size: 17 },
 }
 
-// 광고 배너(AdBannerSlot)가 메뉴에 걸릴 만큼 화면이 좁으면 배너 자리가 html에 data-nav-compact를 달아서 글자 앞 아이콘을 숨기고 메뉴 폭을 줄인다.
 function NavIcon({ icon }: { icon: NavIconName }) {
   const { cx, cy, size, px = NAV_ICON_PX } = NAV_ICON_EXTENT[icon]
   const side = size + 2
@@ -99,7 +98,7 @@ function NavIcon({ icon }: { icon: NavIconName }) {
   return (
     <SettingsSectionIcon
       icon={icon}
-      className={`-translate-y-[1.4px] ${boxClass} [html[data-nav-compact]_&]:hidden`}
+      className={`-translate-y-[1.4px] ${boxClass}`}
       viewBox={`${cx - side / 2} ${cy - side / 2} ${side} ${side}`}
       strokeWidth={(NAV_ICON_STROKE_PX * side) / px}
     />

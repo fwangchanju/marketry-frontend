@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { DROPDOWN_SCROLL_CLASS, DROPDOWN_SNAP_ITEM_CLASS } from '@/components/dropdownStyle'
-import KindBadge, { type BadgeKind } from '@/components/KindBadge'
+import KindBadge from '@/components/KindBadge'
+import { groupLevelKind } from '@/utils/groupLevelKind'
 import { LIST_POPUP_WIDTH_CLASS, POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import PopupStockName from '@/components/PopupStockName'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
@@ -10,7 +11,6 @@ import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { popupRateInk } from '@/utils/popupRateInk'
 import type { StockTotal } from '@/utils/trendLines'
 
-const LEVEL_KINDS: BadgeKind[] = ['대분류', '중분류', '소분류']
 const GAP = 2
 const MARGIN = 8
 
@@ -47,7 +47,7 @@ export default function TrendStocksPopup({ name, level, value, month, stocks, an
   return createPortal(
     <div ref={ref} role="dialog" aria-label={`${name} 종목 누적 등락률`} data-trend-stocks onContextMenu={event => event.preventDefault()} className={`invisible fixed z-[9999] ${LIST_POPUP_WIDTH_CLASS} select-none ${POPUP_FRAME_CLASS} px-2.5 pb-2.5 pt-2`}>
       <div className="flex items-center gap-1.5 text-base font-bold">
-        <KindBadge kind={LEVEL_KINDS[level - 1] ?? '그룹'} />
+        <KindBadge kind={groupLevelKind(level)} />
         <span className="min-w-0 truncate">{name}</span>
         <span className="tabular-nums" style={{ color: inkOf(value) }}>{toPctSigned(value, 1)}</span>
       </div>

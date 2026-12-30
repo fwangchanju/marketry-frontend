@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { useLocation, useNavigate } from 'react-router-dom'
 import BannerPreview from '@/components/BannerPreview'
-import { noticeBannerMetrics } from '@/utils/noticeBannerMetrics'
+import { NOTICE_BANNER_FONT_SIZE, NOTICE_BANNER_LINE_HEIGHT, NOTICE_BANNER_MAX_LINES } from '@/utils/noticeBannerMetrics'
 import { LoadNote, MainLoadError, MainLoading } from '@/components/LoadState'
 import AdminPageFrame from '@/components/AdminPageFrame'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
@@ -57,7 +57,7 @@ function formatTimePart(value: string): string {
   return match?.[1] ?? ''
 }
 
-function DateTimeField({ label, value, disabled, onChange, dateAnimationKey }: { label: string; value: string; disabled: boolean; onChange: (value: string) => void; dateAnimationKey?: number }) {
+function DateTimeField({ label, value, onChange, dateAnimationKey }: { label: string; value: string; onChange: (value: string) => void; dateAnimationKey?: number }) {
   const selectedDate = value.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? null
 
   return (
@@ -66,17 +66,16 @@ function DateTimeField({ label, value, disabled, onChange, dateAnimationKey }: {
         label={label}
         displayValue={formatDatePart(value)}
         selectedDate={selectedDate}
-        disabled={disabled}
         dateAnimationKey={dateAnimationKey}
         onSelect={date => {
-          const nextValue = `${date}T00:00`
+          const nextValue = `${date}T${formatTimePart(value) || '00:00'}`
           onChange(nextValue)
         }}
       />
       <BannerTimePicker
         label={label}
         value={formatTimePart(value)}
-        disabled={disabled || !selectedDate}
+        disabled={!selectedDate}
         onChange={time => {
           const nextValue = `${selectedDate}T${time}`
           onChange(nextValue)
@@ -86,10 +85,14 @@ function DateTimeField({ label, value, disabled, onChange, dateAnimationKey }: {
   )
 }
 
-function formatScheduledAt(value: string): string {
-  // 서버의 LocalDateTime은 시간대가 없는 문자열이므로 KST로 해석한다.
+// 서버의 LocalDateTime은 시간대가 없는 문자열이므로 KST로 해석한다. 읽을 수 없으면 NaN이다.
+function kstTimestamp(value: string): number {
   const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)
-  const date = new Date(hasTimezone ? value : `${value}+09:00`)
+  return Date.parse(hasTimezone ? value : `${value}+09:00`)
+}
+
+function formatScheduledAt(value: string): string {
+  const date = new Date(kstTimestamp(value))
   if (Number.isNaN(date.getTime())) return value
   return new Intl.DateTimeFormat('ko-KR', {
     timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short',
@@ -98,29 +101,21 @@ function formatScheduledAt(value: string): string {
 }
 
 function isScheduledStart(value: string): boolean {
-  const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)
-  const timestamp = Date.parse(hasTimezone ? value : `${value}+09:00`)
-  return Number.isFinite(timestamp) && timestamp > Date.now()
+  return kstTimestamp(value) > Date.now()
 }
 
 function scheduleValidationMessage(startsAt: string, endsAt: string): string {
-  const parse = (value: string) => {
-    const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)
-    const timestamp = Date.parse(hasTimezone ? value : `${value}+09:00`)
-    return Number.isFinite(timestamp) ? timestamp : null
-  }
-  const start = parse(startsAt)
-  const end = parse(endsAt)
-  if (start === null || end === null) return '게시 시작·종료 시각을 확인해 주세요.'
+  const start = kstTimestamp(startsAt)
+  const end = kstTimestamp(endsAt)
+  if (Number.isNaN(start) || Number.isNaN(end)) return '게시 시작·종료 시각을 확인해 주세요.'
   if (end <= start) return '종료 시각은 시작 시각보다 뒤여야 합니다.'
   if (end <= Date.now()) return '종료 시각은 현재 시각보다 뒤여야 합니다.'
   return ''
 }
 
 function formatStartCountdown(value: string): string {
-  const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)
-  const timestamp = Date.parse(hasTimezone ? value : `${value}+09:00`)
-  if (!Number.isFinite(timestamp) || timestamp <= Date.now()) return ''
+  const timestamp = kstTimestamp(value)
+  if (Number.isNaN(timestamp) || timestamp <= Date.now()) return ''
   const remaining = timestamp - Date.now()
   if (remaining >= 86_400_000) return `${Math.ceil(remaining / 86_400_000)}일 뒤`
   const hours = Math.max(1, Math.ceil(remaining / 3_600_000))
@@ -130,25 +125,18 @@ function formatStartCountdown(value: string): string {
 function compareCampaignEndAtLatestFirst(a: BannerCampaign, b: BannerCampaign): number {
   const timestamp = (value: string | null) => {
     if (!value) return Number.NEGATIVE_INFINITY
-    const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)
-    const parsed = Date.parse(hasTimezone ? value : `${value}+09:00`)
+    const parsed = kstTimestamp(value)
     return Number.isNaN(parsed) ? Number.NEGATIVE_INFINITY : parsed
   }
   return timestamp(b.endsAt) - timestamp(a.endsAt)
 }
 
-function fitsNoticeBanner(text: string, textScalePercent = 100, textBold = false, sourceBody?: HTMLElement): boolean {
+function fitsNoticeBanner(text: string): boolean {
   if (!text) return true
-  const body = sourceBody ?? document.querySelector<HTMLElement>('[data-banner-draft-preview] [data-banner-text-body]') ?? document.querySelector<HTMLElement>('[data-ad-banner-slot] [data-banner-text-body]')
-  const bannerSlot = body?.closest<HTMLElement>('[data-ad-banner-slot]') ?? (sourceBody ? null : document.querySelector<HTMLElement>('[data-ad-banner-slot]'))
-  if (!body || (!bannerSlot && !sourceBody)) return true
+  const body = document.querySelector<HTMLElement>('[data-banner-draft-preview] [data-banner-text-body]') ?? document.querySelector<HTMLElement>('[data-ad-banner-slot] [data-banner-text-body]')
+  if (!body) return true
 
   const bodyStyle = getComputedStyle(body)
-  // 목록 미리보기는 실제 배너 자리 밖에 있지만 항상 728×90 규격으로 그린다.
-  const bannerHeight = Number(bannerSlot?.dataset.adBannerSlot?.split('x')[1] ?? 90)
-  const { fontSize, lineHeight, maxLines } = noticeBannerMetrics(bannerHeight, textScalePercent)
-  if (!maxLines || !lineHeight) return true
-
   const measure = document.createElement('p')
   // A zero-width sentinel makes a trailing newline occupy the blank line the textarea would create.
   measure.textContent = `${text}\u200b`
@@ -161,10 +149,10 @@ function fitsNoticeBanner(text: string, textScalePercent = 100, textBold = false
     margin: '0',
     overflow: 'visible',
     fontFamily: bodyStyle.fontFamily,
-    fontSize: `${fontSize}px`,
-    fontWeight: textBold ? '700' : '400',
+    fontSize: `${NOTICE_BANNER_FONT_SIZE}px`,
+    fontWeight: '400',
     fontStyle: bodyStyle.fontStyle,
-    lineHeight: `${lineHeight}px`,
+    lineHeight: `${NOTICE_BANNER_LINE_HEIGHT}px`,
     letterSpacing: bodyStyle.letterSpacing,
     whiteSpace: bodyStyle.whiteSpace,
     wordBreak: bodyStyle.wordBreak,
@@ -174,7 +162,7 @@ function fitsNoticeBanner(text: string, textScalePercent = 100, textBold = false
   })
   document.body.append(measure)
   const renderedSize = measure.getBoundingClientRect()
-  const fitsVisibleArea = renderedSize.height <= maxLines * lineHeight + 0.5 && measure.scrollWidth <= measure.clientWidth + 1
+  const fitsVisibleArea = renderedSize.height <= NOTICE_BANNER_MAX_LINES * NOTICE_BANNER_LINE_HEIGHT + 0.5 && measure.scrollWidth <= measure.clientWidth + 1
   measure.remove()
   return fitsVisibleArea
 }
@@ -201,7 +189,7 @@ function truncateNoticeTitle(title: string, width: number, font: string): string
 }
 
 function initialDraft(): BannerDraftInput {
-  return { id: null, type: 'NOTICE', title: '', text: '', textScalePercent: 100, textBold: false, linkUrl: 'https://', startsAt: kstInputValue(), endsAt: '', file: null }
+  return { id: null, type: 'NOTICE', title: '', text: '', linkUrl: 'https://', startsAt: kstInputValue(), endsAt: '', file: null }
 }
 
 function normalizeBannerLink(value: string): string {
@@ -215,7 +203,7 @@ function campaignImageUrl(campaign: BannerCampaign) {
   return adminBannerImageUrl(campaign.id, campaign.updatedAt)
 }
 
-interface BannerTextMetrics { width: number; titleWidth: number; titleFont: string; fontSize: number; lineHeight: number; maxLines: number; inputHeight: number }
+interface BannerTextMetrics { width: number; titleWidth: number; titleFont: string; fontSize: number; lineHeight: number; inputHeight: number }
 
 function BannerDraftSlot({ draft, savedCampaign, onMetricsChange }: { draft: BannerDraftInput; savedCampaign?: BannerCampaign; onMetricsChange: (metrics: BannerTextMetrics) => void }) {
   const previewSlotRef = useRef<HTMLDivElement>(null)
@@ -231,9 +219,7 @@ function BannerDraftSlot({ draft, savedCampaign, onMetricsChange }: { draft: Ban
     const updateMetrics = () => {
       const titleStyle = title ? getComputedStyle(title) : null
       const bodyStyle = textBody ? getComputedStyle(textBody) : null
-      const bannerHeight = Number(bannerSlot?.dataset.adBannerSlot?.split('x')[1] ?? 90)
       const lineHeight = Number.parseFloat(bodyStyle?.lineHeight ?? '15')
-      const maxLines = Number(textBody?.dataset.bannerMaxLines ?? noticeBannerMetrics(bannerHeight).maxLines)
       onMetricsChange({
         width: textArea.getBoundingClientRect().width,
         // 제목은 공지 배지와 한 줄에 가운데로 놓여 글자만큼만 넓다. 쓸 수 있는 폭은 그 줄 폭 - 배지 - 간격이다.
@@ -248,9 +234,8 @@ function BannerDraftSlot({ draft, savedCampaign, onMetricsChange }: { draft: Ban
         titleFont: titleStyle ? `${titleStyle.fontWeight} ${titleStyle.fontSize} ${titleStyle.fontFamily}` : '700 14px sans-serif',
         fontSize: Number.parseFloat(bodyStyle?.fontSize ?? '12'),
         lineHeight,
-        maxLines,
         // Fit the textarea to the rows the live banner preview can display, including padding and border.
-        inputHeight: Math.ceil(maxLines * lineHeight + 14),
+        inputHeight: Math.ceil(NOTICE_BANNER_MAX_LINES * lineHeight + 14),
       })
     }
     updateMetrics()
@@ -259,10 +244,10 @@ function BannerDraftSlot({ draft, savedCampaign, onMetricsChange }: { draft: Ban
     if (title) observer.observe(title)
     if (textBody) observer.observe(textBody)
     return () => observer.disconnect()
-  }, [draft.type, draft.textScalePercent, onMetricsChange])
+  }, [draft.type, onMetricsChange])
   return (
-    <div ref={previewSlotRef} aria-hidden="true" inert data-ad-banner-slot="728x90" data-banner-draft-preview="" className="pointer-events-none fixed left-[-10000px] top-0 h-[90px] w-[728px] overflow-hidden">
-      <BannerPreview type={draft.type} title={draft.title} text={draft.text} linkUrl={normalizeBannerLink(draft.linkUrl) || null} imageUrl={imageUrl} size={{ width: 728, height: 90 }} textScalePercent={draft.textScalePercent} textBold={draft.textBold} emptyMessage="이미지를 선택해 주세요." className="border-0 bg-transparent" framed={false} />
+    <div ref={previewSlotRef} aria-hidden="true" inert data-ad-banner-slot="" data-banner-draft-preview="" className="pointer-events-none fixed left-[-10000px] top-0 h-[90px] w-[728px] overflow-hidden">
+      <BannerPreview type={draft.type} title={draft.title} text={draft.text} linkUrl={normalizeBannerLink(draft.linkUrl) || null} imageUrl={imageUrl} emptyMessage="이미지를 선택해 주세요." className="border-0 bg-transparent" framed={false} />
     </div>
   )
 }
@@ -288,8 +273,6 @@ function BannerEditorPreviews({ draft, campaign }: { draft: BannerDraftInput; ca
         text={draft.text}
         linkUrl={normalizeBannerLink(draft.linkUrl) || null}
         imageUrl={draftImage?.file === draft.file ? draftImage.url : campaign?.hasImage ? campaignImageUrl(campaign) : null}
-        textScalePercent={draft.textScalePercent}
-        textBold={draft.textBold}
         emptyMessage="이미지를 선택해 주세요."
       />
     </div>
@@ -303,7 +286,7 @@ export default function AdminBannerPage() {
   const isAdmin = isAdminSession(session)
   const [activeType, setActiveType] = useState<BannerDraftInput['type']>('NOTICE')
   const [showCampaignList, setShowCampaignList] = useState(() => (location.state as { bannerCampaignView?: string } | null)?.bannerCampaignView !== 'editor')
-  const [bannerTextMetrics, setBannerTextMetrics] = useState<BannerTextMetrics>({ width: 640, titleWidth: 600, titleFont: '700 14px sans-serif', fontSize: 12, lineHeight: 15, maxLines: 4, inputHeight: 74 })
+  const [bannerTextMetrics, setBannerTextMetrics] = useState<BannerTextMetrics>({ width: 640, titleWidth: 600, titleFont: '700 14px sans-serif', fontSize: 12, lineHeight: 15, inputHeight: 74 })
   const [endDatePresetGeneration, setEndDatePresetGeneration] = useState(0)
   const [rotationDraft, setRotationDraft] = useState<number | null>(null)
   const bannerFileInputRef = useRef<HTMLInputElement>(null)
@@ -353,7 +336,6 @@ export default function AdminBannerPage() {
   const savedCampaign = savedCampaigns[activeType]
   const listedCampaign = useMemo(() => campaigns.data?.find(item => item.id === draft.id), [campaigns.data, draft.id])
   const selectedCampaign = listedCampaign ?? savedCampaign
-  const canEdit = true
   const isDirty = !isDraftSaved
   const isDraftValid = Boolean(draft.title.trim() && draft.startsAt && !scheduleError && (draft.type === 'NOTICE' ? draft.text.trim() : draft.file || savedCampaign?.hasImage))
   const saveButtonLabel = selectedCampaign?.status === 'LIVE' || selectedCampaign?.status === 'SCHEDULED'
@@ -486,12 +468,12 @@ export default function AdminBannerPage() {
     setEditedFlags(value => ({ ...value, [activeType]: true }))
   }
   const handleSave = async () => {
-    if (!canEdit || saveMutation.isPending) return
+    if (saveMutation.isPending) return
     if (scheduleError) {
       void appAlert(scheduleError, { title: '게시 일정 확인' })
       return
     }
-    if (activeType === 'NOTICE' && !fitsNoticeBanner(draft.text, draft.textScalePercent, draft.textBold)) {
+    if (activeType === 'NOTICE' && !fitsNoticeBanner(draft.text)) {
       setNoticeLimitMessage('현재 내용이 배너 표시 한도를 넘습니다. 내용을 줄인 뒤 저장해 주세요.')
       return
     }
@@ -519,8 +501,6 @@ export default function AdminBannerPage() {
       type: item.type,
       title: item.title,
       text: item.text ?? '',
-      textScalePercent: item.textScalePercent,
-      textBold: item.textBold,
       linkUrl: item.linkUrl ?? 'https://',
       startsAt,
       endsAt: prepareForRepublish ? addDaysToDateTime(startsAt, 30) : inputDateTime(item.endsAt ?? ''),
@@ -631,7 +611,7 @@ export default function AdminBannerPage() {
               <span className="tabular-nums text-ui-muted">{item.status === 'DRAFT' ? '게시 기간: 미정' : `게시 기간: ${formatScheduledAt(item.startsAt)} ~ ${item.endsAt ? formatScheduledAt(item.endsAt) : '종료 없음'}`}</span>
             </div>
             <span aria-hidden="true" className="mx-auto flex h-[90px] w-full max-w-[728px] items-center justify-center overflow-hidden">
-              <BannerPreview type={item.type} title={item.title} text={item.text ?? ''} linkUrl={item.linkUrl} imageUrl={item.hasImage ? campaignImageUrl(item) : null} textScalePercent={item.textScalePercent} textBold={item.textBold} />
+              <BannerPreview type={item.type} title={item.title} text={item.text ?? ''} linkUrl={item.linkUrl} imageUrl={item.hasImage ? campaignImageUrl(item) : null} />
             </span>
           </button>
         ))}
@@ -734,7 +714,6 @@ export default function AdminBannerPage() {
                   <button type="button" aria-pressed={isNewAd} onClick={() => openType('AD')} className={`settings-choice-hover ${SETTINGS_ACTION_CLASS} px-2 ${isNewAd ? 'bg-brand-surface' : ''}`}>이미지</button>
                 </div>
               </div>
-              {!canEdit && isEditingCampaign && <p className="mt-2 mb-0 text-sm text-ui-muted">확인 전용</p>}
             </header>
           )}
           </article>
@@ -764,7 +743,7 @@ export default function AdminBannerPage() {
               </div>
               <div className="grid grid-cols-1 items-center gap-2 py-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
                 <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">제목</span>
-                <input aria-label="배너 제목" placeholder="제목을 입력해 주세요." maxLength={100} disabled={!canEdit} value={draft.title} onChange={event => {
+                <input aria-label="배너 제목" placeholder="제목을 입력해 주세요." maxLength={100} value={draft.title} onChange={event => {
                   const nextTitle = event.currentTarget.value
                   if ((event.nativeEvent as InputEvent).isComposing) {
                     changeDraft({ title: nextTitle })
@@ -783,17 +762,17 @@ export default function AdminBannerPage() {
                 <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">{activeType === 'NOTICE' ? '내용' : '이미지'}</span>
                 {activeType === 'NOTICE' ? (
                   <div className="flex w-full flex-col gap-3">
-                      <textarea aria-label="내용" placeholder="내용을 입력해 주세요." maxLength={200} disabled={!canEdit} value={draft.text} onKeyDown={event => {
+                      <textarea aria-label="내용" placeholder="내용을 입력해 주세요." maxLength={200} value={draft.text} onKeyDown={event => {
                         if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
                         const { value, selectionStart, selectionEnd } = event.currentTarget
                         const nextText = `${value.slice(0, selectionStart)}\n${value.slice(selectionEnd)}`
-                        if (!fitsNoticeBanner(nextText, draft.textScalePercent, draft.textBold)) {
+                        if (!fitsNoticeBanner(nextText)) {
                           event.preventDefault()
                           setNoticeLimitMessage('현재 배너에 표시할 수 있는 분량을 모두 입력했습니다.')
                         }
                       }} onChange={event => {
                         const nextText = event.currentTarget.value
-                        if (fitsNoticeBanner(nextText, draft.textScalePercent, draft.textBold)) {
+                        if (fitsNoticeBanner(nextText)) {
                           changeDraft({ text: nextText })
                           setNoticeLimitMessage('')
                         } else if (nextText.length < draft.text.length) {
@@ -811,9 +790,9 @@ export default function AdminBannerPage() {
                       <label className={`flex h-[25px] w-fit cursor-pointer items-center justify-center gap-1.5 border-0 bg-[var(--ui-control)] px-2 text-[13px]/4 font-medium text-ui-white settings-chip-hover has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-35 ${draft.file ? 'rounded-l-[4px] rounded-r-none' : 'rounded-[4px]'}`}>
                         <UploadIcon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.8} />
                         <span className="whitespace-nowrap">{draft.file?.name ?? (savedCampaign?.hasImage ? '이미지 교체' : '배너 이미지 선택')}</span>
-                        <input ref={bannerFileInputRef} type="file" accept="image/png,image/jpeg" disabled={!canEdit} onChange={event => handlePickFile(event.target.files?.[0])} className="sr-only" />
+                        <input ref={bannerFileInputRef} type="file" accept="image/png,image/jpeg" onChange={event => handlePickFile(event.target.files?.[0])} className="sr-only" />
                       </label>
-                      {draft.file && <button type="button" aria-label="선택한 배너 이미지 제거" disabled={!canEdit} onClick={() => {
+                      {draft.file && <button type="button" aria-label="선택한 배너 이미지 제거" onClick={() => {
                         changeDraft({ file: null })
                         if (bannerFileInputRef.current) bannerFileInputRef.current.value = ''
                       }} className="flex h-[25px] w-6 shrink-0 items-center justify-center rounded-r-[4px] border-0 bg-[var(--ui-control)] pr-1 text-ui-white settings-chip-hover disabled:cursor-not-allowed disabled:opacity-35"><CloseIcon aria-hidden="true" className="h-3.5 w-3.5" /></button>}
@@ -824,7 +803,7 @@ export default function AdminBannerPage() {
               <div className="grid grid-cols-1 gap-2 border-t border-ui-border py-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
                 <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">연결 <span className="font-normal text-ui-muted">(선택)</span></span>
                 <div className="flex min-w-0 flex-col gap-1">
-                  <input aria-label="연결 (선택)" disabled={!canEdit} value={draft.linkUrl} onChange={event => changeDraft({ linkUrl: event.target.value })} className={`${INPUT_CLASS} w-full`} onBlur={event => {
+                  <input aria-label="연결 (선택)" value={draft.linkUrl} onChange={event => changeDraft({ linkUrl: event.target.value })} className={`${INPUT_CLASS} w-full`} onBlur={event => {
                     const normalized = normalizeBannerLink(event.target.value) || 'https://'
                     if (normalized !== draft.linkUrl) changeDraft({ linkUrl: normalized })
                   }} />
@@ -833,11 +812,11 @@ export default function AdminBannerPage() {
               </div>
               <div className="grid grid-cols-1 items-center gap-2 border-t border-ui-border py-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
                 <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">시작</span>
-                <DateTimeField label="교체 시작" disabled={!canEdit} value={draft.startsAt} onChange={startsAt => changeDraft({ startsAt })} key={`${draftGeneration}-${activeType}-${draft.id ?? 'new'}-starts`} />
+                <DateTimeField label="교체 시작" value={draft.startsAt} onChange={startsAt => changeDraft({ startsAt })} key={`${draftGeneration}-${activeType}-${draft.id ?? 'new'}-starts`} />
               </div>
               <div className="grid grid-cols-1 items-center gap-2 border-t border-ui-border py-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
                 <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">종료</span>
-                <DateTimeField label="교체 종료" disabled={!canEdit} value={displayedEndAt} onChange={endsAt => changeDraft({ endsAt })} dateAnimationKey={endDatePresetGeneration} key={`${draftGeneration}-${activeType}-${draft.id ?? 'new'}-ends`} />
+                <DateTimeField label="교체 종료" value={displayedEndAt} onChange={endsAt => changeDraft({ endsAt })} dateAnimationKey={endDatePresetGeneration} key={`${draftGeneration}-${activeType}-${draft.id ?? 'new'}-ends`} />
               </div>
               <div className="grid grid-cols-1 items-center gap-2 border-t border-ui-border pb-3 pt-3 sm:grid-cols-[88px_minmax(0,1fr)] sm:gap-4">
                 <span className="flex h-[25px] items-center text-[15px]/[22px] font-medium text-ui-white">기간</span>
@@ -846,7 +825,7 @@ export default function AdminBannerPage() {
                       <button
                         key={preset.key}
                         type="button"
-                        disabled={!canEdit || !preset.value || saveMutation.isPending}
+                        disabled={!preset.value || saveMutation.isPending}
                         aria-pressed={selectedEndPreset === preset.key}
                         onClick={() => {
                           if (preset.value) {
@@ -863,7 +842,7 @@ export default function AdminBannerPage() {
               </div>
               {scheduleError && <p role="alert" className="m-0 border-t border-ui-border py-2 text-sm leading-5 text-status-error-text sm:ml-[104px]">{scheduleError}</p>}
               <div className="mt-0 flex flex-wrap items-center justify-between gap-2 border-t border-ui-border pb-3 pt-3">
-                <button type="button" disabled={!canEdit || !isDraftValid || saveMutation.isPending || !isDirty} onClick={() => { void handleSave() }} className={`${EDITOR_ACTION_CLASS} bg-brand-surface hover:bg-brand-surface-hover focus-visible:outline-brand`}>{saveButtonLabel}</button>
+                <button type="button" disabled={!isDraftValid || saveMutation.isPending || !isDirty} onClick={() => { void handleSave() }} className={`${EDITOR_ACTION_CLASS} bg-brand-surface hover:bg-brand-surface-hover focus-visible:outline-brand`}>{saveButtonLabel}</button>
                 {draft.id && selectedCampaign?.status === 'SCHEDULED' && <button type="button" disabled={isMutating || isDirty} onClick={() => void handleCancelScheduled()} className={`${EDITOR_ACTION_CLASS} bg-[var(--ui-control)] font-medium hover:bg-ui-control-hover focus-visible:outline-brand`}>예약 취소</button>}
                 {draft.id && selectedCampaign?.status === 'LIVE' && <button type="button" disabled={isMutating || isDirty} onClick={() => void handleEnd()} className={`${EDITOR_ACTION_CLASS} ${DANGER_BG_CLASS} font-medium ${DANGER_HOVER_CLASS} ${DANGER_OUTLINE_CLASS}`}>종료</button>}
                 {draft.id && selectedCampaign?.status === 'ENDED' && <button type="button" disabled={isMutating} onClick={() => void handleDelete()} className={`${EDITOR_ACTION_CLASS} ${DANGER_BG_CLASS} font-medium ${DANGER_HOVER_CLASS} ${DANGER_OUTLINE_CLASS}`}>삭제</button>}

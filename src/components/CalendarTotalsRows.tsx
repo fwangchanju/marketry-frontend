@@ -1,8 +1,8 @@
-import KindBadge, { type BadgeKind } from '@/components/KindBadge'
+import KindBadge from '@/components/KindBadge'
+import { groupLevelKind } from '@/utils/groupLevelKind'
 import type { GroupRate, MonthTotal, RateDirection } from '@/utils/leadingGroups'
 
 // 월간 순위의 제목 줄과 순위 줄. 달력 옆 순위(CalendarMonthRanking)와 트로피 창(CalendarMonthTotals)이 같이 쓴다.
-const LEVEL_KINDS: BadgeKind[] = ['대분류', '중분류', '소분류']
 
 export interface MonthTotalsProps {
   month: string
@@ -25,7 +25,7 @@ export interface MonthTotalsProps {
 export function TotalsHeader({ depth, title, dayCount, className }: { depth: number; title: string; dayCount: number | null; className: string }) {
   return (
     <div className={className}>
-      <span className="col-span-2 flex items-center gap-1.5 whitespace-nowrap"><KindBadge kind={LEVEL_KINDS[depth - 1]} /><b>{title}</b></span>
+      <span className="col-span-2 flex items-center gap-1.5 whitespace-nowrap"><KindBadge kind={groupLevelKind(depth)} /><b>{title}</b></span>
       {dayCount !== null && (
         <>
           {/* 숫자는 오른쪽에 맞추고 이름은 두 자리 등락률(+12.3%)의 가운데에 놓는다. 왼쪽 여백 8px은 칸과 숫자의 폭 차이다. */}
