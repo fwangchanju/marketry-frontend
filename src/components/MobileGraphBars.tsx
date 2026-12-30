@@ -18,7 +18,7 @@ export interface MobileGraphItem {
   onSelect?: () => void
 }
 
-// PC SUMMARY의 가로 순위 막대처럼 절댓값을 길이로, 부호는 숫자와 색으로 표시한다.
+// PC GRAPH의 가로 막대처럼 절댓값을 길이로, 부호는 숫자와 색으로 표시한다.
 // flowSlotCount가 있으면 막대 대신 하루 흐름 선과 등락률 배지를 그린다. 이름·줄 순서·줄 높이는 같다.
 export default function MobileGraphBars({ items, flowSlotCount = null, colorScale, highlightColor }: {
   items: MobileGraphItem[]

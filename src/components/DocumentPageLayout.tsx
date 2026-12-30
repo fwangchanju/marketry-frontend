@@ -24,7 +24,7 @@ export default function DocumentPageLayout({ title, heading, children, panelIcon
       panel={({ isOpen, isOnLeft }) => <PageInfoPanel isOpen={isOpen} isOnLeft={isOnLeft} title="Info" tabLabel={title} description={panelDescription} icon={panelIcon} />}
     >
       <Toolbar>
-        <ToolbarModeText page="INFO" label={title} showChevron={isInfoTitle} menu={isInfoTitle ? infoMenu(title) : undefined} />
+        <ToolbarModeText label={title} showChevron={isInfoTitle} menu={isInfoTitle ? infoMenu(title) : undefined} />
       </Toolbar>
       {/* 공통 바깥 프레임 안에서 InfoDocument의 제목·구획·정보 행 양식을 사용한다. */}
       <PageMainFrame borderless

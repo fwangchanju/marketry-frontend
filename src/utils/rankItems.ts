@@ -9,7 +9,6 @@ export interface RankColumnItem {
 
 export interface RankColumnsChart {
   rankedItems: RankColumnItem[]
-  axisMax: number
 }
 
 // 지수 참조 막대의 key(GraphScreen이 정한다) → 시장

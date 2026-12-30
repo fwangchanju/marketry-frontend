@@ -15,8 +15,7 @@ import { CHART_MARKET_OF } from '@/utils/chartRoute'
 import { MapReplayBar, MapReplayButton } from '@/components/MapReplayControl'
 
 // 툴바 내용 — PC와 MOBILE, 화면과 캡처, 모든 시장이 같은 것을 쓴다. 오른쪽(분류 배지)은 있을 때만 그린다.
-export default function MarketToolbar({ page, market, menu, right, leadingIcon = null }: {
-  page: 'GRAPH' | 'MAP'
+export default function MarketToolbar({ market, menu, right, leadingIcon = null }: {
   market: Pick<MarketScreenData, 'id' | 'label' | 'period' | 'session' | 'refresh'>
   menu: ReturnType<typeof marketMenu>
   right: ReactNode | null
@@ -47,7 +46,7 @@ export default function MarketToolbar({ page, market, menu, right, leadingIcon =
   return (
     <>
       <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
-        <ToolbarModeText page={page} label={label} showChevron menu={menu} />
+        <ToolbarModeText label={label} showChevron menu={menu} />
         <ToolbarChip bare tone={period.isPast ? 'text-[var(--brand)]' : 'text-ui-white'}>{period.picker}</ToolbarChip>
         {period.isPast && (
           <ToolbarChip bare>

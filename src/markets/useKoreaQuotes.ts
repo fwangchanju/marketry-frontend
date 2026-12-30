@@ -37,7 +37,7 @@ export function useKoreaQuotes({ market, source, isWaitingForSession, needsTree,
   needsTree: boolean
   allowChangeRateMode: boolean
   readOnly: boolean
-  // PC MAP·GRAPH에서만 하루 재생을 연다(SUMMARY·MOBILE·텔레그램 캡처는 쓰지 않는다).
+  // PC MAP·GRAPH의 하루 재생과 GRAPH·COMPARE·MOBILE GRAPH의 하루 흐름 선에 켠다(텔레그램 캡처는 끈다).
   allowReplay: boolean
   // GRAPH: K-STOCK(합친 지도) 응답에는 지수가 없어, 재생 시각마다 코스피·코스닥 지도를 함께 받아 지수 막대를 움직인다.
   replayIndexes: boolean

@@ -5,7 +5,7 @@ import { snapshotMarketInfo, type SnapshotMarket } from '@/utils/markets'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
 import type { MarketPanel } from './marketContract'
 
-// 시장이 넘긴 MarketPanel을 설정창 속성으로 바꾼다. MAP·GRAPH·SUMMARY 화면이 같이 쓴다.
+// 시장이 넘긴 MarketPanel을 설정창 속성으로 바꾼다. MAP·GRAPH 화면이 같이 쓴다.
 export function settingsPanelPropsOf(panel: MarketPanel): Pick<ComponentProps<typeof SettingsPanel>, 'onlyTaxonomy' | 'alsoTaxonomies' | 'withoutMiddle' | 'onSelectTaxonomy' | 'snapshotTime' | 'draftKeyMap' | 'tabStorageName'> {
   return {
     onlyTaxonomy: panel.modeLimit?.only,

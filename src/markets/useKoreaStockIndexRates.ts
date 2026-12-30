@@ -63,7 +63,7 @@ export function useKoreaStockIndexRates({ snapshotTime, available, regular, enab
     staleTime: Infinity,
     queryFn: async () => {
       const base = range!
-      // 기준 지수값은 날짜별 지수 기록(SUMMARY 지수 막대와 같은 조회)에서 가져온다. 지도 조회의 지수값은 2026년 중반 이후 날짜에만 있어
+      // 기준 지수값은 날짜별 지수 기록(GRAPH 지수 막대와 같은 조회)에서 가져온다. 지도 조회의 지수값은 2026년 중반 이후 날짜에만 있어
       // YTD처럼 긴 기간의 기준일에는 비어 있었다(2026-12-20 제보).
       const baseDate = base.baseSnapshotTime.slice(0, 10)
       const [endResponses, historyRows] = await Promise.all([
@@ -74,7 +74,7 @@ export function useKoreaStockIndexRates({ snapshotTime, available, regular, enab
       for (const market of INDEX_MARKETS) {
         const row = historyRows.find(candidate => candidate.market === market && candidate.snapshotTime.slice(0, 10) === baseDate)
         if (!row) continue
-        // 'close'는 기준일 종가(지수값), 'previousClose'는 시작일의 전일 종가(앞선 거래일이 없을 때의 대비책) — 종목 기간 등락률·SUMMARY 막대와 같다.
+        // 'close'는 기준일 종가(지수값), 'previousClose'는 시작일의 전일 종가(앞선 거래일이 없을 때의 대비책) — 종목 기간 등락률·GRAPH 지수 막대와 같다.
         baseValueByMarket.set(market, base.baseKind === 'close' ? row.indexValue : row.indexValue - row.changeValue)
       }
       // 종료 지수값은 같은 시각 지도 조회 값을 쓰고, 없으면(지수값이 없던 옛 날짜) 그날 날짜별 지수 기록의 종가를 쓴다.

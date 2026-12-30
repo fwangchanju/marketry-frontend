@@ -17,7 +17,7 @@ import { metricPageFromPath, reportClientMetric } from './utils/clientMetrics'
 import { adminAiTag } from './utils/adminAiVisit'
 import { isVisitIgnored } from './utils/visitIgnore'
 
-// 화면별로 코드를 나눠 받는다. 모바일 SUMMARY·지도는 첫 화면이라 바로 번들에 두고,
+// 화면별로 코드를 나눠 받는다. 모바일 첫 화면·지도·그래프는 바로 번들에 두고,
 // PC 전용·관리자·글 페이지는 해당 주소를 열 때만 내려받는다.
 const Home = lazy(() => import('./markets/Home'))
 const KoreaMap = lazy(() => import('./markets/KoreaMap'))
@@ -128,7 +128,7 @@ function ResponsiveSnapshotGraph({ market }: { market: SnapshotMarket }) {
   return useIsNarrowScreen() ? <SnapshotMobile key={market} market={market} /> : <SnapshotGraph key={market} market={market} />
 }
 
-// 모바일(폭 768px 이하, 769px 미만)에서는 SUMMARY·지도(모바일 요약 화면)와 글 페이지만 열고, 그 밖의 PC 전용 화면은 안내만 보여 준다.
+// 모바일(폭 768px 이하, 769px 미만)에서는 첫 화면·지도·그래프·종목 차트와 글 페이지만 열고, 그 밖의 PC 전용 화면은 안내만 보여 준다.
 // 글 페이지(/info 아래의 가이드·개인정보처리방침·데이터·약관·문의)는 모바일 틀(MobileDocumentShell)이 있어 모바일에서도 열린다.
 function isMobileOpenPath(pathname: string) {
   // 종목 차트 화면(/chart/…)은 MOBILE 지도에서도 여는 화면이라 MOBILE에서 연다.
@@ -145,7 +145,7 @@ function ResponsiveHome() {
   return useIsNarrowScreen() ? <MobileSummaryPage /> : <Home />
 }
 
-// MOBILE용 지도·그래프 화면은 한국만 있다. 일본·미국 지도·그래프는 PC 화면뿐이라 MOBILE에서는 안내만 보여 준다(2026-11-19).
+// MOBILE에서 여는 한국 지도·그래프 주소. 일본·대만·미국은 아래 isMobileMarketPath가 정한다.
 // 옛 주소(/map/kospi·/map/kosdaq 등)는 한국 주소로 옮겨 가므로 MOBILE에서도 열어 둔다.
 function isMobileKoreaPath(pathname: string, base: '/map' | '/graph') {
   return pathname === base || pathname === `${base}/korea` || pathname.startsWith(`${base}/korea/`) || pathname === `${base}/kospi` || pathname === `${base}/kosdaq`

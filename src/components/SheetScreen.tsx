@@ -123,7 +123,7 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
     >
       <div className="main-toolbar mt-[3px] mb-[8px] flex h-7 w-full shrink-0 items-center justify-between bg-ui-background/70 text-sm font-bold text-ui-white">
         <div className="flex h-full shrink-0 items-center gap-2">
-          <ToolbarModeText page={page} label={label} showChevron menu={menu} />
+          <ToolbarModeText label={label} showChevron menu={menu} />
         </div>
         {/* 검색창(과 필터 초기화) — 표가 이 자리에 그린다. 돋보기 없이 왼쪽에 검색창을 늘 펼쳐 둔다(2026-12-23 사용자 결정). */}
         <ToolbarSearchSlot ref={setToolbar} />
