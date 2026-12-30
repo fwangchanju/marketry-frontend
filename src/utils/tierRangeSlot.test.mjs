@@ -20,7 +20,7 @@ test('2번 범위와 번호는 국가·모드마다 따로 저장하고 1번의 
   }
 })
 
-test('해외 2번의 처음 범위는 101위부터 500위까지다', () => {
+test('해외 2번의 처음 범위는 301위부터 500위까지다', () => {
   const { count, skip } = snapshotCountRange(SECOND_TIER_SNAPSHOT.count, SECOND_TIER_SNAPSHOT.skip)
-  assert.equal(snapshotCountRangeLabel(count, skip), '101위 ~ 500위')
+  assert.equal(snapshotCountRangeLabel(count, skip), '301위 ~ 500위')
 })
