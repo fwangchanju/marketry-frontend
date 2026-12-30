@@ -45,24 +45,10 @@ export const MarketOverviewItemSchema = z.object({
   snapshotTime: z.string(),
 })
 
-const MarketOverviewTrendItemSchema = z.object({
-  market: MarketSchema,
-  date: z.string(),
-  changeRate: z.number(),
-})
-
-const MarketSectorTrendItemSchema = z.object({
-  date: z.string(),
-  sectorName: z.string(),
-  changeRate: z.number(),
-})
-
 // ─── Market summary (/summary) ─────────────────────────────────────────
 
 export const MarketSummaryResponseSchema = z.object({
   marketOverviews: snapshotResponseSchema(MarketOverviewItemSchema),
-  marketOverviewTrends: z.array(MarketOverviewTrendItemSchema).default([]),
-  sectorOverviewTrends: z.array(MarketSectorTrendItemSchema).default([]),
 })
 
 // ─── Market map ────────────────────────────────────────────────────────────────

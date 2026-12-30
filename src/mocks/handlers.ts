@@ -89,11 +89,9 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 })
   }),
 
-  // ── 대시보드(시장요약, SUMMARY 화면이 지수 등락률만 쓴다) ────────────────────────────────
+  // ── 대시보드(시장요약, 한국 지수 막대와 CALENDAR가 쓴다) ────────────────────────────────
   http.get('/api/summary', () => HttpResponse.json({
     marketOverviews: snapshot(data.marketOverviews),
-    marketOverviewTrends: data.marketOverviewTrends,
-    sectorOverviewTrends: data.sectorOverviewTrends,
   })),
 
   // ── 히트맵(공개 기본 조회) ────────────────────────────────────────────
