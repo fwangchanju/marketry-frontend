@@ -27,12 +27,14 @@ export interface GraphRow {
   onPick?: () => void
 }
 
-// PC GRAPH의 한 칸(그룹 또는 그룹 내 상위·하위종목). 막대와 선 모두 두 칸의 같은 줄이 나란히 오도록 줄 높이를 똑같이 나눈다.
-export default function GraphRows({ title, badge, action, rows, hasNext = false, className = 'flex-1', scroll, pickedKey = null, hoveredKey, onHover, view, slotCount, colorScale, highlightColor, applyAxisBreak, unit }: {
+// PC GRAPH의 한 칸(그룹 또는 그룹 내 상위·하위종목). 막대와 선 모두 두 칸의 같은 줄이 나란히 오도록 줄 높이를 똑같이 나눈다. 줄이 baseRows보다 적으면 모자란 줄만큼 아래를 비워, 국가를 바꿔도 줄 간격이 같다(2026-12-30 사용자 결정).
+export default function GraphRows({ title, badge, action, rows, baseRows, hasNext = false, className = 'flex-1', scroll, pickedKey = null, hoveredKey, onHover, view, slotCount, colorScale, highlightColor, applyAxisBreak, unit }: {
   title: string
   badge: ReturnType<typeof frameBadgeStyle>
   action?: ReactNode
   rows: GraphRow[]
+  // 줄 간격을 정하는 줄 수(graphBaseRows).
+  baseRows: number
   // 오른쪽에 칸이 더 있으면 칸 사이 24px을 줄 안쪽 여백으로 넣는다. 밝아진 줄이 칸 사이에서 끊기지 않는다.
   hasNext?: boolean
   // 줄 높이와 목록 높이를 정해 두고 넘치는 줄은 스크롤한다. 없으면 줄이 칸의 높이를 나눠 채운다.
@@ -56,6 +58,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
   // 스크롤하는 목록은 고른 줄을 동그라미로 보인다. 동그라미와 이름 칸을 더한 폭은 그대로라 선의 자리가 바뀌지 않는다.
   const nameWidth = scroll ? 'w-[112px]' : 'w-[134px]'
   const rowStyle = scroll && { height: scroll.rowHeight }
+  const emptyRows = scroll ? 0 : Math.max(0, baseRows - rows.length)
   const reservedWidth = VALUE_WIDTH + (axis.hasBreak ? RANK_AXIS_BREAK_GAP_PX : 0)
   const viewportRef = useRef<HTMLDivElement>(null)
   // 차트나 지도에 다녀와서 보던 그룹이 목록 밖에 있으면 보이는 데까지 내린다.
@@ -114,6 +117,7 @@ export default function GraphRows({ title, badge, action, rows, hasNext = false,
           </div>
         )
       })}
+      {emptyRows > 0 && <div data-graph-empty-rows aria-hidden="true" style={{ flex: `${emptyRows} 1 ${emptyRows}px`, maxHeight: emptyRows * 46 }} />}
       {view === 'flow' && <FlowCursor />}
     </div>
   )
