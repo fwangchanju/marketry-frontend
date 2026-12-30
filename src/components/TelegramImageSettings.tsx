@@ -201,8 +201,8 @@ function TagSection({ rows }: { rows: DefaultTagRow[] }) {
     <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-ui-white">
       <SettingsSectionIcon icon="colors" className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
       링크
-      {/* 링크 칸 NEW는 2주 동안만(2026-12-23 사용자 결정). */}
-      <NewBadge lastDay="2027-01-06" />
+      {/* 링크 칸 NEW는 한 달 동안만(2026-12-30 사용자 결정). */}
+      <NewBadge lastDay="2027-01-23" />
       <span className="h-px flex-1 bg-ui-border" />
     </h3>
     {COLUMN_HEAD}

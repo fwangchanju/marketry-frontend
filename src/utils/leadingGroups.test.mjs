@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { calendarRows, leadingGroups } from './leadingGroups.ts'
+import { calendarRows, groupRates, leadingGroups } from './leadingGroups.ts'
 
 const item = (changeRate, totalMarketValue = 1) => ({ changeRate, totalMarketValue, marketValueTier: '대형주' })
 const node = (sectorId, sectorName, items) => ({ sectorId, sectorName, items, children: [] })
 
 test('등락률이 높은 그룹 세 개를 고르고 업종이 아닌 그룹과 제외한 그룹은 뺀다', () => {
   const tree = [node(1, '반도체', [item(1)]), node(2, '로봇', [item(3)]), node(3, '거래 정지', [item(9)]), node(7, '미분류', [item(7)]), node(4, '배터리', [item(8)]), node(5, '금융', [item(-1)]), node(6, '운송', [item(2)])]
-  assert.deepEqual(leadingGroups(tree, new Set([4]), new Set(), false).map(group => group.name), ['로봇', '운송', '반도체'])
+  assert.deepEqual(leadingGroups(groupRates(tree, new Set([4]), new Set(), false), 'up').map(group => group.name), ['로봇', '운송', '반도체'])
 })
 
 test('평균 방식에 따라 값이 다르다', () => {
   const tree = [node(1, '반도체', [item(1, 3), item(5, 1)])]
-  assert.equal(leadingGroups(tree, new Set(), new Set(), false)[0].value, 2)
-  assert.equal(leadingGroups(tree, new Set(), new Set(), true)[0].value, 3)
+  assert.equal(groupRates(tree, new Set(), new Set(), false)[0].value, 2)
+  assert.equal(groupRates(tree, new Set(), new Set(), true)[0].value, 3)
 })
 
 test('월~금 칸만 만들고 평일이 없는 주는 두지 않는다', () => {
@@ -35,4 +35,10 @@ test('일곱 칸이면 일요일이 맨 앞이다', () => {
   const august = calendarRows('2026-08', 7)
   assert.equal(august.length, 6)
   assert.deepEqual(august[5].slice(0, 3), ['2026-08-30', '2026-08-31', null])
+})
+
+test('하락은 가장 많이 내린 그룹이 맨 앞이다', () => {
+  const rates = [['로봇', 3], ['운송', 1], ['금융', 0.4], ['소재', -2], ['반도체', -5]].map(([name, value]) => ({ name, value }))
+  assert.deepEqual(leadingGroups(rates, 'down').map(group => group.name), ['반도체', '소재', '금융'])
+  assert.deepEqual(leadingGroups(rates, 'up').map(group => group.name), ['로봇', '운송', '금융'])
 })

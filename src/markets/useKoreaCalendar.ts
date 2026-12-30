@@ -9,7 +9,7 @@ import { useMarketSummary } from '@/hooks/useMarketSummary'
 import { useTradingSession } from '@/hooks/useTradingSession'
 import type { CalendarDay, CalendarSource } from '@/markets/calendarSource'
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
-import { leadingGroups } from '@/utils/leadingGroups'
+import { groupRates } from '@/utils/leadingGroups'
 import { queued } from '@/utils/requestQueue'
 import { getKstDate } from '@/utils/tradingWindow'
 
@@ -37,15 +37,15 @@ export function useKoreaCalendar(month: string | null): CalendarSource {
   const settingKey = JSON.stringify([avgChangeRateUseSimple, [...excludedIds].sort(), marketValueRange ?? [...excludedMarketValueTiers].sort()])
   const results = useQueries({
     queries: pastDays.map(({ snapshotTime }) => ({
-      queryKey: [...heatmapKeys.all, 'leading-groups', snapshotTime, settingKey],
-      queryFn: ({ signal }: { signal: AbortSignal }) => queued(async () => leadingGroups((await getHeatmap('ALL_STOCK', 'MARKETRY', snapshotTime)).items, excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple), signal),
+      queryKey: [...heatmapKeys.all, 'group-rates', snapshotTime, settingKey],
+      queryFn: ({ signal }: { signal: AbortSignal }) => queued(async () => groupRates((await getHeatmap('ALL_STOCK', 'MARKETRY', snapshotTime)).items, excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple), signal),
       enabled: isSettingsReady,
       staleTime: Infinity,
       gcTime: 30 * 60_000,
     })),
   })
 
-  const liveGroups = useMemo(() => leadingGroups(live.data?.items ?? [], excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple), [live.data, excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple])
+  const liveGroups = useMemo(() => groupRates(live.data?.items ?? [], excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple), [live.data, excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple])
   const overviews = summary.data?.marketOverviews
   // 오늘 지수는 종가 기록이 들어오기 전까지 지금 값이다.
   const indexRate = (market: 'KOSPI' | 'KOSDAQ', date: string) =>
