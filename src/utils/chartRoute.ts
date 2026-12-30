@@ -20,7 +20,7 @@ export function chartMarketMenu(current: RouteMarket) {
 }
 
 // CHART 화면의 Info 패널.
-export const CHART_INFO_PANEL = { title: 'Chart', tabLabel: 'CHART', description: '종목의 일봉 차트입니다.', icon: 'line-chart' } as const
+export const CHART_INFO_PANEL = { title: 'Chart', tabLabel: 'CHART', description: '종목의 일봉 차트입니다.', icon: 'candle-chart' } as const
 
 export function chartRoute(market: RouteMarket, stockCode: string): string {
   return `/chart/${market}/${encodeURIComponent(stockCode)}`
