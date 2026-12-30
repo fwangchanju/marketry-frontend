@@ -12,7 +12,7 @@ export default function MapGroupViewButton({ isOn, onToggle }: { isOn: boolean; 
         <GroupViewIcon strokeWidth={TOOLBAR_ICON_STROKE} className={TOOLBAR_ICON_CLASS} aria-hidden="true" />
       </button>
       {/* 새 기능 표시는 2주 동안만(2026-12-25 사용자 요청). 아이콘 왼쪽 위 모서리에 걸쳐 두고 누름은 막지 않는다. */}
-      <NewBadge lastDay="2027-01-08" size="small" className="pointer-events-none absolute -left-[10px] -top-[2px] z-[1]" />
+      <NewBadge lastDay="2027-01-25" size="small" className="pointer-events-none absolute -left-[10px] -top-[2px] z-[1]" />
     </span>
   )
 }

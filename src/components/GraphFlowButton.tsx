@@ -12,7 +12,7 @@ export default function GraphFlowButton({ isOn, onToggle }: { isOn: boolean; onT
         <FlowIcon strokeWidth={TOOLBAR_ICON_STROKE} className={TOOLBAR_ICON_CLASS} aria-hidden="true" />
       </button>
       {/* 새 기능 표시는 2주 동안만, MAP의 그룹 보기 아이콘과 같은 자리·크기다(2026-12-25 사용자 요청). */}
-      <NewBadge lastDay="2027-01-08" size="small" className="pointer-events-none absolute -left-[10px] -top-[2px] z-[1]" />
+      <NewBadge lastDay="2027-01-25" size="small" className="pointer-events-none absolute -left-[10px] -top-[2px] z-[1]" />
     </span>
   )
 }

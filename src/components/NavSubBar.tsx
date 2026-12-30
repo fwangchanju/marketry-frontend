@@ -35,6 +35,8 @@ const CHART_LINK: MenuLink = { to: '/chart/korea', label: 'Chart', icon: 'line-c
 const CALENDAR_LINK: MenuLink = { to: '/calendar/korea', label: 'Calendar', icon: 'calendar' }
 // 네 국가를 나란히 보는 화면이라 주소에 국가가 없다.
 const COMPARE_LINK: MenuLink = { to: '/compare', label: 'Compare', icon: 'compare' }
+// 새 메뉴에 NEW를 붙이는 마지막 날. 생긴 날부터 한 달이다.
+const NEW_LAST_DAYS: Partial<Record<string, string>> = { Compare: '2027-01-25', Calendar: '2027-01-30' }
 // 비로그인에게도 열려 있다 — MARKETRY·거래소 시트는 읽고, 내 기준은 비어 있으며 수정하려 할 때 로그인 팝업이 뜬다.
 // 예전 Custom 메뉴를 Sector·Stock 두 메뉴로 나눴다. 주소는 /sector/korea·/stock/korea(일본은 /sector/japan·/stock/japan)다. 옛 /custom 주소는 새 주소로 이동한다.
 const SECTOR_LINK: MenuLink = { to: SECTOR_KOREA, label: 'Sector', icon: 'industry' }
@@ -152,18 +154,21 @@ export default function NavSubBar({ actions }: Props) {
     <div className="settings-side-nav fixed bottom-0 left-0 top-[90px] z-30 flex w-20 flex-col items-stretch bg-ui-panel px-2 pb-[24px] text-xs">
       {/* 첫 메뉴(HOME) 아이콘의 위 끝을 툴바 줄 아래, 본문이 시작하는 줄에 맞춘다(2026-12-25 사용자 결정). */}
       <div data-nav-menus className="flex h-full flex-col items-stretch gap-1 pt-[31px]">
-        {links.map(link => (
-          <div key={link.to} data-nav-menu-item className={`relative flex w-full items-center${link.admin ? ' mt-auto' : ''}${link.label === 'Sector' ? ' mt-14' : ''}`}>
-            <Link to={link.to} className={`flex h-14 w-full flex-col items-center justify-center gap-1 rounded text-[12px] font-semibold uppercase ${link.admin
-              ? `transition-colors hover:text-admin-only-hover ${isLinkActive(link.to) ? 'text-admin-only-hover' : 'text-admin-only'}`
-              : isLinkActive(link.to) ? 'text-[var(--accent)]' : 'text-ui-muted hover:text-ui-white'}`}>
-              <NavIcon icon={link.icon} />
-              {link.label}
-            </Link>
-            {/* 새 메뉴 표시는 2주 동안만(2026-12-25 사용자 요청). 툴바의 NEW처럼 아이콘 왼쪽 위 모서리에 걸친다. */}
-            {link.to === COMPARE_LINK.to && <NewBadge lastDay="2027-01-08" size="small" className="pointer-events-none absolute left-[4px] top-[1px] z-[1]" />}
-          </div>
-        ))}
+        {links.map(link => {
+          const newLastDay = NEW_LAST_DAYS[link.label]
+          return (
+            <div key={link.to} data-nav-menu-item className={`relative flex w-full items-center${link.admin ? ' mt-auto' : ''}${link.label === 'Sector' ? ' mt-14' : ''}`}>
+              <Link to={link.to} className={`flex h-14 w-full flex-col items-center justify-center gap-1 rounded text-[12px] font-semibold uppercase ${link.admin
+                ? `transition-colors hover:text-admin-only-hover ${isLinkActive(link.to) ? 'text-admin-only-hover' : 'text-admin-only'}`
+                : isLinkActive(link.to) ? 'text-[var(--accent)]' : 'text-ui-muted hover:text-ui-white'}`}>
+                <NavIcon icon={link.icon} />
+                {link.label}
+              </Link>
+              {/* 새 메뉴 표시는 한 달 동안만(2026-12-30 사용자 결정). 툴바의 NEW처럼 아이콘 왼쪽 위 모서리에 걸친다. */}
+              {newLastDay && <NewBadge lastDay={newLastDay} size="small" className="pointer-events-none absolute left-[4px] top-[1px] z-[1]" />}
+            </div>
+          )
+        })}
       </div>
       {actions && actionSlot && createPortal(actions, actionSlot)}
     </div>

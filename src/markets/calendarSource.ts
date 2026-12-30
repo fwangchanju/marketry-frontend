@@ -2,7 +2,7 @@ import type { MarketDataState, MarketColors } from '@/markets/marketContract'
 import type { GroupRate } from '@/utils/leadingGroups'
 
 export interface CalendarDay {
-  // null이면 아직 받는 중이다.
+  // 등락률이 높은 순서로 놓인 모든 대분류. null이면 아직 받는 중이다.
   groups: GroupRate[] | null
   indexes: { name: string; value: number | null }[]
 }
