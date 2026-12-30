@@ -19,7 +19,7 @@ const stockValueOf = (item: HeatmapItem) => item.changeRate
 // PC MAP의 그룹·종목을 우클릭하면 뜨는 창 — GRAPH의 우클릭 창과 같은 부품이고, 지도 팝업에 있던 숫자를 제목 아래에 함께 적는다. 종목은 목록이 없다(2026-12-25 사용자 결정).
 export default function MapFlowPopup({ popup, node, market, currencyUnit, range, excludedSectorIds, excludedTiers, useSimpleAverage, decimalPlaces, colorScale, onExclude, onOpenStock, onClose }: {
   popup: PopupState
-  // 필터를 거치지 않은 원본 그룹. 그룹 평균은 지도 이름표와 같은 규칙이라 원본으로 계산한다. 종목 창이면 null이다.
+  // 지도 이름표의 평균을 만든 그룹. 평소에는 필터를 거치지 않은 원본이고, 등락 방향을 켠 동안에는 걸러진 그룹이다. 종목 창이면 null이다.
   node: HeatmapSectorNode | null
   market: MarketId
   currencyUnit: CurrencyUnit

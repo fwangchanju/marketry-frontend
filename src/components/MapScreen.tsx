@@ -292,7 +292,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   // 종목을 옮겨 그리는 동안에는 원본 그룹과 지도의 종목이 달라 기본 팝업을 쓴다.
   const renderPopup = (popup: PopupState, onClose: () => void) => {
     if (stockMoveEnabled || !flowRange) return null
-    const node = popup.sectorId === undefined ? null : findNodeById(rootNodes, popup.sectorId)
+    // 등락 방향을 켠 동안에는 지도의 그룹 평균도 화면에 남은 종목으로 계산하므로 창도 걸러진 그룹을 쓴다.
+    const node = popup.sectorId === undefined ? null : findNodeById(map.changeFilters.enabled ? filteredRootNodes : rootNodes, popup.sectorId)
     if (!node && !popup.chartStock) return null
     return (
       <MapFlowPopup
