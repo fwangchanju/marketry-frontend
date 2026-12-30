@@ -13,17 +13,21 @@ export function SettingsGraphDepthSection({
   depth,
   onChange,
   selectableDepth,
+  draftKey = 'heatmap.graphDepth',
+  description = '그래프 막대가 가리킬 단계 하나 선택',
 }: {
   depth: number
   onChange: (depth: number) => void
   selectableDepth: number
+  draftKey?: string
+  description?: string
 }) {
   return (
     <div className="settings-first-depth-level settings-auto-item text-sm">
       <div className="flex max-w-full items-center justify-between">
-        <SettingPlainTitle draftKeys={['heatmap.graphDepth']}>그룹 분류 단계</SettingPlainTitle>
+        <SettingPlainTitle draftKeys={[draftKey]}>그룹 분류 단계</SettingPlainTitle>
       </div>
-      <SettingDescription>그래프 막대가 가리킬 단계 하나 선택</SettingDescription>
+      <SettingDescription>{description}</SettingDescription>
       <div className="settings-control-inset">
         <DepthStairSelect
           depth={Math.min(depth, selectableDepth)}

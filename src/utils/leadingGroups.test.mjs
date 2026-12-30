@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { calendarRows, groupRates, leadingGroups } from './leadingGroups.ts'
+import { calendarRows, groupRates, groupRatesByDepth, leadingGroups } from './leadingGroups.ts'
 
 const item = (changeRate, totalMarketValue = 1) => ({ changeRate, totalMarketValue, marketValueTier: '대형주' })
 const node = (sectorId, sectorName, items) => ({ sectorId, sectorName, items, children: [] })
@@ -41,4 +41,16 @@ test('하락은 가장 많이 내린 그룹이 맨 앞이다', () => {
   const rates = [['로봇', 3], ['운송', 1], ['금융', 0.4], ['소재', -2], ['반도체', -5]].map(([name, value]) => ({ name, value }))
   assert.deepEqual(leadingGroups(rates, 'down').map(group => group.name), ['반도체', '소재', '금융'])
   assert.deepEqual(leadingGroups(rates, 'up').map(group => group.name), ['로봇', '운송', '금융'])
+})
+
+test('단계마다 그 단계의 그룹을 고르고, 하위가 없으면 위 그룹이 남으며 업종이 아닌 그룹은 하위까지 뺀다', () => {
+  const memory = { ...node(11, '메모리', []), children: [node(111, 'HBM', [item(9)]), node(112, 'NAND', [item(5)])] }
+  const tree = [
+    { ...node(1, '반도체', []), children: [memory, node(12, '장비', [item(1)])] },
+    node(2, '로봇', [item(3)]),
+    { ...node(3, '거래 정지', []), children: [node(31, '정지 하위', [item(20)])] },
+  ]
+  assert.deepEqual(groupRatesByDepth(tree, new Set(), new Set(), false).map(rates => rates.map(rate => rate.name)), [
+    ['반도체', '로봇'], ['메모리', '로봇', '장비'], ['HBM', 'NAND', '로봇', '장비'],
+  ])
 })

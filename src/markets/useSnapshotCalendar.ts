@@ -9,7 +9,7 @@ import { useSnapshotMarketSummary, type SnapshotFixedDay } from '@/markets/useSn
 import { useSnapshotSectorExclusion } from '@/markets/useSnapshotSectorExclusion'
 import { useSnapshotTierRange } from '@/markets/useSnapshotTierRange'
 import { indexChangeRate, shiftDate } from '@/utils/indexChange'
-import { groupRates } from '@/utils/leadingGroups'
+import { groupRatesByDepth } from '@/utils/leadingGroups'
 import { valueRangeExclusions } from '@/utils/marketValueRange'
 import type { SnapshotMarket } from '@/utils/markets'
 import { queued } from '@/utils/requestQueue'
@@ -71,7 +71,7 @@ export function useSnapshotCalendar(market: SnapshotMarket, month: string | null
       const excludedTiers = isFullRange ? new Set<string>() : valueRangeExclusions(snapshotMarketValueSteps(tree), minIndex, maxIndex)
       const closeRate = indexChangeRate(closes.data ?? [], tradingDays, date, date)
       return {
-        groups: tree.length === 0 ? null : groupRates(tree, excludedIds as ReadonlySet<number>, excludedTiers, avgChangeRateUseSimple),
+        groups: tree.length === 0 ? null : groupRatesByDepth(tree, excludedIds as ReadonlySet<number>, excludedTiers, avgChangeRateUseSimple),
         indexes: [{ name: index.name, value: closeRate ?? (date === liveDate ? liveIndex : null) }],
       }
     }

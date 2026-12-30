@@ -7,25 +7,31 @@ import MonthPicker from '@/components/MonthPicker'
 import PcPageShell from '@/components/PcPageShell'
 import ScrollArea from '@/components/ScrollArea'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
+import { SettingsGraphDepthSection } from '@/components/settings/GraphSections'
 import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
 import Toolbar from '@/components/Toolbar'
 import ToolbarChip from '@/components/ToolbarChip'
 import ToolbarModeText from '@/components/ToolbarModeText'
 import ToolbarPinButton from '@/components/ToolbarPinButton'
+import { usePageSetting } from '@/hooks/usePageSetting'
 import { useElementSize } from '@/hooks/useElementSize'
 import { CALENDAR_FIRST_MONTH, type CalendarDay, type CalendarSource } from '@/markets/calendarSource'
 import type { MarketId } from '@/markets/marketContract'
 import { WEEKDAY_LABELS } from '@/utils/calendarMonth'
 import { isLightColor, resolveHeatmapColor, resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
-import { calendarRows, leadingGroups, type RateDirection } from '@/utils/leadingGroups'
+import { calendarRows, leadingGroups, type GroupRate, type RateDirection } from '@/utils/leadingGroups'
 import { isAnnouncedHoliday } from '@/utils/marketHolidays'
 import { calendarMenu } from '@/utils/marketMenu'
+import { CALENDAR_DEPTH_KEY } from '@/utils/settingsSchema'
 
 // 달력이 이보다 좁으면 토·일을 감추고 월~금만 둔다. 일곱 칸을 그대로 두면 그룹 이름이 잘린다(2026-12-30 사용자 결정).
 const WEEKEND_MIN_WIDTH = 1100
 
 // 상승·하락 중 보던 쪽. 국가를 바꿔도 같은 쪽을 보여 주고, 새로고침하면 상승으로 돌아온다.
 let lastDirection: RateDirection = 'up'
+
+// 그룹 세 줄과 휴장 글자의 크기.
+const GROUP_TEXT_CLASS = 'text-[14px] @max-[185px]:text-[13px] @max-[135px]:text-[12px]'
 
 const SECTION_ORDER: SettingsPanelSectionId[] = ['sheet']
 
@@ -47,6 +53,11 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
   const { colorScale } = colors
   const [pickedGroup, setPickedGroup] = useState<string | null>(null)
   const [direction, setDirection] = useState(lastDirection)
+  const [depth, setDepth] = usePageSetting<number>(CALENDAR_DEPTH_KEY, 1)
+  const selectDepth = (next: number) => {
+    setDepth(next)
+    setPickedGroup(null)
+  }
   const toggleDirection = () => {
     lastDirection = direction === 'up' ? 'down' : 'up'
     setDirection(lastDirection)
@@ -73,7 +84,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
       panel={panelState => (
         <SettingsPanel pageLabel="Calendar" sheetTabLabel="달력" sheetTabIcon="calendar" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
           <SettingsPanelGroup section="sheet">
-            <div className="settings-empty-message"><span className="text-center">읽기 전용</span></div>
+            <SettingsGraphDepthSection depth={depth} onChange={selectDepth} selectableDepth={3} draftKey={CALENDAR_DEPTH_KEY} description="달력에 적을 단계 하나 선택" />
           </SettingsPanelGroup>
         </SettingsPanel>
       )}
@@ -100,7 +111,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
                 {rows.flatMap((row, week) => row.map((date, weekday) => (
                   date === null
                     ? <div key={`${week}-${weekday}`} className="bg-ui-background" />
-                    : <DayCell key={date} date={date} day={days.get(date)} direction={direction} isClosed={isClosed(date)} isLatest={date === liveDate && days.has(date)} pickedGroup={pickedGroup} onPick={setPickedGroup} colorScale={colorScale} />
+                    : <DayCell key={date} date={date} groups={days.get(date)?.groups?.[depth - 1]} day={days.get(date)} direction={direction} isClosed={isClosed(date)} isLatest={date === liveDate && days.has(date)} pickedGroup={pickedGroup} onPick={setPickedGroup} colorScale={colorScale} />
                 )))}
               </div>
             </ScrollArea>
@@ -112,8 +123,10 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
   )
 }
 
-function DayCell({ date, day, direction, isClosed, isLatest, pickedGroup, onPick, colorScale }: {
+function DayCell({ date, groups, day, direction, isClosed, isLatest, pickedGroup, onPick, colorScale }: {
   date: string
+  // 고른 분류 단계의 그룹.
+  groups: readonly GroupRate[] | undefined
   day: CalendarDay | undefined
   direction: RateDirection
   isClosed: boolean
@@ -133,10 +146,10 @@ function DayCell({ date, day, direction, isClosed, isLatest, pickedGroup, onPick
           ))}
         </span>
       </div>
-      {isClosed ? <div className="m-auto text-[17px] text-ui-muted @max-[185px]:text-[15px] @max-[135px]:text-[13px]">휴장</div> : (
-        // MAP과 같은 색으로 칠한다. 세 줄의 두께는 같고 1위는 글자만 크다(2026-12-30 사용자 결정).
+      {isClosed ? <div className={`m-auto text-ui-muted ${GROUP_TEXT_CLASS}`}>휴장</div> : (
+        // MAP과 같은 색으로 칠한다. 세 줄의 두께와 글자 크기는 같다(2026-12-30 사용자 결정).
         <div className="-mx-1 flex min-h-0 flex-1 flex-col justify-center gap-1">
-          {day?.groups && leadingGroups(day.groups, direction).map(({ name, value }, rank) => {
+          {groups && leadingGroups(groups, direction).map(({ name, value }) => {
             // 공통 규칙이 포커스된 버튼의 outline과 그림자를 지우므로 누른 표시의 선은 위에 따로 얹는다.
             const isPicked = pickedGroup === name
             const backgroundColor = resolveHeatmapColor(value, colorScale)
@@ -149,10 +162,10 @@ function DayCell({ date, day, direction, isClosed, isLatest, pickedGroup, onPick
                 aria-pressed={isPicked}
                 onClick={() => onPick(isPicked ? null : name)}
                 style={{ backgroundColor, color: isLight ? 'var(--ui-surface)' : undefined }}
-                className={`flex min-h-0 flex-[0_1_24px] cursor-pointer items-center justify-between gap-1.5 border-0 px-2 @max-[135px]:gap-0.5 @max-[135px]:px-1 leading-tight font-bold whitespace-nowrap text-ui-white hover:brightness-125 ${isLight ? '' : '[text-shadow:0_1px_2px_rgb(0_0_0/0.55)]'} ${rank === 0 ? 'text-[17px] @max-[185px]:text-[15px] @max-[135px]:text-[13px]' : 'text-[14px] @max-[185px]:text-[13px] @max-[135px]:text-[12px]'} ${isPicked ? "relative after:pointer-events-none after:absolute after:inset-0 after:border after:border-ui-white after:content-['']" : pickedGroup === null ? '' : 'opacity-20'}`}
+                className={`flex min-h-0 flex-[0_1_24px] cursor-pointer items-center justify-between gap-1.5 border-0 px-2 @max-[135px]:gap-0.5 @max-[135px]:px-1 leading-tight font-bold whitespace-nowrap text-ui-white hover:brightness-125 ${isLight ? '' : '[text-shadow:0_1px_2px_rgb(0_0_0/0.55)]'} ${GROUP_TEXT_CLASS} ${isPicked ? "relative after:pointer-events-none after:absolute after:inset-0 after:border after:border-ui-white after:content-['']" : pickedGroup === null ? '' : 'opacity-20'}`}
               >
                 <span className="min-w-0 truncate">{name}</span>
-                <span className="shrink-0 text-[0.93em] tabular-nums">{rateText(value)}</span>
+                <span className="shrink-0 tabular-nums">{rateText(value)}</span>
               </button>
             )
           })}
