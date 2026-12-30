@@ -10,7 +10,7 @@ export interface CalendarDay {
 export interface CalendarSource {
   // 시세가 있는 날만 들어 있다.
   days: ReadonlyMap<string, CalendarDay>
-  // 가장 최근 시세의 날짜. 이 앞의 평일에 시세가 없으면 휴장이다.
+  // 가장 최근 시세의 날짜. 이 앞의 평일에 시세가 없으면 휴장이고, 뒤의 휴장일은 marketHolidays가 안다.
   liveDate: string | null
   state: MarketDataState
   colors: MarketColors
