@@ -70,5 +70,5 @@ export function useDayFlow(market: MarketId, times: readonly string[] | null, en
       indexFlows: new Map(Object.entries(indexes).map(([key, quotes]) => [key, alignIndexFlow(market === 'USA' ? trimUsaEarlyCloseIndex(quotes) : quotes, times, closeTime)])),
     }
   }, [query.data, times, market])
-  return { data, isError: query.isError, refetch: query.refetch }
+  return { data, isLoading: query.isLoading, isError: query.isError, refetch: query.refetch }
 }

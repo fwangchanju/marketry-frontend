@@ -45,7 +45,7 @@ function useCompareCells({ id, tree, excludedIds, excludedTiers, useSimpleAverag
   useSimpleAverage: boolean
   replay: MapReplay | null
 }) {
-  const { data } = useDayFlow(id, replay?.times ?? null, replay !== null)
+  const { data, isLoading, isError, refetch } = useDayFlow(id, replay?.times ?? null, replay !== null)
   const cells = useMemo(() => collectAtDepth(tree, 1, excludedIds as Set<number>, excludedTiers).flatMap(({ node }): CompareCell[] => {
     const average = computeSectorAverage(node, excludedTiers)
     const value = useSimpleAverage ? average.simpleAvg : average.weightedAvg
@@ -54,7 +54,7 @@ function useCompareCells({ id, tree, excludedIds, excludedTiers, useSimpleAverag
     const series = data ? groupFlow(stocks, data.flow, useSimpleAverage) : undefined
     return [{ name: node.sectorName, value, series, stocks }]
   }), [tree, excludedIds, excludedTiers, useSimpleAverage, data])
-  return { cells, stockFlows: data?.flow.changeRates, indexFlows: data?.indexFlows, slotCount: replay?.slotCount ?? 0, slotLabels: flowSlotLabels(replay) }
+  return { cells, isFlowLoading: isLoading, retryFlow: isError && !data ? refetch : undefined, stockFlows: data?.flow.changeRates, indexFlows: data?.indexFlows, slotCount: replay?.slotCount ?? 0, slotLabels: flowSlotLabels(replay) }
 }
 
 const indexOf = (bar: MarketIndexBar, flows: ReadonlyMap<string, CompareCell['series'] & object> | undefined): CompareColumn['index'] => ({ name: bar.name, value: bar.value, series: flows?.get(bar.key) })
@@ -63,8 +63,8 @@ function useSnapshotColumn(market: SnapshotMarket, day: SnapshotFixedDay, useSim
   const source = useSnapshotMarketSummary(market, 'MARKETRY', false, true, day)
   const { excludedMarketValueTiers } = useSnapshotTierRange(source.settingPrefix, source.tree)
   const { excludedIds } = useSnapshotSectorExclusion(source.settingPrefix, source.tree, excludedMarketValueTiers)
-  const { cells, stockFlows, indexFlows, slotCount, slotLabels } = useCompareCells({ id: market, tree: source.tree, excludedIds, excludedTiers: excludedMarketValueTiers, useSimpleAverage, replay: source.replay })
-  const column: CompareColumn = { id: market, time: source.clockTime, index: indexOf(source.indexBars[0], indexFlows), cells, stockFlows, slotCount, slotLabels }
+  const { cells, isFlowLoading, retryFlow, stockFlows, indexFlows, slotCount, slotLabels } = useCompareCells({ id: market, tree: source.tree, excludedIds, excludedTiers: excludedMarketValueTiers, useSimpleAverage, replay: source.replay })
+  const column: CompareColumn = { id: market, time: source.clockTime, index: indexOf(source.indexBars[0], indexFlows), cells, isFlowLoading, retryFlow, stockFlows, slotCount, slotLabels }
   return { column, liveTime: source.liveSnapshotTime, isLoading: source.isLoading || source.isIndexLoading, isError: source.isError, refetch: source.refetchAll }
 }
 
@@ -90,7 +90,7 @@ export default function Compare({ page }: { page: ComparePage }) {
   const koreaIndexTime = settings.pinnedSnapshotTime ?? (session === '프리마켓' || session === '장 마감' ? data?.snapshotTime ?? undefined : undefined)
   const koreaIndex = useKoreaIndexBars({ ...settings, pinnedSnapshotTime: koreaIndexTime })
   const koreaCells = useCompareCells({ id: 'KOREA', tree: settings.rootNodes, excludedIds: settings.sectorExclusion.excludedIds, excludedTiers: settings.excludedMarketValueTiers, useSimpleAverage: avgChangeRateUseSimple, replay: settings.replay })
-  const korea: CompareColumn = { id: 'KOREA', time: settings.clockTime, index: indexOf(koreaIndex.indexBars[0], koreaCells.indexFlows), cells: koreaCells.cells, stockFlows: koreaCells.stockFlows, slotCount: koreaCells.slotCount, slotLabels: koreaCells.slotLabels }
+  const korea: CompareColumn = { id: 'KOREA', time: settings.clockTime, index: indexOf(koreaIndex.indexBars[0], koreaCells.indexFlows), cells: koreaCells.cells, isFlowLoading: koreaCells.isFlowLoading, retryFlow: koreaCells.retryFlow, stockFlows: koreaCells.stockFlows, slotCount: koreaCells.slotCount, slotLabels: koreaCells.slotLabels }
   const japan = useSnapshotColumn('JAPAN', useAsiaDay('JAPAN'), avgChangeRateUseSimple)
   const taiwan = useSnapshotColumn('TAIWAN', useAsiaDay('TAIWAN'), avgChangeRateUseSimple)
 

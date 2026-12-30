@@ -44,6 +44,10 @@ export interface CompareColumn {
   closedDate?: string
   index: { name: string; value: number | null; series?: FlowSeries }
   cells: readonly CompareCell[]
+  // 하루 선 자료를 처음 받는 중인가.
+  isFlowLoading?: boolean
+  // 하루 선 자료를 받지 못했을 때 다시 받는 함수.
+  retryFlow?: () => unknown
   // 종목마다의 하루 등락률. COUNTRY의 선이 쓴다.
   stockFlows?: Readonly<Record<string, FlowSeries>>
   slotCount: number
@@ -111,8 +115,12 @@ export default function CompareScreen({ page, columns, lead, onToggleLead, state
   const sortBy = (sortable.find(column => column.id === pickedSort) ?? sortable[0] ?? columns[0]).id
   const rows = useMemo(() => buildCompareRows(Object.fromEntries(columns.map(column => [column.id, column.cells])), sortBy), [columns, sortBy])
   // 처음은 막대이고, 하루 선은 5분 시세가 있는 국가가 하나라도 있을 때만 고를 수 있다(2026-12-30 사용자 결정).
-  const canShowFlow = columns.some(hasGroupLine)
+  // 자료를 받지 못한 국가가 있으면 버튼을 숨기지 않고, 선을 보려 할 때 실패를 알린다.
+  const flowRetries = columns.flatMap(column => column.retryFlow ?? [])
   const [prefersFlow, setPrefersFlow] = useLocalPersistedState(page === 'COMPARE' ? 'compare.flowView' : 'country.flowView', false)
+  // 선을 고른 채로 열면 자료가 올 때까지 막대 대신 로딩을 보인다.
+  const isFlowPending = prefersFlow && columns.some(column => column.isFlowLoading)
+  const canShowFlow = isFlowPending || flowRetries.length > 0 || columns.some(hasGroupLine)
   const isFlowView = canShowFlow && prefersFlow
   // 표는 한 줄에서 국가끼리 견주므로 네 국가의 막대가 같은 축을 쓴다.
   const axis = useMemo(() => buildRankAxis(columns.flatMap(column => [
@@ -129,7 +137,7 @@ export default function CompareScreen({ page, columns, lead, onToggleLead, state
   const { ref: cursorRef, move: moveCursor, hide: hideCursor } = useCompareCursor(columns)
   return (
     <PcPageShell
-      screenshot={{ captureReady: isReady }}
+      screenshot={{ captureReady: isReady && !isFlowPending }}
       panel={panelState => (
         <SettingsPanel pageLabel={page === 'COMPARE' ? 'Compare' : 'Country'} sheetTabLabel={SHEET_TABS[page].label} sheetTabIcon={SHEET_TABS[page].icon} showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
           <SettingsPanelGroup section="sheet">
@@ -157,6 +165,10 @@ export default function CompareScreen({ page, columns, lead, onToggleLead, state
           <MainLoadError onRetry={state.retry} />
         ) : rows.length === 0 ? (
           <EmptyMessage message={EMPTY_DATA_MESSAGE} topClass="top-0" />
+        ) : isFlowView && flowRetries.length > 0 ? (
+          <MainLoadError onRetry={() => flowRetries.forEach(retry => { void retry() })} />
+        ) : isFlowPending ? (
+          <MainLoading />
         ) : page === 'COUNTRY' ? (
           <ScrollArea overlay scrollLabel="주도 종목" className="min-h-0 flex-1" contentClassName="flex h-full min-h-[570px] flex-col">
             <CountryLeaders columns={columns} direction={direction} isFlowView={isFlowView} colorScale={colorScale} />
