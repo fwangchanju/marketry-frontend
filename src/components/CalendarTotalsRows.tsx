@@ -14,7 +14,7 @@ export interface MonthTotalsProps {
   indexDays: readonly (readonly { name: string; value: number | null }[])[]
   direction: RateDirection
   pickedGroup: string | null
-  onPick: (group: string | null) => void
+  onPick: (group: string) => void
   rateText: (value: number) => string
   rateInk: (value: number) => string | undefined
 }
@@ -61,7 +61,7 @@ export function TotalsRows({ totals, direction, pickedGroup, onPick, rateText, r
         )
         const isPicked = pickedGroup === name
         return (
-          <button key={name} type="button" data-month-total={name} style={style} aria-pressed={isPicked} onClick={() => onPick(isPicked ? null : name)} className={`${rowClass} text-left text-ui-white tabular-nums cursor-pointer ${groupClass} ${isPicked ? pickedClass : ''}`}>
+          <button key={name} type="button" data-month-total={name} style={style} aria-pressed={isPicked} onClick={() => onPick(name)} className={`${rowClass} text-left text-ui-white tabular-nums cursor-pointer ${groupClass} ${isPicked ? pickedClass : ''}`}>
             <span className="text-ui-muted">{groupNames.indexOf(name) + 1}</span>
             <span className="truncate font-semibold">{name}</span>
             <b className="text-right" style={{ color: rateInk(value) }}>{rateText(value)}</b>

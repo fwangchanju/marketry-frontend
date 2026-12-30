@@ -42,9 +42,16 @@ const SECTION_ORDER: SettingsPanelSectionId[] = ['sheet', 'composition']
 // 화면에 0.0%로 적히는 값은 부호와 색도 0으로 본다.
 const roundRate = (value: number) => Number(value.toFixed(1)) || 0
 const rateText = (value: number) => `${roundRate(value) > 0 ? '+' : ''}${roundRate(value).toFixed(1)}%`
+
+interface GroupPick {
+  name: string
+  // leading: 상위에 든 날만 진하게(달력에서 누름), all: 모든 날의 등락률과 순위(순위에서 누름).
+  view: 'leading' | 'all'
+}
+
 const rateColor = (value: number, colorScale: ColorScaleConfig) => resolveHeatmapExtremeColor(roundRate(value), colorScale)
 
-// 날짜마다 그날 등락률이 높은 그룹을 적는 월~금 달력. 넓으면 왼쪽에 월간 순위를 늘 두고, 그룹을 누르면 모든 날에 그 그룹의 등락률과 순위만 적는다(2026-12-30 사용자 결정).
+// 날짜마다 그날 등락률이 높은 그룹을 적는 월~금 달력. 넓으면 왼쪽에 월간 순위를 늘 두고, 달력에서 그룹을 누르면 그 달에 상위에 든 날만 진하게 남기고, 순위에서 누르면 모든 날에 그 그룹의 등락률과 순위만 적는다(2026-12-30 사용자 결정).
 export default function CalendarScreen({ market, label, month, onSelectMonth, source }: {
   market: MarketId
   label: string
@@ -56,23 +63,25 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
   const { days, liveDate, state, colors, filters, isComplete } = source
   const { valueRange, sectorExclusion } = filters
   const { colorScale } = colors
-  const [pickedGroup, setPickedGroup] = useState<string | null>(null)
+  const [pick, setPick] = useState<GroupPick | null>(null)
+  // 같은 곳에서 같은 그룹을 다시 누르면 풀린다. 달력에서 고른 그룹을 순위에서 누르면 모든 날 보기로 바뀐다.
+  const togglePick = (name: string, view: GroupPick['view']) => setPick(current => current?.name === name && current.view === view ? null : { name, view })
   const [direction, setDirection] = useState(lastDirection)
   const [depth, setDepth] = usePageSetting<number>(CALENDAR_DEPTH_KEY, 1)
   const selectDepth = (next: number) => {
     setDepth(next)
-    setPickedGroup(null)
+    setPick(null)
   }
   const toggleDirection = () => {
     lastDirection = direction === 'up' ? 'down' : 'up'
     setDirection(lastDirection)
-    setPickedGroup(null)
+    setPick(null)
   }
   const liveMonth = liveDate?.slice(0, 7) ?? null
   const shownMonth = month ?? liveMonth
   const isPast = month !== null && month !== liveMonth
   const selectMonth = (next: string | null) => {
-    setPickedGroup(null)
+    setPick(null)
     onSelectMonth(next === liveMonth ? null : next)
   }
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -83,13 +92,13 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
   const rows = shownMonth === null ? [] : calendarRows(shownMonth)
   const monthRates = [...days.values()].flatMap(day => day.groups ? [day.groups[depth - 1]] : [])
   const indexDays = [...days.values()].flatMap(day => day.groups ? [day.indexes] : [])
-  // 종목 구성을 바꿔 고른 그룹이 그 달에서 모두 빠지면, 달력이 비지 않게 고르지 않은 것으로 본다.
-  const shownPick = pickedGroup !== null && monthRates.some(rates => rates.some(group => group.name === pickedGroup)) ? pickedGroup : null
+  // 종목 구성을 바꿔 고른 그룹이 달력에서 모두 빠지면, 달력 전체가 흐려지거나 비지 않게 고르지 않은 것으로 본다.
+  const shownPick = pick !== null && monthRates.some(rates => (pick.view === 'all' ? rates : leadingGroups(rates, direction)).some(group => group.name === pick.name)) ? pick : null
   const isClosed = (date: string) => {
     const weekday = new Date(`${date}T00:00:00`).getDay()
     return weekday !== 0 && weekday !== 6 && !days.has(date) && liveDate !== null && (date < liveDate || isAnnouncedHoliday(market, date))
   }
-  const totalsProps = shownMonth === null ? null : { month: shownMonth, depth, days: monthRates, indexDays, direction, pickedGroup: shownPick, onPick: setPickedGroup, rateText }
+  const totalsProps = shownMonth === null ? null : { month: shownMonth, depth, days: monthRates, indexDays, direction, pickedGroup: shownPick?.name ?? null, onPick: (name: string) => togglePick(name, 'all'), rateText }
   return (
     <PcPageShell
       screenshot={{ captureReady: isComplete }}
@@ -133,7 +142,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
                   {rows.flatMap((row, week) => row.map((date, weekday) => (
                     date === null
                       ? <div key={`${week}-${weekday}`} className="bg-ui-background" />
-                      : <DayCell key={date} date={date} groups={days.get(date)?.groups?.[depth - 1]} day={days.get(date)} direction={direction} isClosed={isClosed(date)} isLatest={date === liveDate && days.has(date)} pickedGroup={shownPick} onPick={setPickedGroup} colorScale={colorScale} />
+                      : <DayCell key={date} date={date} groups={days.get(date)?.groups?.[depth - 1]} day={days.get(date)} direction={direction} isClosed={isClosed(date)} isLatest={date === liveDate && days.has(date)} pick={shownPick} onPick={togglePick} colorScale={colorScale} />
                   )))}
                 </div>
               </ScrollArea>
@@ -153,7 +162,7 @@ function hintIfCut(button: HTMLButtonElement, name: string) {
   else delete button.dataset.hint
 }
 
-function DayCell({ date, groups, day, direction, isClosed, isLatest, pickedGroup, onPick, colorScale }: {
+function DayCell({ date, groups, day, direction, isClosed, isLatest, pick, onPick, colorScale }: {
   date: string
   // 고른 분류 단계의 그룹.
   groups: readonly GroupRate[] | undefined
@@ -161,8 +170,8 @@ function DayCell({ date, groups, day, direction, isClosed, isLatest, pickedGroup
   direction: RateDirection
   isClosed: boolean
   isLatest: boolean
-  pickedGroup: string | null
-  onPick: (group: string | null) => void
+  pick: GroupPick | null
+  onPick: (name: string, view: GroupPick['view']) => void
   colorScale: ColorScaleConfig
 }) {
   return (
@@ -179,21 +188,21 @@ function DayCell({ date, groups, day, direction, isClosed, isLatest, pickedGroup
       {isClosed ? <div className={`m-auto text-ui-muted ${GROUP_TEXT_CLASS}`}>휴장</div> : (
         // 1위만 MAP과 같은 색으로 칠하고 2·3위는 숫자에만 색을 둔다. 세 줄의 두께와 글자 크기는 같다(2026-12-30 사용자 결정).
         <div className="-mx-1 flex min-h-0 flex-1 flex-col justify-center gap-1">
-          {pickedGroup !== null && groups
-            ? <PickedGroup name={pickedGroup} groups={groups} direction={direction} onPick={onPick} colorScale={colorScale} />
-            : groups && leadingGroups(groups, direction).map((group, rank) => <GroupBar key={group.name} {...group} isPainted={rank === 0} isPicked={false} onPick={onPick} colorScale={colorScale} />)}
+          {pick?.view === 'all' && groups
+            ? <PickedGroup name={pick.name} groups={groups} direction={direction} onPick={() => onPick(pick.name, 'all')} colorScale={colorScale} />
+            : groups && leadingGroups(groups, direction).map((group, rank) => <GroupBar key={group.name} {...group} isPainted={rank === 0} isPicked={pick?.name === group.name} isDimmed={pick !== null && pick.name !== group.name} onPick={() => onPick(group.name, 'leading')} colorScale={colorScale} />)}
         </div>
       )}
     </div>
   )
 }
 
-// 고른 그룹의 그날 등락률과 순위. 순위 밖이거나 반대로 움직인 날도 적는다(2026-12-30 사용자 결정). 순위는 상승이면 많이 오른 순서, 하락이면 많이 내린 순서다.
+// 순위에서 고른 그룹의 그날 등락률과 순위. 순위 밖이거나 반대로 움직인 날도 적는다(2026-12-30 사용자 결정). 순위는 상승이면 많이 오른 순서, 하락이면 많이 내린 순서다.
 function PickedGroup({ name, groups, direction, onPick, colorScale }: {
   name: string
   groups: readonly GroupRate[]
   direction: RateDirection
-  onPick: (group: string | null) => void
+  onPick: () => void
   colorScale: ColorScaleConfig
 }) {
   const index = groups.findIndex(group => group.name === name)
@@ -207,13 +216,16 @@ function PickedGroup({ name, groups, direction, onPick, colorScale }: {
   )
 }
 
-function GroupBar({ name, value, isPainted, isPicked, onPick, colorScale }: GroupRate & {
+function GroupBar({ name, value, isPainted, isPicked, isDimmed, onPick, colorScale }: GroupRate & {
   // MAP과 같은 색으로 바탕을 칠한다. 아니면 숫자에만 색을 둔다.
   isPainted: boolean
   isPicked: boolean
-  onPick: (group: string | null) => void
+  // 달력에서 다른 그룹을 골라 흐리게 두는 줄.
+  isDimmed?: boolean
+  onPick: () => void
   colorScale: ColorScaleConfig
 }) {
+  // 공통 규칙이 포커스된 버튼의 outline과 그림자를 지우므로 누른 표시의 선은 위에 따로 얹는다.
   const backgroundColor = isPainted ? resolveHeatmapColor(value, colorScale) : 'var(--ui-panel)'
   const isLight = isPainted && isLightColor(backgroundColor)
   return (
@@ -221,11 +233,11 @@ function GroupBar({ name, value, isPainted, isPicked, onPick, colorScale }: Grou
       type="button"
       data-calendar-group={name}
       aria-pressed={isPicked}
-      onClick={() => onPick(isPicked ? null : name)}
+      onClick={onPick}
       onMouseEnter={event => hintIfCut(event.currentTarget, name)}
       onFocus={event => hintIfCut(event.currentTarget, name)}
       style={{ backgroundColor, color: isLight ? 'var(--ui-surface)' : undefined }}
-      className={`flex min-h-0 flex-[0_1_24px] cursor-pointer items-center justify-between gap-1.5 border-0 px-2 @max-[135px]:gap-0.5 @max-[135px]:px-1 leading-tight font-bold whitespace-nowrap text-ui-white hover:brightness-125 ${!isPainted || isLight ? '' : '[text-shadow:0_1px_2px_rgb(0_0_0/0.55)]'} ${GROUP_TEXT_CLASS}`}
+      className={`flex min-h-0 flex-[0_1_24px] cursor-pointer items-center justify-between gap-1.5 border-0 px-2 @max-[135px]:gap-0.5 @max-[135px]:px-1 leading-tight font-bold whitespace-nowrap text-ui-white hover:brightness-125 ${!isPainted || isLight ? '' : '[text-shadow:0_1px_2px_rgb(0_0_0/0.55)]'} ${GROUP_TEXT_CLASS} ${isDimmed ? 'opacity-20' : isDimmed === false && isPicked ? "relative after:pointer-events-none after:absolute after:inset-0 after:border after:border-ui-white after:content-['']" : ''}`}
     >
       <span className="min-w-0 truncate">{name}</span>
       <span className="shrink-0 tabular-nums" style={{ color: isPainted ? undefined : rateColor(value, colorScale) }}>{rateText(value)}</span>
