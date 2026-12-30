@@ -43,9 +43,10 @@ export default function KoreaGraph() {
   // before는 now.snapshotTime에서 계산한 시각을 쌍으로 묶어 조회한다(marketry-backend 지시서 결정 4) — 재조회로 now가 새 tick으로
   // 바뀌는 순간에도 새 now와 옛 before를 섞어 그리지 않는다.
   const pairQuery = useSectorHeatmapPair(market, source, nxtOnly, beforeMinutes, data, changeRateMode, !isRangeView && !isReplaying)
-  // 쌍 쿼리가 에러(재시도 1회 뒤)면 "before 없음"으로 보고 now 쿼리의 현재 data로 그린다.
+  // 쌍 쿼리가 에러(재시도 1회 뒤)면 지금 등락률은 now 쿼리의 data로 그리고, "N분 전 대비"는 실패 안내를 보인다.
   const displayNow = isRangeView || isReplaying ? data : (pairQuery.data?.now ?? (pairQuery.isError ? data : undefined))
   const displayBefore = isRangeView || isReplaying ? null : (pairQuery.data?.before ?? null)
+  const isDeltaError = showDelta && pairQuery.isError
   const isPairSettled = isRangeView || isReplaying || pairQuery.isSuccess || pairQuery.isError
   const periodIndex = useKoreaIndexBars(settings)
   // data-capture-ready(결정 4) — now가 성공했고 비어 있으면(그 시각 데이터가 아예 없음) 그대로
@@ -129,7 +130,7 @@ export default function KoreaGraph() {
   }, [market, changeRateMode, displayNow, displayBefore, pairQuery.data?.marketIndexes, isRangeView, periodIndex.indexBars, isReplaying, settings.replayIndexOverviews])
   // 자료가 있는데 쌍이 아직 안 왔으면 짝이 안 맞는 반쪽 화면을 그리지 않고 기다린다.
   const isLoading = isBaseLoading || (isRangeView && periodIndex.isLoading) || (!isError && data?.snapshotTime != null && !displayNow)
-  const marketData = koreaMarketData({ ...settings, data: displayNow, rootNodes: displayNow?.items ?? [], isRefetchingHeatmap: isRefetchingHeatmap || pairQuery.isFetching }, indexBars, isLoading)
+  const marketData = koreaMarketData({ ...settings, data: displayNow, rootNodes: displayNow?.items ?? [], isRefetchingHeatmap: isRefetchingHeatmap || pairQuery.isFetching, ...(isDeltaError && { isError: true, refetchHeatmap: async () => { await Promise.all([settings.refetchHeatmap(), pairQuery.refetch()]) } }) }, indexBars, isLoading)
   return (
     <GraphScreen
       market={marketData}

@@ -1,7 +1,8 @@
 import type { RankColumnItem } from '@/utils/rankItems'
-import { resolveHeatmapColor, resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
+import { resolveHeatmapColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { RANK_AXIS_BREAK_CUT_PX, RANK_AXIS_BREAK_BRIDGE_PX, RANK_AXIS_BREAK_GAP_PX, type buildRankAxis } from '@/utils/rankAxis'
 import { toValueLabel } from '@/utils/rankValueLabel'
+import { rateInk } from '@/utils/rateInk'
 
 // 가로 막대 한 줄의 막대와 숫자. PC GRAPH(GraphRows)가 쓴다. 부모는 relative이고 높이를 정한다.
 export default function RankBarTrack({ item, bar, reservedWidth, highlightColor, colorScale, decimalPlaces, unit = '%' }: {
@@ -51,7 +52,7 @@ export default function RankBarTrack({ item, bar, reservedWidth, highlightColor,
         className="absolute top-1/2 -translate-y-1/2 whitespace-nowrap pl-1.5 font-bold tabular-nums"
         style={{
           left: axisPosition,
-          color: resolveHeatmapExtremeColor(item.value, colorScale),
+          color: rateInk(item.value, decimalPlaces, colorScale),
         }}
       >
         {toValueLabel(item.value, decimalPlaces)}{unit}

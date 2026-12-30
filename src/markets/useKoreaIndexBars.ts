@@ -6,23 +6,11 @@ import { getMarketIndexHistory } from '@/api/marketSummary'
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
 import { useMarketSummary } from '@/hooks/useMarketSummary'
 import { usePreviousTradingDay } from '@/hooks/useHeatmap'
-import { trendMonths } from '@/utils/trendDates'
 
 type HistoricalIndexPoint = {
   date: string
   market: 'KOSPI' | 'KOSDAQ'
   overview: Awaited<ReturnType<typeof getMarketIndexHistory>>[number]
-}
-
-const TREND_MAX_YEARS = 1
-// 종료일 기준 그래프가 시작하는 날(포함) — 기간이 이보다 길어도 그래프는 이 날부터만 그린다.
-function maxDate(a: string, b: string): string {
-  return a > b ? a : b
-}
-function earliestTrendDate(endDate: string): string {
-  const start = new Date(`${endDate}T00:00:00Z`)
-  start.setUTCFullYear(start.getUTCFullYear() - TREND_MAX_YEARS)
-  return start.toISOString().slice(0, 10)
 }
 
 // 한국 지수 막대(코스피·코스닥) — SUMMARY와 MOBILE이 함께 쓴다. 최신 하루는 요약 값, 지난 날짜·기간은 날짜별 지수로 구한다.
@@ -40,10 +28,9 @@ export function useKoreaIndexBars({ market, pinnedSnapshotTime, rangeStartTime, 
       const [year, month] = endDate.slice(0, 7).split('-').map(Number)
       const previousMonth = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 7)
       const baseDate = rangeStartTime ? rangePreviousDay?.date ?? rangeStartTime.slice(0, 10) : null
-      // 기준일의 달은 계산에 필요해서 받고, 그래프에 쓰는 달은 종료일 기준 최근 TREND_MAX_YEARS년만 받는다.
-      const graphFrom = earliestTrendDate(endDate)
+      // 기간 등락률은 기준일과 종료일의 지수만 쓰므로 그 두 달만 받는다.
       const months = baseDate
-        ? [...new Set([baseDate.slice(0, 7), ...trendMonths(maxDate(baseDate, graphFrom), endDate)])]
+        ? [...new Set([baseDate.slice(0, 7), endDate.slice(0, 7)])]
         : [previousMonth, endDate.slice(0, 7)]
       const rows = (await Promise.all(months.map(month => queryClient.fetchQuery({
         queryKey: ['market-index-history', month],
@@ -54,7 +41,7 @@ export function useKoreaIndexBars({ market, pinnedSnapshotTime, rangeStartTime, 
       return rows.filter(row => row.snapshotTime.slice(0, 10) <= endDate).flatMap<HistoricalIndexPoint>(overview => {
         const date = overview.snapshotTime.slice(0, 10)
         if (!rangeStartTime) return [{ date, market: overview.market, overview }]
-        if (date < rangeStartTime.slice(0, 10) || date < graphFrom) return []
+        if (date < rangeStartTime.slice(0, 10)) return []
         const base = rows.find(row => row.market === overview.market && row.snapshotTime.slice(0, 10) === baseDate)
         if (!base) return []
         const baseValue = rangePreviousDay ? base.indexValue : base.indexValue - base.changeValue
