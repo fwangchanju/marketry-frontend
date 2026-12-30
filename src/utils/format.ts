@@ -62,3 +62,7 @@ export const toJoEokDecimal = (eokValue: number): string => {
   if (roundedToSipEok >= 10_000) return `${withCommas1(roundedToSipEok / 10_000)}조`
   return `${withCommas1(roundedToSipEok)}억`
 }
+
+// 2026-12-29 → 2026-12-29 (화). CHART와 TREND의 점선 아래 날짜 배지가 같이 쓴다.
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+export const dateWithWeekday = (date: string) => `${date} (${WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]})`

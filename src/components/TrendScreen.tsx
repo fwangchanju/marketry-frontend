@@ -57,7 +57,7 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
     setDepth(next)
   }
 
-  const { lines, labels, dates } = useMemo(() => {
+  const { lines, dates } = useMemo(() => {
     const sorted = !isComplete ? [] : [...days].sort(([a], [b]) => a.localeCompare(b)).flatMap(([date, day]): TrendDay[] => day.groups ? [{ date, groups: day.groups[depth - 1], indexes: day.indexes }] : [])
     const trend = trendLines(sorted, shownView, markedNames)
     const groupColors = trendColors(trend.groups.map(line => line.path))
@@ -66,7 +66,7 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
       // 지수는 굵은 흰 선이고, 한국의 두 번째 지수(코스닥)는 점선이다.
       ...trend.indexes.map((line, index) => ({ ...line, color: 'var(--ui-white)', isDashed: index > 0 })),
     ]
-    return { lines: chartLines, labels: ['전월', ...sorted.map(day => day.date.slice(5))], dates: sorted.map(day => day.date) }
+    return { lines: chartLines, dates: sorted.map(day => day.date) }
   }, [days, isComplete, depth, shownView, markedNames])
   const markedIndex = markedDate === null ? -1 : dates.indexOf(markedDate)
   // 종목 구성이나 달을 바꿔 고정한 그룹이 사라지면, 모든 선이 흐려지지 않게 고정하지 않은 것으로 본다.
@@ -103,7 +103,7 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
         {state.status === 'error' ? <MainLoadError onRetry={state.retry} />
           : state.status === 'loading' || !isComplete ? <MainLoading />
             : lines.length === 0 ? <EmptyMessage message={EMPTY_DATA_MESSAGE} />
-              : <TrendChart key={`${market}-${depth}-${shownMonth}`} lines={lines} labels={labels} markedSlot={markedIndex < 0 ? null : markedIndex + 1} rateInk={rateInk} pinnedNames={pinnedNames} onPin={setPickedNames} />}
+              : <TrendChart key={`${market}-${depth}-${shownMonth}`} lines={lines} dates={dates} markedSlot={markedIndex < 0 ? null : markedIndex + 1} rateInk={rateInk} pinnedNames={pinnedNames} onPin={setPickedNames} />}
       </div>
       <DisclaimerFooter rightContent={<ChangeRateBar swatches={colors.legendSwatches} />} />
     </PcPageShell>

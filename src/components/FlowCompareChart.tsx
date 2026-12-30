@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useElementSize } from '@/hooks/useElementSize'
+import { AXIS_BADGE_HEIGHT, AXIS_BASELINE, AXIS_CENTER, AXIS_FONT, AXIS_HEIGHT, LINE_LABEL_FONT, LINE_LABEL_WEIGHT } from '@/utils/chartAxis'
 import type { FlowSeries } from '@/utils/dayFlow'
 import { flowScale, lastPointAt, spreadLabels, timeTicks, type FlowSlotStore } from '@/utils/flowCompare'
 import { toPctSigned } from '@/utils/format'
@@ -19,19 +20,15 @@ export interface FlowCompareLine {
 const PLOT_LEFT = 48
 const TICK_GAP = 8
 const PLOT_TOP = 12
-const PLOT_BOTTOM = 24
+const PLOT_BOTTOM = AXIS_HEIGHT
 const LABEL_WIDTH = 130
 const LABEL_GAP = 42
-// 오른쪽 끝과 점선 옆 글자 크기. TREND(TrendChart)와 같게 둔다(2026-12-30 사용자 결정).
-const LABEL_FONT = 16
-const CURSOR_FONT = 16
 // 점선을 세운 동안 점 옆에 붙이는 등락률의 줄 간격과, 이 폭보다 가까운 점끼리는 글자가 겹치지 않게 함께 벌린다.
 const CURSOR_LABEL_GAP = 21
 const CURSOR_LABEL_WIDTH = 195
 const TIME_GAP = 46
-// 점선 아래의 시각 배지. 두 칸 화면·COMPARE의 시각 배지(FlowCursor)와 같은 크기·바탕·글자다(2026-12-25 사용자 결정).
-const TIME_BADGE_WIDTH = 46
-const TIME_BADGE_HEIGHT = 18
+// 점선 아래의 시각 배지.
+const TIME_BADGE_WIDTH = 52
 const NAME_MAX = 8
 const shortName = (name: string) => (name.length > NAME_MAX ? `${name.slice(0, NAME_MAX - 1)}…` : name)
 
@@ -109,25 +106,25 @@ function Plot({ group, others, upColor, downColor, slotCount, slotLabels, slots,
       <path d={`M${PLOT_LEFT} ${zeroY}H${right}`} stroke="var(--ui-muted)" strokeDasharray="2 3" />
       {others.map((line, index) => otherPaths[index] && <path key={line.key} data-flow-compare-line={line.key} d={`M${otherPaths[index]}`} fill="none" stroke={line.color} strokeDasharray={line.isDashed ? '5 3' : undefined} strokeWidth={1.7} strokeLinejoin="round" />)}
       {ticks.map(tick => <text key={tick} data-flow-tick x={PLOT_LEFT - TICK_GAP} y={yOf(tick) + 4} textAnchor="end" fontSize={12} className="tabular-nums">{`${tick > 0 ? '+' : ''}${tick}%`}</text>)}
-      {times.map(index => (time === undefined || slot === null || Math.abs(xOf(index) - xOf(slot)) >= TIME_GAP - 2) && <text key={index} x={xOf(index)} y={height - 5} textAnchor="middle">{slotLabels[index]}</text>)}
+      {times.map(index => (time === undefined || slot === null || Math.abs(xOf(index) - xOf(slot)) >= TIME_GAP - 2) && <text key={index} x={xOf(index)} y={height - AXIS_CENTER + AXIS_BASELINE} textAnchor="middle" fontSize={AXIS_FONT}>{slotLabels[index]}</text>)}
       {slot !== null && time !== undefined && (
         <>
-          <path d={`M${xOf(slot)} ${PLOT_TOP}V${height - TIME_BADGE_HEIGHT - 1}`} stroke="var(--ui-control-hover)" strokeDasharray="2 2" />
-          <rect data-flow-time-badge x={xOf(slot) - TIME_BADGE_WIDTH / 2} y={height - TIME_BADGE_HEIGHT - 1} width={TIME_BADGE_WIDTH} height={TIME_BADGE_HEIGHT} fill="var(--ui-control)" fillOpacity={0.7} />
-          <text x={xOf(slot)} y={height - 5.5} textAnchor="middle" fontSize={12} fill="var(--ui-white)" className="tabular-nums">{time}</text>
+          <path d={`M${xOf(slot)} ${PLOT_TOP}V${height - AXIS_CENTER - AXIS_BADGE_HEIGHT / 2}`} stroke="var(--ui-control-hover)" strokeDasharray="2 2" />
+          <rect data-flow-time-badge x={xOf(slot) - TIME_BADGE_WIDTH / 2} y={height - AXIS_CENTER - AXIS_BADGE_HEIGHT / 2} width={TIME_BADGE_WIDTH} height={AXIS_BADGE_HEIGHT} fill="var(--ui-control)" fillOpacity={0.7} />
+          <text x={xOf(slot)} y={height - AXIS_CENTER + AXIS_BASELINE} textAnchor="middle" fontSize={AXIS_FONT} fill="var(--ui-white)" className="tabular-nums">{time}</text>
         </>
       )}
       {ends.map((end, index) => (
         <g key={end.key} fill={end.color} data-flow-compare-name={end.key}>
-          <text x={right + 10} y={labelYs[index] - 3} fontSize={LABEL_FONT} fontWeight={700}>{shortName(end.name)}</text>
-          <text x={right + 10} y={labelYs[index] + 15} fontSize={LABEL_FONT} fontWeight={700} className="tabular-nums">{toPctSigned(end.value, 1)}</text>
+          <text x={right + 10} y={labelYs[index] - 3} fontSize={LINE_LABEL_FONT} fontWeight={LINE_LABEL_WEIGHT}>{shortName(end.name)}</text>
+          <text x={right + 10} y={labelYs[index] + 15} fontSize={LINE_LABEL_FONT} fontWeight={LINE_LABEL_WEIGHT} className="tabular-nums">{toPctSigned(end.value, 1)}</text>
         </g>
       ))}
       {points.map(point => (
         <g key={point.key} fill={point.color} data-flow-compare-label={point.key}>
           <circle cx={point.x} cy={point.y} r={3.5} />
           {slot !== null && (
-            <text x={isNear(point) ? cursorX + (isLeft ? -9 : 9) : point.x + 9} y={(cursorYs.get(point.key) ?? point.y) + 5.5} textAnchor={isNear(point) && isLeft ? 'end' : undefined} fontSize={CURSOR_FONT} fontWeight={700} stroke="var(--ui-background)" strokeWidth={5} strokeLinejoin="round" paintOrder="stroke" className="tabular-nums">
+            <text x={isNear(point) ? cursorX + (isLeft ? -9 : 9) : point.x + 9} y={(cursorYs.get(point.key) ?? point.y) + 5.5} textAnchor={isNear(point) && isLeft ? 'end' : undefined} fontSize={LINE_LABEL_FONT} fontWeight={LINE_LABEL_WEIGHT} stroke="var(--ui-background)" strokeWidth={5} strokeLinejoin="round" paintOrder="stroke" className="tabular-nums">
               {/* 이름은 일부 선에만 붙이지 않고 모든 선에 붙인다(2026-12-26 사용자 결정). */}
               {`${shortName(point.name)} ${toPctSigned(point.value, 1)}`}
             </text>
