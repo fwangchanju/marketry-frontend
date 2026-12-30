@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { TrophyIcon } from '@/components/icons/AppIcons'
 import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
-import { TotalsColumns, TotalsRows, TotalsTitle, type MonthTotalsProps } from '@/components/CalendarTotalsRows'
+import { TotalsHeader, TotalsRows, type MonthTotalsProps } from '@/components/CalendarTotalsRows'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
 import ToolbarPopup from '@/components/ToolbarPopup'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
@@ -30,13 +30,7 @@ export default function CalendarMonthTotals({ disabled, ...props }: MonthTotalsP
       </button>
       {isShown && (
         <ToolbarPopup open triggerRef={rootRef} popupRef={popupRef} ariaLabel={title} className={`right-0 !left-auto max-h-[calc(100dvh-133px)] w-[272px] overflow-y-auto ${POPUP_FRAME_CLASS} p-2.5 text-[13px] font-normal tracking-normal`}>
-          <div className="flex items-center justify-between px-1.5 pb-2 text-[14px]">
-            <TotalsTitle depth={depth} title={title} />
-            <span className="text-[12px] text-ui-muted">{days.length}거래일</span>
-          </div>
-          <div className={`${ROW_CLASS} mb-[3px] h-[22px] border-b border-ui-border text-[11px] text-ui-muted`}>
-            <TotalsColumns />
-          </div>
+          <TotalsHeader depth={depth} title={title} dayCount={days.length} className={`${ROW_CLASS} mb-[3px] border-b border-ui-border pb-2 text-[14px]`} />
           <TotalsRows {...props} totals={monthTotals(days, direction, indexDays)} rowClass={`${ROW_CLASS} ${BAND_CLASS}`} indexClass="before:bg-[color-mix(in_srgb,var(--ui-popup-accent)_8%,transparent)]" indexNameClass="text-[var(--ui-popup-accent)]" groupClass="rounded border-0 bg-transparent before:transition-colors enabled:hover:before:bg-[var(--ui-popup-row-hover)] focus-visible:before:bg-[var(--ui-popup-row-hover)]" pickedClass="before:bg-[var(--ui-popup-row-hover)]" />
         </ToolbarPopup>
       )}
