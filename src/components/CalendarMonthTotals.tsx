@@ -20,7 +20,7 @@ export default function CalendarMonthTotals({ disabled, ...props }: MonthTotalsP
   const rootRef = useRef<HTMLSpanElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
   // 창을 연 채 상승·하락을 바꿔 볼 수 있게 삼각형은 눌러도 닫지 않는다.
-  useCloseOnOutside(isOpen, () => setIsOpen(false), [rootRef, popupRef, '[data-calendar-direction]'])
+  useCloseOnOutside(isOpen, () => setIsOpen(false), [rootRef, popupRef, '[data-calendar-direction]', '[data-trend-stocks]'])
   const isShown = isOpen && !disabled
   const title = monthTotalsTitle(month)
   return (

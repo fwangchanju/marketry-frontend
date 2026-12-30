@@ -14,15 +14,17 @@ import ToolbarChip from '@/components/ToolbarChip'
 import ToolbarModeText from '@/components/ToolbarModeText'
 import ToolbarPinButton from '@/components/ToolbarPinButton'
 import TrendChart, { type TrendChartLine } from '@/components/TrendChart'
+import TrendStocksPopup from '@/components/TrendStocksPopup'
 import { usePageSetting } from '@/hooks/usePageSetting'
 import { CALENDAR_FIRST_MONTH, type CalendarSource } from '@/markets/calendarSource'
 import type { MarketId } from '@/markets/marketContract'
+import { CHART_MARKET_OF, useOpenStockChart } from '@/utils/chartRoute'
 import { resolveHeatmapExtremeColor } from '@/utils/heatmapColorScale'
 import { leadingGroups, type RateDirection } from '@/utils/leadingGroups'
 import { calendarMenu } from '@/utils/marketMenu'
 import { CALENDAR_DEPTH_KEY } from '@/utils/settingsSchema'
 import { trendColors } from '@/utils/trendColors'
-import { trendLines, type TrendDay, type TrendGroupView } from '@/utils/trendLines'
+import { stockTotals, trendLines, type TrendDay, type TrendGroupView } from '@/utils/trendLines'
 
 const SECTION_ORDER: SettingsPanelSectionId[] = ['sheet', 'composition']
 
@@ -44,6 +46,9 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
   const [depth, setDepth] = usePageSetting<number>(CALENDAR_DEPTH_KEY, 1)
   // 눌러서 고정한 그룹들. 아직 누르지 않았으면(null) CALENDAR에서 온 날의 1·2·3위다.
   const [pickedNames, setPickedNames] = useState<readonly string[] | null>(null)
+  // 우클릭한 그룹의 종목 창.
+  const [opened, setOpened] = useState<{ name: string; anchor: { left: number; top: number } } | null>(null)
+  const openStockChart = useOpenStockChart()
   const shownView: TrendGroupView = depth === 1 ? 'all' : 'edge'
   const liveMonth = liveDate?.slice(0, 7) ?? null
   const shownMonth = month ?? liveMonth
@@ -57,7 +62,7 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
     setDepth(next)
   }
 
-  const { lines, labels, dates } = useMemo(() => {
+  const { lines, dates, trendDays } = useMemo(() => {
     const sorted = !isComplete ? [] : [...days].sort(([a], [b]) => a.localeCompare(b)).flatMap(([date, day]): TrendDay[] => day.groups ? [{ date, groups: day.groups[depth - 1], indexes: day.indexes }] : [])
     const trend = trendLines(sorted, shownView, markedNames)
     const groupColors = trendColors(trend.groups.map(line => line.path))
@@ -66,8 +71,10 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
       // 지수는 굵은 흰 선이고, 한국의 두 번째 지수(코스닥)는 점선이다.
       ...trend.indexes.map((line, index) => ({ ...line, color: 'var(--ui-white)', isDashed: index > 0 })),
     ]
-    return { lines: chartLines, labels: ['전월', ...sorted.map(day => day.date.slice(5))], dates: sorted.map(day => day.date) }
+    return { lines: chartLines, dates: sorted.map(day => day.date), trendDays: sorted }
   }, [days, isComplete, depth, shownView, markedNames])
+  const openedLine = opened && lines.find(line => line.name === opened.name)
+  const openedStocks = useMemo(() => (opened ? stockTotals(trendDays, opened.name) : []), [opened, trendDays])
   const markedIndex = markedDate === null ? -1 : dates.indexOf(markedDate)
   // 종목 구성이나 달을 바꿔 고정한 그룹이 사라지면, 모든 선이 흐려지지 않게 고정하지 않은 것으로 본다.
   const pinnedNames = (pickedNames ?? markedNames).filter(name => lines.some(line => line.name === name))
@@ -103,8 +110,9 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
         {state.status === 'error' ? <MainLoadError onRetry={state.retry} />
           : state.status === 'loading' || !isComplete ? <MainLoading />
             : lines.length === 0 ? <EmptyMessage message={EMPTY_DATA_MESSAGE} />
-              : <TrendChart key={`${market}-${depth}-${shownMonth}`} lines={lines} labels={labels} markedSlot={markedIndex < 0 ? null : markedIndex + 1} rateInk={rateInk} pinnedNames={pinnedNames} onPin={setPickedNames} />}
+              : <TrendChart key={`${market}-${depth}-${shownMonth}`} lines={lines} dates={dates} markedSlot={markedIndex < 0 ? null : markedIndex + 1} rateInk={rateInk} pinnedNames={pinnedNames} onPin={setPickedNames} onOpenStocks={(name, anchor) => setOpened({ name, anchor })} />}
       </div>
+      {opened && openedLine && shownMonth !== null && <TrendStocksPopup name={opened.name} level={openedLine.path.length} value={openedLine.values[openedLine.values.length - 1]} month={shownMonth} stocks={openedStocks} anchor={opened.anchor} colorScale={colorScale} onOpenStock={stock => openStockChart(CHART_MARKET_OF[market], stock, { sectorPath: [...openedLine.path], marketLabel: label })} onClose={() => setOpened(null)} />}
       <DisclaimerFooter rightContent={<ChangeRateBar swatches={colors.legendSwatches} />} />
     </PcPageShell>
   )

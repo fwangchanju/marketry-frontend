@@ -2,6 +2,8 @@ import { priceSuffix, type CurrencyUnit } from '@/utils/currencyUnit'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CandlestickSeries, ColorType, HistogramSeries, LineSeries, LineStyle, createChart, TickMarkType, type ISeriesApi, type Logical, type Time } from 'lightweight-charts'
+import { AXIS_BADGE_HEIGHT, AXIS_FONT } from '@/utils/chartAxis'
+import { dateWithWeekday } from '@/utils/format'
 import { getJapanStockDailyCandles, getStockDailyCandles, getTaiwanStockDailyCandles, getUsaStockDailyCandles, type StockDailyCandle } from '@/api/stockChart'
 import EmptyMessage, { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
@@ -67,8 +69,6 @@ const TIME_AXIS_HEIGHT = 28
 const RIGHT_OFFSET_BARS = 5
 // 가격축 왼쪽 끝에서 축 숫자가 시작하는 거리(라이브러리 눈금 자리 5px, 안쪽 여백은 vite.config.ts에서 0으로 뺐다) — 직접 그리는 가격 배지 글자를 축 숫자 줄에 맞춘다.
 const PRICE_TEXT_INSET = 5
-// 직접 그리는 날짜 배지의 높이.
-const BADGE_HEIGHT = 22
 // 가격 배지(현재가·커서) — 축 너비를 다 채우지 않고 자기 숫자에 맞춘 칸을 축 오른쪽 끝에 붙인다. 숫자 상하좌우가 약 4px로 보이게 한다.
 // 축 너비에 맞추면 축에서 가장 긴 숫자(거래량 등)에 따라 왼쪽이 들쭉날쭉 비었다(2026-12-09 사용자 요청). 배지 둘레를 축 바탕색으로 덮던 칸은 눈금 숫자와 다른 배지를 잘라 보이게 해 없앴다(2026-12-16 사용자 결정).
 const PRICE_BADGE_PAD_X = 4
@@ -88,7 +88,6 @@ const AXIS_MIN_WIDTH = 64
 const AXIS_MAX_WIDTH = 104
 const AXIS_SIDE_PADDING = 28
 const AXIS_MIN_FONT = 9
-const AXIS_MAX_FONT = 14
 // MOBILE 축 글자 최대 크기 — 14px까지 키우면 축이 화면 가로의 약 21%를 차지한다(2026-12-09 사용자 결정).
 const MOBILE_AXIS_MAX_FONT = 11
 // 축 바탕색 — 공통 색 기준(--ui-surface, #1a1a1a)이라 야간·주간 모드를 따라간다. 차트 바탕(--ui-background)보다 한 단계 밝다.
@@ -160,10 +159,6 @@ function movingAverage(candles: StockDailyCandle[], days: number) {
 function changeRate(price: number, previous: StockDailyCandle | undefined): number | null {
   return previous && previous.close !== 0 ? ((price - previous.close) / previous.close) * 100 : null
 }
-
-// 날짜 뒤에 요일을 괄호로 붙인다(예: 2026-08-12 (수)).
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
-const dateWithWeekday = (date: string) => `${date} (${WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]})`
 
 // 출처 배지를 누르면 TradingView 사이트에서 같은 종목 차트를 연다(2026-11-20 사용자 요청).
 // 한국은 KRX:종목코드, 일본은 TSE:종목코드, 미국은 티커만 넘기면 TradingView가 거래소를 찾는다(야후 표기 BRK-B는 BRK.B로 바꾼다).
@@ -298,7 +293,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
     const fitFont = () => {
       const target = Math.min(AXIS_MAX_WIDTH, Math.max(AXIS_MIN_WIDTH, container.clientWidth * AXIS_WIDTH_RATIO))
       const base = Math.max(...widestTexts.map(text => textWidth(text, 10)))
-      return Math.min(isMobile ? MOBILE_AXIS_MAX_FONT : AXIS_MAX_FONT, Math.max(AXIS_MIN_FONT, Math.floor((10 * (target - AXIS_SIDE_PADDING)) / base)))
+      return Math.min(isMobile ? MOBILE_AXIS_MAX_FONT : AXIS_FONT, Math.max(AXIS_MIN_FONT, Math.floor((10 * (target - AXIS_SIDE_PADDING)) / base)))
     }
     axisFont = fitFont()
     chart.applyOptions({ layout: { fontSize: axisFont } })
@@ -622,8 +617,8 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
             style={{
               left: Math.min(Math.max(hoverAt.x, 70), hoverAt.width - 70),
               // 배지 높이는 22px로 통일하고, 중심만 뒤의 날짜 눈금 글자 중심에 놓는다.
-              top: (timeLabelCenter ?? hoverAt.height - TIME_AXIS_HEIGHT / 2) - BADGE_HEIGHT / 2,
-              height: BADGE_HEIGHT,
+              top: (timeLabelCenter ?? hoverAt.height - TIME_AXIS_HEIGHT / 2) - AXIS_BADGE_HEIGHT / 2,
+              height: AXIS_BADGE_HEIGHT,
               fontSize: priceBadges.fontSize,
             }}
           >

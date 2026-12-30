@@ -1,7 +1,7 @@
 import type { HeatmapItem, HeatmapSectorNode } from '../types/api.ts'
-import type { MarketValueExclusions } from './marketValueTier.ts'
+import { isMarketValueExcluded, type MarketValueExclusions } from './marketValueTier.ts'
 import { isProtectedSectorName } from './protectedSector.ts'
-import { computeSectorAverage } from './sectorAverage.ts'
+import { collectItems, computeSectorAverage } from './sectorAverage.ts'
 import { collectAtDepth } from './sectorDepth.ts'
 
 export interface GroupRate {
@@ -9,6 +9,8 @@ export interface GroupRate {
   value: number
   // 대분류부터 이어진 이름(TREND가 선 색을 고를 때 쓴다).
   path?: readonly string[]
+  // 그날 이 그룹의 종목. ranged는 등락률에 들어간 종목(시가총액 범위 안)이고 all은 전부다. TREND의 종목 창을 열 때만 부른다.
+  stocks?: (scope: 'ranged' | 'all') => HeatmapItem[]
 }
 
 // CALENDAR 한 칸에 적는 그룹 수.
@@ -22,7 +24,7 @@ export function groupRates(tree: HeatmapSectorNode[], excludedIds: ReadonlySet<n
       if (isProtectedSectorName(node.sectorName)) return []
       const average = computeSectorAverage(node, excludedTiers)
       const value = useSimpleAverage ? average.simpleAvg : average.weightedAvg
-      return value === null ? [] : [{ name: node.sectorName, value, path: pathKey.split('>') }]
+      return value === null ? [] : [{ name: node.sectorName, value, path: pathKey.split('>'), stocks: scope => collectItems(node).filter(item => scope === 'all' || !isMarketValueExcluded(item, excludedTiers)) }]
     })
     .sort((a, b) => b.value - a.value)
 }
@@ -32,12 +34,12 @@ export function groupRatesByDepth(tree: HeatmapSectorNode[], excludedIds: Readon
   return [1, 2, 3].map(depth => groupRates(tree, excludedIds, excludedTiers, useSimpleAverage, depth))
 }
 
-// 등락률 계산에 쓰는 값만 남긴 하루치 지도. 한 달치를 들고 있어도 가볍고, 종목 구성을 바꿀 때 다시 받지 않는다.
+// 등락률 계산에 쓰는 값과 종목 이름·가격(CALENDAR의 우클릭 창)만 남긴 하루치 지도. 한 달치를 들고 있어도 가볍고, 종목 구성을 바꿀 때 다시 받지 않는다.
 export function ratesOnlyTree(nodes: readonly HeatmapSectorNode[]): HeatmapSectorNode[] {
   return nodes.map(node => ({
     ...node,
     children: ratesOnlyTree(node.children),
-    items: node.items.map(({ changeRate, totalMarketValue, marketValueTier }) => ({ changeRate, totalMarketValue, marketValueTier }) as HeatmapItem),
+    items: node.items.map(({ stockCode, stockName, currentPrice, changeRate, totalMarketValue, marketValueTier }) => ({ stockCode, stockName, currentPrice, changeRate, totalMarketValue, marketValueTier }) as HeatmapItem),
   }))
 }
 

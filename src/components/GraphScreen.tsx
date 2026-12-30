@@ -23,7 +23,7 @@ import { useDayFlow } from '@/markets/useDayFlow'
 import type { HeatmapItem, HeatmapSectorNode } from '@/types/api'
 import { CHART_MARKET_OF, useOpenStockChart } from '@/utils/chartRoute'
 import { groupFlow } from '@/utils/dayFlow'
-import { createFlowSlotStore, type FlowSlotStore } from '@/utils/flowCompare'
+import { createFlowSlotStore, graphBaseRows, type FlowSlotStore } from '@/utils/flowCompare'
 import { graphFlowRange } from '@/utils/flowRange'
 import { flowSlotAt, hideFlowCursor, placeFlowCursor } from '@/utils/flowCursor'
 import { resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
@@ -220,7 +220,8 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const slotCount = flowRange?.slotCount ?? 0
   const slotLabels = flowRange?.labels ?? []
   const unit = showDelta ? '%p' : '%'
-  const rowProps = { pickedKey, badge: frameBadgeStyle(taxonomy, strongIndustryColor), hoveredKey, onHover: setHoveredKey, view: isFlowView ? 'flow' as const : 'bar' as const, slotCount, colorScale, highlightColor: strongIndustryColor, applyAxisBreak: !isRange }
+  const baseRows = graphBaseRows(depth)
+  const rowProps = { baseRows, pickedKey, badge: frameBadgeStyle(taxonomy, strongIndustryColor), hoveredKey, onHover: setHoveredKey, view: isFlowView ? 'flow' as const : 'bar' as const, slotCount, colorScale, highlightColor: strongIndustryColor, applyAxisBreak: !isRange }
 
   const leadPickButtons = <LeadPickButtons pick={leadPick} onChange={setLeadPick} colorScale={colorScale} />
   const mineGuide = <EmptyLogoMessage message={EMPTY_MINE_MESSAGE}><MineSetupBadgeLink to={market.mineSetupPath} /></EmptyLogoMessage>
@@ -246,7 +247,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
       <Toolbar><MarketToolbar page="GRAPH" market={market} menu={menu} leadingIcon={canShowFlow ? <GraphFlowButton isOn={isFlowView} onToggle={() => setPrefersFlow(!isFlowView)} /> : null} right={<TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />} /></Toolbar>
       <div ref={areaRef} className="relative flex min-h-0 flex-1">
         {features.timeWindowNotice}
-        <div className="flex min-h-0 w-full flex-1 flex-col pb-[19.5px]">
+        <div className="flex min-h-0 w-full flex-1 flex-col">
           {state.status === 'loading' ? (
             <MainLoading />
           ) : state.status === 'error' ? (
@@ -261,7 +262,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
           ) : isFlowView && !flow ? (
             <MainLoading />
           ) : (
-            <ScrollArea overlay scrollLabel="그래프 본문" className="-mb-[19.5px] min-h-0 flex-1" contentClassName="flex min-h-full flex-col pb-[19.5px]">
+            <ScrollArea overlay scrollLabel="그래프 본문" className="min-h-0 flex-1" contentClassName="flex min-h-full flex-col">
               <div className="flex min-w-0 flex-1" onMouseMove={isFlowView ? event => moveFlowCursors(event, slotCount, slotLabels, flowSlots) : undefined} onMouseLeave={event => hideFlowCursors(event, flowSlots)}>
                 {!pickedNode && <GraphRows title={isFlowView ? '그룹 흐름' : showDelta ? `그룹 ${beforeMinutes}분 전 대비` : '그룹 등락률'} rows={groupRows} unit={unit} hasNext {...rowProps} />}
                 {!pickedNode && <GraphRows title={leadTitle} rows={leadRows} unit={unit} action={leadPickButtons} {...rowProps} />}
@@ -269,7 +270,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
                   <GraphDetail
                     root={pickedNode}
                     renderGroups={(rowHeight, listHeight) => <GraphRows title="그룹 흐름" rows={groupRows} unit={unit} className="shrink-0" scroll={{ rowHeight, listHeight }} {...rowProps} />}
-                    rowCount={groupRows.length}
+                    rowCount={Math.max(groupRows.length, baseRows)}
                     badge={rowProps.badge}
                     indexes={indexLines}
                     slotCount={slotCount}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { toneOf, trendColors } from './trendColors.ts'
-import { trendLines } from './trendLines.ts'
+import { stockTotals, trendLines } from './trendLines.ts'
 
 const day = (date, groups, indexes = {}) => ({
   date,
@@ -52,4 +52,14 @@ test('대분류는 표의 색을 쓰고, 표에 없는 이름도 서로 다른 �
   assert.deepEqual(colors.slice(0, 2), ['#d2b48c', '#b1833f'])
   assert.notEqual(colors[2], colors[3])
   assert.match(toneOf('#808080', 1), /^#[0-9a-f]{6}$/)
+})
+
+test('그룹 안 종목의 누적은 많이 오른 순서이고, 하루라도 시세가 없는 종목은 뺀다', () => {
+  const stock = (stockCode, changeRate, isRanged = true) => ({ stockCode, stockName: `종목${stockCode}`, changeRate, isRanged })
+  const dayOf = (date, items) => ({ date, indexes: [], groups: [{ name: '보안', value: 0, stocks: scope => items.filter(item => scope === 'all' || item.isRanged) }] })
+  // B는 첫날 시가총액 범위 밖이었지만 한 달치를 잇고, C는 첫날 시세가 없고, D는 마지막 날 범위 밖이다.
+  const days = [dayOf('2026-12-01', [stock('A', 10), stock('B', 20, false), stock('D', 5)]), dayOf('2026-12-02', [stock('A', 10), stock('B', 10), stock('C', 30), stock('D', 5, false)])]
+  assert.deepEqual(stockTotals(days, '보안').map(({ name, value }) => [name, Number(value.toFixed(2))]), [['종목B', 32], ['종목A', 21]])
+  assert.deepEqual(stockTotals(days, '없는 그룹'), [])
+  assert.deepEqual(stockTotals([], '보안'), [])
 })
