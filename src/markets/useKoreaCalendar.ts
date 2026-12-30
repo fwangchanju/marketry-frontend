@@ -92,7 +92,7 @@ export function useKoreaCalendar(month: string | null): CalendarSource {
     state: isError ? { status: 'error', retry } : isLoading ? { status: 'loading' } : { status: 'ready' },
     colors,
     filters: {
-      valueRange: { tiers: settingsModalProps.tiers, minIndex: settingsModalProps.tierRangeMinIndex, maxIndex: settingsModalProps.tierRangeMaxIndex, setRange: settingsModalProps.onChangeTierRange, excluded: excludedMarketValueTiers },
+      valueRange: { tiers: settingsModalProps.tiers, slot: settingsModalProps.tierRangeSlot, setSlot: settingsModalProps.onChangeTierRangeSlot, minIndex: settingsModalProps.tierRangeMinIndex, maxIndex: settingsModalProps.tierRangeMaxIndex, setRange: settingsModalProps.onChangeTierRange, excluded: excludedMarketValueTiers },
       sectorExclusion: settings.sectorExclusion,
     },
     currencyUnit: '원',
