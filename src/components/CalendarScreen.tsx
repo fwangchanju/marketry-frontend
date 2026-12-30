@@ -1,3 +1,4 @@
+import { popupRateInk } from '@/utils/popupRateInk'
 import { useRef, useState } from 'react'
 import CalendarDirectionButton from '@/components/CalendarDirectionButton'
 import CalendarMonthTotals from '@/components/CalendarMonthTotals'
@@ -78,6 +79,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
   const columns = width >= WEEKEND_MIN_WIDTH ? 7 : 5
   const rows = shownMonth === null ? [] : calendarRows(shownMonth, columns)
   const monthRates = [...days.values()].flatMap(day => day.groups ? [day.groups[depth - 1]] : [])
+  const indexDays = [...days.values()].flatMap(day => day.groups ? [day.indexes] : [])
   // 종목 구성을 바꿔 고른 그룹이 상위에서 모두 빠지면, 달력 전체가 흐려지지 않게 고르지 않은 것으로 본다.
   const shownPick = pickedGroup !== null && monthRates.some(rates => leadingGroups(rates, direction).some(group => group.name === pickedGroup)) ? pickedGroup : null
   const isClosed = (date: string) => {
@@ -111,7 +113,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <CalendarDirectionButton direction={direction} onToggle={toggleDirection} />
-          {shownMonth !== null && <CalendarMonthTotals month={shownMonth} days={monthRates} direction={direction} pickedGroup={shownPick} onPick={setPickedGroup} rateText={rateText} disabled={!isComplete || monthRates.length === 0} />}
+          {shownMonth !== null && <CalendarMonthTotals month={shownMonth} depth={depth} days={monthRates} indexDays={indexDays} direction={direction} pickedGroup={shownPick} onPick={setPickedGroup} rateText={rateText} rateInk={value => roundRate(value) === 0 ? undefined : popupRateInk(value, colorScale)} disabled={!isComplete || monthRates.length === 0} />}
         </div>
       </Toolbar>
       <div className="flex min-h-0 flex-1 flex-col">

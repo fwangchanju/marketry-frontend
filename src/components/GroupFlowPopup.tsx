@@ -14,16 +14,13 @@ import { priceNumber, type CurrencyUnit } from '@/utils/currencyUnit'
 import { flowShape, type DayFlow, type FlowSeries } from '@/utils/dayFlow'
 import { currentPriceLabel } from '@/utils/flowPriceLabels'
 import { toPctSigned } from '@/utils/format'
-import { resolveHeatmapColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
+import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
+import { popupRateInk } from '@/utils/popupRateInk'
 
 const LEVEL_KINDS: BadgeKind[] = ['대분류', '중분류', '소분류']
 const MARGIN = 8
 const ICON_BUTTON_CLASS = 'ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--ui-popup-border)] bg-ui-selection p-0 text-ui-surface outline-none transition-colors hover:bg-ui-selection-hover'
 export const GROUP_FLOW_POPUP_WIDTH = 460
-// 크림색 바탕에서 읽히는 상승·하락색 — 사용자가 정한 등락률 색 중 8% 자리의 색을 쓴다.
-const INK_RATE = 8
-// 지도에 맞춘 등락색은 팝업 바탕의 글자로는 옅어 팝업 글자색(팝업 안의 --ui-white)을 15% 섞는다(2026-12-26 사용자 지시, popupStyle.test.mjs가 명암을 검사한다).
-const inkOnPopup = (color: string) => `color-mix(in srgb, ${color} 85%, var(--ui-white))`
 // 그래프 칸 124px에서 FlowLine이 위아래로 비우는 5px씩을 뺀 선의 높이.
 const CHART_PAD = 5
 const CHART_HEIGHT = 114
@@ -87,8 +84,8 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
     }).sort((a, b) => b.value - a.value),
     [target.items, valueOf],
   )
-  const upInk = inkOnPopup(resolveHeatmapColor(INK_RATE, colorScale))
-  const downInk = inkOnPopup(resolveHeatmapColor(-INK_RATE, colorScale))
+  const upInk = popupRateInk(1, colorScale)
+  const downInk = popupRateInk(-1, colorScale)
   const inkOf = (value: number) => (value > 0 ? upInk : value < 0 ? downInk : undefined)
   const shape = useMemo(() => (prices && flowState === 'ready' && series ? flowShape(series, slotCount) : null), [prices, flowState, series, slotCount])
   const priceLabel = shape && currentPriceLabel(shape, CHART_HEIGHT, target.value < 0)
