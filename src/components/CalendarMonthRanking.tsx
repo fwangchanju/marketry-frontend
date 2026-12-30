@@ -8,7 +8,7 @@ import { monthTotals, monthTotalsTitle } from '@/utils/leadingGroups'
 const ROW_HEIGHT = 30
 const SIDE_ROW_CLASS = 'grid h-[30px] w-full grid-cols-[20px_minmax(0,1fr)_62px_44px] items-center gap-1.5 border-x-0 border-t-0 border-b border-solid border-ui-border px-2.5'
 
-// 달력 오른쪽에 늘 두는 월간 순위. 오른(내린) 그룹을 모두 적는다. 머리글 두 줄은 30px씩이라 STOCK 머리글·설정창 탭 줄(60px)과 아래 선이 이어진다(2026-12-30 사용자 결정).
+// 달력 왼쪽에 늘 두는 월간 순위. 오른(내린) 그룹을 모두 적는다. 머리글 두 줄은 30px씩이라 STOCK 머리글·설정창 탭 줄(60px)과 아래 선이 이어진다(2026-12-30 사용자 결정).
 export default function CalendarMonthRanking({ isLoading, weekHeight, ...props }: MonthTotalsProps & {
   // 달력 한 주의 높이(아래 선 포함).
   weekHeight: number
@@ -16,7 +16,7 @@ export default function CalendarMonthRanking({ isLoading, weekHeight, ...props }
   isLoading: boolean
 }) {
   const { month, depth, days, indexDays, direction } = props
-  const title = monthTotalsTitle(month, direction)
+  const title = monthTotalsTitle(month)
   const isEmpty = days.length === 0
   // 줄 선이 달력의 주 구분선과 만나게 한 주를 줄 몇 개로 똑같이 나눈다. 첫 주는 항목 줄(30px)이 한 줄을 차지한다(2026-12-30 사용자 결정).
   const rowsPerWeek = Math.max(2, Math.round(weekHeight / ROW_HEIGHT))

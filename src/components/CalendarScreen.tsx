@@ -44,7 +44,7 @@ const roundRate = (value: number) => Number(value.toFixed(1)) || 0
 const rateText = (value: number) => `${roundRate(value) > 0 ? '+' : ''}${roundRate(value).toFixed(1)}%`
 const rateColor = (value: number, colorScale: ColorScaleConfig) => resolveHeatmapExtremeColor(roundRate(value), colorScale)
 
-// 날짜마다 그날 등락률이 높은 그룹을 적는 월~금 달력. 넓으면 오른쪽에 월간 순위를 늘 두고, 그룹을 누르면 그 달에 상위에 든 날만 진하게 남는다(2026-12-30 사용자 결정).
+// 날짜마다 그날 등락률이 높은 그룹을 적는 월~금 달력. 넓으면 왼쪽에 월간 순위를 늘 두고, 그룹을 누르면 그 달에 상위에 든 날만 진하게 남는다(2026-12-30 사용자 결정).
 export default function CalendarScreen({ market, label, month, onSelectMonth, source }: {
   market: MarketId
   label: string
@@ -124,6 +124,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
         {state.status === 'loading' ? <MainLoading /> : state.status === 'error' ? <MainLoadError onRetry={state.retry} /> : (
           // 테두리와 안쪽 선의 자리·색은 SECTOR·STOCK 표와 같다(2026-12-30 사용자 지시).
           <div ref={bodyRef} className="flex min-h-0 min-w-0 flex-1 gap-1">
+            {totalsProps && hasSideRanking && <CalendarMonthRanking {...totalsProps} rateInk={value => rateColor(value, colorScale)} isLoading={!isComplete} weekHeight={weekHeight(rows.length)} />}
             <div data-calendar-frame className="flex min-h-0 min-w-0 flex-1 flex-col border border-ui-border">
               <ScrollArea overlay scrollLabel="달력" className="min-h-0 flex-1" contentClassName="flex min-h-full flex-col">
                 {/* 요일 줄은 아래 선까지 30px로, STOCK 머리글(60px)의 절반이다(2026-12-30 사용자 결정). */}
@@ -137,7 +138,6 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
                 </div>
               </ScrollArea>
             </div>
-            {totalsProps && hasSideRanking && <CalendarMonthRanking {...totalsProps} rateInk={value => rateColor(value, colorScale)} isLoading={!isComplete} weekHeight={weekHeight(rows.length)} />}
           </div>
         )}
       </div>

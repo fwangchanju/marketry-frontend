@@ -27,7 +27,8 @@ export function TotalsColumns() {
   return (
     <>
       <span className="col-start-2">그룹</span>
-      <span className="text-right">누적</span>
+      {/* 숫자는 오른쪽에 맞추고 이름은 두 자리 등락률(+12.3%)의 가운데에 놓는다. 왼쪽 여백 8px은 칸과 숫자의 폭 차이다. */}
+      <span className="pl-2 text-center">누적</span>
       <span className="text-right">3위 안</span>
     </>
   )

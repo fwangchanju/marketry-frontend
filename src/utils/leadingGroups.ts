@@ -83,7 +83,7 @@ export function monthTotals(days: readonly (readonly GroupRate[])[], direction: 
   return [...groups, ...indexes].sort(inOrder)
 }
 
-export const monthTotalsTitle = (month: string, direction: RateDirection) => `${Number(month.slice(5))}월 ${direction === 'up' ? '상승' : '하락'}`
+export const monthTotalsTitle = (month: string) => `${Number(month.slice(5))}월 랭킹`
 
 // 주마다 한 줄인 월~금 날짜 칸. 그 달이 아닌 칸은 null이고, 날짜가 하나도 없는 주는 뺀다.
 export function calendarRows(month: string): (string | null)[][] {
