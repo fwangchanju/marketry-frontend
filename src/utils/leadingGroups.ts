@@ -53,10 +53,11 @@ export interface MonthTotal extends GroupRate {
 
 // 월간 누적 창에 적는 그룹 수.
 const MONTH_TOTAL_COUNT = 10
+const WEEKDAY_COUNT = 5
 
 // 하루 등락률을 이어 붙인 그 달의 누적. 거래일마다 시세가 있는 그룹만 견준다. 상승은 오른 것만 많이 오른 순서, 하락은 내린 것만 많이 내린 순서다.
 // 지수(indexDays)는 비교 기준이라 오르내림과 상관없이 늘 넣고, 그룹 열 개를 고른 뒤 제 순서에 끼운다(2026-12-30 사용자 결정).
-export function monthTotals(days: readonly (readonly GroupRate[])[], direction: RateDirection, indexDays: readonly (readonly { name: string; value: number | null }[])[] = []): MonthTotal[] {
+export function monthTotals(days: readonly (readonly GroupRate[])[], direction: RateDirection, indexDays: readonly (readonly { name: string; value: number | null }[])[] = [], limit = MONTH_TOTAL_COUNT): MonthTotal[] {
   const totals = new Map<string, { growth: number; dayCount: number; leadingDays: number }>()
   for (const rates of days) {
     const leading = new Set(leadingGroups(rates, direction).map(group => group.name))
@@ -73,7 +74,7 @@ export function monthTotals(days: readonly (readonly GroupRate[])[], direction: 
     .map(([name, { growth, leadingDays }]): MonthTotal => ({ name, value: (growth - 1) * 100, leadingDays }))
     .filter(isShown)
     .sort(inOrder)
-    .slice(0, MONTH_TOTAL_COUNT)
+    .slice(0, limit)
   // 하루라도 값이 없는 지수는 누적이 틀리므로 뺀다.
   const indexes = (indexDays[0] ?? []).flatMap(({ name }): MonthTotal[] => {
     const rates = indexDays.map(day => day.find(index => index.name === name)?.value ?? null)
@@ -82,16 +83,18 @@ export function monthTotals(days: readonly (readonly GroupRate[])[], direction: 
   return [...groups, ...indexes].sort(inOrder)
 }
 
-// 주마다 한 줄인 날짜 칸. 일곱 칸이면 일~토, 다섯 칸이면 월~금이다. 그 달이 아닌 칸은 null이고, 날짜가 하나도 없는 주는 뺀다.
-export function calendarRows(month: string, columns: 5 | 7): (string | null)[][] {
+export const monthTotalsTitle = (month: string, direction: RateDirection) => `${Number(month.slice(5))}월 ${direction === 'up' ? '상승' : '하락'}`
+
+// 주마다 한 줄인 월~금 날짜 칸. 그 달이 아닌 칸은 null이고, 날짜가 하나도 없는 주는 뺀다.
+export function calendarRows(month: string): (string | null)[][] {
   const [year, monthNumber] = month.split('-').map(Number)
   const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()
   const rows: (string | null)[][] = []
   for (let day = 1; day <= lastDay; day++) {
     const weekday = new Date(Date.UTC(year, monthNumber - 1, day)).getUTCDay()
-    const column = columns === 7 ? weekday : weekday - 1
-    if (column < 0 || column >= columns) continue
-    if (rows.length === 0 || column === 0) rows.push(Array.from({ length: columns }, () => null))
+    const column = weekday - 1
+    if (column < 0 || column >= WEEKDAY_COUNT) continue
+    if (rows.length === 0 || column === 0) rows.push(Array.from({ length: WEEKDAY_COUNT }, () => null))
     rows[rows.length - 1][column] = `${month}-${String(day).padStart(2, '0')}`
   }
   return rows

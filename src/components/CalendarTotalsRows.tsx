@@ -1,0 +1,70 @@
+import KindBadge, { type BadgeKind } from '@/components/KindBadge'
+import type { GroupRate, MonthTotal, RateDirection } from '@/utils/leadingGroups'
+
+// 월간 순위의 제목·항목·줄. 달력 옆 순위(CalendarMonthRanking)와 트로피 창(CalendarMonthTotals)이 같이 쓴다.
+const LEVEL_KINDS: BadgeKind[] = ['대분류', '중분류', '소분류']
+
+export interface MonthTotalsProps {
+  month: string
+  // 고른 분류 단계(1 대분류·2 중분류·3 소분류).
+  depth: number
+  // 그 달 거래일마다의 그룹 등락률. 고른 분류 단계의 것이다.
+  days: readonly (readonly GroupRate[])[]
+  // 같은 거래일마다의 지수 등락률.
+  indexDays: readonly (readonly { name: string; value: number | null }[])[]
+  direction: RateDirection
+  pickedGroup: string | null
+  onPick: (group: string | null) => void
+  rateText: (value: number) => string
+  rateInk: (value: number) => string | undefined
+}
+
+export function TotalsTitle({ depth, title }: { depth: number; title: string }) {
+  return <span className="flex items-center gap-1.5"><KindBadge kind={LEVEL_KINDS[depth - 1]} /><b>{title}</b></span>
+}
+
+export function TotalsColumns() {
+  return (
+    <>
+      <span className="col-start-2">그룹</span>
+      <span className="text-right">누적</span>
+      <span className="text-right">3위 안</span>
+    </>
+  )
+}
+
+// 순위 줄. 줄을 누르면 달력에서 그 그룹이 상위에 든 날만 진하게 남는다(2026-12-30 사용자 결정).
+export function TotalsRows({ totals, direction, pickedGroup, onPick, rateText, rateInk, rowClass, indexClass, indexNameClass, groupClass, pickedClass }: Pick<MonthTotalsProps, 'direction' | 'pickedGroup' | 'onPick' | 'rateText' | 'rateInk'> & {
+  totals: readonly MonthTotal[]
+  rowClass: string
+  indexClass: string
+  indexNameClass: string
+  groupClass: string
+  pickedClass: string
+}) {
+  const groupNames = totals.flatMap(({ name, leadingDays }) => leadingDays === null ? [] : [name])
+  return (
+    <>
+      {groupNames.length === 0 && <p className="py-3 text-center text-ui-muted">{direction === 'up' ? '오른' : '내린'} 그룹이 없습니다.</p>}
+      {totals.map(({ name, value, leadingDays }) => {
+        // 지수는 GRAPH처럼 초록 이름으로 제 순서에 끼우고 순위를 매기지 않는다. 기준선으로 보이게 옅은 초록 바탕을 깐다(2026-12-30 사용자 결정).
+        if (leadingDays === null) return (
+          <div key={name} data-month-index={name} className={`${rowClass} ${indexClass} tabular-nums`}>
+            <span className={`col-start-2 truncate font-semibold ${indexNameClass}`}>{name}</span>
+            <b className="text-right" style={{ color: rateInk(value) }}>{rateText(value)}</b>
+          </div>
+        )
+        // 하루도 3위 안에 든 적이 없으면 달력에서 짚어 줄 날이 없어 누르지 않는다.
+        const isPicked = pickedGroup === name
+        return (
+          <button key={name} type="button" data-month-total={name} aria-pressed={isPicked} disabled={leadingDays === 0} onClick={() => onPick(isPicked ? null : name)} className={`${rowClass} text-left text-ui-white tabular-nums enabled:cursor-pointer ${groupClass} ${isPicked ? pickedClass : ''}`}>
+            <span className="text-ui-muted">{groupNames.indexOf(name) + 1}</span>
+            <span className="truncate font-semibold">{name}</span>
+            <b className="text-right" style={{ color: rateInk(value) }}>{rateText(value)}</b>
+            <span className="text-right text-ui-muted">{leadingDays}일</span>
+          </button>
+        )
+      })}
+    </>
+  )
+}

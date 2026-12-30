@@ -17,24 +17,14 @@ test('평균 방식에 따라 값이 다르다', () => {
 })
 
 test('월~금 칸만 만들고 평일이 없는 주는 두지 않는다', () => {
-  const december = calendarRows('2026-12', 5)
+  const december = calendarRows('2026-12')
   assert.equal(december.length, 5)
   assert.deepEqual(december[0], [null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'])
   assert.deepEqual(december[4], ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', null])
   // 2026년 8월 1일은 토요일이라 첫 줄이 3일부터다.
-  assert.equal(calendarRows('2026-08', 5)[0][0], '2026-08-03')
+  assert.equal(calendarRows('2026-08')[0][0], '2026-08-03')
   // 2027년 1월 31일은 일요일이다.
-  assert.equal(calendarRows('2027-01', 5).at(-1)[4], '2027-01-29')
-})
-
-test('일곱 칸이면 일요일이 맨 앞이다', () => {
-  const december = calendarRows('2026-12', 7)
-  assert.deepEqual(december[0], [null, null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'])
-  assert.equal(december[1][0], '2026-12-06')
-  // 2026년 8월은 토요일에 시작해 월요일에 끝나 여섯 줄이다.
-  const august = calendarRows('2026-08', 7)
-  assert.equal(august.length, 6)
-  assert.deepEqual(august[5].slice(0, 3), ['2026-08-30', '2026-08-31', null])
+  assert.equal(calendarRows('2027-01').at(-1)[4], '2027-01-29')
 })
 
 test('하락은 가장 많이 내린 그룹이 맨 앞이다', () => {
@@ -82,4 +72,10 @@ test('등락률 값만 남긴 지도로 계산해도 결과가 같다', () => {
   const slim = ratesOnlyTree(tree)
   assert.equal('stockName' in slim[0].items[0], false)
   assert.deepEqual(groupRatesByDepth(slim, new Set([2]), new Set(), false), groupRatesByDepth(tree, new Set([2]), new Set(), false))
+})
+
+test('달력 옆 순위는 개수를 넘기면 10개보다 많이 적는다', () => {
+  const rates = Array.from({ length: 14 }, (_, index) => ({ name: `그룹${index}`, value: index + 1 }))
+  assert.equal(monthTotals([rates], 'up').length, 10)
+  assert.equal(monthTotals([rates], 'up', [], Infinity).length, 14)
 })
