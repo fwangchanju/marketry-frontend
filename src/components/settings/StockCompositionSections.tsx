@@ -1,4 +1,4 @@
-import { TIER_RANGE_SLOTS, type TierRangeSlot } from '@/utils/tierRangeSlot'
+import type { TierRangeSlot } from '@/utils/tierRangeSlot'
 import { currencyCode, type CurrencyUnit } from '@/utils/currencyUnit'
 import { SUSPENDED_EXCLUDE_HINT, SUSPENDED_SECTOR_NAME } from '@/utils/protectedSector'
 import { toCount } from '@/utils/format'
@@ -75,19 +75,17 @@ export function SettingsMarketValueSection({
         <p className="flex items-center">
         <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue', 'heatmap.tierRange2MinValue', 'heatmap.tierRange2MaxValue', 'heatmap.tierRangeSlot']}>{countLabel !== undefined ? '시가총액 범위' : `시가총액 범위 (${currencyCode(currencyUnit)})`}</SettingTitle>
         </p>
-        <span role="group" aria-label="시가총액 범위 번호" className="flex shrink-0 gap-1">
-          {TIER_RANGE_SLOTS.map(item => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={slot === item}
-              onClick={() => onChangeSlot(item)}
-              className={`h-[22px] w-[26px] cursor-pointer rounded-[4px] border-0 text-[13px]/none font-bold tabular-nums transition-colors ${slot === item ? 'bg-brand-surface text-ui-white' : 'bg-ui-control text-ui-muted hover:bg-ui-control-hover'}`}
-            >
-              {item + 1}
-            </button>
-          ))}
-        </span>
+        {/* '그룹 제외' 스위치와 같은 크기·자리다(2026-12-30 사용자 결정). 1번도 꺼진 것이 아니라 바탕은 늘 켜진 색이고, 동그라미에 켜진 번호를 적는다. */}
+        <button
+          type="button"
+          aria-label={`시가총액 범위 ${slot + 1}번 사용 중, ${slot === 0 ? 2 : 1}번으로 바꾸기`}
+          onClick={() => onChangeSlot(slot === 0 ? 1 : 0)}
+          className="relative -mr-1.5 h-3.5 w-[26px] shrink-0 cursor-pointer appearance-none rounded-full border-0 bg-brand-surface p-0 shadow-none after:absolute after:-inset-1.5 after:content-['']"
+        >
+          <span className={`absolute top-1/2 left-[2px] h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-ui-white text-center text-[9px]/[10px] font-bold text-ui-background tabular-nums transition-transform ${slot === 1 ? 'translate-x-3' : 'translate-x-0'}`}>
+            {slot + 1}
+          </span>
+        </button>
       </div>
       <SettingDescription>{countLabel !== undefined ? '전일 종가 시총이 큰 순서로 지도에 넣을 종목' : '지도를 구성할 종목의 전일 종가 시총'}</SettingDescription>
       <div className="flex min-h-[90px] flex-1 items-center pb-3 text-sm">
