@@ -81,6 +81,7 @@ export const STOCK_CHART_TRIGGER_KEY = 'common.stockChartTrigger'
 export const STOCK_POPUP_ON_HOVER_KEY = 'common.stockPopupOnHover'
 
 // CALENDAR에 적을 분류 단계. 네 국가가 같은 값을 쓴다(2026-12-30). 분류가 MARKETRY뿐이라 바꾸는 즉시 계정에 저장한다.
+// TREND도 이 값을 같이 쓴다(2026-12-30 사용자 결정).
 export const CALENDAR_DEPTH_KEY = 'shared.marketry.calendarDepth'
 
 // 분류에 딸린 값(태그, 제외 그룹). 어느 모드든 누르는 즉시 저장한다.

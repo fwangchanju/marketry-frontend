@@ -26,6 +26,7 @@ const KoreaGraph = lazy(() => import('./markets/KoreaGraph'))
 const SnapshotGraph = lazy(() => import('./markets/SnapshotGraph'))
 const Compare = lazy(() => import('./markets/Compare'))
 const Calendar = lazy(() => import('./markets/Calendar'))
+const Trend = lazy(() => import('./markets/Trend'))
 const KoreaSheet = lazy(() => import('./markets/KoreaSheet'))
 const SnapshotStock = lazy(() => import('./markets/SnapshotStock'))
 const SnapshotSector = lazy(() => import('./markets/SnapshotSector'))
@@ -206,6 +207,10 @@ export default function App() {
           <Route path="/calendar" element={<Navigate to="/calendar/korea" replace />} />
           <Route path="/calendar/korea" element={<Calendar market="KOREA" />} />
           {SNAPSHOT_MARKET_LIST.map(market => <Route key={`calendar-${market.id}`} path={snapshotRoute('/calendar', market.id)} element={<Calendar market={market.id} />} />)}
+          {/* 한 국가의 그룹을 겹친 누적 등락률 그래프. PC 전용이다. */}
+          <Route path="/trend" element={<Navigate to="/trend/korea" replace />} />
+          <Route path="/trend/korea" element={<Trend market="KOREA" />} />
+          {SNAPSHOT_MARKET_LIST.map(market => <Route key={`trend-${market.id}`} path={snapshotRoute('/trend', market.id)} element={<Trend market={market.id} />} />)}
           {/* SECTOR·STOCK 화면의 주소. 구글에 등록돼 있던 옛 주소 /custom/sector만 새 주소로 이동시킨다(뒤의 ?mode=MINE 같은 값도 유지). 일본은 비공개 화면이라 옛 주소가 없다. */}
           <Route path={SECTOR_KOREA} element={<KoreaSheet />} />
           <Route path={STOCK_KOREA} element={<KoreaSheet />} />

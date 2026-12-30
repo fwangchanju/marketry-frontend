@@ -1,5 +1,6 @@
 import { popupRateInk } from '@/utils/popupRateInk'
 import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import CalendarDirectionButton from '@/components/CalendarDirectionButton'
 import CalendarMonthRanking from '@/components/CalendarMonthRanking'
 import CalendarMonthTotals from '@/components/CalendarMonthTotals'
@@ -84,6 +85,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
     setPick(null)
     onSelectMonth(next === liveMonth ? null : next)
   }
+  const trendPath = calendarMenu(market, '/trend').find(item => item.active)!.to
   const bodyRef = useRef<HTMLDivElement>(null)
   const { width, height } = useElementSize(bodyRef, state.status !== 'loading' && state.status !== 'error')
   // 테두리 2px과 요일 줄 29px을 뺀 높이를 주가 나눠 갖는다. 119px은 날짜 칸의 최소 높이(118px)와 선 1px이다.
@@ -142,7 +144,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
                   {rows.flatMap((row, week) => row.map((date, weekday) => (
                     date === null
                       ? <div key={`${week}-${weekday}`} className="bg-ui-background" />
-                      : <DayCell key={date} date={date} groups={days.get(date)?.groups?.[depth - 1]} day={days.get(date)} direction={direction} isClosed={isClosed(date)} isLatest={date === liveDate && days.has(date)} pick={shownPick} onPick={togglePick} colorScale={colorScale} />
+                      : <DayCell key={date} date={date} trendPath={trendPath} groups={days.get(date)?.groups?.[depth - 1]} day={days.get(date)} direction={direction} isClosed={isClosed(date)} isLatest={date === liveDate && days.has(date)} pick={shownPick} onPick={togglePick} colorScale={colorScale} />
                   )))}
                 </div>
               </ScrollArea>
@@ -162,8 +164,9 @@ function hintIfCut(button: HTMLButtonElement, name: string) {
   else delete button.dataset.hint
 }
 
-function DayCell({ date, groups, day, direction, isClosed, isLatest, pick, onPick, colorScale }: {
+function DayCell({ date, trendPath, groups, day, direction, isClosed, isLatest, pick, onPick, colorScale }: {
   date: string
+  trendPath: string
   // 고른 분류 단계의 그룹.
   groups: readonly GroupRate[] | undefined
   day: CalendarDay | undefined
@@ -177,7 +180,10 @@ function DayCell({ date, groups, day, direction, isClosed, isLatest, pick, onPic
   return (
     <div data-calendar-day={date} className={`@container flex min-w-0 flex-col overflow-hidden bg-ui-background px-2 pt-[5px] pb-1 ${isLatest ? 'shadow-[inset_0_0_0_1px_var(--brand)]' : ''}`}>
       <div className="flex shrink-0 items-start justify-between gap-1.5 text-[12px] whitespace-nowrap text-ui-muted">
-        <b className={`text-[14px] leading-[18px] tabular-nums ${day ? 'text-ui-white' : ''}`}>{Number(date.slice(8))}</b>
+        {/* 날짜를 누르면 TREND에서 그 날짜에 세로선을 세우고 그날 1·2·3위 그룹을 고정해 보여 준다(2026-12-30 사용자 결정). */}
+        {day
+          ? <Link to={`${trendPath}?date=${date}${direction === 'down' ? '&direction=down' : ''}`} aria-label={`${date} TREND에서 보기`} data-calendar-date-link className="-my-0.5 -ml-1 shrink-0 rounded-sm px-1 py-0.5 text-[14px] leading-[18px] font-bold tabular-nums text-ui-white no-underline hover:bg-ui-control focus-visible:bg-ui-control">{Number(date.slice(8))}</Link>
+          : <b className="text-[14px] leading-[18px] tabular-nums">{Number(date.slice(8))}</b>}
         {/* 칸이 좁으면 지수를 두 줄로 둔다. */}
         <span className="flex gap-2 leading-[18px] @max-[185px]:flex-col @max-[185px]:items-end @max-[185px]:gap-0 @max-[185px]:leading-[14px]">
           {day?.indexes.map(({ name, value }) => value !== null && (

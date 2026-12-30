@@ -30,11 +30,11 @@ export function sheetMenu(kind: 'sector' | 'stock', current: 'KOREA' | SnapshotM
   ]
 }
 
-// CALENDAR의 목록.
-export function calendarMenu(current: 'KOREA' | SnapshotMarket) {
+// CALENDAR·TREND의 목록.
+export function calendarMenu(current: 'KOREA' | SnapshotMarket, basePath: '/calendar' | '/trend' = '/calendar') {
   return [
-    { label: 'KOREA', to: '/calendar/korea', active: current === 'KOREA' },
-    ...SNAPSHOT_MARKET_LIST.map(market => ({ label: market.menuLabel, to: snapshotRoute('/calendar', market.id), active: current === market.id })),
+    { label: 'KOREA', to: `${basePath}/korea`, active: current === 'KOREA' },
+    ...SNAPSHOT_MARKET_LIST.map(market => ({ label: market.menuLabel, to: snapshotRoute(basePath, market.id), active: current === market.id })),
   ]
 }
 

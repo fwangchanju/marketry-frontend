@@ -20,11 +20,14 @@ const PLOT_LEFT = 48
 const TICK_GAP = 8
 const PLOT_TOP = 12
 const PLOT_BOTTOM = 24
-const LABEL_WIDTH = 104
-const LABEL_GAP = 36
+const LABEL_WIDTH = 144
+const LABEL_GAP = 46
+// 오른쪽 끝과 점선 옆 글자 크기. TREND(TrendChart)와 같게 둔다(2026-12-30 사용자 결정).
+const LABEL_FONT = 18
+const CURSOR_FONT = 16
 // 점선을 세운 동안 점 옆에 붙이는 등락률의 줄 간격과, 이 폭보다 가까운 점끼리는 글자가 겹치지 않게 함께 벌린다.
-const CURSOR_LABEL_GAP = 18
-const CURSOR_LABEL_WIDTH = 160
+const CURSOR_LABEL_GAP = 21
+const CURSOR_LABEL_WIDTH = 195
 const TIME_GAP = 46
 // 점선 아래의 시각 배지. 두 칸 화면·COMPARE의 시각 배지(FlowCursor)와 같은 크기·바탕·글자다(2026-12-25 사용자 결정).
 const TIME_BADGE_WIDTH = 46
@@ -73,7 +76,7 @@ function Plot({ group, others, upColor, downColor, slotCount, slotLabels, slots,
   // 오른쪽 끝의 이름과 마지막 등락률은 점선을 세워도 선이 끝나는 높이에 그대로 두고, 그 시각의 이름·등락률은 점 옆에 따로 보인다(2026-12-26 사용자 결정).
   const ends = pointsAt(null)
   const points = slot === null ? ends : pointsAt(slot)
-  const labelYs = spreadLabels(ends.map(point => point.y), LABEL_GAP, PLOT_TOP + 6, bottom - 12)
+  const labelYs = spreadLabels(ends.map(point => point.y), LABEL_GAP, PLOT_TOP + 10, bottom - 16)
   // 오른쪽 끝 가까이에서는 이름과 겹치지 않게 점선 왼쪽에 둔다. 먼저 끝난 지수는 멀리 있는 자기 점 옆에 따로 둔다.
   const cursorX = slot === null ? 0 : xOf(slot)
   const isLeft = cursorX + CURSOR_LABEL_WIDTH > right
@@ -116,17 +119,17 @@ function Plot({ group, others, upColor, downColor, slotCount, slotLabels, slots,
       )}
       {ends.map((end, index) => (
         <g key={end.key} fill={end.color} data-flow-compare-name={end.key}>
-          <text x={right + 10} y={labelYs[index] - 3} fontWeight={700}>{shortName(end.name)}</text>
-          <text x={right + 10} y={labelYs[index] + 13} fontSize={15} fontWeight={700} className="tabular-nums">{toPctSigned(end.value, 1)}</text>
+          <text x={right + 10} y={labelYs[index] - 3} fontSize={LABEL_FONT} fontWeight={700}>{shortName(end.name)}</text>
+          <text x={right + 10} y={labelYs[index] + 17} fontSize={LABEL_FONT} fontWeight={700} className="tabular-nums">{toPctSigned(end.value, 1)}</text>
         </g>
       ))}
       {points.map(point => (
         <g key={point.key} fill={point.color} data-flow-compare-label={point.key}>
           <circle cx={point.x} cy={point.y} r={3.5} />
           {slot !== null && (
-            <text x={isNear(point) ? cursorX + (isLeft ? -9 : 9) : point.x + 9} y={(cursorYs.get(point.key) ?? point.y) + 5} textAnchor={isNear(point) && isLeft ? 'end' : undefined} fontSize={15} fontWeight={700} stroke="var(--ui-background)" strokeWidth={5} strokeLinejoin="round" paintOrder="stroke" className="tabular-nums">
+            <text x={isNear(point) ? cursorX + (isLeft ? -9 : 9) : point.x + 9} y={(cursorYs.get(point.key) ?? point.y) + 5.5} textAnchor={isNear(point) && isLeft ? 'end' : undefined} fontSize={CURSOR_FONT} fontWeight={700} stroke="var(--ui-background)" strokeWidth={5} strokeLinejoin="round" paintOrder="stroke" className="tabular-nums">
               {/* 이름은 일부 선에만 붙이지 않고 모든 선에 붙인다(2026-12-26 사용자 결정). */}
-              <tspan fontSize={13}>{`${shortName(point.name)} `}</tspan>{toPctSigned(point.value, 1)}
+              {`${shortName(point.name)} ${toPctSigned(point.value, 1)}`}
             </text>
           )}
         </g>

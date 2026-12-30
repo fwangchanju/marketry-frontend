@@ -7,6 +7,8 @@ import { collectAtDepth } from './sectorDepth.ts'
 export interface GroupRate {
   name: string
   value: number
+  // 대분류부터 이어진 이름(TREND가 선 색을 고를 때 쓴다).
+  path?: readonly string[]
 }
 
 // CALENDAR 한 칸에 적는 그룹 수.
@@ -16,11 +18,11 @@ const LEADING_GROUP_COUNT = 3
 // 미분류·신규 상장·신규 편입·거래 정지는 업종이 아니라 뺀다. 지난 해에는 지금 없는 종목이 미분류로 모여 상위에 오르기도 한다.
 export function groupRates(tree: HeatmapSectorNode[], excludedIds: ReadonlySet<number>, excludedTiers: MarketValueExclusions, useSimpleAverage: boolean, depth = 1): GroupRate[] {
   return collectAtDepth(tree.filter(node => !isProtectedSectorName(node.sectorName)), depth, excludedIds as Set<number>, excludedTiers)
-    .flatMap(({ node }): GroupRate[] => {
+    .flatMap(({ node, pathKey }): GroupRate[] => {
       if (isProtectedSectorName(node.sectorName)) return []
       const average = computeSectorAverage(node, excludedTiers)
       const value = useSimpleAverage ? average.simpleAvg : average.weightedAvg
-      return value === null ? [] : [{ name: node.sectorName, value }]
+      return value === null ? [] : [{ name: node.sectorName, value, path: pathKey.split('>') }]
     })
     .sort((a, b) => b.value - a.value)
 }
