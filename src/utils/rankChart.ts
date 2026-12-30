@@ -1,7 +1,7 @@
 import type { RankColumnItem, RankColumnsChart } from '@/utils/rankItems'
 
-// 그룹이 20개를 넘으면 상위 10개·하위 10개만 둔다(2026-12-24 사용자 결정 — 줄이 많으면 눈에 안 들어온다). 대분류는 국가마다 15~17개라 줄지 않는다.
-const EDGE_COUNT = 10
+// 그룹이 20개를 넘으면 상위 10개·하위 10개만 둔다(2026-12-24 사용자 결정 — 줄이 많으면 눈에 안 들어온다). MOBILE GRAPH(mobileGraphRank)도 이 값을 쓴다. 대분류는 국가마다 15~18개라 줄지 않는다.
+export const EDGE_COUNT = 10
 const SHOW_ALL_LIMIT = EDGE_COUNT * 2
 
 // (key, 값) 목록을 값 내림차순 랭킹 막대그래프 데이터로 변환한다 — "현재" 그래프/"변화율" 그래프 둘
