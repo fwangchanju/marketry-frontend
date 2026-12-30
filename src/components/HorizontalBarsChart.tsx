@@ -17,12 +17,15 @@ const percentText = (count: number, total: number) => {
   return percent === 0 ? '<1%' : `${percent}%`
 }
 
+// 가장 낮은 칸(280px)에는 12px 간격으로 7줄까지 들어간다. 그보다 많으면 간격을 6px로 줄인다(2026-12-31 사용자 결정).
+const ROOMY_ROW_COUNT = 7
+
 // showPercent를 주면 숫자 옆에 전체 중 비율을 적는다(많이 본 화면, 2026-12-16 사용자 결정. 표기는 DonutChart와 같다).
 export default function HorizontalBarsChart({ rows, ariaLabel, showPercent = false }: { rows: HorizontalBarRow[]; ariaLabel: string; showPercent?: boolean }) {
   const total = rows.reduce((sum, row) => sum + row.count, 0)
   const max = Math.max(1, ...rows.map(row => row.count))
   return (
-    <div className="grid h-full min-h-[140px] w-full grid-cols-[max-content_minmax(0,1fr)] content-center items-center gap-x-3 gap-y-3 pl-2" role="img" aria-label={ariaLabel}>
+    <div className={`grid h-full min-h-[140px] w-full grid-cols-[max-content_minmax(0,1fr)] content-center items-center gap-x-3 ${rows.length > ROOMY_ROW_COUNT ? 'gap-y-1.5' : 'gap-y-3'} pl-2`} role="img" aria-label={ariaLabel}>
       {rows.map(row => (
         <div key={row.key} className="contents">
           <span className={`whitespace-nowrap text-right text-sm font-medium ${row.textClass}`}>{row.label}</span>

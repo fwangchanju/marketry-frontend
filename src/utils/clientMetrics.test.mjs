@@ -11,5 +11,7 @@ test('SECTOR와 STOCK 화면은 따로 센다', () => {
   assert.equal(metricPageFromPath('/'), 'SUMMARY')
   assert.equal(metricPageFromPath('/compare'), 'COMPARE')
   assert.equal(metricPageFromPath('/map/korea'), 'MAP')
+  assert.equal(metricPageFromPath('/calendar/korea'), 'CALENDAR')
+  assert.equal(metricPageFromPath('/trend/usa'), 'TREND')
   assert.equal(metricPageFromPath('/admin/stats'), null)
 })
