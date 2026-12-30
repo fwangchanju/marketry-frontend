@@ -42,6 +42,7 @@ export const handlers = [
     afterMarket: null,
     nxtOnlyWindows: [],
   })),
+  http.get('/api/map/holidays', () => HttpResponse.json([])),
   // ── 프로필(닉네임·사진) ───────────────────────────────────────────────
   http.get('/api/profile', () => profileResponse()),
   http.get('/api/profile/nickname/availability', () => HttpResponse.json({ available: true })),
