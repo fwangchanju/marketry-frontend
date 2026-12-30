@@ -34,12 +34,12 @@ export function groupRatesByDepth(tree: HeatmapSectorNode[], excludedIds: Readon
   return [1, 2, 3].map(depth => groupRates(tree, excludedIds, excludedTiers, useSimpleAverage, depth))
 }
 
-// 등락률 계산에 쓰는 값과 종목 이름만 남긴 하루치 지도. 한 달치를 들고 있어도 가볍고, 종목 구성을 바꿀 때 다시 받지 않는다.
+// 등락률 계산에 쓰는 값과 종목 이름·가격(CALENDAR의 우클릭 창)만 남긴 하루치 지도. 한 달치를 들고 있어도 가볍고, 종목 구성을 바꿀 때 다시 받지 않는다.
 export function ratesOnlyTree(nodes: readonly HeatmapSectorNode[]): HeatmapSectorNode[] {
   return nodes.map(node => ({
     ...node,
     children: ratesOnlyTree(node.children),
-    items: node.items.map(({ stockCode, stockName, changeRate, totalMarketValue, marketValueTier }) => ({ stockCode, stockName, changeRate, totalMarketValue, marketValueTier }) as HeatmapItem),
+    items: node.items.map(({ stockCode, stockName, currentPrice, changeRate, totalMarketValue, marketValueTier }) => ({ stockCode, stockName, currentPrice, changeRate, totalMarketValue, marketValueTier }) as HeatmapItem),
   }))
 }
 

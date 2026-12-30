@@ -13,11 +13,15 @@ export interface CalendarSource {
   days: ReadonlyMap<string, CalendarDay>
   // 가장 최근 시세의 날짜. 이 앞의 평일에 시세가 없으면 휴장이고, 뒤의 휴장일은 marketHolidays가 안다.
   liveDate: string | null
+  // liveDate를 종가 대신 지금 시세로 채웠으면 그 시각이고, 종가면 null이다.
+  liveTime: string | null
   state: MarketDataState
   colors: MarketColors
   // GRAPH와 같은 값을 쓰는 시가총액 범위·그룹 제외. 여기서 바꾸면 MAP·GRAPH도 바뀐다.
   filters: MarketFilters
   currencyUnit: CurrencyUnit
+  // 그룹 평균 방식(GRAPH와 같은 값).
+  useSimpleAverage: boolean
   // 가장 최근 시세 기준의 `n/m종목`.
   stockCountLabel: string
   isComplete: boolean

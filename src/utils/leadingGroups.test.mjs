@@ -68,9 +68,10 @@ test('월간 누적은 오른 그룹과 내린 그룹을 나누고 지수를 제
 })
 
 test('등락률 값만 남긴 지도로 계산해도 결과가 같다', () => {
-  const tree = [{ ...node(1, '반도체', [{ ...item(2, 3), stockCode: 'A', stockName: '가', currentPrice: 100 }]), children: [node(11, '메모리', [{ ...item(8), stockName: '나' }])] }, node(2, '로봇', [item(3)])]
+  const tree = [{ ...node(1, '반도체', [{ ...item(2, 3), stockCode: 'A', stockName: '가', currentPrice: 100, lastPrice: 97 }]), children: [node(11, '메모리', [{ ...item(8), stockName: '나' }])] }, node(2, '로봇', [item(3)])]
   const slim = ratesOnlyTree(tree)
-  assert.equal('currentPrice' in slim[0].items[0], false)
+  assert.equal('lastPrice' in slim[0].items[0], false)
+  assert.equal(slim[0].items[0].currentPrice, 100)
   assert.equal(slim[0].items[0].stockName, '가')
   const ratesOf = nodes => groupRatesByDepth(nodes, new Set([2]), new Set(), false).map(groups => groups.map(({ name, value, path }) => ({ name, value, path })))
   assert.deepEqual(ratesOf(slim), ratesOf(tree))

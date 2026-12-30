@@ -92,10 +92,12 @@ export function useSnapshotCalendar(market: SnapshotMarket, month: string | null
   return {
     days,
     liveDate,
+    liveTime: closeDays.some(day => day.date === liveDate) ? null : liveTime,
     state: isError ? { status: 'error', retry } : isLoading ? { status: 'loading' } : { status: 'ready' },
     colors,
     filters: { valueRange: { ...tierRange, excluded: excludedMarketValueTiers }, sectorExclusion },
     currencyUnit,
+    useSimpleAverage: avgChangeRateUseSimple,
     stockCountLabel,
     isComplete: !isLoading && !isError && quotes.isSuccess,
   }

@@ -89,6 +89,7 @@ export function useKoreaCalendar(month: string | null): CalendarSource {
   return {
     days,
     liveDate,
+    liveTime: pastDays.some(day => day.date === liveDate) ? null : live.data?.snapshotTime ?? null,
     state: isError ? { status: 'error', retry } : isLoading ? { status: 'loading' } : { status: 'ready' },
     colors,
     filters: {
@@ -96,6 +97,7 @@ export function useKoreaCalendar(month: string | null): CalendarSource {
       sectorExclusion: settings.sectorExclusion,
     },
     currencyUnit: '원',
+    useSimpleAverage: avgChangeRateUseSimple,
     stockCountLabel,
     isComplete: !isLoading && !isError && closes.isSuccess,
   }
