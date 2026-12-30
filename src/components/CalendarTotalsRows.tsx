@@ -35,7 +35,7 @@ export function TotalsHeader({ depth, title, dayCount, className }: { depth: num
   )
 }
 
-// 순위 줄. 줄을 누르면 달력에서 그 그룹이 상위에 든 날만 진하게 남는다(2026-12-30 사용자 결정).
+// 순위 줄. 줄을 누르면 달력의 모든 날에 그 그룹의 등락률과 순위만 적는다(2026-12-30 사용자 결정).
 export function TotalsRows({ totals, direction, pickedGroup, onPick, rateText, rateInk, rowClass, indexClass, indexNameClass, groupClass, pickedClass, rowHeight }: Pick<MonthTotalsProps, 'direction' | 'pickedGroup' | 'onPick' | 'rateText' | 'rateInk'> & {
   totals: readonly MonthTotal[]
   rowClass: string
@@ -59,10 +59,9 @@ export function TotalsRows({ totals, direction, pickedGroup, onPick, rateText, r
             <b className="text-right" style={{ color: rateInk(value) }}>{rateText(value)}</b>
           </div>
         )
-        // 하루도 3위 안에 든 적이 없으면 달력에서 짚어 줄 날이 없어 누르지 않는다.
         const isPicked = pickedGroup === name
         return (
-          <button key={name} type="button" data-month-total={name} style={style} aria-pressed={isPicked} disabled={leadingDays === 0} onClick={() => onPick(isPicked ? null : name)} className={`${rowClass} text-left text-ui-white tabular-nums enabled:cursor-pointer ${groupClass} ${isPicked ? pickedClass : ''}`}>
+          <button key={name} type="button" data-month-total={name} style={style} aria-pressed={isPicked} onClick={() => onPick(isPicked ? null : name)} className={`${rowClass} text-left text-ui-white tabular-nums cursor-pointer ${groupClass} ${isPicked ? pickedClass : ''}`}>
             <span className="text-ui-muted">{groupNames.indexOf(name) + 1}</span>
             <span className="truncate font-semibold">{name}</span>
             <b className="text-right" style={{ color: rateInk(value) }}>{rateText(value)}</b>

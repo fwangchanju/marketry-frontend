@@ -41,6 +41,8 @@ export function ratesOnlyTree(nodes: readonly HeatmapSectorNode[]): HeatmapSecto
 
 export type RateDirection = 'up' | 'down'
 
+export const isLeadingRank = (rank: number) => rank <= LEADING_GROUP_COUNT
+
 // 높은 순서로 놓인 그룹에서 한 칸에 적을 그룹. 하락은 가장 많이 내린 그룹이 맨 앞이다.
 export function leadingGroups(rates: readonly GroupRate[], direction: RateDirection): GroupRate[] {
   return (direction === 'up' ? [...rates] : [...rates].reverse()).slice(0, LEADING_GROUP_COUNT)
