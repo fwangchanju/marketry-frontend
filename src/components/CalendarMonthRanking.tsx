@@ -16,7 +16,7 @@ export default function CalendarMonthRanking({ isLoading, weekHeight, ...props }
   isLoading: boolean
 }) {
   const { month, depth, days, indexDays, direction } = props
-  const title = monthTotalsTitle(month, direction)
+  const title = monthTotalsTitle(month)
   const isEmpty = days.length === 0
   // 줄 선이 달력의 주 구분선과 만나게 한 주를 줄 몇 개로 똑같이 나눈다. 첫 주는 항목 줄(30px)이 한 줄을 차지한다(2026-12-30 사용자 결정).
   const rowsPerWeek = Math.max(2, Math.round(weekHeight / ROW_HEIGHT))

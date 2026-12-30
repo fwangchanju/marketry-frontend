@@ -22,7 +22,7 @@ export default function CalendarMonthTotals({ disabled, ...props }: MonthTotalsP
   // 창을 연 채 상승·하락을 바꿔 볼 수 있게 삼각형은 눌러도 닫지 않는다.
   useCloseOnOutside(isOpen, () => setIsOpen(false), [rootRef, popupRef, '[data-calendar-direction]'])
   const isShown = isOpen && !disabled
-  const title = monthTotalsTitle(month, direction)
+  const title = monthTotalsTitle(month)
   return (
     <span ref={rootRef} className="relative z-40 flex items-center">
       <button type="button" aria-label="월간 누적 상위 그룹" aria-expanded={isShown} aria-haspopup="dialog" disabled={disabled} onClick={() => setIsOpen(open => !open)} className={`${TOOLBAR_ICON_BUTTON_CLASS} cursor-pointer ${isShown ? 'text-[var(--brand)]' : ''}`}>
