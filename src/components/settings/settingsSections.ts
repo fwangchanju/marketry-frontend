@@ -2,7 +2,6 @@ import type { SettingsSectionIconName } from '@/components/SettingsSectionIcon'
 
 export type SettingsPanelSectionId = 'sheet' | 'composition' | 'industry' | 'stockDisplay' | 'adminOps' | 'adminManage' | 'adminBanner' | 'special' | 'graph'
 export const ADMIN_ONLY_SECTIONS: ReadonlySet<string> = new Set(['adminOps', 'adminManage', 'adminBanner'])
-export const SPECIAL_SECTIONS: ReadonlySet<string> = new Set(['special'])
 
 // 설정창 탭에 속한 항목들의 저장 이름 — 항목 제목의 변경 점과 같은 이름이다. 탭 아이콘 우상단 점이 이 중 하나라도 바뀌었는지 본다.
 export const SECTION_DRAFT_KEYS: Partial<Record<SettingsPanelSectionId, readonly string[]>> = {
@@ -39,33 +38,18 @@ const SETTINGS_SECTION_NUMBERS = Object.fromEntries(
   SETTINGS_SECTIONS.map((section, index) => [section.id, index + 1]),
 ) as Record<SettingsPanelSectionId, number>
 
-// 각 탭 안에서 항목이 놓인 순서(1부터).
-type SettingItemId =
-  | 'depthLevel' | 'depthMetric' | 'depthRange' | 'topPick'
-  | 'marketValueRange' | 'excludeSector'
-  | 'boxSize' | 'boxLabel' | 'decimalPlaces'
-  | 'colorScale' | 'strongColor' | 'bannerList' | 'bannerUnpublished' | 'bannerEnded' | 'bannerRotation'
+// 말풍선이 가리키는 항목이 탭 안에서 놓인 순서(1부터). 새 항목을 말풍선에서 가리키려면 여기에 더한다.
+type SettingItemId = 'depthLevel' | 'depthMetric' | 'topPick' | 'boxLabel'
 
-const SETTING_ITEM_POSITIONS: Partial<Record<SettingItemId, { section: SettingsPanelSectionId; item: number }>> = {
-  marketValueRange: { section: 'composition', item: 1 },
-  excludeSector: { section: 'composition', item: 2 },
+const SETTING_ITEM_POSITIONS: Record<SettingItemId, { section: SettingsPanelSectionId; item: number }> = {
   depthLevel: { section: 'industry', item: 1 },
   depthMetric: { section: 'industry', item: 2 },
-  depthRange: { section: 'industry', item: 3 },
-  boxSize: { section: 'stockDisplay', item: 1 },
-  boxLabel: { section: 'stockDisplay', item: 2 },
-  decimalPlaces: { section: 'stockDisplay', item: 3 },
   topPick: { section: 'industry', item: 4 },
-  colorScale: { section: 'special', item: 1 },
-  strongColor: { section: 'special', item: 2 },
-  bannerList: { section: 'adminBanner', item: 1 },
-  bannerUnpublished: { section: 'adminBanner', item: 2 },
-  bannerEnded: { section: 'adminBanner', item: 3 },
-  bannerRotation: { section: 'adminBanner', item: 4 },
+  boxLabel: { section: 'stockDisplay', item: 2 },
 }
 
 // "2-1" 같은 설정 위치 번호.
 export const settingNumber = (id: SettingItemId) => {
   const position = SETTING_ITEM_POSITIONS[id]
-  return position ? `${SETTINGS_SECTION_NUMBERS[position.section]}-${position.item}` : ''
+  return `${SETTINGS_SECTION_NUMBERS[position.section]}-${position.item}`
 }

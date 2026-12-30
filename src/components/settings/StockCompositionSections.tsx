@@ -23,8 +23,6 @@ function toWonLabel(won: number): string {
   return `${(won / 1e8).toLocaleString('ko-KR')}억`
 }
 
-const NO_TICK_LABELS: string[] = []
-
 export function SettingsMarketValueSection({
   tiers,
   tierRangeMinIndex,
@@ -36,7 +34,6 @@ export function SettingsMarketValueSection({
   currencyUnit = '원',
   countLabel,
 }: {
-  isMine: boolean
   // 오름차순(소→초) 정렬된 시가총액 구간 정의 — GET /map/value-tiers 조회 결과(useMarketValueTiers).
   // 아직 로딩 전이면 빈 배열.
   tiers: MarketValueTierItem[]
@@ -106,9 +103,7 @@ export function SettingsMarketValueSection({
             minIndex={lastTierIndex - tierRangeMaxIndex}
             maxIndex={edgeOf(tierRangeMinIndex)}
             steps={lastTierIndex + 1}
-            labels={NO_TICK_LABELS}
             minGap={1}
-            showTicks
             minAriaLabel={countLabel !== undefined ? '가장 큰 종목 순위' : '최대 시가총액 구간'}
             maxAriaLabel={countLabel !== undefined ? '가장 작은 종목 순위' : '최소 시가총액 구간'}
             onChange={(left, right) => onChangeTierRange(lastTierIndex - right + 1, lastTierIndex - left)}
@@ -166,7 +161,6 @@ export function SettingsExcludeSection({
   excludedSectors,
   onRemoveExcludedSector,
   suspendedStockCount,
-  afterStockChange = false,
 }: {
   // 개별 섹터를 켜고 끄는 토글이 아니라, "섹터 제외를 적용할지 말지" 자체를 한 번에 켜고 끄는 스위치.
   // 어떤 섹터를 제외 목록에 넣을지는 히트맵에서 우클릭으로 추가/이 목록에서 X로 제거하는 것으로만 관리한다.
@@ -176,10 +170,9 @@ export function SettingsExcludeSection({
   onRemoveExcludedSector: (sectorId: number) => void
   // 연속 5거래일 정지로 항상 빼는 종목 수 — 있으면 목록 맨 위에 해제할 수 없는 `거래 정지` 항목으로 보여 준다(업종 제외 스위치와 상관없이 늘 적용된다).
   suspendedStockCount?: number
-  afterStockChange?: boolean
 }) {
   return (
-    <div className={`${afterStockChange ? 'settings-fourth-exclude' : 'settings-second-exclude'} text-ui-white mt-4 pt-6`}>
+    <div className="settings-second-exclude text-ui-white mt-4 pt-6">
       <div className="text-sm">
         <ToggleSwitch
           checked={sectorFilterEnabled}

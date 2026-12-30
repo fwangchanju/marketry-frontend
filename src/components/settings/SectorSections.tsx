@@ -127,7 +127,7 @@ export function SettingsSectorLevelSection({
           <div className="settings-first-depth-level settings-auto-item text-sm">
             <div className="flex max-w-full items-center justify-between">
               <span className="flex items-center text-left text-ui-white">
-                <SettingTitle className="text-[15px]" help draftKeys={['heatmap.selectedMaxDepth', 'heatmap.sectorLevelEnabled']}>그룹 분류 깊이</SettingTitle>
+                <SettingTitle className="text-[15px]" draftKeys={['heatmap.selectedMaxDepth', 'heatmap.sectorLevelEnabled']}>그룹 분류 깊이</SettingTitle>
                 <SettingHelpBubble
                   label="그룹 분류 깊이"
                   description={<>선택한 단계까지 그룹을 세분화합니다.<br />끄면 그룹 구분 없이 종목만 표시하고,<br /><span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthMetric')}) 그룹 지표</span>와<br /><span className="inline-block whitespace-nowrap font-bold">{settingNumber('topPick')}) 상위 그룹 강조</span>도<br />함께 비활성화됩니다.</>}
@@ -138,7 +138,6 @@ export function SettingsSectorLevelSection({
                 onChange={onToggleSectorLevel}
                 label="그룹 분류 깊이 사용"
                 hideLabel
-                compact
               />
             </div>
             <SettingDescription dimmed={!sectorLevelEnabled}>선택한 단계까지 모두 표시</SettingDescription>
@@ -164,7 +163,6 @@ export function SettingsSectorLevelSection({
                   onChange={onToggleDepthMetric}
                   label="그룹 지표 사용"
                   hideLabel
-                  compact
                   disabled={isDepthMetricDisabled}
                 />
               </div>
@@ -274,7 +272,6 @@ export function SettingsSectorLevelSection({
                 onChange={onToggleStockLabel}
                 label="박스 내 표기 사용"
                 hideLabel
-                compact
               />
             </div>
             <div className={stockLabelEnabled ? '' : 'opacity-35'}>
@@ -408,7 +405,7 @@ export function SettingsTopPickSection({
       <div className={`settings-auto-content ${isTopPickDisabled ? 'opacity-35' : ''}`}>
         <div className="flex max-w-full items-center justify-between">
           <span className="flex items-center text-left text-ui-white">
-            <SettingTitle className="text-[15px]" help draftKeys={['heatmap.topPickEnabled', 'heatmap.topPickDepth', 'heatmap.topPickCount']}>상위 그룹 강조</SettingTitle>
+            <SettingTitle className="text-[15px]" draftKeys={['heatmap.topPickEnabled', 'heatmap.topPickDepth', 'heatmap.topPickCount']}>상위 그룹 강조</SettingTitle>
             <SettingHelpBubble
               label="상위 그룹 강조"
               description={<><span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthMetric')}) 그룹 지표</span>에서<br />동일 가중 등락률을 선택하면<br />동일 가중 등락률로,<br />나머지 지표를 선택하면<br />시총 가중 등락률로 순위를 매깁니다.</>}
@@ -419,7 +416,6 @@ export function SettingsTopPickSection({
             onChange={onToggleTopPick}
             label="상위 그룹 강조 사용"
             hideLabel
-            compact
             disabled={isTopPickDisabled}
           />
         </div>

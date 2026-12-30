@@ -197,7 +197,7 @@ export function SettingButton({ tone = 'plain', className = '', 'aria-disabled':
 }
 
 // 항목 제목. 번호는 CSS 자동 카운터(settings-section-num)가 그린다.
-export function SettingTitle({ className = '', draftKeys, children }: { className?: string; help?: boolean; draftKeys?: readonly string[]; children: string }) {
+export function SettingTitle({ className = '', draftKeys, children }: { className?: string; draftKeys?: readonly string[]; children: string }) {
   return (
     <>
       <span className={`settings-section-num ${className}`}>{children}{draftKeys && <SettingChangeDot draftKeys={draftKeys} />}</span>

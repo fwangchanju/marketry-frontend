@@ -243,7 +243,6 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // Mode 선택(MARKETRY / 거래소 / 내 기준). 거래소는 KRX·NXT를 합친 한 칸이고, 시간대에 따라
   // NXT 거래 종목만 남길지 자동으로 정한다(taxonomy 값은 그 결과로 'KRX' 또는 'NXT'가 된다).
   const handleSelectTaxonomy = (next: TaxonomyKey) => selectMode(next === 'MARKETRY' || next === 'MINE' ? next : 'KRX')
-  const handleToggleMine = () => handleSelectTaxonomy(isMine ? 'KRX' : 'MINE')
 
   const handleChangeActiveDepthMetric = (metric: DepthMetric) => setStoredDepthMetric(metric)
 
@@ -261,9 +260,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   }
 
   const settingsModalProps = {
-    isMine,
     strongIndustryColor,
-    onToggleMine: handleToggleMine,
     taxonomy,
     onSelectTaxonomy: handleSelectTaxonomy,
     maxDepth: selectedMaxDepth,

@@ -90,12 +90,10 @@ export function SettingsColorSection({
   colorEditorProps,
   fixed = false,
 }: {
-  isMine: boolean
   // 히트맵 등락률 컬러 스케일 draft(및 그 setter) — null이면 아직 서버 조회 전. 실제 히트맵/범례에
   // 쓰이는 값과 동일한 참조라, 여기서 편집하는 즉시 지도 색이 실시간으로 바뀐다(별도 미리보기 불필요).
-  // admin이 아니거나 아직 로딩 전이면 이 섹션 자체가 안 보인다.
   colorScaleDraft: ColorScaleConfig | null
-  // "색상 커스텀 모드" 토글 — 순수 로컬(세션스토리지) 상태. draft(=저장 대상)와는 분리돼 있어서
+  // 색상 켜기·끄기. draft(=저장할 색)와는 분리돼 있어서
   // 껐다 켜도 draft에 저장해둔 값은 건드리지 않는다.
   colorCustomOn: boolean
   onChangeColorCustomOn: (on: boolean) => void
@@ -196,7 +194,7 @@ export function SettingsStrongIndustryColorSection({
   return (
     <div className="settings-second-strong-color flex flex-col text-ui-white pt-3">
       <p className={`flex items-center text-[15px] ${fixed ? 'opacity-35' : ''}`}>
-        <SettingTitle help draftKeys={['heatmap.strongIndustryColor']}>강조 색상</SettingTitle>
+        <SettingTitle draftKeys={['heatmap.strongIndustryColor']}>강조 색상</SettingTitle>
         <SettingHelpBubble
           label="강조 색상"
           description={<>지도 내 그룹명(대분류)과<br /><span className="inline-block whitespace-nowrap font-bold">{settingNumber('topPick')}) 상위 그룹 강조</span>의 색상을 설정합니다.</>}
