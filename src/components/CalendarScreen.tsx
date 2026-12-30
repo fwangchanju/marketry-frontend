@@ -1,6 +1,7 @@
 import { popupRateInk } from '@/utils/popupRateInk'
 import { useRef, useState } from 'react'
 import CalendarDirectionButton from '@/components/CalendarDirectionButton'
+import CalendarMonthRanking from '@/components/CalendarMonthRanking'
 import CalendarMonthTotals from '@/components/CalendarMonthTotals'
 import ChangeRateBar from '@/components/ChangeRateBar'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
@@ -27,8 +28,8 @@ import { isAnnouncedHoliday } from '@/utils/marketHolidays'
 import { calendarMenu } from '@/utils/marketMenu'
 import { CALENDAR_DEPTH_KEY } from '@/utils/settingsSchema'
 
-// 달력이 이보다 좁으면 토·일을 감추고 월~금만 둔다. 일곱 칸을 그대로 두면 그룹 이름이 잘린다(2026-12-30 사용자 결정).
-const WEEKEND_MIN_WIDTH = 1100
+// 본문이 이보다 좁으면 월간 순위를 달력 옆에 두지 않고 툴바의 트로피로 연다(2026-12-30 사용자 결정).
+const SIDE_RANKING_MIN_WIDTH = 1000
 
 // 상승·하락 중 보던 쪽. 국가를 바꿔도 같은 쪽을 보여 주고, 새로고침하면 상승으로 돌아온다.
 let lastDirection: RateDirection = 'up'
@@ -43,7 +44,7 @@ const roundRate = (value: number) => Number(value.toFixed(1)) || 0
 const rateText = (value: number) => `${roundRate(value) > 0 ? '+' : ''}${roundRate(value).toFixed(1)}%`
 const rateColor = (value: number, colorScale: ColorScaleConfig) => resolveHeatmapExtremeColor(roundRate(value), colorScale)
 
-// 날짜마다 그날 등락률이 높은 그룹을 적는 달력. 일요일이 맨 앞이고, 그룹을 누르면 그 달에 상위에 든 날만 진하게 남는다(2026-12-30 사용자 결정).
+// 날짜마다 그날 등락률이 높은 그룹을 적는 월~금 달력. 넓으면 오른쪽에 월간 순위를 늘 두고, 그룹을 누르면 그 달에 상위에 든 날만 진하게 남는다(2026-12-30 사용자 결정).
 export default function CalendarScreen({ market, label, month, onSelectMonth, source }: {
   market: MarketId
   label: string
@@ -74,10 +75,12 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
     setPickedGroup(null)
     onSelectMonth(next === liveMonth ? null : next)
   }
-  const frameRef = useRef<HTMLDivElement>(null)
-  const { width } = useElementSize(frameRef, state.status !== 'loading' && state.status !== 'error')
-  const columns = width >= WEEKEND_MIN_WIDTH ? 7 : 5
-  const rows = shownMonth === null ? [] : calendarRows(shownMonth, columns)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const { width, height } = useElementSize(bodyRef, state.status !== 'loading' && state.status !== 'error')
+  // 테두리 2px과 요일 줄 29px을 뺀 높이를 주가 나눠 갖는다. 119px은 날짜 칸의 최소 높이(118px)와 선 1px이다.
+  const weekHeight = (weeks: number) => Math.max(119, (height - 31) / weeks)
+  const hasSideRanking = width >= SIDE_RANKING_MIN_WIDTH
+  const rows = shownMonth === null ? [] : calendarRows(shownMonth)
   const monthRates = [...days.values()].flatMap(day => day.groups ? [day.groups[depth - 1]] : [])
   const indexDays = [...days.values()].flatMap(day => day.groups ? [day.indexes] : [])
   // 종목 구성을 바꿔 고른 그룹이 상위에서 모두 빠지면, 달력 전체가 흐려지지 않게 고르지 않은 것으로 본다.
@@ -86,6 +89,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
     const weekday = new Date(`${date}T00:00:00`).getDay()
     return weekday !== 0 && weekday !== 6 && !days.has(date) && liveDate !== null && (date < liveDate || isAnnouncedHoliday(market, date))
   }
+  const totalsProps = shownMonth === null ? null : { month: shownMonth, depth, days: monthRates, indexDays, direction, pickedGroup: shownPick, onPick: setPickedGroup, rateText }
   return (
     <PcPageShell
       screenshot={{ captureReady: isComplete }}
@@ -113,23 +117,27 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <CalendarDirectionButton direction={direction} onToggle={toggleDirection} />
-          {shownMonth !== null && <CalendarMonthTotals month={shownMonth} depth={depth} days={monthRates} indexDays={indexDays} direction={direction} pickedGroup={shownPick} onPick={setPickedGroup} rateText={rateText} rateInk={value => roundRate(value) === 0 ? undefined : popupRateInk(value, colorScale)} disabled={!isComplete || monthRates.length === 0} />}
+          {totalsProps && !hasSideRanking && <CalendarMonthTotals {...totalsProps} rateInk={value => roundRate(value) === 0 ? undefined : popupRateInk(value, colorScale)} disabled={!isComplete || monthRates.length === 0} />}
         </div>
       </Toolbar>
       <div className="flex min-h-0 flex-1 flex-col">
         {state.status === 'loading' ? <MainLoading /> : state.status === 'error' ? <MainLoadError onRetry={state.retry} /> : (
-          // 테두리 자리와 색은 SECTOR·STOCK 표와 같다(2026-12-30 사용자 지시).
-          <div ref={frameRef} data-calendar-frame className="flex min-h-0 min-w-0 flex-1 flex-col border border-ui-border">
-            <ScrollArea overlay scrollLabel="달력" className="min-h-0 flex-1" contentClassName="flex min-h-full flex-col">
-              <div className={`grid flex-1 auto-rows-[minmax(118px,1fr)] ${columns === 7 ? 'grid-cols-7' : 'grid-cols-5'} grid-rows-[28px] gap-px bg-ui-white/10`}>
-                {(columns === 7 ? WEEKDAY_LABELS : WEEKDAY_LABELS.slice(1, 6)).map(weekday => <div key={weekday} className="flex items-center justify-center bg-ui-panel text-[13px] font-semibold text-ui-muted">{weekday}</div>)}
-                {rows.flatMap((row, week) => row.map((date, weekday) => (
-                  date === null
-                    ? <div key={`${week}-${weekday}`} className="bg-ui-background" />
-                    : <DayCell key={date} date={date} groups={days.get(date)?.groups?.[depth - 1]} day={days.get(date)} direction={direction} isClosed={isClosed(date)} isLatest={date === liveDate && days.has(date)} pickedGroup={shownPick} onPick={setPickedGroup} colorScale={colorScale} />
-                )))}
-              </div>
-            </ScrollArea>
+          // 테두리와 안쪽 선의 자리·색은 SECTOR·STOCK 표와 같다(2026-12-30 사용자 지시).
+          <div ref={bodyRef} className="flex min-h-0 min-w-0 flex-1 gap-1">
+            <div data-calendar-frame className="flex min-h-0 min-w-0 flex-1 flex-col border border-ui-border">
+              <ScrollArea overlay scrollLabel="달력" className="min-h-0 flex-1" contentClassName="flex min-h-full flex-col">
+                {/* 요일 줄은 아래 선까지 30px로, STOCK 머리글(60px)의 절반이다(2026-12-30 사용자 결정). */}
+                <div className="grid flex-1 auto-rows-[minmax(118px,1fr)] grid-cols-5 grid-rows-[29px] gap-px bg-ui-border">
+                  {WEEKDAY_LABELS.slice(1, 6).map(weekday => <div key={weekday} className="flex items-center justify-center bg-ui-panel text-[13px] font-semibold text-ui-muted">{weekday}</div>)}
+                  {rows.flatMap((row, week) => row.map((date, weekday) => (
+                    date === null
+                      ? <div key={`${week}-${weekday}`} className="bg-ui-background" />
+                      : <DayCell key={date} date={date} groups={days.get(date)?.groups?.[depth - 1]} day={days.get(date)} direction={direction} isClosed={isClosed(date)} isLatest={date === liveDate && days.has(date)} pickedGroup={shownPick} onPick={setPickedGroup} colorScale={colorScale} />
+                  )))}
+                </div>
+              </ScrollArea>
+            </div>
+            {totalsProps && hasSideRanking && <CalendarMonthRanking {...totalsProps} rateInk={value => rateColor(value, colorScale)} isLoading={!isComplete} weekHeight={weekHeight(rows.length)} />}
           </div>
         )}
       </div>
