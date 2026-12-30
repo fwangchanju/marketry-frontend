@@ -1,3 +1,4 @@
+import { TIER_RANGE_SLOTS, type TierRangeSlot } from '@/utils/tierRangeSlot'
 import { currencyCode, type CurrencyUnit } from '@/utils/currencyUnit'
 import { SUSPENDED_EXCLUDE_HINT, SUSPENDED_SECTOR_NAME } from '@/utils/protectedSector'
 import { toCount } from '@/utils/format'
@@ -29,6 +30,8 @@ export function SettingsMarketValueSection({
   tierRangeMinIndex,
   tierRangeMaxIndex,
   onChangeTierRange,
+  slot,
+  onChangeSlot,
   showDivider = true,
   currencyUnit = '원',
   countLabel,
@@ -41,6 +44,9 @@ export function SettingsMarketValueSection({
   tierRangeMinIndex: number
   tierRangeMaxIndex: number
   onChangeTierRange: (minIndex: number, maxIndex: number) => void
+  // 범위 두 벌 중 켜진 번호. 누르면 그 번호에 기억된 범위로 바뀌고, 막대를 옮기면 켜진 번호의 범위가 바뀐다(2026-12-30 사용자 결정).
+  slot: TierRangeSlot
+  onChangeSlot: (slot: TierRangeSlot) => void
   // 위에 구분선(border-t)을 그릴지 — 고정된 Mode 칸 바로 다음에 올 때(지도 페이지)는
   // false로 꺼서 이중 구분선을 피한다.
   showDivider?: boolean
@@ -65,9 +71,24 @@ export function SettingsMarketValueSection({
 
   return (
     <div className={`settings-market-value flex flex-col text-ui-white ${showDivider ? 'mt-6 pt-8' : 'pt-3'}`}>
-      <p className="flex items-center text-[15px]">
-        <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue']}>{countLabel !== undefined ? '시가총액 범위' : `시가총액 범위 (${currencyCode(currencyUnit)})`}</SettingTitle>
-      </p>
+      <div className="flex items-center justify-between text-[15px]">
+        <p className="flex items-center">
+        <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue', 'heatmap.tierRange2MinValue', 'heatmap.tierRange2MaxValue', 'heatmap.tierRangeSlot']}>{countLabel !== undefined ? '시가총액 범위' : `시가총액 범위 (${currencyCode(currencyUnit)})`}</SettingTitle>
+        </p>
+        <span role="group" aria-label="시가총액 범위 번호" className="flex shrink-0 gap-1">
+          {TIER_RANGE_SLOTS.map(item => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={slot === item}
+              onClick={() => onChangeSlot(item)}
+              className={`h-[22px] w-[26px] cursor-pointer rounded-[4px] border-0 text-[13px]/none font-bold tabular-nums transition-colors ${slot === item ? 'bg-brand-surface text-ui-white' : 'bg-ui-control text-ui-muted hover:bg-ui-control-hover'}`}
+            >
+              {item + 1}
+            </button>
+          ))}
+        </span>
+      </div>
       <SettingDescription>{countLabel !== undefined ? '전일 종가 시총이 큰 순서로 지도에 넣을 종목' : '지도를 구성할 종목의 전일 종가 시총'}</SettingDescription>
       <div className="flex min-h-[90px] flex-1 items-center pb-3 text-sm">
         <div className="settings-slider-control">

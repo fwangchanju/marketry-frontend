@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import CalendarDirectionButton from '@/components/CalendarDirectionButton'
+import CalendarMonthTotals from '@/components/CalendarMonthTotals'
 import ChangeRateBar from '@/components/ChangeRateBar'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
@@ -8,6 +9,7 @@ import PcPageShell from '@/components/PcPageShell'
 import ScrollArea from '@/components/ScrollArea'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import { SettingsGraphDepthSection } from '@/components/settings/GraphSections'
+import { SettingsExcludeSection, SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
 import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
 import Toolbar from '@/components/Toolbar'
 import ToolbarChip from '@/components/ToolbarChip'
@@ -33,7 +35,7 @@ let lastDirection: RateDirection = 'up'
 // 그룹 세 줄과 휴장 글자의 크기.
 const GROUP_TEXT_CLASS = 'text-[14px] @max-[185px]:text-[13px] @max-[135px]:text-[12px]'
 
-const SECTION_ORDER: SettingsPanelSectionId[] = ['sheet']
+const SECTION_ORDER: SettingsPanelSectionId[] = ['sheet', 'composition']
 
 // 화면에 0.0%로 적히는 값은 부호와 색도 0으로 본다.
 const roundRate = (value: number) => Number(value.toFixed(1)) || 0
@@ -49,7 +51,8 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
   onSelectMonth: (month: string | null) => void
   source: CalendarSource
 }) {
-  const { days, liveDate, state, colors, isComplete } = source
+  const { days, liveDate, state, colors, filters, isComplete } = source
+  const { valueRange, sectorExclusion } = filters
   const { colorScale } = colors
   const [pickedGroup, setPickedGroup] = useState<string | null>(null)
   const [direction, setDirection] = useState(lastDirection)
@@ -74,6 +77,9 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
   const { width } = useElementSize(frameRef, state.status !== 'loading' && state.status !== 'error')
   const columns = width >= WEEKEND_MIN_WIDTH ? 7 : 5
   const rows = shownMonth === null ? [] : calendarRows(shownMonth, columns)
+  const monthRates = [...days.values()].flatMap(day => day.groups ? [day.groups[depth - 1]] : [])
+  // 종목 구성을 바꿔 고른 그룹이 상위에서 모두 빠지면, 달력 전체가 흐려지지 않게 고르지 않은 것으로 본다.
+  const shownPick = pickedGroup !== null && monthRates.some(rates => leadingGroups(rates, direction).some(group => group.name === pickedGroup)) ? pickedGroup : null
   const isClosed = (date: string) => {
     const weekday = new Date(`${date}T00:00:00`).getDay()
     return weekday !== 0 && weekday !== 6 && !days.has(date) && liveDate !== null && (date < liveDate || isAnnouncedHoliday(market, date))
@@ -82,9 +88,13 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
     <PcPageShell
       screenshot={{ captureReady: isComplete }}
       panel={panelState => (
-        <SettingsPanel pageLabel="Calendar" sheetTabLabel="달력" sheetTabIcon="calendar" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
+        <SettingsPanel pageLabel="Calendar" stockCountLabel={source.stockCountLabel} sheetTabLabel="달력" sheetTabIcon="calendar" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
           <SettingsPanelGroup section="sheet">
             <SettingsGraphDepthSection depth={depth} onChange={selectDepth} selectableDepth={3} draftKey={CALENDAR_DEPTH_KEY} description="달력에 적을 단계 하나 선택" />
+          </SettingsPanelGroup>
+          <SettingsPanelGroup section="composition">
+            <SettingsMarketValueSection isMine={false} tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} slot={valueRange.slot} onChangeSlot={valueRange.setSlot} countLabel={valueRange.countLabel} showDivider={false} currencyUnit={source.currencyUnit} />
+            <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
           </SettingsPanelGroup>
         </SettingsPanel>
       )}
@@ -99,7 +109,10 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
           )}
           {isPast && <ToolbarChip bare><ToolbarPinButton pinned onUnpin={() => selectMonth(null)} /></ToolbarChip>}
         </div>
-        <CalendarDirectionButton direction={direction} colorScale={colorScale} onToggle={toggleDirection} />
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <CalendarDirectionButton direction={direction} onToggle={toggleDirection} />
+          {shownMonth !== null && <CalendarMonthTotals month={shownMonth} days={monthRates} direction={direction} pickedGroup={shownPick} onPick={setPickedGroup} rateText={rateText} disabled={!isComplete || monthRates.length === 0} />}
+        </div>
       </Toolbar>
       <div className="flex min-h-0 flex-1 flex-col">
         {state.status === 'loading' ? <MainLoading /> : state.status === 'error' ? <MainLoadError onRetry={state.retry} /> : (
@@ -111,7 +124,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
                 {rows.flatMap((row, week) => row.map((date, weekday) => (
                   date === null
                     ? <div key={`${week}-${weekday}`} className="bg-ui-background" />
-                    : <DayCell key={date} date={date} groups={days.get(date)?.groups?.[depth - 1]} day={days.get(date)} direction={direction} isClosed={isClosed(date)} isLatest={date === liveDate && days.has(date)} pickedGroup={pickedGroup} onPick={setPickedGroup} colorScale={colorScale} />
+                    : <DayCell key={date} date={date} groups={days.get(date)?.groups?.[depth - 1]} day={days.get(date)} direction={direction} isClosed={isClosed(date)} isLatest={date === liveDate && days.has(date)} pickedGroup={shownPick} onPick={setPickedGroup} colorScale={colorScale} />
                 )))}
               </div>
             </ScrollArea>

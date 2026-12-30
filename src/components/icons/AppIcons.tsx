@@ -386,3 +386,12 @@ export function PauseIcon(props: SVGProps<SVGSVGElement>) {
     </svg>
   )
 }
+
+export function TrophyIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M7 4h10v6a5 5 0 0 1-10 0z" />
+      <path d="M7 5.5H3.5V7A3.5 3.5 0 0 0 7 10.5M17 5.5h3.5V7a3.5 3.5 0 0 1-3.5 3.5M12 15v4M8 20h8" />
+    </svg>
+  )
+}

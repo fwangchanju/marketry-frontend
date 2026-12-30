@@ -86,7 +86,7 @@ export default function KoreaMap() {
       menu={marketMenu('/map', market, true)}
       taxonomy={settingsModalProps.taxonomy}
       filters={{
-        valueRange: { tiers: settingsModalProps.tiers, minIndex: settingsModalProps.tierRangeMinIndex, maxIndex: settingsModalProps.tierRangeMaxIndex, setRange: settingsModalProps.onChangeTierRange, excluded: excludedMarketValueTiers },
+        valueRange: { tiers: settingsModalProps.tiers, slot: settingsModalProps.tierRangeSlot, setSlot: settingsModalProps.onChangeTierRangeSlot, minIndex: settingsModalProps.tierRangeMinIndex, maxIndex: settingsModalProps.tierRangeMaxIndex, setRange: settingsModalProps.onChangeTierRange, excluded: excludedMarketValueTiers },
         sectorExclusion: settings.sectorExclusion,
       }}
       colors={settings.colors}

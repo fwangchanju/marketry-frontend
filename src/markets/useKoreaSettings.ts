@@ -150,6 +150,9 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // 시가총액 구간 범위는 같은 분류의 지도와 섹터 랭킹이 공유한다.
   const {
     tiers: valueTiers,
+    slot: tierRangeSlot,
+    setSlot: setTierRangeSlot,
+    firstRange: firstTierRange,
     minIndex: tierRangeMinIndex,
     maxIndex: tierRangeMaxIndex,
     setMinIndex: setTierRangeMinIndex,
@@ -295,6 +298,8 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     tiers: valueTiers,
     tierRangeMinIndex: tierRangeMinIndex === -1 ? 0 : tierRangeMinIndex,
     tierRangeMaxIndex: tierRangeMaxIndex === -1 ? Math.max(valueTiers.length - 1, 0) : tierRangeMaxIndex,
+    tierRangeSlot,
+    onChangeTierRangeSlot: setTierRangeSlot,
     onChangeTierRange: (min: number, max: number) => {
       setTierRangeMinIndex(min)
       setTierRangeMaxIndex(max)
@@ -311,10 +316,12 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
 
   return {
     settingsModalProps,
+    firstTierRange,
     telegramImageValues: {
       preferences: {
-        tierRangeMinValue: valueTiers[tierRangeMinIndex]?.thresholdValue ?? 0,
-        tierRangeMaxValue: valueTiers[tierRangeMaxIndex + 1]?.thresholdValue ?? null,
+        // 기본값으로 불러올 때는 켜진 번호와 상관없이 1번 범위다.
+        tierRangeMinValue: valueTiers[firstTierRange.minIndex]?.thresholdValue ?? 0,
+        tierRangeMaxValue: valueTiers[firstTierRange.maxIndex + 1]?.thresholdValue ?? null,
         sectorFilterEnabled: sectorFilterEnabled,
         sectorLevelEnabled: sectorLevelEnabled,
         selectedMaxDepth: selectedMaxDepth,

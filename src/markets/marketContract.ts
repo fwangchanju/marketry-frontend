@@ -1,3 +1,4 @@
+import type { TierRangeSlot } from '@/utils/tierRangeSlot'
 import type { ComponentProps, ReactNode } from 'react'
 import type ChangeRateBar from '@/components/ChangeRateBar'
 import type Heatmap from '@/components/Heatmap'
@@ -78,7 +79,7 @@ export interface MarketScreenData {
 
 // 화면이 쓰는 설정값. 저장하는 곳과 이름은 시장마다 달라도 화면에 넘기는 모양은 같다.
 export interface MarketFilters {
-  valueRange: { tiers: MarketValueTierItem[]; minIndex: number; maxIndex: number; setRange: (min: number, max: number) => void; excluded: MarketValueExclusions; countLabel?: string }
+  valueRange: { tiers: MarketValueTierItem[]; slot: TierRangeSlot; setSlot: (slot: TierRangeSlot) => void; minIndex: number; maxIndex: number; setRange: (min: number, max: number) => void; excluded: MarketValueExclusions; countLabel?: string }
   sectorExclusion: { enabled: boolean; toggle: () => void; excludedIds: ReadonlySet<number>; rows: ExcludedSector[]; exclude: (sectorId: number, sectorName: string) => void; remove: (sectorId: number) => void; suspendedStockCount: number | null }
 }
 

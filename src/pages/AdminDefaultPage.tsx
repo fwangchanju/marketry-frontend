@@ -83,8 +83,8 @@ function ProfileReader({
     if (settings.isLoading || !settings.isHeatmapSuccess || !settings.isMarketValueTierRangeReady || !otherTiers) return
     onSnapshot(profile, {
       values: { preferences: { ...settings.telegramImageValues.preferences, ...otherTiers, colorCustomOn: settings.settingsModalProps.colorCustomOn }, excludedSectors: [] },
-      tierRangeMinIndex: settings.settingsModalProps.tierRangeMinIndex,
-      tierRangeMaxIndex: settings.settingsModalProps.tierRangeMaxIndex,
+      tierRangeMinIndex: Math.max(settings.firstTierRange.minIndex, 0),
+      tierRangeMaxIndex: settings.firstTierRange.maxIndex === -1 ? settings.settingsModalProps.tierRangeMaxIndex : settings.firstTierRange.maxIndex,
       avgChangeRateUseSimple: settings.avgChangeRateUseSimple,
       colorCustomOn: settings.settingsModalProps.colorCustomOn,
     })
