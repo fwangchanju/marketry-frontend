@@ -29,7 +29,6 @@ type Period = (typeof PERIOD_OPTIONS)[number]
 const DASHBOARD_CARD_MIN_HEIGHT = 280
 // 칸 사이는 HOME과 같은 6px(gap-1.5)이다(2026-12-26 사용자 결정). 칸 높이 계산에도 쓰므로 값을 같이 바꾼다.
 const DASHBOARD_GRID_GAP = 6
-// 접속 빈도 구간의 막대 색 — 자주 올수록 진한 청록이고, 한 번도 안 온 회원은 흐린 회색이다.
 const VISITOR_SOURCE_LABELS = { DIRECT: '직접 방문', GOOGLE: '구글', NAVER: '네이버', OTHER: '기타' } as const
 // 봇 접속(botGroups)의 구글·네이버·기타와 같은 색이다.
 const VISITOR_SOURCE_COLORS = { DIRECT: 'var(--brand-surface)', GOOGLE: 'var(--brand)', NAVER: 'color-mix(in srgb, var(--brand) 50%, var(--ui-white))', OTHER: 'var(--ui-muted)' } as const
@@ -40,10 +39,11 @@ const DASHBOARD_PAGE_LABELS: Record<string, string> = { SUMMARY: 'HOME' }
 // 그 기록은 30일 보관이 끝나는 2027-01-02에 서버에서도 없어진다.
 const shownPages = (pages: readonly { page: string; pageLoads: number }[]) =>
   DASHBOARD_PAGE_ORDER.map(page => ({ page, pageLoads: pages.find(row => row.page === page)?.pageLoads ?? 0 }))
+// 접속 빈도 구간의 막대 색 — 자주 올수록 진한 청록이고, 한 번도 안 온 회원은 흐린 회색이다.
 const FREQUENCY_BAR_CLASSES = ['bg-ui-muted', 'bg-[var(--brand)]/35', 'bg-[var(--brand)]/50', 'bg-[var(--brand)]/85', 'bg-[var(--brand)]']
 
-// 관리자 전용 대시보드 — 회원 명단(/admin/member)과 떨어뜨려 회원 이용 현황을 작은 차트 여러 개로 모아 본다(SUMMARY 화면의 틀처럼 한 칸에 차트 하나).
-// 화면에서 숨기는 것과 별개로 서버도 /api/admin/** 을 ADMIN만 허용한다. 관리자가 아니면 안내 문구만 보여 준다.
+// 관리자 전용 대시보드 — 회원 명단(/admin/member)과 떨어뜨려 회원 이용 현황을 작은 차트 여러 개로 모아 본다(HOME처럼 한 칸에 차트 하나).
+// 화면에서 숨기는 것과 별개로 서버도 /api/admin/** 을 ADMIN만 허용한다. 관리자가 아니면 첫 화면으로 보낸다(App.tsx의 AdminRouteGuard).
 export default function AdminDashboardPage() {
   const { data: session, isLoading } = useSession()
   const isAdmin = isAdminSession(session)
@@ -189,7 +189,7 @@ export default function AdminDashboardPage() {
           contentClassName="grid auto-rows-[280px] grid-cols-[repeat(auto-fill,minmax(378px,1fr))] gap-1.5"
           contentStyle={{ gridTemplateRows: `repeat(${dashboardRowSize.count}, ${dashboardRowSize.height}px)` }}
         >
-          {/* 칸 순서는 묶음별이다 — 방문자(총 방문자·유입 경로·PC·MOBILE·많이 본 화면·시간대) → 회원(로그인·가입·접속 빈도·첫 분류·7일 재방문) → 점검(봇 접속·화면 속도·오류). 2026-12-06 사용자 결정. */}
+          {/* 칸 순서는 묶음별이다 — 방문자(총 방문자·유입 경로·PC·MOBILE·많이 본 화면·시간대) → 회원(로그인·가입·접속 빈도·첫 분류·7일 재방문) → 점검(봇 접속·캡처 시간). 2026-12-06 사용자 결정. */}
           <ChartFrame title="총 방문자" onShowAll={() => setVisitorPart(null)} headerContent={<StackedDailyLegend only={visitorPart} onSelect={setVisitorPart} />}>
             {visitors.isError || dailyAccess.isError ? (
               <DashboardMetricError />
@@ -234,7 +234,7 @@ export default function AdminDashboardPage() {
                   }))}
                 />
               ) : (
-                <p className="m-auto text-sm text-ui-muted">12/04부터 모으는 중입니다.</p>
+                <p className="m-auto text-sm text-ui-muted">기록이 없습니다.</p>
               )
             ) : (
               <DashboardMetricLoading />
@@ -258,7 +258,7 @@ export default function AdminDashboardPage() {
                   }))}
                 />
               ) : (
-                <p className="m-auto text-sm text-ui-muted">화면 열림을 모으는 중입니다.</p>
+                <p className="m-auto text-sm text-ui-muted">기록이 없습니다.</p>
               )
             ) : (
               <DashboardMetricLoading />
@@ -271,7 +271,7 @@ export default function AdminDashboardPage() {
               visitorHours.data.some(row => row.visitors > 0) ? (
                 <HourlyVisitsChart rows={visitorHours.data} ariaLabel={`최근 ${period}일 시간대별 비회원 방문 수`} />
               ) : (
-                <p className="m-auto text-sm text-ui-muted">들어온 시각을 모으는 중입니다.</p>
+                <p className="m-auto text-sm text-ui-muted">기록이 없습니다.</p>
               )
             ) : (
               <DashboardMetricLoading />
@@ -285,7 +285,7 @@ export default function AdminDashboardPage() {
               loginFunnel.data.opens > 0 || loginFunnel.data.starts > 0 ? (
                 <HorizontalBarsChart ariaLabel="로그인 단계별 횟수" rows={loginFunnelRows(loginFunnel.data)} />
               ) : (
-                <p className="m-auto text-sm text-ui-muted">로그인 기록을 모으는 중입니다.</p>
+                <p className="m-auto text-sm text-ui-muted">기록이 없습니다.</p>
               )
             ) : (
               <DashboardMetricLoading />
@@ -364,7 +364,6 @@ export default function AdminDashboardPage() {
   )
 }
 
-// 날짜별 비회원 방문자 수와 그날 접속한 회원 수를 한 줄로 묶는다. 같은 사람이 같은 날 비회원으로 들어왔다가 로그인하면 두 번 센다.
 // 창 열림·시작·성공은 진행(브랜드 색), 취소·실패·중간에 그만둠은 멈춘 곳(흐린 색)으로 그린다.
 function loginFunnelRows(funnel: { opens: number; starts: number; successes: number; cancels: number; failures: number }) {
   const abandoned = Math.max(0, funnel.starts - funnel.successes - funnel.cancels - funnel.failures)
@@ -380,6 +379,7 @@ function loginFunnelRows(funnel: { opens: number; starts: number; successes: num
   ]
 }
 
+// 날짜별 비회원 방문자 수와 그날 접속한 회원 수를 한 줄로 묶는다. 같은 사람이 같은 날 비회원으로 들어왔다가 로그인하면 두 번 센다.
 function totalVisitorRows(visitors: { date: string; visitors: number }[], members: { date: string; members: number }[]): StackedDailyRow[] {
   const memberCounts = new Map(members.map(row => [row.date, row.members]))
   return visitors.map(row => ({ date: row.date, guests: row.visitors, members: memberCounts.get(row.date) ?? 0 }))

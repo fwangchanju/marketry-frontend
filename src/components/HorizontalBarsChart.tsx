@@ -20,7 +20,7 @@ const percentText = (count: number, total: number) => {
 // 가장 낮은 칸(280px)에는 12px 간격으로 7줄까지 들어간다. 그보다 많으면 간격을 6px로 줄인다(2026-12-31 사용자 결정).
 const ROOMY_ROW_COUNT = 7
 
-// showPercent를 주면 숫자 옆에 전체 중 비율을 적는다(많이 본 화면, 2026-12-16 사용자 결정. 표기는 DonutChart와 같다).
+// showPercent를 주면 숫자 옆에 전체 중 비율을 적는다(많이 본 화면, 2026-12-16 사용자 결정. DonutChart와 달리 1% 미만은 "<1%"로 적는다).
 export default function HorizontalBarsChart({ rows, ariaLabel, showPercent = false }: { rows: HorizontalBarRow[]; ariaLabel: string; showPercent?: boolean }) {
   const total = rows.reduce((sum, row) => sum + row.count, 0)
   const max = Math.max(1, ...rows.map(row => row.count))
