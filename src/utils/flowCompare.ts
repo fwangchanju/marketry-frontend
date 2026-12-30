@@ -5,6 +5,14 @@ import type { FlowSeries } from '@/utils/dayFlow'
 const TICK_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50]
 const MAX_TICKS = 6
 
+// 세로축에 적을 등락률. 0%는 점선으로 따로 그려 뺀다.
+export function rateTicks(low: number, high: number): number[] {
+  const step = TICK_STEPS.find(candidate => (high - low) / candidate <= MAX_TICKS) ?? 100
+  const ticks: number[] = []
+  for (let index = Math.ceil(low / step); index * step <= high; index += 1) if (index !== 0) ticks.push(Number((index * step).toFixed(1)))
+  return ticks
+}
+
 // 여러 선이 함께 들어가는 등락률 범위와 가로 눈금. 전일 종가(0%)는 늘 범위 안에 있고 점선으로 따로 그려 눈금에서 뺀다.
 export function flowScale(seriesList: readonly FlowSeries[]): { low: number; high: number; ticks: number[] } {
   const values = seriesList.flatMap(series => series.filter(value => value !== null))
@@ -13,10 +21,7 @@ export function flowScale(seriesList: readonly FlowSeries[]): { low: number; hig
   const pad = (top - bottom || 1) * 0.06
   const low = bottom - pad
   const high = top + pad
-  const step = TICK_STEPS.find(candidate => (high - low) / candidate <= MAX_TICKS) ?? 100
-  const ticks: number[] = []
-  for (let index = Math.ceil(low / step); index * step <= high; index += 1) if (index !== 0) ticks.push(Number((index * step).toFixed(1)))
-  return { low, high, ticks }
+  return { low, high, ticks: rateTicks(low, high) }
 }
 
 // 그 시각까지의 마지막 값. 지수처럼 먼저 끝난 선은 끝값에 머문다.

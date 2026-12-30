@@ -26,13 +26,13 @@ interface MenuLink {
   label: string
   // 글자 위 아이콘 — 각 페이지 설정창 메뉴 줄의 아이콘을 그대로 쓴다.
   icon: NavIconName
-  // 관리자 전용 메뉴 — 글자 색만 관리자 전용 색이다.
+  // 관리자에게만 보이는 메뉴 — 글자 색만 관리자 전용 색이다.
   admin?: boolean
 }
 
 // 국가가 없는 첫 화면이라 사이트 주소 그대로다(2026-12-26 사용자 결정).
 const HOME_PATH = '/'
-// HOME(옛 이름 SUMMARY)이 맨 위이고, CALENDAR·TREND·COMPARE는 CHART 아래에 이어 둔다(2026-12-30 사용자 결정). SECTOR 앞만 띄운다(2026-12-24 사용자 결정).
+// HOME(옛 이름 SUMMARY)이 맨 위이고, CALENDAR·TREND는 CHART 아래에 둔다. CALENDAR 앞과 SECTOR 앞을 한 칸씩 띄운다(2026-12-30 사용자 결정).
 const HOME_LINK: MenuLink = { to: HOME_PATH, label: 'Home', icon: 'home' }
 const BASE_LINKS: MenuLink[] = [
   { to: marketRoute('/map', 'ALL_STOCK'), label: 'Map', icon: 'composition' },
@@ -44,8 +44,8 @@ const CHART_LINK: MenuLink = { to: '/chart/korea', label: 'Chart', icon: 'candle
 const CALENDAR_LINK: MenuLink = { to: '/calendar/korea', label: 'Calendar', icon: 'calendar' }
 // 한 국가의 그룹을 겹친 누적 등락률 그래프(2026-12-30 사용자 결정).
 const TREND_LINK: MenuLink = { to: '/trend/korea', label: 'Trend', icon: 'trend' }
-// 네 국가를 나란히 보는 화면이라 주소에 국가가 없다.
-const COMPARE_LINK: MenuLink = { to: '/compare', label: 'Compare', icon: 'compare' }
+// 네 국가를 나란히 보는 화면이라 주소에 국가가 없다. 관리자에게만 맨 아래 ADMIN 바로 위에 보인다(2026-12-30 사용자 결정, 주소는 App.tsx의 AdminRouteGuard가 막는다).
+const COMPARE_LINK: MenuLink = { to: '/compare', label: 'Compare', icon: 'compare', admin: true }
 // 새 메뉴에 NEW를 붙이는 마지막 날. 생긴 날부터 한 달이다.
 const NEW_LAST_DAYS: Partial<Record<string, string>> = { Compare: '2027-01-25', Calendar: '2027-01-30', Trend: '2027-01-30' }
 // 비로그인에게도 열려 있다 — MARKETRY·거래소 시트는 읽고, 내 기준은 비어 있으며 수정하려 할 때 로그인 팝업이 뜬다.
@@ -149,8 +149,8 @@ export default function NavSubBar({ actions }: Props) {
   const chartLink = snapshotSegment ? { ...CHART_LINK, to: `/chart/${snapshotSegment}` } : CHART_LINK
   const calendarLink = snapshotSegment ? { ...CALENDAR_LINK, to: `/calendar/${snapshotSegment}` } : CALENDAR_LINK
   const trendLink = snapshotSegment ? { ...TREND_LINK, to: `/trend/${snapshotSegment}` } : TREND_LINK
-  const viewLinks = [HOME_LINK, ...baseLinks, chartLink, calendarLink, trendLink, COMPARE_LINK]
-  const links = isAdmin ? [...viewLinks, ...sheetLinks, ADMIN_LINK] : [...viewLinks, ...sheetLinks]
+  const viewLinks = [HOME_LINK, ...baseLinks, chartLink, calendarLink, trendLink]
+  const links = isAdmin ? [...viewLinks, ...sheetLinks, COMPARE_LINK, ADMIN_LINK] : [...viewLinks, ...sheetLinks]
 
   // HOME은 표 머리줄(60px)의 가운데, 그 아래 메뉴는 표 두 줄마다 하나씩 그 가운데에 놓는다(2026-12-30 사용자 결정).
   const rowPx = useSyncExternalStore(subscribeResize, () => menuRowPx(window.innerHeight), () => 30)
@@ -175,9 +175,10 @@ export default function NavSubBar({ actions }: Props) {
           const newLastDay = NEW_LAST_DAYS[link.label]
           return (
             <Fragment key={link.to}>
-            {/* SECTOR 앞은 메뉴 한 칸(표 두 줄)을 비운다. 창이 낮아 자리가 모자라면 이 빈칸부터 줄인다. */}
-            {link.label === 'Sector' && <div style={{ flex: `0 1 ${2 * rowPx}px` }} />}
-            <div data-nav-menu-item className={`relative flex w-full shrink-0 items-center${link.admin ? ' mt-auto' : ''}`} style={link.admin ? undefined : { marginTop: itemGap(index) }}>
+            {/* CALENDAR 앞과 SECTOR 앞은 메뉴 한 칸(표 두 줄)을 비운다. 창이 낮아 자리가 모자라면 이 빈칸부터 줄인다. */}
+            {(link.label === 'Calendar' || link.label === 'Sector') && <div style={{ flex: `0 1 ${2 * rowPx}px` }} />}
+            {link === COMPARE_LINK && <div className="shrink-0" style={{ height: itemGap(index) }} />}
+            <div data-nav-menu-item className={`relative flex w-full shrink-0 items-center${link === COMPARE_LINK ? ' mt-auto' : ''}`} style={link === COMPARE_LINK ? undefined : { marginTop: itemGap(index) }}>
               <Link to={link.to} className={`flex h-14 w-full flex-col items-center justify-center gap-1 rounded text-[12px] font-semibold uppercase ${link.admin
                 ? `transition-colors hover:text-admin-only-hover ${isLinkActive(link.to) ? 'text-admin-only-hover' : 'text-admin-only'}`
                 : isLinkActive(link.to) ? 'text-[var(--accent)]' : 'text-ui-muted hover:text-ui-white'}`}>

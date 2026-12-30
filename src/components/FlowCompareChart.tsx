@@ -20,10 +20,10 @@ const PLOT_LEFT = 48
 const TICK_GAP = 8
 const PLOT_TOP = 12
 const PLOT_BOTTOM = 24
-const LABEL_WIDTH = 144
-const LABEL_GAP = 46
+const LABEL_WIDTH = 130
+const LABEL_GAP = 42
 // 오른쪽 끝과 점선 옆 글자 크기. TREND(TrendChart)와 같게 둔다(2026-12-30 사용자 결정).
-const LABEL_FONT = 18
+const LABEL_FONT = 16
 const CURSOR_FONT = 16
 // 점선을 세운 동안 점 옆에 붙이는 등락률의 줄 간격과, 이 폭보다 가까운 점끼리는 글자가 겹치지 않게 함께 벌린다.
 const CURSOR_LABEL_GAP = 21
@@ -120,7 +120,7 @@ function Plot({ group, others, upColor, downColor, slotCount, slotLabels, slots,
       {ends.map((end, index) => (
         <g key={end.key} fill={end.color} data-flow-compare-name={end.key}>
           <text x={right + 10} y={labelYs[index] - 3} fontSize={LABEL_FONT} fontWeight={700}>{shortName(end.name)}</text>
-          <text x={right + 10} y={labelYs[index] + 17} fontSize={LABEL_FONT} fontWeight={700} className="tabular-nums">{toPctSigned(end.value, 1)}</text>
+          <text x={right + 10} y={labelYs[index] + 15} fontSize={LABEL_FONT} fontWeight={700} className="tabular-nums">{toPctSigned(end.value, 1)}</text>
         </g>
       ))}
       {points.map(point => (

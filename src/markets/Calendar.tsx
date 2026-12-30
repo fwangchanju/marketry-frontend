@@ -1,21 +1,9 @@
-import { useState } from 'react'
 import CalendarScreen from '@/components/CalendarScreen'
 import type { CalendarSource } from '@/markets/calendarSource'
 import { useKoreaCalendar } from '@/markets/useKoreaCalendar'
+import { useShownMonth } from '@/markets/useShownMonth'
 import { useSnapshotCalendar } from '@/markets/useSnapshotCalendar'
 import { snapshotMarketInfo, type SnapshotMarket } from '@/utils/markets'
-
-// 보던 달. 국가를 바꿔도 같은 달을 보여 주고, 새로고침하면 최근 달로 돌아온다. 최근 달은 null이다.
-let lastMonth: string | null = null
-
-function useShownMonth() {
-  const [month, setMonth] = useState(lastMonth)
-  const selectMonth = (next: string | null) => {
-    lastMonth = next
-    setMonth(next)
-  }
-  return [month, selectMonth] as const
-}
 
 function KoreaCalendar() {
   const [month, selectMonth] = useShownMonth()

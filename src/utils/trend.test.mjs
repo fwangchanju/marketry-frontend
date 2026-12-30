@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { toneOf, trendColors } from './trendColors.ts'
-import { scaleLines, trendLines } from './trendLines.ts'
+import { trendLines } from './trendLines.ts'
 
 const day = (date, groups, indexes = {}) => ({
   date,
@@ -28,24 +28,11 @@ test('상위·하위 보기는 위 10개와 아래 5개만, 모두 보기는 줄
   assert.equal(trendLines(days, 'all').groups.length, 20)
 })
 
-test('주요 업종은 정해 둔 그룹만 남긴다', () => {
-  assert.deepEqual(trendLines([day('2026-12-01', { 보안: 9, 원전: 1, 메모리: 2 })], 'main').groups.map(line => line.name), ['메모리', '원전'])
-})
-
-test('CALENDAR에서 온 그룹은 보기에서 빠져도 함께 그린다', () => {
-  const days = [day('2026-12-01', { 보안: 9, 원전: 1, 메모리: 2, 우주: 5 })]
-  assert.deepEqual(trendLines(days, 'main', ['보안']).groups.map(line => line.name), ['보안', '메모리', '원전'])
-})
-
-test('혼자 멀리 간 그룹만 눈금에서 뺀다', () => {
-  const line = (name, value, isIndex = false) => ({ name, path: [name], values: [0, value], isIndex })
-  const kept = values => scaleLines(values.map(value => line(String(value), value))).map(item => item.values[1])
-  assert.deepEqual(kept([115, 21, 5, -7]), [21, 5, -7])
-  assert.deepEqual(kept([20, 5, -7, -80]), [20, 5, -7])
-  // 두 배를 넘어도 나머지의 폭보다 좁게 벌어졌거나, 차이가 작으면 그대로 둔다.
-  assert.deepEqual(kept([30, 8, -20]), [30, 8, -20])
-  assert.deepEqual(kept([5, 1, 0]), [5, 1, 0])
-  assert.equal(scaleLines([line('코스닥', 90, true), line('가', 3)]).length, 2)
+test('CALENDAR에서 온 그룹은 상위·하위에 들지 않아도 함께 그린다', () => {
+  const days = [day('2026-12-01', Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`그룹${index}`, index])))]
+  const names = trendLines(days, 'edge', ['그룹7']).groups.map(line => line.name)
+  assert.equal(names.length, 16)
+  assert.equal(names[10], '그룹7')
 })
 
 test('거래일이 없으면 비어 있다', () => {

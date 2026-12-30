@@ -1370,11 +1370,9 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   cursor: grab;
 }
 
-/* 모바일 화면의 조작 중 글자가 선택되지 않도록 하고 입력 편집은 유지한다. */
-@media (max-width: 768px), (pointer: coarse) and (max-height: 500px) {
-  body { user-select: none; -webkit-user-select: none; }
-  input, textarea, [contenteditable="true"] { user-select: text; -webkit-user-select: text; }
-}
+/* 모든 화면에서 글자가 드래그로 선택되지 않게 한다(2026-12-30 사용자 지시, 전에는 모바일만). 입력 편집은 유지하고, 관리자 회원 표는 이메일을 복사하도록 select-text로 연다. */
+body { user-select: none; -webkit-user-select: none; }
+input, textarea, [contenteditable="true"] { user-select: text; -webkit-user-select: text; }
 
 /* 설정창이 왼쪽에 있으면 좌측 메뉴는 오른쪽으로 간다(html[data-settings-left]는 useSettingsPanelSide와 NavSubBar가 단다). */
 html:not([data-settings-left='true']) .main-settings-row { margin-left: 80px; }

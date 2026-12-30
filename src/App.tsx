@@ -201,8 +201,10 @@ export default function App() {
           <Route path="/graph/kospi" element={<RedirectKeepingQuery to="/graph/korea/kospi" />} />
           <Route path="/graph/kosdaq" element={<RedirectKeepingQuery to="/graph/korea/kosdaq" />} />
           <Route path="/graph/korea" element={<ResponsiveKoreaGraph />} />
-          {/* 네 국가 비교. PC 전용이라 MOBILE에서는 MobileGate가 첫 화면을 보여 준다. */}
-          <Route path="/compare" element={<Compare />} />
+          {/* 네 국가 비교. 관리자에게만 보인다(2026-12-30 사용자 결정). PC 전용이라 MOBILE에서는 MobileGate가 첫 화면을 보여 준다. */}
+          <Route path="/compare" element={<AdminRouteGuard />}>
+            <Route index element={<Compare />} />
+          </Route>
           {/* 주도업종 달력. COMPARE처럼 PC 전용이다. */}
           <Route path="/calendar" element={<Navigate to="/calendar/korea" replace />} />
           <Route path="/calendar/korea" element={<Calendar market="KOREA" />} />
