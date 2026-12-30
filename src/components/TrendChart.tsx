@@ -1,15 +1,18 @@
-import { useId, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useId, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { useElementSize } from '@/hooks/useElementSize'
-import { flowScale, spreadLabels } from '@/utils/flowCompare'
+import { flowScale, rateTicks, spreadLabels } from '@/utils/flowCompare'
 import { toPctSigned } from '@/utils/format'
-import { scaleLines, type TrendLine } from '@/utils/trendLines'
+import type { TrendLine } from '@/utils/trendLines'
 
-const PLOT_LEFT = 48
+// 첫 날짜(전월)를 가운데로 맞출 글자 반만큼의 자리. 세로축 숫자는 두지 않는다(2026-12-30 사용자 지시, 등락률은 오른쪽 이름 옆에 있다).
+const PLOT_LEFT = 20
 const PLOT_TOP = 12
 const PLOT_BOTTOM = 26
 // 오른쪽 이름과 등락률의 자리.
 const LABEL_WIDTH = 220
-const LABEL_GAP = 24
+// 이름 줄의 높이. 줄 간격(LABEL_GAP)보다 낮아 줄과 줄 사이에 끌 수 있는 빈칸이 남는다.
+const LABEL_ROW = 20
+const LABEL_GAP = 26
 // 이름과 등락률의 글자 크기(2026-12-30 사용자 지시로 14에서 키움). GRAPH의 큰 선 그래프(FlowCompareChart)와 같게 둔다.
 const LABEL_FONT = 18
 // 세로 점선 옆 이름과 값의 글자 크기.
@@ -24,6 +27,9 @@ const PICK_DISTANCE = 14
 // 고른 그룹이 있을 때 나머지 그룹의 선과 이름의 진하기. 색은 살리고 옅게만 한다(2026-12-30 사용자 결정).
 const DIMMED_OPACITY = 0.25
 const DIMMED_LABEL_OPACITY = 0.35
+// 이만큼(px) 끌면 세로 간격이 약 2.7배가 된다.
+const ZOOM_DRAG = 160
+const MAX_ZOOM = 10
 const NAME_MAX = 8
 const shortName = (name: string) => (name.length > NAME_MAX ? `${name.slice(0, NAME_MAX - 1)}…` : name)
 
@@ -57,11 +63,20 @@ export default function TrendChart(props: Props) {
 
 function Plot({ lines, labels, markedSlot, rateInk, pinnedNames, onPin, width, height }: Props & { width: number; height: number }) {
   const [cursor, setCursor] = useState<{ slot: number | null; name: string | null }>({ slot: null, name: null })
+  // 이름 줄 사이를 끌어 세로로 벌린 정도(2026-12-30 사용자 지시). 저장하지 않고, 단계·기간·국가를 바꾸면 처음으로 돌아온다.
+  const [zoom, setZoom] = useState(1)
+  const drag = useRef<{ y: number; zoom: number } | null>(null)
   const clipId = useId()
   const right = width - LABEL_WIDTH
   const bottom = height - PLOT_BOTTOM
+  // 처음(1)에는 모든 선이 들어온다. 더 줄여도 빈 자리만 생기므로 거기서 멈춘다.
+  const zoomTo = (next: number) => setZoom(Math.min(MAX_ZOOM, Math.max(1, next)))
   const plot = useMemo(() => {
-    const { low, high, ticks } = flowScale(scaleLines(lines).map(line => line.values))
+    // 벌려도 0%는 제자리에 있다.
+    const full = flowScale(lines.map(line => line.values))
+    const low = full.low / zoom
+    const high = full.high / zoom
+    const ticks = rateTicks(low, high)
     const xOf = (slot: number) => PLOT_LEFT + (slot / Math.max(1, labels.length - 1)) * (right - PLOT_LEFT)
     const yOf = (value: number) => PLOT_TOP + ((high - value) / (high - low)) * (bottom - PLOT_TOP)
     // 눈금 밖으로 나간 선은 그래프 끝에서 잘리고, 이름과 점선 옆 값은 그 끝에 둔다.
@@ -69,7 +84,7 @@ function Plot({ lines, labels, markedSlot, rateInk, pinnedNames, onPin, width, h
     const paths = lines.map(line => `M${line.values.map((value, slot) => `${xOf(slot).toFixed(1)} ${yOf(value).toFixed(1)}`).join('L')}`)
     const ends = lines.map(line => line.values[line.values.length - 1])
     return { ticks, xOf, yOf, clampY, paths, ends, labelYs: spreadLabels(ends.map(end => clampY(yOf(end))), LABEL_GAP, PLOT_TOP + 4, bottom - 4) }
-  }, [lines, labels.length, right, bottom])
+  }, [lines, zoom, labels.length, right, bottom])
   const { ticks, xOf, yOf, clampY, paths, ends, labelYs } = plot
   // 고정한 그룹이 있으면 다른 그룹에 마우스를 올려도 바뀌지 않는다.
   const focused = pinnedNames.length > 0 ? pinnedNames : cursor.name === null ? [] : [cursor.name]
@@ -99,6 +114,11 @@ function Plot({ lines, labels, markedSlot, rateInk, pinnedNames, onPin, width, h
     }
     return { slot: at, name }
   }
+  // 이름 줄 사이를 위로 끌면 벌어지고 아래로 끌면 줄어든다.
+  const dragAxis = (event: PointerEvent<SVGRectElement>) => {
+    if (drag.current) zoomTo(drag.current.zoom * Math.exp((drag.current.y - event.clientY) / ZOOM_DRAG))
+  }
+  const endDrag = () => { drag.current = null }
   const togglePin = (name: string | null) => onPin(name === null ? [] : pinnedNames.includes(name) ? pinnedNames.filter(pinned => pinned !== name) : [...pinnedNames, name])
 
   const dates: number[] = []
@@ -124,7 +144,7 @@ function Plot({ lines, labels, markedSlot, rateInk, pinnedNames, onPin, width, h
       height={height}
       role="group"
       aria-label="그룹 누적 등락률 그래프"
-      className="block text-[13px] tabular-nums"
+      className="block text-[13px] tabular-nums select-none"
       fill="var(--ui-muted)"
       onMouseMove={event => {
         const next = pointAt(event)
@@ -137,7 +157,6 @@ function Plot({ lines, labels, markedSlot, rateInk, pinnedNames, onPin, width, h
       {ticks.map(tick => (
         <g key={tick}>
           <path d={`M${PLOT_LEFT} ${yOf(tick)}H${right}`} stroke="var(--ui-white)" strokeOpacity={0.1} />
-          <text x={PLOT_LEFT - 8} y={yOf(tick) + 4} textAnchor="end" fontSize={12}>{`${tick > 0 ? '+' : ''}${tick}%`}</text>
         </g>
       ))}
       <path d={`M${PLOT_LEFT} ${yOf(0)}H${right}`} stroke="var(--ui-muted)" strokeDasharray="2 3" />
@@ -148,6 +167,37 @@ function Plot({ lines, labels, markedSlot, rateInk, pinnedNames, onPin, width, h
       })}</g>
       {dates.map(index => <text key={index} x={xOf(index)} y={height - 7} textAnchor="middle">{labels[index]}</text>)}
       {markedSlot !== null && <g data-trend-marked>{badge(markedSlot, 'var(--brand)', 'var(--brand-surface)')}</g>}
+      {/* 이름 줄 사이의 빈칸. 마우스를 올리면 위아래 화살표가 되고, 끌면 세로 간격이 바뀐다(2026-12-30 사용자 지시). */}
+      <rect
+        data-trend-axis
+        x={right + 7}
+        width={LABEL_WIDTH - 7}
+        height={height}
+        fill="transparent"
+        role="slider"
+        tabIndex={0}
+        aria-label="세로 간격"
+        aria-orientation="vertical"
+        aria-valuenow={Math.round(zoom * 100)}
+        aria-valuetext={`${Math.round(zoom * 100)}%`}
+        className="cursor-ns-resize touch-none outline-none focus-visible:stroke-[var(--brand)]"
+        onPointerDown={event => {
+          if (event.button !== 0) return
+          event.currentTarget.setPointerCapture(event.pointerId)
+          drag.current = { y: event.clientY, zoom }
+        }}
+        onPointerMove={dragAxis}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        // 끌고 놓거나 줄 사이를 잘못 눌러도 고정한 그룹이 풀리지 않게 한다.
+        onClick={event => event.stopPropagation()}
+        onDoubleClick={() => setZoom(1)}
+        onKeyDown={event => {
+          if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+          event.preventDefault()
+          zoomTo(zoom * (event.key === 'ArrowUp' ? 1.2 : 1 / 1.2))
+        }}
+      />
       {lines.map((line, index) => (
         <g
           key={line.name}
@@ -167,7 +217,7 @@ function Plot({ lines, labels, markedSlot, rateInk, pinnedNames, onPin, width, h
         >
           {!isOutside(ends[index]) && <circle cx={right} cy={yOf(ends[index])} r={3.2} fill={line.color} />}
           {/* 사이트 버튼의 호버 회색은 밝아서 빨간 숫자와 회색 이름이 묻힌다. 설정창 바탕색을 쓴다. */}
-          <rect x={right + 7} y={labelYs[index] - LABEL_GAP / 2} width={LABEL_WIDTH - 7} height={LABEL_GAP} rx={3} fill={focused.includes(line.name) || line.name === cursor.name ? 'color-mix(in srgb, var(--ui-panel) 95%, var(--ui-white))' : 'transparent'} className="group-focus-visible:stroke-[var(--brand)]" />
+          <rect x={right + 7} y={labelYs[index] - LABEL_ROW / 2} width={LABEL_WIDTH - 7} height={LABEL_ROW} rx={3} fill={focused.includes(line.name) || line.name === cursor.name ? 'color-mix(in srgb, var(--ui-panel) 95%, var(--ui-white))' : 'transparent'} className="group-focus-visible:stroke-[var(--brand)]" />
           <text x={right + 12} y={labelYs[index] + 6.5} fontSize={LABEL_FONT} fontWeight={700} fill={line.color}>{shortName(line.name)}{isOutside(ends[index]) && (ends[index] > 0 ? ' ↑' : ' ↓')}</text>
           <text x={width - 5} y={labelYs[index] + 6.5} textAnchor="end" fontSize={LABEL_FONT} fontWeight={700} fill={rateInk(ends[index])}>{toPctSigned(ends[index], 1)}</text>
         </g>
