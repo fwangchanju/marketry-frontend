@@ -98,7 +98,7 @@ function StockChartView({ market, code, name, sectorPath, treeNodes }: { market:
       toolbar={
         // 검색창은 배지 바로 오른쪽에 늘 펼쳐 둔다 — SECTOR·STOCK·회원 관리와 같은 자리다(2026-12-25 사용자 결정, 12/23의 오른쪽 끝 돋보기를 바꿈).
         <>
-          <ToolbarModeText page="CHART" label={marketLabel} showChevron menu={chartMarketMenu(market)} />
+          <ToolbarModeText label={marketLabel} showChevron menu={chartMarketMenu(market)} />
           <ToolbarSearchSlot><ChartStockSearchBar nodes={treeNodes} onSelect={goToStock} /></ToolbarSearchSlot>
         </>
       }

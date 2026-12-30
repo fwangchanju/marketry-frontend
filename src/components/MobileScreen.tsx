@@ -391,7 +391,7 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
         topAction={canShowFlow ? <GraphFlowMobileButton isOn={isFlowView} onToggle={() => setPrefersFlow(!isFlowView)} /> : null}
         boxSizeDisabled
         toolbar={
-          <Toolbar><MarketToolbar page="GRAPH" market={toolbarMarket} menu={menu} right={null} /></Toolbar>
+          <Toolbar><MarketToolbar market={toolbarMarket} menu={menu} right={null} /></Toolbar>
         }
         frameHeight={MAP_MOBILE_CAPTURE_FRAME_HEIGHT * frameScale}
         frame={<div className="flex flex-col" style={frameStyle}>

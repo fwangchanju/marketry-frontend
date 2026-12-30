@@ -244,7 +244,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
         </SettingsPanel>
       )}
     >
-      <Toolbar><MarketToolbar page="GRAPH" market={market} menu={menu} leadingIcon={canShowFlow ? <GraphFlowButton showNew isOn={isFlowView} onToggle={() => setPrefersFlow(!isFlowView)} /> : null} right={<TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />} /></Toolbar>
+      <Toolbar><MarketToolbar market={market} menu={menu} leadingIcon={canShowFlow ? <GraphFlowButton showNew isOn={isFlowView} onToggle={() => setPrefersFlow(!isFlowView)} /> : null} right={<TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />} /></Toolbar>
       <div ref={areaRef} className="relative flex min-h-0 flex-1">
         {features.timeWindowNotice}
         <div className="flex min-h-0 w-full flex-1 flex-col">

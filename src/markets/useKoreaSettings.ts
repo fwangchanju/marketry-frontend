@@ -286,7 +286,6 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     onChangeTopPickDepth: setTopPickDepth,
     onChangeTopPickCount: setTopPickCount,
     avgChangeRateUseSimple,
-    onToggleAvgChangeRateUseSimple: () => setAvgChangeRateUseSimple(prev => !prev),
     stockLabelModeIndex: selectedStockLabelModeIndex,
     stockLabelEnabled,
     onToggleStockLabel: () => setStockLabelEnabled(prev => !prev),

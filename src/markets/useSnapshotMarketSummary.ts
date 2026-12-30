@@ -30,8 +30,8 @@ import { usaShownTime } from '@/utils/usaEarlyClose'
 // 화면이 날짜를 직접 정할 때(COMPARE) 넘기는 하루. time이 null이면 최신 시세다. 달력에서 고른 기간은 쓰지 않는다.
 export interface SnapshotFixedDay { time: string | null; isResolving: boolean }
 
-// 스냅샷 목록으로 시세를 주는 시장의 SUMMARY 데이터. 시장마다 다른 값은 SNAPSHOT_MARKETS에서만 온다.
-// allowReplay — PC MAP·GRAPH의 하루 재생과 MOBILE GRAPH의 하루 흐름 선에 켠다(텔레그램 캡처·SUMMARY는 끈다, 한국과 같다).
+// 스냅샷 목록으로 시세를 주는 시장의 화면 데이터(MAP·GRAPH·COMPARE·CALENDAR·MOBILE이 함께 쓴다). 시장마다 다른 값은 SNAPSHOT_MARKETS에서만 온다.
+// allowReplay — PC MAP·GRAPH의 하루 재생과 GRAPH·COMPARE·MOBILE GRAPH의 하루 흐름 선에 켠다(텔레그램 캡처는 끈다, 한국과 같다).
 export function useSnapshotMarketSummary(market: SnapshotMarket, taxonomy: SnapshotTaxonomy, hideStaleQuotes = false, allowReplay = false, fixedDay: SnapshotFixedDay | null = null): SnapshotSource {
   const { hidesStaleQuotes, currencyUnit, settingPrefix, session, refreshHelp } = SNAPSHOT_MARKETS[market]
   const { routeSegment, badgeLabel } = snapshotMarketInfo(market)

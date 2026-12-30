@@ -218,7 +218,7 @@ export default function ProfilePage() {
       panel={({ isOpen, isOnLeft }) => <PageInfoPanel isOpen={isOpen} isOnLeft={isOnLeft} title="Account" tabLabel="PROFILE" description="이메일과 프로필을 관리합니다." note="닉네임 변경은 7일마다 가능합니다." icon="member" />}
     >
       <Toolbar>
-        <ToolbarModeText page="ACCOUNT" label="PROFILE" />
+        <ToolbarModeText label="PROFILE" />
       </Toolbar>
       <PageMainFrame borderless
         className="p-0"

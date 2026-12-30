@@ -16,7 +16,6 @@ import { formatStockCountLabel } from '@/utils/stockCountLabel'
 import { marketRoute } from '@/utils/marketRoute'
 import type { Market } from '@/types/api'
 import { koreaPanel } from '@/markets/marketPanel'
-import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 
 type GraphViewMode = 'current' | 'delta'
 const INDEX_NAMES: Record<Market, string> = { KOSPI: '코스피', KOSDAQ: '코스닥' }
@@ -26,9 +25,8 @@ export default function KoreaGraph() {
   const navigate = useNavigate()
   const [beforeMinutes, setBeforeMinutes] = useTransientSetting('sectorChangeRate.beforeMinutes', 15)
   const [searchParams, setSearchParams] = useSearchParams()
-  // 하루 재생은 PC에서만(MAP과 같은 조건). K-STOCK은 재생 시각마다 코스피·코스닥 지수도 함께 받는다.
-  const isMobile = useIsNarrowScreen() && searchParams.get('capture') !== 'mobile'
-  const settings = useKoreaSettings({ allowChangeRateMode: true, allowReplay: !isMobile && searchParams.get('capture') !== 'mobile', replayIndexes: true })
+  // 하루 재생은 텔레그램 캡처 주소에서만 끈다(MOBILE은 KoreaMobile이 따로 그린다). K-STOCK은 재생 시각마다 코스피·코스닥 지수도 함께 받는다.
+  const settings = useKoreaSettings({ allowChangeRateMode: true, allowReplay: searchParams.get('capture') !== 'mobile', replayIndexes: true })
   const { excludedIds: excludedSectorIds } = settings.sectorExclusion
   const { settingsModalProps, avgChangeRateUseSimple, onChangeAvgChangeRateUseSimple, market, source, nxtOnly, changeRateMode, data, rangeStartTime, isLoading: isBaseLoading, isError, isHeatmapSuccess, isMarketValueTierRangeReady, isRefetchingHeatmap, onChangeSectorFilterEnabled, excludedMarketValueTiers, settingsProfile } = settings
   const [graphMode, setGraphMode] = usePageSetting<GraphViewMode>(profileSettingKey(settingsProfile, 'heatmap.graphMode'), 'current')

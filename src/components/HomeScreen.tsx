@@ -63,7 +63,7 @@ export default function HomeScreen({ state, night, indicators, receivedAt, color
       )}
     >
       <Toolbar>
-        <ToolbarModeText page="HOME" label="HOME" />
+        <ToolbarModeText label="HOME" />
         {night && progress && <NightProgressBar night={night} progress={progress} />}
       </Toolbar>
       <div className="relative flex min-h-0 flex-1 flex-col">

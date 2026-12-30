@@ -97,7 +97,7 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
     >
       <Toolbar>
         <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
-          <ToolbarModeText page="TREND" label={label} showChevron menu={calendarMenu(market, '/trend')} />
+          <ToolbarModeText label={label} showChevron menu={calendarMenu(market, '/trend')} />
           {shownMonth !== null && liveMonth !== null && (
             <ToolbarChip bare tone={isPast ? 'text-[var(--brand)]' : 'text-ui-white'}>
               <MonthPicker month={shownMonth} firstMonth={CALENDAR_FIRST_MONTH} liveMonth={liveMonth} onSelect={selectMonth} />

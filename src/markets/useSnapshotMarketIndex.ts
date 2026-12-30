@@ -7,7 +7,7 @@ import type { SnapshotMarket } from '@/utils/markets'
 
 const INDEX_LOOKBACK_DAYS = 14
 
-// 지수 막대 — SUMMARY와 그룹 등락률 미리보기가 함께 쓴다. 그래프 화면과 같은 조회 이름을 써서 같은 값을 공유한다.
+// 해외 시장의 지수 막대. useSnapshotMarketSummary가 불러 GRAPH·MAP·COMPARE·MOBILE에 같은 값을 준다.
 export function useSnapshotMarketIndex(market: SnapshotMarket, snapshotTime: string | null, liveSnapshotTime: string | null, rangeStart: string | null, snapshotTimes: readonly string[] | undefined) {
   const { key, name, exchangeCloseClock } = SNAPSHOT_MARKETS[market].index
   const day = snapshotTime?.slice(0, 10) ?? null

@@ -30,7 +30,7 @@ export default function AdminPageFrame({ label, children, settingsPanel, toolbar
         <>
           {/* 툴바는 다른 화면처럼 메인 영역 바로 안에 둔다(PC 툴바 줄 규칙이 같이 걸리게, 2026-12-19). */}
           <Toolbar>
-            <ToolbarModeText page="ADMIN" label={label} showChevron menu={adminMenu(label)} />
+            <ToolbarModeText label={label} showChevron menu={adminMenu(label)} />
             {toolbarExtra}
           </Toolbar>
           {children}

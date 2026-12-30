@@ -64,5 +64,4 @@ export const toJoEokDecimal = (eokValue: number): string => {
 }
 
 // 2026-12-29 → 2026-12-29 (화). CHART와 TREND의 점선 아래 날짜 배지가 같이 쓴다.
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
-export const dateWithWeekday = (date: string) => `${date} (${WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]})`
+export const dateWithWeekday = (date: string) => `${date} (${WEEKDAY_KO[new Date(`${date}T00:00:00Z`).getUTCDay()]})`

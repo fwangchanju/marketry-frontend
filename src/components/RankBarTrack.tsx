@@ -4,7 +4,7 @@ import { RANK_AXIS_BREAK_CUT_PX, RANK_AXIS_BREAK_BRIDGE_PX, RANK_AXIS_BREAK_GAP_
 import { toValueLabel } from '@/utils/rankValueLabel'
 import { rateInk } from '@/utils/rateInk'
 
-// 가로 막대 한 줄의 막대와 숫자. PC GRAPH(GraphRows)가 쓴다. 부모는 relative이고 높이를 정한다.
+// 가로 막대 한 줄의 막대와 숫자. PC GRAPH(GraphRows)와 COMPARE가 쓴다. 부모는 relative이고 높이를 정한다.
 export default function RankBarTrack({ item, bar, reservedWidth, highlightColor, colorScale, decimalPlaces, unit = '%' }: {
   item: RankColumnItem
   bar: ReturnType<ReturnType<typeof buildRankAxis>['barOf']>

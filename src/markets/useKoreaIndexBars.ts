@@ -13,7 +13,7 @@ type HistoricalIndexPoint = {
   overview: Awaited<ReturnType<typeof getMarketIndexHistory>>[number]
 }
 
-// 한국 지수 막대(코스피·코스닥) — SUMMARY와 MOBILE이 함께 쓴다. 최신 하루는 요약 값, 지난 날짜·기간은 날짜별 지수로 구한다.
+// 한국 지수 막대(코스피·코스닥) — GRAPH·COMPARE·MOBILE이 함께 쓴다. 최신 하루는 요약 값, 지난 날짜·기간은 날짜별 지수로 구한다.
 export function useKoreaIndexBars({ market, pinnedSnapshotTime, rangeStartTime, changeRateMode, changeRateChoice }: Pick<ReturnType<typeof useKoreaSettings>, 'market' | 'pinnedSnapshotTime' | 'rangeStartTime' | 'changeRateMode' | 'changeRateChoice'>, enabled = true) {
   // 지도 위 한 줄에 넣을 코스피·코스닥 지수 등락률 — 지도 조회(ALL STOCK)에는 지수가 없어 요약 조회에서 받는다.
   const { data: marketSummary, isLoading: isMarketSummaryLoading, isFetching: isMarketSummaryFetching } = useMarketSummary(enabled)
@@ -63,7 +63,7 @@ export function useKoreaIndexBars({ market, pinnedSnapshotTime, rangeStartTime, 
     isPremarket: rangeStartTime === undefined && viewedTime !== null && viewedTime.slice(11, 16) < '09:00',
     isAfterHoursOnly: changeRateMode === 'afterHours',
   })
-  // 코스피·코스닥 SUMMARY에는 그 시장의 지수 막대만 넣는다(그래프 화면과 같다). 전체 SUMMARY에는 둘 다 넣는다.
+  // 코스피·코스닥 화면에는 그 시장의 지수 막대만, 한국 전체 화면에는 둘 다 넣는다.
   const indexBars = useMemo(() => {
     const barOf = (indexMarket: 'KOSPI' | 'KOSDAQ', name: string): MarketIndexBar => {
       const key = `market-index:${indexMarket}`
