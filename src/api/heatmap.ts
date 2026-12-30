@@ -19,6 +19,11 @@ export const getMarketTradingSchedule = (date: string) =>
   client.get('/map/trading-schedule', { params: { date } })
     .then(r => MarketTradingScheduleSchema.parse(r.data))
 
+// 한국 증시 휴장일(주말 포함) — month는 'yyyy-MM'.
+export const getKoreanHolidays = (month: string) =>
+  client.get('/map/holidays', { params: { month } })
+    .then(r => z.array(z.string()).parse(r.data))
+
 // 등락률 기준 — daily는 전일 종가 대비 누적(기본), afterHours는 그날 정규장 종가 대비(15:40 이후 오늘 스냅샷에서만 적용된다).
 export type ChangeRateMode = 'daily' | 'afterHours'
 

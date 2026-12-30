@@ -1,5 +1,5 @@
-import { useQueries } from '@tanstack/react-query'
-import { getMarketTradingSchedule } from '@/api/heatmap'
+import { useQuery } from '@tanstack/react-query'
+import { getKoreanHolidays } from '@/api/heatmap'
 import { INFREQUENT_DATA_CACHE } from '@/hooks/cacheConfig'
 import { heatmapKeys } from '@/hooks/queryKeys'
 import { KOREAN_PUBLIC_HOLIDAY_DATES } from '@/utils/koreanPublicHolidayDates'
@@ -13,20 +13,20 @@ export function useKoreanCalendarHolidays(monthKey: string, cells: (number | nul
     const weekday = new Date(`${date}T00:00:00`).getDay()
     return weekday >= 1 && weekday <= 5 && (liveDate === null || date <= liveDate) ? [date] : []
   })
-  const schedules = useQueries({
-    queries: candidates.map(date => ({
-      queryKey: heatmapKeys.tradingSchedule(date),
-      queryFn: () => getMarketTradingSchedule(date),
-      retry: 1,
-      ...INFREQUENT_DATA_CACHE,
-    })),
+  // 날짜마다 따로 물으면 달을 옮길 때 요청이 몰려 운영 요청 제한에 걸리므로 한 달을 한 번에 받는다.
+  const { data: holidays, isPending } = useQuery({
+    queryKey: heatmapKeys.koreanHolidays(monthKey),
+    queryFn: () => getKoreanHolidays(monthKey),
+    enabled: candidates.length > 0,
+    retry: 1,
+    ...INFREQUENT_DATA_CACHE,
   })
   return {
     holidayDates: new Set([
       ...[...KOREAN_PUBLIC_HOLIDAY_DATES].filter(date => date.startsWith(`${monthKey}-`)),
       ...[...KOREAN_MARKET_ADDITIONAL_HOLIDAYS].filter(date => date.startsWith(`${monthKey}-`)),
-      ...schedules.flatMap((result, index) => result.data?.status === 'HOLIDAY' ? [candidates[index]] : []),
+      ...candidates.filter(date => holidays?.includes(date)),
     ]),
-    pendingScheduleDates: new Set(candidates.filter((_, index) => schedules[index].isPending)),
+    pendingScheduleDates: new Set(isPending ? candidates : []),
   }
 }
