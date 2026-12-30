@@ -46,9 +46,8 @@ export function useHeatmapDrilldown<T extends HeatmapSectorNode>(rootNodes: T[])
     setPath(fullPath)
     return fullPath
   }
-  const goBack = () => setPath(prev => prev.slice(0, -1))
   const goToDepth = (depth: number) => setPath(prev => prev.slice(0, depth))
   const reset = () => setPath([])
 
-  return { path, setPath, currentNode, currentSiblings, enterSector, goBack, goToDepth, reset }
+  return { path, setPath, currentNode, currentSiblings, enterSector, goToDepth, reset }
 }

@@ -7,3 +7,6 @@ export const POPUP_FRAME_CLASS = `${POPUP_THEME_CLASS} rounded-[9px] shadow-2xl`
 
 // 우클릭 창 중 목록만 있는 것의 너비. 가장 긴 종목명에 맞추고 최소·최대만 정한다(2026-12-30 사용자 결정). 하루 선이 있는 창은 선 길이가 일정해야 해서 고정이다.
 export const LIST_POPUP_WIDTH_CLASS = 'w-max min-w-[200px] max-w-[min(340px,calc(100vw-16px))]'
+
+// 팝업 제목 줄 오른쪽 아이콘 칸(그룹 제외·들어가기·종목 차트·TREND) — 크림색 바탕에서 경계가 흐려 보여 팝업 옛 외곽선 색으로 테두리를 둔다(2026-12-09 사용자 요청).
+export const POPUP_ICON_BUTTON_CLASS = 'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--ui-popup-border)] bg-ui-selection p-0 text-ui-surface outline-none transition-colors hover:bg-ui-selection-hover'

@@ -15,12 +15,11 @@ import { useMobileGroupView } from '@/hooks/useMobileGroupView'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import type { HeatmapItem } from '@/types/api'
 import type { FilteredHeatmapSectorNode } from '@/hooks/useFilteredHeatmap'
-import { collectAllItems } from '@/hooks/useFilteredHeatmap'
 import { changeDirectionOf } from '@/utils/changeDirection'
 import { normalizeMobileBoxSizeRatio } from '@/utils/sectorLayoutWeights'
 import { toGroupViewGroups } from '@/utils/mapGroupView'
 import { collectAtDepth } from '@/utils/sectorDepth'
-import { currentMarketValueOf, summarizeSector, type SectorSummary } from '@/utils/sectorAverage'
+import { collectItems, currentMarketValueOf, summarizeSector, type SectorSummary } from '@/utils/sectorAverage'
 import { indexSectorsByPath, sectorPathKey } from '@/utils/sectorPath'
 import { resolveMobileStockSelection } from '@/utils/mobileStockSelection'
 import { captureSwipeArrivalOverlay } from '@/utils/mobileSwipeArrivalOverlay'
@@ -56,7 +55,7 @@ type MobileSectorItem = {
 // 모바일 지도 전용 업종 집계로 수치와 박스 면적을 만든다. `stocks`는 현재 분류 트리에서 볼 종목들이다.
 function toMobileSectorItem(node: FilteredHeatmapSectorNode, path: string, summary: SectorSummary | null): MobileSectorItem | null {
   if (!summary || summary.marketValue <= 0) return null
-  const stocks = collectAllItems(node)
+  const stocks = collectItems(node)
   return {
     key: path,
     name: node.sectorName,
@@ -138,7 +137,6 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
   const { market, scope, filteredNodes, excludedTiers, selectableDepth, isIndexPending, isDailyBasis, mapPreview, routes, menu, routeMarket, chartMarket, onSelectIndex } = data
   const { colorScale, strongIndustryColor } = data.colors
   const { tree: rootNodes, label: marketLabel, indexBars, state } = market
-  // 화면 확대 차단은 공통 셸(MobileMapShell)이 zoomMode로 관리한다. 종목 지도는 확대한 화면 안을 이동할 수 있다.
   const navigate = useNavigate()
   const frameScale = window.innerWidth / SUMMARY_CAPTURE_FRAME_WIDTH
   // 종목 지도로 넘어갈 때 덮개로 남길 미리보기 판.
@@ -202,10 +200,10 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
 
   const stockScope = mid ?? major
   const stockContextItems = useMemo(() => {
-    const stocks = selectedStocks ?? (stockScope ? collectAllItems(stockScope) : filteredNodes.flatMap(collectAllItems))
+    const stocks = selectedStocks ?? (stockScope ? collectItems(stockScope) : filteredNodes.flatMap(collectItems))
     return [...stocks].sort((a, b) => b.totalMarketValue - a.totalMarketValue)
   }, [filteredNodes, selectedStocks, stockScope])
-  // 위쪽 경로 — PC 지도 화면과 같다: 앞 단계는 이름 오른쪽에 ↩ 아이콘이 붙은 버튼(누르면 그 단계로 되돌아감), 마지막(현재 위치)은 강조색 글씨다.
+  // 위쪽 경로 — PC 지도 화면과 같다: 앞 단계는 누르면 그 단계로 되돌아가고, 마지막은 현재 위치다.
   const pathCrumbs: { key: string; label: string; go: (() => void) | null }[] = [
     { key: 'market', label: marketLabel, go: major || mid || selectedStocks ? () => { setMajorName(null); setMidName(null); setSelectedStocks(null); setGraphEntryOffset(0); setViewMode('sector') } : null },
     ...(major && graphEntryOffset < 1 ? [{ key: 'major', label: major.sectorName, go: mid || selectedStocks ? () => { setMidName(null); setSelectedStocks(null); setViewMode('sector') } : null }] : []),
@@ -382,7 +380,6 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
   return (
       <>
       <MobileMapShell
-        zoomMode="blocked"
         onSwipe={() => navigate(routes.map)}
         onBeforeSwipeNavigate={() => captureSwipeArrivalOverlay(swipePreviewCanvasRef.current)}
         nextPreview={mapSwipePreview}

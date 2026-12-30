@@ -10,7 +10,7 @@ import { COLOR_SCALE_SETTING_KEY } from '@/utils/settingsSchema'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 
 // 히트맵 박스/범례 등락률 컬러 스케일 설정 — 처음 한 번만 시드용으로 쓰인다. 편집하는 동안은
-// SUMMARY·MAP·GRAPH가 공유하는 메모리 colorScaleDraft가 실제 렌더 소스다.
+// MAP·GRAPH가 공유하는 메모리 colorScaleDraft가 실제 렌더 소스다.
 //
 // 비로그인은 공개 기본값(GET /map/scale)을, 로그인 사용자는 계정 설정에 저장한 값을 쓴다(2026-12-11).
 // 계정 설정에 없으면 예전 자리에 저장한 값(GET /settings/scale)을 쓴다.

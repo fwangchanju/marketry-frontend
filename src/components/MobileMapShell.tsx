@@ -16,7 +16,7 @@ import { holdCountrySwipeArrival } from '@/utils/mobileSwipeArrivalOverlay'
 // MAP·GRAPH 화면이 같은 틀을 쓴다. 툴바는 판 밖에 두고, 화면 폭에 맞춰 판 가로폭까지 키운다.
 // 하단 설정 줄은 없앴다(2026-11-27 사용자 결정) — 페이지·나라는 밀어서 바꾸고 박스 크기는 상단 줄로 옮겼다.
 
-export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled = false, frameHeight, frame, toolbar, current, boxSize, onChangeBoxSize, onSwipe, onBeforeSwipeNavigate, nextPreview, previousPreview, zoomMode }: {
+export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled = false, frameHeight, frame, toolbar, current, boxSize, onChangeBoxSize, onSwipe, onBeforeSwipeNavigate, nextPreview, previousPreview }: {
   // 상단 줄 가운데에 보이는 지금 페이지 이름(누르기 기능 없음).
   pageTitle: string
   // 설정 아이콘 왼쪽에 두는 그 페이지만의 아이콘(MAP의 종목 검색).
@@ -37,13 +37,10 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
   // 함수로 넘기면 미는 동안에만 그린다(종목 전체를 그리는 무거운 미리보기용).
   nextPreview?: ReactNode | (() => ReactNode)
   previousPreview?: ReactNode | (() => ReactNode)
-  // 지금은 모든 MOBILE 지도가 화면 확대를 막고 지도 자체 확대만 쓴다(종목 지도도 2026-12-06부터). 문서와 안쪽 판 설정을 여기서 함께 정한다.
-  // 기본값을 두지 않아 새 화면이 정책을 빠뜨리면 컴파일에서 막힌다.
-  zoomMode: 'pinch' | 'blocked'
 }) {
   const [scale, setScale] = useState(TOOLBAR_FIXED_SCALE)
-  const zoomBlocked = zoomMode === 'blocked'
-  useDisableScreenZoom(zoomBlocked)
+  // MOBILE 지도·그래프는 모두 브라우저 화면 확대를 막고 지도 자체 확대만 쓴다(2026-12-06 사용자 결정, finviz 방식).
+  useDisableScreenZoom()
 
   // 위아래 밀기는 나라 이동이다(위로 밀면 한국 → 일본 → 대만 → 미국 → 한국). 보던 페이지 종류와 박스 크기는 그대로 가져간다.
   const navigate = useNavigate()
@@ -55,7 +52,6 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
     () => onSwipe?.('next'),
     () => onSwipe?.('previous'),
     onBeforeSwipeNavigate,
-    !zoomBlocked,
     undefined,
     {
       element: swipeFrame,
@@ -65,7 +61,7 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
         // 위로 밀기는 국가 변경이다. 한국 → 일본 → 대만 → 미국 → 한국으로 돌아가므로 한 방향으로 네 나라를 모두 간다.
         const target = adjacentMobileMarket(current, direction, isAdmin)
         // 밀려 나간 판 자리를 새 나라 화면이 다 그려질 때까지 빈 판으로 덮는다. 종목 지도는 지도 배치가 잡힐 때까지 기다린다.
-        const pane = swipeFrame?.querySelector<HTMLElement>(`[data-country-pane="${direction}"]`) ?? null
+        const pane = swipeFrame?.querySelector<HTMLElement>('[data-country-pane]') ?? null
         holdCountrySwipeArrival(swipeFrame?.parentElement ?? null, target, location.pathname.startsWith('/map/'), pane)
         navigate(mobileMarketPath(target, location.pathname), { state: { mobileBoxSize: boxSize } })
       },
@@ -109,11 +105,9 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
                 {renderPreview(previousPreview)}
               </div>
             )}
-            {/* 위아래로 미는 동안 따라오는 다음·이전 나라 판 — 국기와 시장 이름만 보인다(2026-11-27 사용자 결정). 위로 밀면 아래 판, 아래로 밀면 위 판. */}
+            {/* 위로 미는 동안 따라오는 다음 국가 판 — 국기와 시장 이름만 보인다(2026-11-27 사용자 결정). */}
             {swipe.verticalOffset !== 0 && (
-              <>
-                <CountryPane direction="next" market={adjacentMobileMarket(current, 'next', isAdmin)} visible={Math.min(Math.max(-swipe.verticalOffset, 0), frameHeight)} height={frameHeight} transition={swipe.style?.transition} />
-              </>
+              <CountryPane market={adjacentMobileMarket(current, 'next', isAdmin)} visible={Math.min(Math.max(-swipe.verticalOffset, 0), frameHeight)} transition={swipe.style?.transition} />
             )}
           </div>
         </div>
@@ -133,19 +127,18 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
 // 손을 뗀 뒤 판이 미끄러지는 동안에는 판과 같은 전환으로 따라 움직인다.
 const COUNTRY_BADGE_HALF_HEIGHT = 50
 
-function CountryPane({ direction, market, visible, height, transition }: { direction: 'next' | 'previous'; market: RouteMarket; visible: number; height: number; transition?: string }) {
+function CountryPane({ market, visible, transition }: { market: RouteMarket; visible: number; transition?: string }) {
   const badge = MOBILE_MARKET_BADGE[market]
   const center = Math.max(visible / 2, Math.min(COUNTRY_BADGE_HALF_HEIGHT, visible - COUNTRY_BADGE_HALF_HEIGHT))
-  const top = direction === 'next' ? center : height - center
   return (
     <div
       aria-hidden="true"
-      data-country-pane={direction}
-      className={`pointer-events-none absolute left-0 h-full w-full bg-ui-background ${direction === 'next' ? 'top-full' : 'bottom-full'}`}
+      data-country-pane
+      className="pointer-events-none absolute left-0 top-full h-full w-full bg-ui-background"
     >
       <div
         className="absolute left-0 flex w-full -translate-y-1/2 flex-col items-center gap-5"
-        style={{ top: `${top}px`, transition: transition?.replace('transform', 'top') }}
+        style={{ top: `${center}px`, transition: transition?.replace('transform', 'top') }}
       >
         <MarketFlagIcon flag={badge.flag} className="!h-[40px]" />
         <span className="text-[22px] font-bold leading-none text-ui-muted">{badge.label}</span>

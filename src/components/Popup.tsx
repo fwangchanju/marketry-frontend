@@ -1,19 +1,17 @@
-import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
+import { POPUP_FRAME_CLASS, POPUP_ICON_BUTTON_CLASS } from '@/components/popupStyle'
 import KindBadge from '@/components/KindBadge'
 import { groupLevelKind } from '@/utils/groupLevelKind'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
-import { CandleIcon, ChevronRightIcon } from '@/components/icons/AppIcons'
+import { CandleIcon, ChevronRightIcon, TrashIcon } from '@/components/icons/AppIcons'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { appConfirm } from '@/utils/appDialogBus'
+import { confirmGroupExclusion } from '@/utils/confirmGroupExclusion'
 import { mobileViewport } from '@/utils/mobileViewport'
 import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_SCALE, MOBILE_POPUP_Z_CLASS, mobilePopupTop } from '@/utils/mobilePopupScale'
 
 export interface PopupContent {
   title: string
   rows: string[]
-  // 숫자 줄 아래에 괄호와 회색(NXT 안내의 두 번째 줄과 같은 양식)으로 붙이는 보충 설명.
-  note?: string
   excludeSector?: { id: number; name: string }
   // 종목 팝업이 가리키는 종목 — Popup에 onOpenChart가 있을 때만 제목 줄 오른쪽에 차트 아이콘을 둔다(업종의 휴지통 자리와 같은 방식).
   chartStock?: { code: string; name: string }
@@ -28,7 +26,7 @@ export interface PopupContent {
   // 그룹 팝업의 단계(0 대분류·1 중분류·2 소분류) — 제목 앞 배지에 쓴다.
   sectorLevel?: number
   // 우클릭한 섹터/종목 박스를 식별하는 키('sector-<id>' | 'stock-<code>') — 팝업이 떠 있는 동안
-  // 해당 박스에만 초록 하이라이트를 붙이는 데 쓴다(Heatmap.highlightedKey).
+  // 해당 박스에만 하이라이트를 붙이는 데 쓴다(Heatmap.highlightedKey).
   targetKey: string
   // true면 커서 이동(hover)으로 뜬 임시 팝업 — 마우스 이벤트를 받지 않아서 커서가 팝업 위로 가도
   // 박스의 pointerleave가 튀지 않는다.
@@ -51,11 +49,6 @@ export interface PopupState extends PopupContent {
   anchorRect: PopupAnchorRect
   mapBounds: { left: number; right: number; top: number; bottom: number }
 }
-
-// 그룹 팝업 제목 앞 배지 — 단계(sectorLevel) 순서다.
-
-// 팝업 제목 줄 오른쪽 아이콘 칸(그룹 제외·들어가기·종목 차트) — 크림색 바탕에서 경계가 흐려 보여 팝업 옛 외곽선 색으로 테두리를 둔다(2026-12-09 사용자 요청).
-const POPUP_ICON_BUTTON_CLASS = 'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--ui-popup-border)] bg-ui-selection p-0 text-ui-surface outline-none transition-colors hover:bg-ui-selection-hover'
 
 interface Props {
   popup: PopupState | null
@@ -303,13 +296,11 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
               onClick={async () => {
                 // 확인 창이 뜨는 동안 우클릭 팝업은 먼저 닫는다(두 창이 겹쳐 보이지 않게).
                 onClose()
-                if (!await appConfirm(`[${excludeSector.name}]\n지도에서 제외하시겠습니까?`, { title: '그룹 제외' })) return
+                if (!await confirmGroupExclusion(excludeSector.name)) return
                 onExcludeSector(excludeSector.id, excludeSector.name)
               }}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
-                <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v7m4-7v7" />
-              </svg>
+              <TrashIcon className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
           {enterSector && (
@@ -343,7 +334,6 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
           {popup.rows.map((row, index) => (
             <div key={index}>{row}</div>
           ))}
-          {popup.note && <div className="text-ui-muted">{popup.note}</div>}
         </div>
       </div>
     </>

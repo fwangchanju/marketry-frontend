@@ -12,6 +12,7 @@ import { normalizeMobileBoxSizeRatio } from '@/utils/sectorLayoutWeights'
 import MobileGraphBars, { type MobileGraphItem } from '@/components/MobileGraphBars'
 import { MOBILE_PATH_CANVAS_ZOOM, mobilePathBarLeftShift } from '@/utils/mobilePathBar'
 import PathBar, { type PathCrumb } from '@/components/PathBar'
+import { collectItems } from '@/utils/sectorAverage'
 import { applyStockMoves, type StockMoves } from '@/utils/stockMoves'
 import type { StockDrop } from '@/hooks/useStockDrag'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -67,7 +68,6 @@ declare global {
     marketryCaptureMap?: () => Promise<string>
   }
 }
-// 종목·업종 헤더와 같은 방식 — 올리면 흰색 35% 덮개가 씌워진다(index.css의 hover와 같은 불투명도).
 const SECTION_ORDER: SettingsPanelSectionId[] = ['composition', 'stockDisplay', 'industry', 'special']
 // "업종 단계" 슬라이더가 "끄기"(뎁스 0)일 때만 쓰는 합성 섹터 — 실제 섹터가 아니므로
 // sectorId는 실제 값과 겹치지 않는 sentinel을 쓰고, isSelf로 매칭해 헤더 자체를 안 그리게 한다
@@ -87,26 +87,6 @@ function toFlatDisplayGroup(items: HeatmapItem[]): DisplayGroup {
 }
 const NO_STOCK_MOVES: StockMoves = {}
 const NO_HIDDEN_REASONS: ReadonlyMap<string, string> = new Map()
-// 등락률 평균/상승·하락·보합 종목수는 개별 종목(changeRate) 기준이라, 지금 화면에 보이는
-// 그룹들의 종목을 전부(하위 섹터 포함) 펼쳐서 모아야 한다.
-function collectItems(groups: DisplayGroup[]): HeatmapItem[] {
-  const result: HeatmapItem[] = []
-  for (const group of groups) {
-    result.push(...group.items)
-    result.push(...collectItems(group.children))
-  }
-  return result
-}
-// 섹터 제외/시가총액 구간 필터를 적용하기 "전" 원본 트리 기준으로, 지금 보고 있는 뎁스(path)에
-// 해당하는 종목을 전부 모은다 — "제외된 개수까지 포함한 전체 리스트 개수"를 보여주기 위한 분모.
-function collectRawItems(nodes: HeatmapSectorNode[]): HeatmapItem[] {
-  const result: HeatmapItem[] = []
-  for (const node of nodes) {
-    result.push(...node.items)
-    result.push(...collectRawItems(node.children))
-  }
-  return result
-}
 function findRawNodeByPath(nodes: HeatmapSectorNode[], path: string[]): HeatmapSectorNode | null {
   let node: HeatmapSectorNode | null = null
   let siblings = nodes
@@ -217,7 +197,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const stockMoveScope = `${scope}|${taxonomy}`
   const stockMoves = stockMoveEnabled && stockMoveState.scope === stockMoveScope ? stockMoveState.moves : NO_STOCK_MOVES
   const groups = applyStockMoves(baseGroups, stockMoves)
-  const visibleItems = collectItems(groups)
+  const visibleItems = groups.flatMap(collectItems)
   // 그룹 보기에서 맨 안쪽 그룹에 들어가면 나눌 그룹이 없어 그 그룹의 종목을 그대로 보여 준다.
   const shownGroups = isGroupView ? toGroupViewGroups(groups) : groups
   const tagById = useMemo(() => sectorTagsById(rootNodes, map.sectorTags), [rootNodes, map.sectorTags])
@@ -233,7 +213,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const linkButtonProps = { isOpen: isLinkOpen, onToggle: () => setIsLinkOpen(open => !open), buttonRef: linkButtonRef }
   // 지금 뎁스(path) 기준으로, 섹터 제외/시가총액 구간 필터를 적용하기 전 원본 트리에 있는 전체 종목 수.
   const rawCurrentNode = findRawNodeByPath(rootNodes, path)
-  const totalItemCount = rawCurrentNode ? collectRawItems([rawCurrentNode]).length : map.totalStockCount
+  // 제외·시가총액 범위로 거르기 전의 종목 수 — 설정창 위쪽 "nn/nn종목"의 분모.
+  const totalItemCount = rawCurrentNode ? collectItems(rawCurrentNode).length : map.totalStockCount
   // 시장 안의 구분이 바뀌면 들어간 업종을 처음으로 돌린다. 첫 렌더는 되돌릴 것이 없어 실제로 바뀐 때만 반응한다.
   const previousScopeRef = useRef(scope)
   useEffect(() => {
@@ -292,7 +273,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   // 종목을 옮겨 그리는 동안에는 원본 그룹과 지도의 종목이 달라 기본 팝업을 쓴다.
   const renderPopup = (popup: PopupState, onClose: () => void) => {
     if (stockMoveEnabled || !flowRange) return null
-    const node = popup.sectorId === undefined ? null : findNodeById(rootNodes, popup.sectorId)
+    // 등락 방향을 켠 동안에는 지도의 그룹 평균도 화면에 남은 종목으로 계산하므로 창도 걸러진 그룹을 쓴다.
+    const node = popup.sectorId === undefined ? null : findNodeById(map.changeFilters.enabled ? filteredRootNodes : rootNodes, popup.sectorId)
     if (!node && !popup.chartStock) return null
     return (
       <MapFlowPopup
@@ -344,7 +326,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
         rafId = requestAnimationFrame(revealWhenLaidOut)
         return
       }
-      revealMobileCapture(document.body, true)
+      revealMobileCapture(document.body)
       setIsMobileCaptureReady(true)
     }
     rafId = requestAnimationFrame(revealWhenLaidOut)
@@ -461,7 +443,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     </div>
   )
   // 종목 지도에서 그룹 등락률로 갈 때 어느 쪽으로 밀어도 따라올 미리보기. 도착 화면과 같은 막대·경로 줄·지수를 그린다.
-  const graphPreviewItems: MobileGraphItem[] = groups.map(group => ({ key: String(group.sectorId), name: group.sectorName, value: group.weightedAvgChangeRate ?? group.simpleAvgChangeRate ?? 0 }))
+  // GRAPH는 늘 전체 그룹에서 시작하므로, 그룹 안에 들어가 있어도 전체 그룹을 그린다.
+  const graphPreviewItems: MobileGraphItem[] = filteredRootNodes.map(group => ({ key: String(group.sectorId), name: group.sectorName, value: group.weightedAvgChangeRate ?? group.simpleAvgChangeRate ?? 0 }))
   for (const bar of indexBars) if (bar.value !== null) graphPreviewItems.push({ key: bar.key, name: bar.name, value: bar.value, reference: true })
   // 지수는 히트맵과 다른 조회에서 오므로, 지수까지 준비된 뒤 막대와 함께 그린다.
   const isGraphPreviewLoading = isLoading || map.isIndexPending
@@ -484,8 +467,6 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     return (
       <>
         <MobileMapShell
-          // 브라우저 화면 확대 대신 지도 자체 확대를 쓴다(2026-12-06 사용자 결정, finviz 방식). GRAPH와 같이 화면 확대는 막는다.
-          zoomMode="blocked"
           onSwipe={() => navigate(routes.graph)}
           toolbar={mapToolbarNode}
           pageTitle="MAP"

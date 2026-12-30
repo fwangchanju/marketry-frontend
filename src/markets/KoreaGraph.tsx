@@ -3,7 +3,7 @@ import { koreaMarketData } from '@/markets/koreaMarketData'
 import type { MarketIndexBar, MarketScreenData } from '@/markets/marketContract'
 import { useKoreaIndexBars } from '@/markets/useKoreaIndexBars'
 import { marketMenu } from '@/utils/marketMenu'
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useSectorHeatmapPair } from '@/hooks/useSectorHeatmapPair'
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
@@ -11,7 +11,7 @@ import { useTransientSetting } from '@/hooks/useTransientSetting'
 import { usePageSetting } from '@/hooks/usePageSetting'
 import { profileSettingKey } from '@/utils/settingsSchema'
 import { collectItems } from '@/utils/sectorAverage'
-import { collectAllItems, filterTreeByExclusions } from '@/hooks/useFilteredHeatmap'
+import { filterTreeByExclusions } from '@/hooks/useFilteredHeatmap'
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
 import { marketRoute } from '@/utils/marketRoute'
 import type { Market } from '@/types/api'
@@ -24,11 +24,11 @@ const INDEX_NAMES: Record<Market, string> = { KOSPI: '코스피', KOSDAQ: '코�
 export default function KoreaGraph() {
   const navigate = useNavigate()
   const [beforeMinutes, setBeforeMinutes] = useTransientSetting('sectorChangeRate.beforeMinutes', 15)
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
   // 하루 재생은 텔레그램 캡처 주소에서만 끈다(MOBILE은 KoreaMobile이 따로 그린다). K-STOCK은 재생 시각마다 코스피·코스닥 지수도 함께 받는다.
   const settings = useKoreaSettings({ allowChangeRateMode: true, allowReplay: searchParams.get('capture') !== 'mobile', replayIndexes: true })
   const { excludedIds: excludedSectorIds } = settings.sectorExclusion
-  const { settingsModalProps, avgChangeRateUseSimple, onChangeAvgChangeRateUseSimple, market, source, nxtOnly, changeRateMode, data, rangeStartTime, isLoading: isBaseLoading, isError, isHeatmapSuccess, isMarketValueTierRangeReady, isRefetchingHeatmap, onChangeSectorFilterEnabled, excludedMarketValueTiers, settingsProfile } = settings
+  const { settingsModalProps, avgChangeRateUseSimple, onChangeAvgChangeRateUseSimple, market, source, nxtOnly, changeRateMode, data, rangeStartTime, isLoading: isBaseLoading, isError, isHeatmapSuccess, isMarketValueTierRangeReady, isRefetchingHeatmap, excludedMarketValueTiers, settingsProfile } = settings
   const [graphMode, setGraphMode] = usePageSetting<GraphViewMode>(profileSettingKey(settingsProfile, 'heatmap.graphMode'), 'current')
   // 막대 하나가 가리키는 업종 분류 깊이(1=대분류, 2=중분류, 3=소분류). 하위 단계가 없는 분류(거래소)는 대분류만 고를 수 있다.
   const [groupDepth, setGroupDepth] = usePageSetting<number>(profileSettingKey(settingsProfile, 'heatmap.graphDepth'), 1)
@@ -54,46 +54,6 @@ export default function KoreaGraph() {
     isHeatmapSuccess &&
     (data?.snapshotTime == null ||
       (isPairSettled && !pairQuery.isPlaceholderData && isMarketValueTierRangeReady))
-  // 렌더러가 /sector/kosdaq?beforeMinutes=15&avgMode=simple&sectorFilter=true로
-  // 스크린샷을 요청할 때 쓰는 진입점 — MapScreen와 동일한 패턴(초기 상태 반영 용도일 뿐 주소창엔
-  // 남길 필요 없어 반영 직후 지움). market은 useKoreaSettings()가 내부에서 이미 우선 반영했으므로
-  // 여기서는 나머지 세 파라미터만 다룬다. 셋은 서로 독립적으로 판정한다 — 하나가 없거나 잘못됐다고
-  // 다른 것까지 무시하면 안 된다. 실제로 소비한(유효했던) 파라미터만 주소에서 지운다.
-  useEffect(() => {
-    // 양의 정수가 아니면 무시하고 기존 값을 쓴다. 데이터가 5분 간격으로만 존재해서(수집 주기) 5의
-    // 배수가 아닌 값은 애초에 조회가 불가능하다 — 여기서도 같은 조건으로 걸러낸다.
-    const beforeMinutesParam = searchParams.get('beforeMinutes')
-    const parsedBeforeMinutes = beforeMinutesParam === null ? NaN : Number(beforeMinutesParam)
-    const isValidBeforeMinutes = Number.isInteger(parsedBeforeMinutes) && parsedBeforeMinutes > 0 && parsedBeforeMinutes % 5 === 0
-    if (isValidBeforeMinutes) setBeforeMinutes(parsedBeforeMinutes)
-
-    const marketParam = searchParams.get('market')
-    const isValidMarket = marketParam === 'KOSPI' || marketParam === 'KOSDAQ' || marketParam === 'ALL_STOCK'
-
-    // 백엔드가 스크린샷 URL에 싣는 avgMode=simple|weighted, sectorFilter=true|false 계약에 맞춘다
-    // (marketry-backend의 instructions-telegram-average-mode.md 결정 6).
-    const avgModeParam = searchParams.get('avgMode')
-    const isValidAvgMode = avgModeParam === 'simple' || avgModeParam === 'weighted'
-    if (isValidAvgMode) onChangeAvgChangeRateUseSimple(avgModeParam === 'simple')
-
-    const sectorFilterParam = searchParams.get('sectorFilter')
-    const isValidSectorFilter = sectorFilterParam === 'true' || sectorFilterParam === 'false'
-    if (isValidSectorFilter) onChangeSectorFilterEnabled(sectorFilterParam === 'true')
-
-    if (!isValidMarket && !isValidBeforeMinutes && !isValidAvgMode && !isValidSectorFilter) return
-    setSearchParams(
-      prev => {
-        const next = new URLSearchParams(prev)
-        if (isValidMarket) next.delete('market')
-        if (isValidBeforeMinutes) next.delete('beforeMinutes')
-        if (isValidAvgMode) next.delete('avgMode')
-        if (isValidSectorFilter) next.delete('sectorFilter')
-        return next
-      },
-      { replace: true },
-    )
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 파라미터가 있을 때만 반응하면 됨
-  }, [searchParams])
   // 설정창 위쪽 "nn/nn종목" — 분모는 지금 시장의 모든 종목, 분자는 지도 설정창과 같은 기준(제외한 업종은 하위 업종까지,
   // 제외한 시가총액 구간)으로 걸러 남은 종목이다.
   const stockCountLabel = useMemo(() => {
@@ -101,7 +61,7 @@ export default function KoreaGraph() {
     // 분모에는 정지로 지도에서 뺀 종목도 더해 전체 종목 수와 맞춘다.
     const total = nodes.reduce((sum, node) => sum + collectItems(node).length, 0) + (displayNow?.suspendedStockCount ?? 0)
     const included = filterTreeByExclusions(nodes, excludedSectorIds, excludedMarketValueTiers).reduce(
-      (sum, node) => sum + collectAllItems(node).length,
+      (sum, node) => sum + collectItems(node).length,
       0,
     )
     return formatStockCountLabel(included, total)

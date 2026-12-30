@@ -68,9 +68,6 @@ const SECTOR_HEADER_STYLES = [
   { background: 'bg-ui-control-hover', baseColor: 'var(--ui-control-hover)', text: 'text-ui-white', border: 'border-0' },
 ]
 
-// 시험: 업종 배지 배경 없이 글자만(2026-12-19 사용자 시험 요청). false로 바꾸면 원래 배지.
-const SECTOR_NAME_TEXT_ONLY = true
-
 function sectorHeaderStyle(depth: number) {
   return SECTOR_HEADER_STYLES[Math.min(depth, SECTOR_HEADER_STYLES.length - 1)]
 }
@@ -121,7 +118,7 @@ function SectorBox({
         `등락 종목: ▲${advancerCount} ▼${declinerCount} ■${unchangedCount}`,
         `그룹 시총: ${toJoEokDecimal(sector.currentMarketValue / 100_000_000)}${currencySuffix(currencyUnit)}`,
       ],
-      // 위 숫자는 제외한 업종·시가총액 구간을 뺀 종목만으로 계산한 값이다(업종 화면 표는 그룹 안 전체 종목). 안내 줄은 2026-12-09 사용자 요청으로 뺐다.
+      // 등락률은 지도 그룹명 옆 숫자와 같은 값이다(제외한 하위 그룹도 넣고 시가총액 구간만 뺀다. 등락 방향을 켜면 남은 종목만). 안내 줄은 2026-12-09 사용자 요청으로 뺐다.
       excludeSector: canExclude && !isRestGroup ? { id: sector.sectorId, name: sector.sectorName } : undefined,
       // 드릴다운으로 들어온 자기 자신(isSelf)은 이미 들어와 있으니 들어가기 아이콘을 두지 않는다.
       enterSector: sector.isSelf || isRestGroup ? undefined : sector.sectorName,
@@ -156,10 +153,6 @@ function SectorBox({
     : absoluteDepth === 1
       ? '▸ '
       : null
-  // 배지 색: 흰색을 단계가 깊어질수록 진하게 쓴다(대분류 18%, 중분류 24%, 소분류 이하 30%). 헤더 바탕이 단계별로 조금씩만 밝아져서 같은 투명도로는 단계 차이가 작게 보인다.
-  // 강조 색상(라임)은 강세 업종 헤더를 가리키는 색이라 배지에는 쓰지 않는다 — 배지가 라임이면 강세 업종과 구별이 약해진다.
-  const nameChipAlpha = [18, 24, 30][Math.min(absoluteDepth, 2)]
-  const nameChipBackground = `rgb(255 255 255 / ${nameChipAlpha}%)`
   const headerStyle = isTopPick
     ? {
         background: 'bg-[var(--accent)]',
@@ -186,9 +179,6 @@ function SectorBox({
       } as CSSProperties}
       data-sector-id={sector.sectorId}
       data-sector-name={sector.sectorName}
-      data-japan-report-row={captureRowMetric && sector[captureRowMetric] !== null
-        ? JSON.stringify({ name: sector.sectorName, value: toPctSignedGrouped(sector[captureRowMetric]!, decimalPlaces).replace('%', '') })
-        : undefined}
       data-capture-row={captureRowMetric && sector[captureRowMetric] !== null
         ? JSON.stringify({ name: sector.sectorName, value: toPctSignedGrouped(sector[captureRowMetric]!, decimalPlaces).replace('%', '') })
         : undefined}
@@ -283,8 +273,6 @@ function SectorBox({
                 지표는 작은 글꼴의 기준선만 공유하고 별도 줄 높이를 더하지 않는다. */}
             <span
               className={`flex h-full min-w-0 items-center ${isTopPick ? '' : 'rounded-[3px] px-1'}`}
-              // 시험(2026-12-19): 업종 배지 배경을 빼고 글자만 둔다. 되돌리려면 background: isTopPick ? undefined : nameChipBackground.
-              style={{ background: isTopPick || SECTOR_NAME_TEXT_ONLY ? undefined : nameChipBackground }}
             >
               <span className="overflow-hidden whitespace-nowrap">
                 {linkColor && !sector.isSelf && <LinkIcon data-capture-ignore aria-hidden="true" strokeWidth={2.4} className="mr-[3px] inline-block h-[0.95em] w-[0.95em] align-[-0.1em]" style={{ color: linkColor }} />}
