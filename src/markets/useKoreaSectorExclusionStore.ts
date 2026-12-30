@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { useTransientSetting } from '@/hooks/useTransientSetting'
 import { usePageSetting } from '@/hooks/usePageSetting'
 import { useSession } from '@/hooks/useSession'
-import { registerExcludedSector, unregisterExcludedSector } from '@/api/heatmap'
+import { saveMineExclusion } from '@/hooks/useSectorExclusion'
 import { useTelegramCaptureSetting } from '@/hooks/useTelegramImageSetting'
 import type { HeatmapResponse, HeatmapSectorNode } from '@/types/api'
 import { profileSettingKey } from '@/utils/settingsSchema'
@@ -148,19 +148,22 @@ export function useKoreaSectorExclusionStore({ data, rootNodes, isMine, isMarket
       : new Set<number>(),
     [sectorFilterEnabled, excludedSectorNames, isTelegramCapture, captureExcluded, rootNodes],
   )
+  const addName = (sectorId: number, name: string) => setExcludedSectorNames(prev => new Map(prev).set(sectorId, name))
+  const deleteName = (sectorId: number) => setExcludedSectorNames(prev => {
+    const next = new Map(prev)
+    next.delete(sectorId)
+    return next
+  })
   const exclude = (sectorId: number, sectorName: string) => {
     const path = findSectorPath(rootNodes, sectorId)
-    setExcludedSectorNames(prev => new Map(prev).set(sectorId, path ? path.join(' > ') : sectorName))
+    addName(sectorId, path ? path.join(' > ') : sectorName)
     // 서버에는 내 기준(본인 데이터)일 때만 저장한다. MARKETRY·거래소는 계정 설정, 비로그인은 이 탭에만 남는다.
-    if (isMine) registerExcludedSector(sectorId, 'KOREA').catch(e => console.error('섹터 제외 실패', e))
+    if (isMine) saveMineExclusion('KOREA', sectorId, true, () => deleteName(sectorId))
   }
   const remove = (sectorId: number) => {
-    setExcludedSectorNames(prev => {
-      const next = new Map(prev)
-      next.delete(sectorId)
-      return next
-    })
-    if (isMine) unregisterExcludedSector(sectorId, 'KOREA').catch(e => console.error('섹터 제외 해제 실패', e))
+    const name = excludedSectorNames.get(sectorId)
+    deleteName(sectorId)
+    if (isMine) saveMineExclusion('KOREA', sectorId, false, () => { if (name !== undefined) addName(sectorId, name) })
   }
   // 텔레그램 이미지 설정에 남길 [고정 키, 이름].
   const snapshotExcludedSectors = Array.from(snapshotExcludedSectorNames.entries()).flatMap(([id, name]) => {

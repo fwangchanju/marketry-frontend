@@ -1,8 +1,20 @@
 import { useMemo } from 'react'
+import { registerExcludedSector, unregisterExcludedSector } from '@/api/heatmap'
 import type { MarketFilters } from '@/markets/marketContract'
 import type { HeatmapSectorNode } from '@/types/api'
 import type { MarketValueExclusions } from '@/utils/marketValueTier'
+import { appAlert } from '@/utils/appDialogBus'
+import type { ClassificationMarket } from '@/utils/markets'
 import { buildExcludedSectorRows } from '@/utils/sectorExclusion'
+
+// 내 기준의 그룹 제외를 서버에 저장한다(네 국가 공통). 화면은 부르는 쪽이 먼저 바꾸고, 저장하지 못하면 revert로 되돌리고 알린다.
+export function saveMineExclusion(market: ClassificationMarket, sectorId: number, excluded: boolean, revert: () => void) {
+  const request = excluded ? registerExcludedSector(sectorId, market) : unregisterExcludedSector(sectorId, market)
+  request.catch(() => {
+    revert()
+    void appAlert('설정을 저장하지 못했습니다.\n잠시 후 다시 바꿔 주세요.', { title: '저장 실패' })
+  })
+}
 
 // 제외 업종을 저장하고 읽는 곳. 시장·모드마다 이것만 다르다.
 export interface SectorExclusionStore {
