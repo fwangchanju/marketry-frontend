@@ -518,9 +518,9 @@ export default function Heatmap({
       </div>,
       )}
       {/* MOBILE은 종목 박스 한 번 클릭으로 차트를 열지 않고, 우클릭·길게 누르기 팝업의 차트 아이콘으로만 연다.
-          PC는 기존처럼 설정이 우클릭일 때만 아이콘을 보여 준다. */}
+          PC는 여는 방식 설정과 상관없이 우클릭 팝업에 아이콘을 둔다(2026-12-30 사용자 결정). */}
       {customPopup}
-      <Popup popup={customPopup ? null : popup} onExcludeSector={onExcludeSector} onOpenChart={stockChartTrigger === 'rightClick' || mobilePopupEnlarged ? onOpenStockChart : undefined} onEnterSector={mobilePopupEnlarged ? (name, anchor) => handleSelectSector(name, new DOMRect(anchor.left, anchor.top, anchor.right - anchor.left, anchor.bottom - anchor.top)) : undefined} onClose={closePopup} mobileEnlarged={mobilePopupEnlarged} />
+      <Popup popup={customPopup ? null : popup} onExcludeSector={onExcludeSector} onOpenChart={onOpenStockChart} onEnterSector={mobilePopupEnlarged ? (name, anchor) => handleSelectSector(name, new DOMRect(anchor.left, anchor.top, anchor.right - anchor.left, anchor.bottom - anchor.top)) : undefined} onClose={closePopup} mobileEnlarged={mobilePopupEnlarged} />
     </div>
   )
 }

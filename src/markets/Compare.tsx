@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getMarketTradingSchedule } from '@/api/heatmap'
-import CompareScreen, { type CompareColumn } from '@/components/CompareScreen'
+import CompareScreen, { type CompareColumn, type ComparePage } from '@/components/CompareScreen'
 import DatePicker from '@/components/DatePicker'
 import { INFREQUENT_DATA_CACHE } from '@/hooks/cacheConfig'
 import { useSnapshotDays } from '@/hooks/useHeatmap'
@@ -50,10 +50,11 @@ function useCompareCells({ id, tree, excludedIds, excludedTiers, useSimpleAverag
     const average = computeSectorAverage(node, excludedTiers)
     const value = useSimpleAverage ? average.simpleAvg : average.weightedAvg
     if (value === null) return []
-    const series = data ? groupFlow(collectItems(node).filter(item => !isMarketValueExcluded(item, excludedTiers)), data.flow, useSimpleAverage) : undefined
-    return [{ name: node.sectorName, value, series }]
+    const stocks = collectItems(node).filter(item => !isMarketValueExcluded(item, excludedTiers))
+    const series = data ? groupFlow(stocks, data.flow, useSimpleAverage) : undefined
+    return [{ name: node.sectorName, value, series, stocks }]
   }), [tree, excludedIds, excludedTiers, useSimpleAverage, data])
-  return { cells, indexFlows: data?.indexFlows, slotCount: replay?.slotCount ?? 0, slotLabels: flowSlotLabels(replay) }
+  return { cells, stockFlows: data?.flow.changeRates, indexFlows: data?.indexFlows, slotCount: replay?.slotCount ?? 0, slotLabels: flowSlotLabels(replay) }
 }
 
 const indexOf = (bar: MarketIndexBar, flows: ReadonlyMap<string, CompareCell['series'] & object> | undefined): CompareColumn['index'] => ({ name: bar.name, value: bar.value, series: flows?.get(bar.key) })
@@ -62,8 +63,8 @@ function useSnapshotColumn(market: SnapshotMarket, day: SnapshotFixedDay, useSim
   const source = useSnapshotMarketSummary(market, 'MARKETRY', false, true, day)
   const { excludedMarketValueTiers } = useSnapshotTierRange(source.settingPrefix, source.tree)
   const { excludedIds } = useSnapshotSectorExclusion(source.settingPrefix, source.tree, excludedMarketValueTiers)
-  const { cells, indexFlows, slotCount, slotLabels } = useCompareCells({ id: market, tree: source.tree, excludedIds, excludedTiers: excludedMarketValueTiers, useSimpleAverage, replay: source.replay })
-  const column: CompareColumn = { id: market, time: source.clockTime, index: indexOf(source.indexBars[0], indexFlows), cells, slotCount, slotLabels }
+  const { cells, stockFlows, indexFlows, slotCount, slotLabels } = useCompareCells({ id: market, tree: source.tree, excludedIds, excludedTiers: excludedMarketValueTiers, useSimpleAverage, replay: source.replay })
+  const column: CompareColumn = { id: market, time: source.clockTime, index: indexOf(source.indexBars[0], indexFlows), cells, stockFlows, slotCount, slotLabels }
   return { column, liveTime: source.liveSnapshotTime, isLoading: source.isLoading || source.isIndexLoading, isError: source.isError, refetch: source.refetchAll }
 }
 
@@ -77,8 +78,8 @@ function useAsiaDay(market: 'JAPAN' | 'TAIWAN'): SnapshotFixedDay {
 // 값이 없는 칸.
 const emptyColumn = ({ id, index }: CompareColumn): CompareColumn => ({ id, time: null, index: { name: index.name, value: null }, cells: NO_CELLS, slotCount: 0, slotLabels: [] })
 
-// 네 국가 비교(COMPARE). 분류는 MARKETRY 하나만 쓴다.
-export default function Compare() {
+// 네 국가를 나란히 보는 두 화면의 자료 — COMPARE(비교 표)와 COUNTRY(주도 종목). 분류는 MARKETRY 하나만 쓴다. 날짜와 미국 장은 두 화면이 같이 쓴다.
+export default function Compare({ page }: { page: ComparePage }) {
   const { pinned, setSelection } = useDateSelection()
   const [lead, setLead] = useLocalPersistedState<UsaLead>('compare.usaLead', 'previous')
 
@@ -89,7 +90,7 @@ export default function Compare() {
   const koreaIndexTime = settings.pinnedSnapshotTime ?? (session === '프리마켓' || session === '장 마감' ? data?.snapshotTime ?? undefined : undefined)
   const koreaIndex = useKoreaIndexBars({ ...settings, pinnedSnapshotTime: koreaIndexTime })
   const koreaCells = useCompareCells({ id: 'KOREA', tree: settings.rootNodes, excludedIds: settings.sectorExclusion.excludedIds, excludedTiers: settings.excludedMarketValueTiers, useSimpleAverage: avgChangeRateUseSimple, replay: settings.replay })
-  const korea: CompareColumn = { id: 'KOREA', time: settings.clockTime, index: indexOf(koreaIndex.indexBars[0], koreaCells.indexFlows), cells: koreaCells.cells, slotCount: koreaCells.slotCount, slotLabels: koreaCells.slotLabels }
+  const korea: CompareColumn = { id: 'KOREA', time: settings.clockTime, index: indexOf(koreaIndex.indexBars[0], koreaCells.indexFlows), cells: koreaCells.cells, stockFlows: koreaCells.stockFlows, slotCount: koreaCells.slotCount, slotLabels: koreaCells.slotLabels }
   const japan = useSnapshotColumn('JAPAN', useAsiaDay('JAPAN'), avgChangeRateUseSimple)
   const taiwan = useSnapshotColumn('TAIWAN', useAsiaDay('TAIWAN'), avgChangeRateUseSimple)
 
@@ -149,6 +150,7 @@ export default function Compare() {
   const asia = [markClosed(korea), markClosed(japan.column), markClosed(taiwanShown)]
   return (
     <CompareScreen
+      page={page}
       columns={lead === 'previous' ? [usaColumn, ...asia] : [...asia, usaColumn]}
       lead={lead}
       onToggleLead={() => setLead(lead === 'previous' ? 'same' : 'previous')}

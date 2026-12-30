@@ -1,4 +1,5 @@
 import type { FlowSeries } from '@/utils/dayFlow'
+import type { HeatmapItem } from '@/types/api'
 import type { MarketId } from '@/markets/marketContract'
 
 // COMPARE 표의 한 칸.
@@ -6,6 +7,8 @@ export interface CompareCell {
   name: string
   value: number
   series?: FlowSeries
+  // 등락률에 들어간 종목(시가총액 범위 안). COUNTRY가 쓴다.
+  stocks: readonly HeatmapItem[]
 }
 
 export interface CompareRow {

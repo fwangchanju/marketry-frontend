@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { IconAd, IconBellRinging, IconDeviceDesktopAnalytics, IconMail, IconUsersGroup } from '@tabler/icons-react'
+import { CandleShape } from '@/components/icons/AppIcons'
 
-export type SettingsSectionIconName = 'compare' | 'stock-menu' | 'composition' | 'equal-size' | 'industry' | 'stock-display' | 'colors' | 'bar-chart' | 'candle-chart' | 'trend' | 'dashboard' | 'home' | 'member' | 'members' | 'experiment' | 'group-edit' | 'stock-single' | 'calendar' | 'document' | 'mail' | 'megaphone' | 'ad'
+export type SettingsSectionIconName = 'compare' | 'country' | 'stock-menu' | 'composition' | 'equal-size' | 'industry' | 'stock-display' | 'colors' | 'bar-chart' | 'candle-chart' | 'trend' | 'dashboard' | 'home' | 'member' | 'members' | 'experiment' | 'group-edit' | 'stock-single' | 'calendar' | 'document' | 'mail' | 'megaphone' | 'ad'
 
 interface SettingsSectionIconProps {
   icon: SettingsSectionIconName
@@ -41,21 +42,16 @@ const ICON_SHAPES: Record<Exclude<SettingsSectionIconName, 'dashboard' | 'megaph
       <rect x="3" y="17" width="8" height="4" rx="1" />
     </>
   ),
-  // 좌측 메뉴 CHART와 종목 차트 설정창 탭 — 봉 두 개(2026-12-30 사용자 결정, 전에는 축 위의 꺾은선). 첫 봉의 종가에서 둘째 봉이 시작한다.
-  'candle-chart': (
-    <>
-      <rect x="4.5" y="12" width="6" height="6.5" rx="1" />
-      <path d="M7.5 8.5V12M7.5 18.5V21" />
-      <rect x="13.5" y="5.5" width="6" height="6.5" rx="1" />
-      <path d="M16.5 3V5.5M16.5 12v3.5" />
-    </>
-  ),
+  // 좌측 메뉴 CHART와 종목 차트 설정창 탭 — 봉 두 개(2026-12-30 사용자 결정, 전에는 축 위의 꺾은선).
+  'candle-chart': <CandleShape />,
   // 좌측 메뉴 TREND — 오르는 꺾은선 화살표(2026-12-30 사용자 결정).
   trend: <path d="M3 17l6-6 4 4 8-9M15.5 6H21v5.5" />,
   // 좌측 메뉴 CALENDAR — 툴바 날짜 배지와 같은 달력 모양.
   calendar: <path d="M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18" />,
   // 좌측 메뉴 COMPARE — 양팔 저울(2026-12-24 사용자 결정).
   compare: <path d="M12 3v18M8 21h8M4 6h16M6 6l-3 8M6 6l3 8M18 6l-3 8M18 6l3 8M3 14a3 3 0 0 0 6 0zM15 14a3 3 0 0 0 6 0z" />,
+  // 좌측 메뉴 COUNTRY — 깃발.
+  country: <path d="M5 21.5v-19M5 4h14.5l-3 4.5 3 4.5H5" />,
   'equal-size': (
     <>
       <rect x="3" y="3" width="18" height="18" rx="2.25" />

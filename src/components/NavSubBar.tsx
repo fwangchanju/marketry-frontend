@@ -13,7 +13,7 @@ import { useSession } from '@/hooks/useSession'
 import { isAdminSession } from '@/utils/adminAccess'
 import { menuRowPx } from '@/utils/tableBottomLine'
 
-// 메뉴 한 칸의 높이(h-14).
+// 메뉴 한 칸의 높이.
 const MENU_ITEM_PX = 56
 
 function subscribeResize(onChange: () => void) {
@@ -32,7 +32,7 @@ interface MenuLink {
 
 // 국가가 없는 첫 화면이라 사이트 주소 그대로다(2026-12-26 사용자 결정).
 const HOME_PATH = '/'
-// HOME(옛 이름 SUMMARY)이 맨 위이고, CALENDAR·TREND는 CHART 아래에 둔다. CALENDAR 앞과 SECTOR 앞을 한 칸씩 띄운다(2026-12-30 사용자 결정).
+// HOME(옛 이름 SUMMARY)이 맨 위이고, CALENDAR·TREND는 CHART 아래에 둔다. COUNTRY·COMPARE는 관리자에게만 그 아래에 보인다. 묶음 사이(GROUP_FIRST_LABELS)는 한 칸씩 띄운다(2026-12-30 사용자 결정).
 const HOME_LINK: MenuLink = { to: HOME_PATH, label: 'Home', icon: 'home' }
 const BASE_LINKS: MenuLink[] = [
   { to: marketRoute('/map', 'ALL_STOCK'), label: 'Map', icon: 'composition' },
@@ -44,10 +44,14 @@ const CHART_LINK: MenuLink = { to: '/chart/korea', label: 'Chart', icon: 'candle
 const CALENDAR_LINK: MenuLink = { to: '/calendar/korea', label: 'Calendar', icon: 'calendar' }
 // 한 국가의 그룹을 겹친 누적 등락률 그래프(2026-12-30 사용자 결정).
 const TREND_LINK: MenuLink = { to: '/trend/korea', label: 'Trend', icon: 'trend' }
-// 네 국가를 나란히 보는 화면이라 주소에 국가가 없다. 관리자에게만 맨 아래 ADMIN 바로 위에 보인다(2026-12-30 사용자 결정, 주소는 App.tsx의 AdminRouteGuard가 막는다).
+// 네 국가를 나란히 보는 화면이라 주소에 국가가 없다. 관리자에게만 보인다(2026-12-30 사용자 결정, 주소는 App.tsx의 AdminRouteGuard가 막는다).
+// COUNTRY는 네 국가의 주도 종목, COMPARE는 비교 표다.
+const COUNTRY_LINK: MenuLink = { to: '/country', label: 'Country', icon: 'country', admin: true }
 const COMPARE_LINK: MenuLink = { to: '/compare', label: 'Compare', icon: 'compare', admin: true }
 // 새 메뉴에 NEW를 붙이는 마지막 날. 생긴 날부터 한 달이다.
-const NEW_LAST_DAYS: Partial<Record<string, string>> = { Compare: '2027-01-25', Calendar: '2027-01-30', Trend: '2027-01-30' }
+const NEW_LAST_DAYS: Partial<Record<string, string>> = { Country: '2027-01-30', Compare: '2027-01-25', Calendar: '2027-01-30', Trend: '2027-01-30' }
+// 묶음의 첫 메뉴. 앞을 한 칸 비운다.
+const GROUP_FIRST_LABELS = new Set(['Calendar', 'Country', 'Sector', 'Admin'])
 // 비로그인에게도 열려 있다 — MARKETRY·거래소 시트는 읽고, 내 기준은 비어 있으며 수정하려 할 때 로그인 팝업이 뜬다.
 // 예전 Custom 메뉴를 Sector·Stock 두 메뉴로 나눴다. 주소는 /sector/korea·/stock/korea(일본은 /sector/japan·/stock/japan)다. 옛 /custom 주소는 새 주소로 이동한다.
 const SECTOR_LINK: MenuLink = { to: SECTOR_KOREA, label: 'Sector', icon: 'industry' }
@@ -66,10 +70,11 @@ const ADMIN_LINK: MenuLink = {
 // 아이콘 중심이 글자 대문자 높이의 중심보다 약 1.4px 낮아서 그만큼 올린다(-translate-y-[1.4px]). 선 굵기는 화면에서 모두 약 1.35px가 되도록 잘린 크기에 맞춰 정한다(굵기 × 잘린 변 ÷ 18).
 const NAV_ICON_PX = 24
 const NAV_ICON_STROKE_PX = 1.35
-type NavIconName = Extract<SettingsSectionIconName, 'compare' | 'stock-menu' | 'home' | 'composition' | 'bar-chart' | 'group-edit' | 'member' | 'industry' | 'stock-single' | 'candle-chart' | 'calendar' | 'trend'>
+type NavIconName = Extract<SettingsSectionIconName, 'compare' | 'country' | 'stock-menu' | 'home' | 'composition' | 'bar-chart' | 'group-edit' | 'member' | 'industry' | 'stock-single' | 'candle-chart' | 'calendar' | 'trend'>
 const NAV_ICON_EXTENT: Record<NavIconName, { cx: number; cy: number; size: number; px?: number }> = {
   home: { cx: 12, cy: 12, size: 18 },
   compare: { cx: 12, cy: 12, size: 18 },
+  country: { cx: 12.25, cy: 12, size: 19 },
   composition: { cx: 12, cy: 12, size: 16 },
   'bar-chart': { cx: 12, cy: 12, size: 18 },
   'candle-chart': { cx: 12, cy: 12, size: 18 },
@@ -127,8 +132,8 @@ export default function NavSubBar({ actions }: Props) {
   const { data: session, isLoading: isSessionLoading } = useSession()
   const isAdmin = !isSessionLoading && isAdminSession(session)
   // 지금 보는 시장이 일본·미국이면 페이지 이동 메뉴도 그 시장으로 간다(일본 지도 → 그래프는 /graph/japan).
-  // HOME·COMPARE에는 국가가 없으므로 마지막에 보던 시장의 주소로 본다.
-  const marketPath = location.pathname === HOME_PATH || location.pathname === COMPARE_LINK.to ? `/map/${lastMarketPath()}` : location.pathname
+  // HOME·COUNTRY·COMPARE에는 국가가 없으므로 마지막에 보던 시장의 주소로 본다.
+  const marketPath = [HOME_PATH, COUNTRY_LINK.to, COMPARE_LINK.to].includes(location.pathname) ? `/map/${lastMarketPath()}` : location.pathname
   const marketSegment = new RegExp(`/(kospi|kosdaq|${SNAPSHOT_SEGMENT_PATTERN})(/|$)`).exec(marketPath)?.[1] ?? null
   const snapshotMarket = snapshotMarketBySegment(marketSegment)
   const snapshotSegment = snapshotMarket?.routeSegment ?? null
@@ -150,7 +155,7 @@ export default function NavSubBar({ actions }: Props) {
   const calendarLink = snapshotSegment ? { ...CALENDAR_LINK, to: `/calendar/${snapshotSegment}` } : CALENDAR_LINK
   const trendLink = snapshotSegment ? { ...TREND_LINK, to: `/trend/${snapshotSegment}` } : TREND_LINK
   const viewLinks = [HOME_LINK, ...baseLinks, chartLink, calendarLink, trendLink]
-  const links = isAdmin ? [...viewLinks, ...sheetLinks, COMPARE_LINK, ADMIN_LINK] : [...viewLinks, ...sheetLinks]
+  const links = isAdmin ? [...viewLinks, COUNTRY_LINK, COMPARE_LINK, ...sheetLinks, ADMIN_LINK] : [...viewLinks, ...sheetLinks]
 
   // HOME은 표 머리줄(60px)의 가운데, 그 아래 메뉴는 표 두 줄마다 하나씩 그 가운데에 놓는다(2026-12-30 사용자 결정).
   const rowPx = useSyncExternalStore(subscribeResize, () => menuRowPx(window.innerHeight), () => 30)
@@ -175,11 +180,10 @@ export default function NavSubBar({ actions }: Props) {
           const newLastDay = NEW_LAST_DAYS[link.label]
           return (
             <Fragment key={link.to}>
-            {/* CALENDAR 앞과 SECTOR 앞은 메뉴 한 칸(표 두 줄)을 비운다. 창이 낮아 자리가 모자라면 이 빈칸부터 줄인다. */}
-            {(link.label === 'Calendar' || link.label === 'Sector') && <div style={{ flex: `0 1 ${2 * rowPx}px` }} />}
-            {link === COMPARE_LINK && <div className="shrink-0" style={{ height: itemGap(index) }} />}
-            <div data-nav-menu-item className={`relative flex w-full shrink-0 items-center${link === COMPARE_LINK ? ' mt-auto' : ''}`} style={link === COMPARE_LINK ? undefined : { marginTop: itemGap(index) }}>
-              <Link to={link.to} className={`flex h-14 w-full flex-col items-center justify-center gap-1 rounded text-[12px] font-semibold uppercase ${link.admin
+            {/* 묶음 사이는 메뉴 한 칸(표 두 줄)을 비운다. 창이 낮아 자리가 모자라면 이 빈칸부터 줄이고, 그래도 모자랄 때만 메뉴 칸을 줄인다. */}
+            {GROUP_FIRST_LABELS.has(link.label) && <div style={{ flex: `0 1000 ${2 * rowPx}px` }} />}
+            <div data-nav-menu-item className="relative flex min-h-10 w-full items-center" style={{ flex: `0 1 ${MENU_ITEM_PX}px`, marginTop: itemGap(index) }}>
+              <Link to={link.to} className={`flex h-full w-full flex-col items-center justify-center gap-1 rounded text-[12px] font-semibold uppercase ${link.admin
                 ? `transition-colors hover:text-admin-only-hover ${isLinkActive(link.to) ? 'text-admin-only-hover' : 'text-admin-only'}`
                 : isLinkActive(link.to) ? 'text-[var(--accent)]' : 'text-ui-muted hover:text-ui-white'}`}>
                 <NavIcon icon={link.icon} />
