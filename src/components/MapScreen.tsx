@@ -309,6 +309,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
         colorScale={colorScale}
         onExclude={sectorExclusion.exclude}
         onOpenChart={stockChartTrigger === 'rightClick' ? openStockChart : undefined}
+        onOpenStock={openStockChart}
         onClose={onClose}
       />
     )

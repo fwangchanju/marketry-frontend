@@ -7,6 +7,7 @@ import { DROPDOWN_SCROLL_CLASS, DROPDOWN_SNAP_ITEM_CLASS } from '@/components/dr
 import KindBadge, { type BadgeKind } from '@/components/KindBadge'
 import { CandleIcon, TrashIcon } from '@/components/icons/AppIcons'
 import { LoadNote } from '@/components/LoadState'
+import PopupStockName from '@/components/PopupStockName'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import type { HeatmapItem } from '@/types/api'
 import { appConfirm } from '@/utils/appDialogBus'
@@ -38,7 +39,7 @@ export interface GroupFlowTarget {
 
 // MAP의 그룹·종목을 우클릭하면 뜨는 창 — 그룹의 하루 선과 그룹 안 모든 종목의 선·가격·등락률. 종목은 같은 창에서 목록만 뺀다.
 // GRAPH에서는 선 위에 또 선이 겹쳐 정신없어서 뺐다(2026-12-26 사용자 결정).
-export default function GroupFlowPopup({ target, series, flow, flowState, onRetry, startLabel, endLabel, slotCount, valueText, valueOf, colorScale, summary, prices, currencyUnit, onExclude, onOpenChart, onClose }: {
+export default function GroupFlowPopup({ target, series, flow, flowState, onRetry, startLabel, endLabel, slotCount, valueText, valueOf, colorScale, summary, prices, currencyUnit, onExclude, onOpenChart, onOpenStock, onClose }: {
   target: GroupFlowTarget
   series: FlowSeries | undefined
   flow: DayFlow | null
@@ -60,6 +61,8 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   onExclude?: () => void
   // 있으면 제목 줄 오른쪽에 차트 아이콘을 둔다(종목 창).
   onOpenChart?: () => void
+  // 목록의 종목명을 눌렀을 때.
+  onOpenStock: (item: HeatmapItem) => void
   onClose: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -149,7 +152,7 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
       {target.level !== 'stock' && <ul className={`m-0 mt-1.5 max-h-[288px] list-none p-0 text-sm ${DROPDOWN_SCROLL_CLASS}`}>
         {stocks.map(({ item, value }) => (
           <li key={item.stockCode} className={`${DROPDOWN_SNAP_ITEM_CLASS} flex h-[36px] items-center gap-2 border-t border-ui-border pr-1`}>
-            <span className="min-w-0 flex-1 truncate pl-1">{item.stockName}</span>
+            <PopupStockName name={item.stockName} onOpen={() => { onClose(); onOpenStock(item) }} />
             {flowState !== 'empty' && <span className="h-full w-[140px] shrink-0"><FlowLine series={flow?.changeRates[item.stockCode]} slotCount={slotCount} upColor={upInk} downColor={downInk} /></span>}
             <span className="w-[84px] shrink-0 text-right tabular-nums">{priceNumber(item.currentPrice, currencyUnit)}</span>
             <span className="w-[58px] shrink-0 text-right font-bold tabular-nums" style={{ color: inkOf(value) }}>{toPctSigned(value, 1)}</span>

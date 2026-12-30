@@ -18,6 +18,7 @@ import TrendStocksPopup from '@/components/TrendStocksPopup'
 import { usePageSetting } from '@/hooks/usePageSetting'
 import { CALENDAR_FIRST_MONTH, type CalendarSource } from '@/markets/calendarSource'
 import type { MarketId } from '@/markets/marketContract'
+import { CHART_MARKET_OF, useOpenStockChart } from '@/utils/chartRoute'
 import { resolveHeatmapExtremeColor } from '@/utils/heatmapColorScale'
 import { leadingGroups, type RateDirection } from '@/utils/leadingGroups'
 import { calendarMenu } from '@/utils/marketMenu'
@@ -47,6 +48,7 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
   const [pickedNames, setPickedNames] = useState<readonly string[] | null>(null)
   // 우클릭한 그룹의 종목 창.
   const [opened, setOpened] = useState<{ name: string; anchor: { left: number; top: number } } | null>(null)
+  const openStockChart = useOpenStockChart()
   const shownView: TrendGroupView = depth === 1 ? 'all' : 'edge'
   const liveMonth = liveDate?.slice(0, 7) ?? null
   const shownMonth = month ?? liveMonth
@@ -110,7 +112,7 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
             : lines.length === 0 ? <EmptyMessage message={EMPTY_DATA_MESSAGE} />
               : <TrendChart key={`${market}-${depth}-${shownMonth}`} lines={lines} dates={dates} markedSlot={markedIndex < 0 ? null : markedIndex + 1} rateInk={rateInk} pinnedNames={pinnedNames} onPin={setPickedNames} onOpenStocks={(name, anchor) => setOpened({ name, anchor })} />}
       </div>
-      {opened && openedLine && shownMonth !== null && <TrendStocksPopup name={opened.name} level={openedLine.path.length} value={openedLine.values[openedLine.values.length - 1]} month={shownMonth} stocks={openedStocks} anchor={opened.anchor} colorScale={colorScale} onClose={() => setOpened(null)} />}
+      {opened && openedLine && shownMonth !== null && <TrendStocksPopup name={opened.name} level={openedLine.path.length} value={openedLine.values[openedLine.values.length - 1]} month={shownMonth} stocks={openedStocks} anchor={opened.anchor} colorScale={colorScale} onOpenStock={stock => openStockChart(CHART_MARKET_OF[market], stock, { sectorPath: [...openedLine.path], marketLabel: label })} onClose={() => setOpened(null)} />}
       <DisclaimerFooter rightContent={<ChangeRateBar swatches={colors.legendSwatches} />} />
     </PcPageShell>
   )

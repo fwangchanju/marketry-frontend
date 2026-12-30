@@ -17,7 +17,7 @@ const MARGIN = 8
 const stockValueOf = (item: HeatmapItem) => item.changeRate
 
 // PC MAP의 그룹·종목을 우클릭하면 뜨는 창 — GRAPH의 우클릭 창과 같은 부품이고, 지도 팝업에 있던 숫자를 제목 아래에 함께 적는다. 종목은 목록이 없다(2026-12-25 사용자 결정).
-export default function MapFlowPopup({ popup, node, market, currencyUnit, range, excludedSectorIds, excludedTiers, useSimpleAverage, decimalPlaces, colorScale, onExclude, onOpenChart, onClose }: {
+export default function MapFlowPopup({ popup, node, market, currencyUnit, range, excludedSectorIds, excludedTiers, useSimpleAverage, decimalPlaces, colorScale, onExclude, onOpenChart, onOpenStock, onClose }: {
   popup: PopupState
   // 필터를 거치지 않은 원본 그룹. 그룹 평균은 지도 이름표와 같은 규칙이라 원본으로 계산한다. 종목 창이면 null이다.
   node: HeatmapSectorNode | null
@@ -32,6 +32,8 @@ export default function MapFlowPopup({ popup, node, market, currencyUnit, range,
   onExclude: (sectorId: number, sectorName: string) => void
   // 차트를 우클릭 창에서 여는 설정일 때만 넘긴다.
   onOpenChart?: (stock: { code: string; name: string }) => void
+  // 그룹 창의 종목명을 눌렀을 때.
+  onOpenStock: (stock: { code: string; name: string }) => void
   onClose: () => void
 }) {
   const dayFlow = useDayFlow(market, range.times, true)
@@ -82,6 +84,7 @@ export default function MapFlowPopup({ popup, node, market, currencyUnit, range,
       currencyUnit={currencyUnit}
       onExclude={excludeSector && (() => onExclude(excludeSector.id, excludeSector.name))}
       onOpenChart={onOpenChart && chartStock && (() => onOpenChart(chartStock))}
+      onOpenStock={item => onOpenStock({ code: item.stockCode, name: item.stockName })}
       onClose={onClose}
     />
   )

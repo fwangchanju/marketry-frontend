@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { DROPDOWN_SCROLL_CLASS, DROPDOWN_SNAP_ITEM_CLASS } from '@/components/dropdownStyle'
 import KindBadge, { type BadgeKind } from '@/components/KindBadge'
 import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
+import PopupStockName from '@/components/PopupStockName'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { toPctSigned } from '@/utils/format'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
@@ -15,7 +16,7 @@ const GAP = 2
 const MARGIN = 8
 
 // TREND 오른쪽의 그룹명을 우클릭하면 뜨는 창 — 그룹 안 종목의 그달 누적 등락률(2026-12-30 사용자 결정). 틀과 목록은 MAP의 우클릭 창(GroupFlowPopup)과 같다.
-export default function TrendStocksPopup({ name, level, value, month, stocks, anchor, colorScale, onClose }: {
+export default function TrendStocksPopup({ name, level, value, month, stocks, anchor, colorScale, onOpenStock, onClose }: {
   name: string
   // 분류 단계(1 대분류·2 중분류·3 소분류).
   level: number
@@ -26,6 +27,7 @@ export default function TrendStocksPopup({ name, level, value, month, stocks, an
   // 우클릭한 이름 줄의 자리. 창은 그 왼쪽에 붙는다.
   anchor: { left: number; top: number }
   colorScale: ColorScaleConfig
+  onOpenStock: (stock: StockTotal) => void
   onClose: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -53,7 +55,7 @@ export default function TrendStocksPopup({ name, level, value, month, stocks, an
       <ul className={`m-0 mt-1.5 max-h-[288px] list-none p-0 text-sm ${DROPDOWN_SCROLL_CLASS}`}>
         {stocks.map(stock => (
           <li key={stock.code} className={`${DROPDOWN_SNAP_ITEM_CLASS} flex h-[36px] items-center gap-2 border-t border-ui-border pr-1`}>
-            <span className="min-w-0 flex-1 truncate pl-1">{stock.name}</span>
+            <PopupStockName name={stock.name} onOpen={() => { onClose(); onOpenStock(stock) }} />
             <span className="shrink-0 text-right font-bold tabular-nums" style={{ color: inkOf(stock.value) }}>{toPctSigned(stock.value, 1)}</span>
           </li>
         ))}
