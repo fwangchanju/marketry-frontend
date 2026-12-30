@@ -1,5 +1,5 @@
-import { marketParams } from './mine'
-import type { ClassificationMarket } from '@/utils/markets'
+import { getSectors, marketParams } from './mine'
+import { CLASSIFICATION_MARKETS, type ClassificationMarket } from '@/utils/markets'
 import client from './client'
 import { withStableSectorIds } from '@/utils/stableSectorIds'
 import {
@@ -98,3 +98,10 @@ export const registerExcludedSector = (sectorId: number, market: ClassificationM
 
 export const unregisterExcludedSector = (sectorId: number, market: ClassificationMarket) =>
   client.delete(`/map/excluded-sectors/${sectorId}`, { params: marketParams(market) })
+
+// 내 기준의 제외 그룹을 네 국가 모두 푼다(설정 초기화). 내 기준 제외는 계정 설정이 아니라 서버의 그룹에 저장돼 따로 지워야 한다.
+export const clearMineExcludedSectors = () =>
+  Promise.all(CLASSIFICATION_MARKETS.map(async market => {
+    const excluded = (await getSectors(market)).filter(sector => sector.excluded)
+    await Promise.all(excluded.map(sector => unregisterExcludedSector(sector.id, market)))
+  }))

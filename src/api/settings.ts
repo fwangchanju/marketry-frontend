@@ -11,7 +11,7 @@ export const getUserColorScale = () => client.get('/settings/scale').then(r => H
 export const getUserValueTiers = () =>
   client.get('/settings/value-tiers').then(r => MarketValueTierListResponseSchema.parse(r.data))
 
-// 사용자가 바꾼 값만 담는 sparse JSON. 전체 교체(PUT)만 지원 — 부분 patch API는 없다.
+// 사용자가 바꾼 값만 담는 JSON.
 export const getUserPreferences = () =>
   client.get('/settings/preferences').then(r => UserPreferencesSchema.parse(r.data))
 

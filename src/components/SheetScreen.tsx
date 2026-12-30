@@ -84,9 +84,7 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
           {...panel}
           strongIndustryColor={mineStrongColor}
           pageLabel={isStock ? 'Stock' : 'Sector'}
-          plainTabLabel={tabLabel}
           sheetTabLabel={tabLabel}
-          plainTabIcon={tabIcon}
           sheetTabIcon={tabIcon}
           // SECTOR 화면에는 "n/n업종" 개수를 보이지 않는다(2026-11-15 사용자 결정). 종목 화면만 "n/n종목"을 보인다.
           stockCountLabel={isStock ? countLabel : undefined}

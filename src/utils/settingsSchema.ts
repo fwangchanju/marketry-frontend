@@ -99,7 +99,7 @@ export function settingSaveTiming(key: string): 'now' | 'onSave' {
   return match && (GROUP_ITEMS.has(match[3]) || match[2] !== 'mine') ? 'now' : 'onSave'
 }
 
-// 공통 설정의 "초기화"가 지우는 값인지 — 그 모드의 화면 설정. 태그와 제외 그룹(켜기·끄기 포함)은 남긴다.
+// 공통 설정의 "초기화"가 지우는 값인지 — 그 모드의 화면 설정.
 // 초기화는 태그만 남기고 제외 그룹·그룹 제외 스위치까지 지워 MARKETRY 기본값으로 돌린다(2026-12-19 사용자 결정).
 // 제외 그룹 옮김 표시(excludedSectorKeysMigrated)를 지우면 옛 자리의 제외 그룹을 다시 옮겨 와 되살아나므로 남긴다.
 const KEPT_ON_RESET = new Set(['sectorTags', 'excludedSectorKeysMigrated'])

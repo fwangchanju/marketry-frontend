@@ -6,7 +6,6 @@ export function ToggleSwitch({
   onChange,
   label,
   labelSuffix,
-  hint,
   disabled = false,
   bold = false,
   labelClassName = '',
@@ -18,7 +17,6 @@ export function ToggleSwitch({
   label: string
   // 라벨 바로 뒤(같은 왼쪽 그룹) 붙는 보조 콘텐츠 — 예: 제목 옆 "N/N종목" 표시.
   labelSuffix?: ReactNode
-  hint?: string
   disabled?: boolean
   bold?: boolean
   labelClassName?: string
@@ -29,8 +27,6 @@ export function ToggleSwitch({
   // OFF가 "꺼짐(비활성)"이 아니라 "다른 선택지가 켜짐"을 뜻하는 경우, label 자체가 항상 지금 선택된
   // 쪽을 나타내므로 checked 여부와 무관하게 항상 강조돼야 한다.
   forceLabelWhite?: boolean
-  // 상위 설정과 같은 위계를 만들지 않을 작은 하위 옵션용 스위치.
-  compact?: boolean
 }) {
   // 라벨(+보조 콘텐츠)은 왼쪽에 모으고, 스위치는 justify-between으로 항상 이 줄의 우측 끝에 붙인다.
   return (
@@ -43,7 +39,6 @@ export function ToggleSwitch({
             {label}
           </span>
           {labelSuffix}
-          {hint && <span className="text-[10.5px] text-ui-muted">{hint}</span>}
         </span>
       )}
       <button

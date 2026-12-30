@@ -13,7 +13,7 @@ export function SettingsStockSizeSelector({
     <div className="settings-first-stock-size settings-auto-item text-ui-white mb-6 pt-3 pb-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center">
-          <SettingTitle help className="text-[15px]" draftKeys={['heatmap.boxSizeMarketCapRatio']}>박스 크기</SettingTitle>
+          <SettingTitle className="text-[15px]" draftKeys={['heatmap.boxSizeMarketCapRatio']}>박스 크기</SettingTitle>
           <SettingHelpBubble label="박스 크기" description={"박스 면적은 시가총액^(비율÷100)으로 계산합니다.\n시가총액은 전일 종가 기준입니다.\n0%는 모든 종목을 같은 크기로 표시합니다.\n50%는 시가총액의 제곱근 비율로 표시합니다.\n100%는 시가총액에 비례해 표시합니다."} />
         </div>
       </div>

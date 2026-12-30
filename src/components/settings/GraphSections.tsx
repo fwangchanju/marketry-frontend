@@ -122,7 +122,7 @@ export function SettingsBeforeMinutesSection({
   // 기간 등락률을 보는 동안처럼 잠깐 쓸 수 없을 때(클릭하면 안내가 뜬다).
   disabled?: boolean
 }) {
-  // URL 파라미터로 옵션에 없는 값(예: 10)이 들어와도 슬라이더는 가장 가까운 칸을 가리킨다.
+  // 옵션에 없는 값이어도 슬라이더는 가장 가까운 칸을 가리킨다.
   const index = BEFORE_MINUTES_OPTIONS.reduce(
     (best, minutes, i) =>
       Math.abs(minutes - beforeMinutes) < Math.abs(BEFORE_MINUTES_OPTIONS[best] - beforeMinutes) ? i : best,
