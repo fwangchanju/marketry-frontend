@@ -1,7 +1,7 @@
 import KindBadge, { type BadgeKind } from '@/components/KindBadge'
 import type { GroupRate, MonthTotal, RateDirection } from '@/utils/leadingGroups'
 
-// 월간 순위의 제목·항목·줄. 달력 옆 순위(CalendarMonthRanking)와 트로피 창(CalendarMonthTotals)이 같이 쓴다.
+// 월간 순위의 제목 줄과 순위 줄. 달력 옆 순위(CalendarMonthRanking)와 트로피 창(CalendarMonthTotals)이 같이 쓴다.
 const LEVEL_KINDS: BadgeKind[] = ['대분류', '중분류', '소분류']
 
 export interface MonthTotalsProps {
@@ -19,22 +19,23 @@ export interface MonthTotalsProps {
   rateInk: (value: number) => string | undefined
 }
 
-export function TotalsTitle({ depth, title }: { depth: number; title: string }) {
-  return <span className="flex items-center gap-1.5"><KindBadge kind={LEVEL_KINDS[depth - 1]} /><b>{title}</b></span>
-}
-
-export function TotalsColumns() {
+// 제목 줄 하나에 항목 이름까지 적는다. 거래일 수는 그동안의 누적 등락률 위에 놓는다(2026-12-30 사용자 결정, 항목 줄은 없앰).
+export function TotalsHeader({ depth, title, dayCount, className }: { depth: number; title: string; dayCount: number | null; className: string }) {
   return (
-    <>
-      <span className="col-start-2">그룹</span>
-      {/* 숫자는 오른쪽에 맞추고 이름은 두 자리 등락률(+12.3%)의 가운데에 놓는다. 왼쪽 여백 8px은 칸과 숫자의 폭 차이다. */}
-      <span className="pl-2 text-center">누적</span>
-      <span className="text-right">3위 안</span>
-    </>
+    <div className={className}>
+      <span className="col-span-2 flex items-center gap-1.5 whitespace-nowrap"><KindBadge kind={LEVEL_KINDS[depth - 1]} /><b>{title}</b></span>
+      {dayCount !== null && (
+        <>
+          {/* 숫자는 오른쪽에 맞추고 이름은 두 자리 등락률(+12.3%)의 가운데에 놓는다. 왼쪽 여백 8px은 칸과 숫자의 폭 차이다. */}
+          <span className="pl-2 text-center text-[12px] whitespace-nowrap text-ui-muted">{dayCount}거래일</span>
+          <span className="text-right text-[12px] whitespace-nowrap text-ui-muted">3위권</span>
+        </>
+      )}
+    </div>
   )
 }
 
-// 순위 줄. 줄을 누르면 달력에서 그 그룹이 상위에 든 날만 진하게 남는다(2026-12-30 사용자 결정).
+// 순위 줄. 줄을 누르면 달력의 모든 날에 그 그룹의 등락률과 순위만 적는다(2026-12-30 사용자 결정).
 export function TotalsRows({ totals, direction, pickedGroup, onPick, rateText, rateInk, rowClass, indexClass, indexNameClass, groupClass, pickedClass, rowHeight }: Pick<MonthTotalsProps, 'direction' | 'pickedGroup' | 'onPick' | 'rateText' | 'rateInk'> & {
   totals: readonly MonthTotal[]
   rowClass: string
@@ -58,10 +59,9 @@ export function TotalsRows({ totals, direction, pickedGroup, onPick, rateText, r
             <b className="text-right" style={{ color: rateInk(value) }}>{rateText(value)}</b>
           </div>
         )
-        // 하루도 3위 안에 든 적이 없으면 달력에서 짚어 줄 날이 없어 누르지 않는다.
         const isPicked = pickedGroup === name
         return (
-          <button key={name} type="button" data-month-total={name} style={style} aria-pressed={isPicked} disabled={leadingDays === 0} onClick={() => onPick(isPicked ? null : name)} className={`${rowClass} text-left text-ui-white tabular-nums enabled:cursor-pointer ${groupClass} ${isPicked ? pickedClass : ''}`}>
+          <button key={name} type="button" data-month-total={name} style={style} aria-pressed={isPicked} onClick={() => onPick(isPicked ? null : name)} className={`${rowClass} text-left text-ui-white tabular-nums cursor-pointer ${groupClass} ${isPicked ? pickedClass : ''}`}>
             <span className="text-ui-muted">{groupNames.indexOf(name) + 1}</span>
             <span className="truncate font-semibold">{name}</span>
             <b className="text-right" style={{ color: rateInk(value) }}>{rateText(value)}</b>
