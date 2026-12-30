@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { calendarRows, groupRates, groupRatesByDepth, leadingGroups } from './leadingGroups.ts'
+import { calendarRows, groupRates, groupRatesByDepth, leadingGroups, monthTotals, ratesOnlyTree } from './leadingGroups.ts'
 
 const item = (changeRate, totalMarketValue = 1) => ({ changeRate, totalMarketValue, marketValueTier: '대형주' })
 const node = (sectorId, sectorName, items) => ({ sectorId, sectorName, items, children: [] })
@@ -53,4 +53,20 @@ test('단계마다 그 단계의 그룹을 고르고, 하위가 없으면 위 �
   assert.deepEqual(groupRatesByDepth(tree, new Set(), new Set(), false).map(rates => rates.map(rate => rate.name)), [
     ['반도체', '로봇'], ['메모리', '로봇', '장비'], ['HBM', 'NAND', '로봇', '장비'],
   ])
+})
+
+test('월간 누적은 하루 등락률을 이어 붙이고, 빠진 날이 있는 그룹은 견주지 않는다', () => {
+  const day = rates => Object.entries(rates).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value)
+  const days = [day({ 로봇: 10, 운송: 3, 금융: 2, 소재: 1, 신설: 50 }), day({ 로봇: 10, 운송: -5, 금융: 2, 소재: 1 })]
+  const up = monthTotals(days, 'up')
+  assert.deepEqual(up.map(({ name, value, leadingDays }) => [name, Number(value.toFixed(2)), leadingDays]), [['로봇', 21, 2], ['금융', 4.04, 1], ['소재', 2.01, 1], ['운송', -2.15, 1]])
+  assert.equal(monthTotals(days, 'down')[0].name, '운송')
+  assert.deepEqual(monthTotals([], 'up'), [])
+})
+
+test('등락률 값만 남긴 지도로 계산해도 결과가 같다', () => {
+  const tree = [{ ...node(1, '반도체', [{ ...item(2, 3), stockName: '가' }]), children: [node(11, '메모리', [{ ...item(8), stockName: '나' }])] }, node(2, '로봇', [item(3)])]
+  const slim = ratesOnlyTree(tree)
+  assert.equal('stockName' in slim[0].items[0], false)
+  assert.deepEqual(groupRatesByDepth(slim, new Set([2]), new Set(), false), groupRatesByDepth(tree, new Set([2]), new Set(), false))
 })

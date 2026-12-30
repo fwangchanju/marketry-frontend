@@ -1,24 +1,35 @@
 import { useMemo } from 'react'
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { getHeatmap } from '@/api/heatmap'
 import { getMarketIndexHistory } from '@/api/marketSummary'
 import { MARKET_DATA_CACHE } from '@/hooks/cacheConfig'
 import { heatmapKeys } from '@/hooks/queryKeys'
+import type { HeatmapSectorNode } from '@/types/api'
 import { useHeatmap, useSnapshotDays } from '@/hooks/useHeatmap'
 import { useMarketSummary } from '@/hooks/useMarketSummary'
 import { useTradingSession } from '@/hooks/useTradingSession'
 import type { CalendarDay, CalendarSource } from '@/markets/calendarSource'
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
-import { groupRatesByDepth } from '@/utils/leadingGroups'
+import { groupRatesByDepth, ratesOnlyTree } from '@/utils/leadingGroups'
 import { queued } from '@/utils/requestQueue'
+import { collectItems } from '@/utils/sectorAverage'
+import { countVisibleItems } from '@/utils/sectorExclusion'
+import { formatStockCountLabel } from '@/utils/stockCountLabel'
 import { getKstDate } from '@/utils/tradingWindow'
 
 const INDEXES = [{ market: 'KOSPI', name: '코스피' }, { market: 'KOSDAQ', name: '코스닥' }] as const
 
+const combineTrees = (results: UseQueryResult<HeatmapSectorNode[]>[]) => ({
+  trees: results.map(result => result.data),
+  isError: results.some(result => result.isError),
+  isSuccess: results.every(result => result.isSuccess),
+  retry: () => Promise.all(results.filter(result => result.isError).map(result => result.refetch())),
+})
+
 // 한국 CALENDAR의 한 달. month가 null이면 최근 달이다. 분류는 COMPARE처럼 MARKETRY만 쓴다.
 export function useKoreaCalendar(month: string | null): CalendarSource {
   const settings = useKoreaSettings({ compare: true })
-  const { avgChangeRateUseSimple, excludedMarketValueTiers, isMarketValueTierRangeReady, colors } = settings
+  const { settingsModalProps, avgChangeRateUseSimple, excludedMarketValueTiers, isMarketValueTierRangeReady, colors } = settings
   const { excludedIds } = settings.sectorExclusion
   const session = useTradingSession()
   const live = useHeatmap('ALL_STOCK', 'MARKETRY', false)
@@ -31,19 +42,21 @@ export function useKoreaCalendar(month: string | null): CalendarSource {
   const pastDays = (closeDays.data ?? []).filter(day => day.date !== openDate)
   const indexHistory = useQuery({ queryKey: ['market-index-history', shownMonth], queryFn: () => getMarketIndexHistory(shownMonth), enabled: shownMonth !== '', ...MARKET_DATA_CACHE })
 
-  // 지도 한 장이 커서 원본은 남기지 않고 그날의 그룹 등락률만 남긴다. 결과를 바꾸는 설정은 조회 이름에 넣는다.
+  // 지도 한 장이 커서 등락률 계산에 쓰는 값만 남긴다. 종목 구성·평균 방식은 받은 값으로 다시 계산해, 바꿀 때마다 한 달치를 새로 받지 않는다.
   const isSettingsReady = !settings.isLoading && isMarketValueTierRangeReady
-  const { marketValueRange } = excludedMarketValueTiers
-  const settingKey = JSON.stringify([avgChangeRateUseSimple, [...excludedIds].sort(), marketValueRange ?? [...excludedMarketValueTiers].sort()])
-  const results = useQueries({
+  const closes = useQueries({
     queries: pastDays.map(({ snapshotTime }) => ({
-      queryKey: [...heatmapKeys.all, 'group-rates-by-depth', snapshotTime, settingKey],
-      queryFn: ({ signal }: { signal: AbortSignal }) => queued(async () => groupRatesByDepth((await getHeatmap('ALL_STOCK', 'MARKETRY', snapshotTime)).items, excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple), signal),
-      enabled: isSettingsReady,
+      queryKey: [...heatmapKeys.all, 'rates-only', snapshotTime],
+      queryFn: ({ signal }: { signal: AbortSignal }) => queued(async () => ratesOnlyTree((await getHeatmap('ALL_STOCK', 'MARKETRY', snapshotTime)).items), signal),
       staleTime: Infinity,
       gcTime: 30 * 60_000,
     })),
+    combine: combineTrees,
   })
+  const closeGroups = useMemo(
+    () => closes.trees.map(tree => (tree && isSettingsReady ? groupRatesByDepth(tree, excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple) : null)),
+    [closes.trees, isSettingsReady, excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple],
+  )
 
   const liveGroups = useMemo(() => groupRatesByDepth(live.data?.items ?? [], excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple), [live.data, excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple])
   const overviews = summary.data?.marketOverviews
@@ -54,7 +67,7 @@ export function useKoreaCalendar(month: string | null): CalendarSource {
     ?? null
   const indexesOf = (date: string) => INDEXES.map(({ market, name }) => ({ name, value: indexRate(market, date) }))
   const days = new Map<string, CalendarDay>(pastDays.map(({ date }, index) => [date, {
-    groups: results[index]?.data ?? null,
+    groups: closeGroups[index] ?? null,
     indexes: indexesOf(date),
   }]))
   // 오늘은 종가가 나오기 전까지 지금 시세로 채운다. 프리마켓에는 지수가 움직이지 않아 비워 둔다.
@@ -62,15 +75,28 @@ export function useKoreaCalendar(month: string | null): CalendarSource {
     days.set(liveDate, { groups: isSettingsReady ? liveGroups : null, indexes: indexesOf(liveDate) })
   }
 
-  const queries = [live, closeDays, indexHistory, ...results]
-  const isError = settings.isError || queries.some(query => query.isError)
+  const liveTree = live.data?.items
+  // 분모에는 정지로 지도에서 뺀 종목도 더해 GRAPH와 맞춘다.
+  const stockCountLabel = useMemo(() => formatStockCountLabel(
+    countVisibleItems(liveTree ?? [], excludedIds, excludedMarketValueTiers),
+    (liveTree ?? []).reduce((sum, node) => sum + collectItems(node).length, 0) + (live.data?.suspendedStockCount ?? 0),
+  ), [liveTree, live.data?.suspendedStockCount, excludedIds, excludedMarketValueTiers])
+
+  const queries = [live, closeDays, indexHistory]
+  const isError = settings.isError || closes.isError || queries.some(query => query.isError)
   const isLoading = live.isLoading || closeDays.isLoading || indexHistory.isLoading || !isSettingsReady
-  const retry = () => { void Promise.all([settings.refetchHeatmap(), ...queries.filter(query => query.isError).map(query => query.refetch())]) }
+  const retry = () => { void Promise.all([settings.refetchHeatmap(), ...queries.filter(query => query.isError).map(query => query.refetch()), closes.retry()]) }
   return {
     days,
     liveDate,
     state: isError ? { status: 'error', retry } : isLoading ? { status: 'loading' } : { status: 'ready' },
     colors,
-    isComplete: !isLoading && !isError && results.every(result => result.isSuccess),
+    filters: {
+      valueRange: { tiers: settingsModalProps.tiers, minIndex: settingsModalProps.tierRangeMinIndex, maxIndex: settingsModalProps.tierRangeMaxIndex, setRange: settingsModalProps.onChangeTierRange, excluded: excludedMarketValueTiers },
+      sectorExclusion: settings.sectorExclusion,
+    },
+    currencyUnit: '원',
+    stockCountLabel,
+    isComplete: !isLoading && !isError && closes.isSuccess,
   }
 }

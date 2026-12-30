@@ -1,4 +1,4 @@
-import type { HeatmapSectorNode } from '../types/api.ts'
+import type { HeatmapItem, HeatmapSectorNode } from '../types/api.ts'
 import type { MarketValueExclusions } from './marketValueTier.ts'
 import { isProtectedSectorName } from './protectedSector.ts'
 import { computeSectorAverage } from './sectorAverage.ts'
@@ -30,11 +30,45 @@ export function groupRatesByDepth(tree: HeatmapSectorNode[], excludedIds: Readon
   return [1, 2, 3].map(depth => groupRates(tree, excludedIds, excludedTiers, useSimpleAverage, depth))
 }
 
+// 등락률 계산에 쓰는 값만 남긴 하루치 지도. 한 달치를 들고 있어도 가볍고, 종목 구성을 바꿀 때 다시 받지 않는다.
+export function ratesOnlyTree(nodes: readonly HeatmapSectorNode[]): HeatmapSectorNode[] {
+  return nodes.map(node => ({
+    ...node,
+    children: ratesOnlyTree(node.children),
+    items: node.items.map(({ changeRate, totalMarketValue, marketValueTier }) => ({ changeRate, totalMarketValue, marketValueTier }) as HeatmapItem),
+  }))
+}
+
 export type RateDirection = 'up' | 'down'
 
 // 높은 순서로 놓인 그룹에서 한 칸에 적을 그룹. 하락은 가장 많이 내린 그룹이 맨 앞이다.
 export function leadingGroups(rates: readonly GroupRate[], direction: RateDirection): GroupRate[] {
   return (direction === 'up' ? [...rates] : [...rates].reverse()).slice(0, LEADING_GROUP_COUNT)
+}
+
+export interface MonthTotal extends GroupRate {
+  // 그 달에 하루 3위 안에 든 날 수.
+  leadingDays: number
+}
+
+// 월간 누적 창에 적는 그룹 수.
+const MONTH_TOTAL_COUNT = 10
+
+// 하루 등락률을 이어 붙인 그 달의 누적. 거래일마다 시세가 있는 그룹만 견준다. 상승은 많이 오른 순서, 하락은 많이 내린 순서다.
+export function monthTotals(days: readonly (readonly GroupRate[])[], direction: RateDirection): MonthTotal[] {
+  const totals = new Map<string, { growth: number; dayCount: number; leadingDays: number }>()
+  for (const rates of days) {
+    const leading = new Set(leadingGroups(rates, direction).map(group => group.name))
+    for (const { name, value } of rates) {
+      const total = totals.get(name) ?? { growth: 1, dayCount: 0, leadingDays: 0 }
+      totals.set(name, { growth: total.growth * (1 + value / 100), dayCount: total.dayCount + 1, leadingDays: total.leadingDays + (leading.has(name) ? 1 : 0) })
+    }
+  }
+  return [...totals]
+    .filter(([, total]) => total.dayCount === days.length)
+    .map(([name, { growth, leadingDays }]) => ({ name, value: (growth - 1) * 100, leadingDays }))
+    .sort((a, b) => (direction === 'up' ? b.value - a.value : a.value - b.value))
+    .slice(0, MONTH_TOTAL_COUNT)
 }
 
 // 주마다 한 줄인 날짜 칸. 일곱 칸이면 일~토, 다섯 칸이면 월~금이다. 그 달이 아닌 칸은 null이고, 날짜가 하나도 없는 주는 뺀다.

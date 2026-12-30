@@ -1,4 +1,5 @@
-import type { MarketDataState, MarketColors } from '@/markets/marketContract'
+import type { CurrencyUnit } from '@/utils/currencyUnit'
+import type { MarketDataState, MarketColors, MarketFilters } from '@/markets/marketContract'
 import type { GroupRate } from '@/utils/leadingGroups'
 
 export interface CalendarDay {
@@ -14,6 +15,11 @@ export interface CalendarSource {
   liveDate: string | null
   state: MarketDataState
   colors: MarketColors
+  // GRAPH와 같은 값을 쓰는 시가총액 범위·그룹 제외. 여기서 바꾸면 MAP·GRAPH도 바뀐다.
+  filters: MarketFilters
+  currencyUnit: CurrencyUnit
+  // 가장 최근 시세 기준의 `n/m종목`.
+  stockCountLabel: string
   isComplete: boolean
 }
 

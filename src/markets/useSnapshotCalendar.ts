@@ -13,8 +13,10 @@ import { groupRatesByDepth } from '@/utils/leadingGroups'
 import { valueRangeExclusions } from '@/utils/marketValueRange'
 import type { SnapshotMarket } from '@/utils/markets'
 import { queued } from '@/utils/requestQueue'
+import { countVisibleItems } from '@/utils/sectorExclusion'
 import { keepCloseRows, nextMonthKey, snapshotTimesAsDays } from '@/utils/snapshotPick'
 import { snapshotMarketValueSteps } from '@/utils/snapshotMarketValue'
+import { formatStockCountLabel } from '@/utils/stockCountLabel'
 import { usaSessionAt } from '@/utils/usaMarketSession'
 
 // 다른 화면에서 고른 날짜와 상관없이 최신 시세를 받는다.
@@ -31,11 +33,12 @@ const combineDays = (results: UseQueryResult<MarketQuoteSnapshot>[]) => ({
 
 // 일본·대만·미국 CALENDAR의 한 달. month가 null이면 최근 달이다. 분류는 COMPARE처럼 MARKETRY만 쓴다.
 export function useSnapshotCalendar(market: SnapshotMarket, month: string | null): CalendarSource {
-  const { closeClock, index, routeMarket } = SNAPSHOT_MARKETS[market]
+  const { closeClock, currencyUnit, index, routeMarket } = SNAPSHOT_MARKETS[market]
   const source = useSnapshotMarketSummary(market, 'MARKETRY', false, false, LIVE_DAY)
   const { avgChangeRateUseSimple } = useSnapshotGraphPreferences(market, 'MARKETRY')
   const tierRange = useSnapshotTierRange(source.settingPrefix, source.tree)
-  const { excludedIds } = useSnapshotSectorExclusion(source.settingPrefix, source.tree, tierRange.excludedMarketValueTiers)
+  const sectorExclusion = useSnapshotSectorExclusion(source.settingPrefix, source.tree, tierRange.excludedMarketValueTiers)
+  const { excludedIds } = sectorExclusion
   const colors = useSnapshotColorSettings({ taxonomy: 'MARKETRY', participantScope: routeMarket })
   const times = useMarketSnapshotTimes(market)
   const live = useMarketQuotes(market)
@@ -60,7 +63,8 @@ export function useSnapshotCalendar(market: SnapshotMarket, month: string | null
   const closes = useMarketIndexCloses(market, firstDate && shiftDate(firstDate, -INDEX_LOOKBACK_DAYS), firstDate && shiftDate(`${nextMonthKey(shownMonth)}-01`, -1))
 
   const { treeOf } = source
-  const { minIndex, maxIndex, tiers } = tierRange
+  const { minIndex, maxIndex, tiers, excludedMarketValueTiers } = tierRange
+  const stockCountLabel = useMemo(() => formatStockCountLabel(countVisibleItems(source.tree, excludedIds, excludedMarketValueTiers), source.totalCount), [source.tree, source.totalCount, excludedIds, excludedMarketValueTiers])
   const isFullRange = minIndex === 0 && maxIndex === tiers.length - 1
   const liveIndex = source.indexBars[0].value
   const days = useMemo(() => {
@@ -90,6 +94,9 @@ export function useSnapshotCalendar(market: SnapshotMarket, month: string | null
     liveDate,
     state: isError ? { status: 'error', retry } : isLoading ? { status: 'loading' } : { status: 'ready' },
     colors,
+    filters: { valueRange: { ...tierRange, excluded: excludedMarketValueTiers }, sectorExclusion },
+    currencyUnit,
+    stockCountLabel,
     isComplete: !isLoading && !isError && quotes.isSuccess,
   }
 }
