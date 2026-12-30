@@ -69,7 +69,7 @@ function DateTimeField({ label, value, disabled, onChange, dateAnimationKey }: {
         disabled={disabled}
         dateAnimationKey={dateAnimationKey}
         onSelect={date => {
-          const nextValue = `${date}T00:00`
+          const nextValue = `${date}T${formatTimePart(value) || '00:00'}`
           onChange(nextValue)
         }}
       />
