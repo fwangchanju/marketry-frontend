@@ -34,6 +34,7 @@ interface Props {
   useSimpleAverage: boolean
   colorScale: ColorScaleConfig
   currencyUnit: CurrencyUnit
+  onOpenTrend: () => void
   onOpenStock: (item: HeatmapItem) => void
   onClose: () => void
 }
@@ -65,7 +66,7 @@ function SnapshotDayPopup({ market, ...props }: Props & { market: SnapshotMarket
   return <DayPopup {...props} market={market} range={range} isRangeLoading={saved.isLoading} />
 }
 
-function DayPopup({ market, date, group, anchor, area, useSimpleAverage, colorScale, currencyUnit, onOpenStock, onClose, range, isRangeLoading }: Props & {
+function DayPopup({ market, date, group, anchor, area, useSimpleAverage, colorScale, currencyUnit, onOpenTrend, onOpenStock, onClose, range, isRangeLoading }: Props & {
   // null이면 하루 선이 없는 날이다.
   range: FlowRange | null
   isRangeLoading: boolean
@@ -102,6 +103,7 @@ function DayPopup({ market, date, group, anchor, area, useSimpleAverage, colorSc
       colorScale={colorScale}
       summary={[dateWithWeekday(date), `${items.length}종목`]}
       currencyUnit={currencyUnit}
+      onOpenTrend={onOpenTrend}
       onOpenStock={onOpenStock}
       onClose={onClose}
       keepsPageOnClose

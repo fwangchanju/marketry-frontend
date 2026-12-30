@@ -6,6 +6,7 @@ import FlowLine from '@/components/FlowLine'
 import { DROPDOWN_SCROLL_CLASS, DROPDOWN_SNAP_ITEM_CLASS } from '@/components/dropdownStyle'
 import KindBadge, { type BadgeKind } from '@/components/KindBadge'
 import { CandleIcon, TrashIcon } from '@/components/icons/AppIcons'
+import SettingsSectionIcon from '@/components/SettingsSectionIcon'
 import { LoadNote } from '@/components/LoadState'
 import PopupStockName from '@/components/PopupStockName'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
@@ -41,7 +42,7 @@ export interface GroupFlowTarget {
 
 // MAP의 그룹·종목을 우클릭하면 뜨는 창 — 그룹의 하루 선과 그룹 안 모든 종목의 선·가격·등락률. 종목은 같은 창에서 목록만 뺀다.
 // GRAPH에서는 선 위에 또 선이 겹쳐 정신없어서 뺐다(2026-12-26 사용자 결정).
-export default function GroupFlowPopup({ target, series, flow, flowState, onRetry, startLabel, endLabel, slotCount, valueText, valueOf, colorScale, summary, prices, currencyUnit, onExclude, onOpenChart, onOpenStock, onClose, keepsPageOnClose = false }: {
+export default function GroupFlowPopup({ target, series, flow, flowState, onRetry, startLabel, endLabel, slotCount, valueText, valueOf, colorScale, summary, prices, currencyUnit, onExclude, onOpenChart, onOpenTrend, onOpenStock, onClose, keepsPageOnClose = false }: {
   target: GroupFlowTarget
   series: FlowSeries | undefined
   flow: DayFlow | null
@@ -64,6 +65,8 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   onExclude?: () => void
   // 있으면 제목 줄 오른쪽에 차트 아이콘을 둔다(종목 창).
   onOpenChart?: () => void
+  // 있으면 제목 줄 오른쪽에 좌측 메뉴 TREND와 같은 아이콘을 둔다(CALENDAR의 날짜 창).
+  onOpenTrend?: () => void
   // 목록의 종목명을 눌렀을 때.
   onOpenStock: (item: HeatmapItem) => void
   onClose: () => void
@@ -117,6 +120,9 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
         </button>}
         {onOpenChart && <button type="button" aria-label={`${target.name} 차트`} onClick={() => { onClose(); onOpenChart() }} className={ICON_BUTTON_CLASS}>
           <CandleIcon className="h-4 w-4" aria-hidden="true" />
+        </button>}
+        {onOpenTrend && <button type="button" aria-label="TREND에서 보기" onClick={() => { onClose(); onOpenTrend() }} className={ICON_BUTTON_CLASS}>
+          <SettingsSectionIcon icon="trend" className="h-4 w-4" viewBox="2 1.5 20 20" strokeWidth={1.7} />
         </button>}
       </div>
       {summary && <p className="m-0 mt-1 flex flex-wrap justify-between gap-x-2 pl-1 text-xs tabular-nums text-ui-muted">{summary.map(text => <span key={text} className="whitespace-nowrap">{text}</span>)}</p>}

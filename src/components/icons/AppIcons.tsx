@@ -247,11 +247,23 @@ export function EditIcon(props: SVGProps<SVGSVGElement>) {
   )
 }
 
-// 종목 우클릭 창의 차트 열기.
+// 차트의 봉 두 개(24칸 격자). 첫 봉의 종가에서 둘째 봉이 시작한다. 좌측 메뉴 CHART와 종목 우클릭 창이 같이 쓴다(2026-12-30 사용자 결정).
+export function CandleShape() {
+  return (
+    <>
+      <rect x="4.5" y="12" width="6" height="6.5" rx="1" />
+      <path d="M7.5 8.5V12M7.5 18.5V21" />
+      <rect x="13.5" y="5.5" width="6" height="6.5" rx="1" />
+      <path d="M16.5 3V5.5M16.5 12v3.5" />
+    </>
+  )
+}
+
+// 종목 우클릭 창의 차트 열기. 좌측 메뉴처럼 그려진 범위로 잘라 16px에서도 선 굵기가 같다.
 export function CandleIcon(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M7 4v3m0 8v3M7 7h0m-2 0h4v8H5zM17 4v5m0 7v4M15 9h4v7h-4z" />
+    <svg viewBox="2 2 20 20" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <CandleShape />
     </svg>
   )
 }
