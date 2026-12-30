@@ -7,6 +7,8 @@ import marketrySymbol from '@/assets/marketry-symbol-confirmed.png'
 import { MARKETRY_WORDMARK_PATH, MARKETRY_WORDMARK_WIDTH } from '@/components/marketryWordmarkPath'
 
 const MOBILE_TEXT_SCALE = 1.12
+// 상단 줄 로고의 이름·슬로건 색. 로컬 개발 화면만 골드로 칠해 운영과 구분한다(2026-12-30 사용자 결정, 빌드한 운영 화면은 항상 흰색).
+const TOP_BAR_TEXT_COLOR = import.meta.env.DEV ? 'var(--admin-only)' : 'var(--ui-white)'
 
 interface Props {
   className?: string
@@ -57,9 +59,9 @@ export default function MarketryLogo({ className, layout = 'horizontal' }: Props
         </g>
         <g transform={textTransform}>
           <g className={narrowHidden} transform={`translate(${textX} 47.5) scale(${1117.5 / MARKETRY_WORDMARK_WIDTH})`}>
-            <path d={MARKETRY_WORDMARK_PATH} fill="var(--ui-white)" fillRule="evenodd" stroke="var(--ui-background)" strokeWidth={41} paintOrder="stroke" />
+            <path d={MARKETRY_WORDMARK_PATH} fill={TOP_BAR_TEXT_COLOR} fillRule="evenodd" stroke="var(--ui-background)" strokeWidth={41} paintOrder="stroke" />
           </g>
-          <text x={textX} y={242.5} dominantBaseline="text-before-edge" fontSize={110} fontWeight={500} fill="var(--ui-white)" className={narrowHidden ? `font-roboto-latin ${narrowHidden}` : "font-roboto-latin"}>
+          <text x={textX} y={242.5} dominantBaseline="text-before-edge" fontSize={110} fontWeight={500} fill={TOP_BAR_TEXT_COLOR} className={narrowHidden ? `font-roboto-latin ${narrowHidden}` : "font-roboto-latin"}>
             Design Your Market
           </text>
         </g>
