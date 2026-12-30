@@ -123,6 +123,13 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
   )
 }
 
+// 이름이 잘린 줄에만 전체 이름을 툴팁으로 단다. 칸 너비가 창 크기를 따라 바뀌므로 마우스를 올릴 때 잰다.
+function hintIfCut(button: HTMLButtonElement, name: string) {
+  const label = button.firstElementChild
+  if (label && label.scrollWidth > label.clientWidth) button.dataset.hint = name
+  else delete button.dataset.hint
+}
+
 function DayCell({ date, groups, day, direction, isClosed, isLatest, pickedGroup, onPick, colorScale }: {
   date: string
   // 고른 분류 단계의 그룹.
@@ -161,6 +168,8 @@ function DayCell({ date, groups, day, direction, isClosed, isLatest, pickedGroup
                 data-calendar-group={name}
                 aria-pressed={isPicked}
                 onClick={() => onPick(isPicked ? null : name)}
+                onMouseEnter={event => hintIfCut(event.currentTarget, name)}
+                onFocus={event => hintIfCut(event.currentTarget, name)}
                 style={{ backgroundColor, color: isLight ? 'var(--ui-surface)' : undefined }}
                 className={`flex min-h-0 flex-[0_1_24px] cursor-pointer items-center justify-between gap-1.5 border-0 px-2 @max-[135px]:gap-0.5 @max-[135px]:px-1 leading-tight font-bold whitespace-nowrap text-ui-white hover:brightness-125 ${isLight ? '' : '[text-shadow:0_1px_2px_rgb(0_0_0/0.55)]'} ${GROUP_TEXT_CLASS} ${isPicked ? "relative after:pointer-events-none after:absolute after:inset-0 after:border after:border-ui-white after:content-['']" : pickedGroup === null ? '' : 'opacity-20'}`}
               >
