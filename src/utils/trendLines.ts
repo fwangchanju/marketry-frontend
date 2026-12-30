@@ -53,3 +53,20 @@ export function trendLines(days: readonly TrendDay[], view: TrendGroupView, extr
   const groups = all.filter(isShown)
   return { groups, indexes }
 }
+
+export interface StockTotal {
+  code: string
+  name: string
+  value: number
+}
+
+// 그룹 안 종목의 누적 등락률. 많이 오른 순서다. 종목은 마지막 날 그 그룹의 시가총액 범위 안에 있는 것이다.
+// 달 중간에 범위를 넘나든 종목도 한 달치를 잇고, 하루라도 시세가 없는 종목(신규 상장·거래 정지)은 누적이 틀리므로 뺀다.
+export function stockTotals(days: readonly TrendDay[], groupName: string): StockTotal[] {
+  const groups = days.map(day => day.groups.find(group => group.name === groupName))
+  const rates = groups.map(group => new Map(group?.stocks?.('all').map(item => [item.stockCode, item.changeRate])))
+  return (groups[groups.length - 1]?.stocks?.('ranged') ?? []).flatMap(({ stockCode, stockName }): StockTotal[] => {
+    const values = accumulate(rates.map(day => day.get(stockCode)))
+    return values ? [{ code: stockCode, name: stockName, value: values[values.length - 1] }] : []
+  }).sort((a, b) => b.value - a.value)
+}

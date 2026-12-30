@@ -46,6 +46,8 @@ interface Props {
   // 눌러서 고정한 그룹.
   pinnedNames: readonly string[]
   onPin: (names: readonly string[]) => void
+  // 오른쪽 그룹명을 우클릭했을 때. 자리는 그 이름 줄의 왼쪽 위다.
+  onOpenStocks: (name: string, anchor: { left: number; top: number }) => void
 }
 
 // 한 국가의 그룹을 겹친 누적 등락률 선. 마우스를 올린 그룹만 진하게 남고, 누르면 고정된다. 여러 그룹을 고정할 수 있고, 다시 누르면 하나씩, 빈 곳을 누르면 모두 풀린다(2026-12-30 사용자 결정).
@@ -59,7 +61,7 @@ export default function TrendChart(props: Props) {
   )
 }
 
-function Plot({ lines, dates, markedSlot, rateInk, pinnedNames, onPin, width, height }: Props & { width: number; height: number }) {
+function Plot({ lines, dates, markedSlot, rateInk, pinnedNames, onPin, onOpenStocks, width, height }: Props & { width: number; height: number }) {
   const [cursor, setCursor] = useState<{ slot: number | null; name: string | null }>({ slot: null, name: null })
   // 이름 줄 사이를 끌어 세로로 벌린 정도(2026-12-30 사용자 지시). 저장하지 않고, 단계·기간·국가를 바꾸면 처음으로 돌아온다.
   const [zoom, setZoom] = useState(1)
@@ -208,6 +210,13 @@ function Plot({ lines, dates, markedSlot, rateInk, pinnedNames, onPin, width, he
           tabIndex={0}
           aria-pressed={pinnedNames.includes(line.name)}
           aria-label={`${line.name} ${toPctSigned(ends[index], 1)}`}
+          // 지수는 종목이 없어 창을 열지 않는다.
+          onContextMenu={line.isIndex ? undefined : event => {
+            event.preventDefault()
+            // 묶음에는 선 끝의 점도 들어 있어 이름 줄의 바탕으로 잰다.
+            const { left, top } = (event.currentTarget.querySelector('rect') ?? event.currentTarget).getBoundingClientRect()
+            onOpenStocks(line.name, { left, top })
+          }}
           onKeyDown={event => {
             if (event.key !== 'Enter' && event.key !== ' ') return
             event.preventDefault()
