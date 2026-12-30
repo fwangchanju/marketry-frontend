@@ -154,13 +154,14 @@ function DayCell({ date, groups, day, direction, isClosed, isLatest, pickedGroup
         </span>
       </div>
       {isClosed ? <div className={`m-auto text-ui-muted ${GROUP_TEXT_CLASS}`}>휴장</div> : (
-        // MAP과 같은 색으로 칠한다. 세 줄의 두께와 글자 크기는 같다(2026-12-30 사용자 결정).
+        // 1위만 MAP과 같은 색으로 칠하고 2·3위는 숫자에만 색을 둔다. 세 줄의 두께와 글자 크기는 같다(2026-12-30 사용자 결정).
         <div className="-mx-1 flex min-h-0 flex-1 flex-col justify-center gap-1">
-          {groups && leadingGroups(groups, direction).map(({ name, value }) => {
+          {groups && leadingGroups(groups, direction).map(({ name, value }, rank) => {
             // 공통 규칙이 포커스된 버튼의 outline과 그림자를 지우므로 누른 표시의 선은 위에 따로 얹는다.
             const isPicked = pickedGroup === name
-            const backgroundColor = resolveHeatmapColor(value, colorScale)
-            const isLight = isLightColor(backgroundColor)
+            const isFirst = rank === 0
+            const backgroundColor = isFirst ? resolveHeatmapColor(value, colorScale) : 'var(--ui-panel)'
+            const isLight = isFirst && isLightColor(backgroundColor)
             return (
               <button
                 key={name}
@@ -171,10 +172,10 @@ function DayCell({ date, groups, day, direction, isClosed, isLatest, pickedGroup
                 onMouseEnter={event => hintIfCut(event.currentTarget, name)}
                 onFocus={event => hintIfCut(event.currentTarget, name)}
                 style={{ backgroundColor, color: isLight ? 'var(--ui-surface)' : undefined }}
-                className={`flex min-h-0 flex-[0_1_24px] cursor-pointer items-center justify-between gap-1.5 border-0 px-2 @max-[135px]:gap-0.5 @max-[135px]:px-1 leading-tight font-bold whitespace-nowrap text-ui-white hover:brightness-125 ${isLight ? '' : '[text-shadow:0_1px_2px_rgb(0_0_0/0.55)]'} ${GROUP_TEXT_CLASS} ${isPicked ? "relative after:pointer-events-none after:absolute after:inset-0 after:border after:border-ui-white after:content-['']" : pickedGroup === null ? '' : 'opacity-20'}`}
+                className={`flex min-h-0 flex-[0_1_24px] cursor-pointer items-center justify-between gap-1.5 border-0 px-2 @max-[135px]:gap-0.5 @max-[135px]:px-1 leading-tight font-bold whitespace-nowrap text-ui-white hover:brightness-125 ${!isFirst || isLight ? '' : '[text-shadow:0_1px_2px_rgb(0_0_0/0.55)]'} ${GROUP_TEXT_CLASS} ${isPicked ? "relative after:pointer-events-none after:absolute after:inset-0 after:border after:border-ui-white after:content-['']" : pickedGroup === null ? '' : 'opacity-20'}`}
               >
                 <span className="min-w-0 truncate">{name}</span>
-                <span className="shrink-0 tabular-nums">{rateText(value)}</span>
+                <span className="shrink-0 tabular-nums" style={{ color: isFirst ? undefined : rateColor(value, colorScale) }}>{rateText(value)}</span>
               </button>
             )
           })}
