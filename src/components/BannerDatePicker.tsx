@@ -31,14 +31,12 @@ export default function BannerDatePicker({
   label,
   displayValue,
   selectedDate,
-  disabled,
   dateAnimationKey,
   onSelect,
 }: {
   label: string
   displayValue: string
   selectedDate: string | null
-  disabled: boolean
   dateAnimationKey?: number
   onSelect: (date: string) => void
 }) {
@@ -65,7 +63,6 @@ export default function BannerDatePicker({
   }, [dateAnimationKey])
 
   const toggleCalendar = () => {
-    if (disabled) return
     if (isOpen) {
       setIsOpen(false)
       return
@@ -121,11 +118,10 @@ export default function BannerDatePicker({
         aria-label={`${label} 날짜 선택 ${displayValue || '날짜 미선택'}`}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
-        disabled={disabled}
         onClick={toggleCalendar}
         onPointerEnter={() => setIsHovered(true)}
         onPointerLeave={() => setIsHovered(false)}
-        className={`relative flex h-[25px] w-[140px] shrink-0 items-center rounded-[4px] border-0 pl-6 pr-1 text-left text-[13px]/[16px] font-medium tabular-nums text-ui-white transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-35 ${isOpen ? 'bg-brand-surface hover:bg-brand-surface-hover' : isHovered ? 'bg-ui-control-hover' : 'bg-[var(--ui-control)]'}`}
+        className={`relative flex h-[25px] w-[140px] shrink-0 items-center rounded-[4px] border-0 pl-6 pr-1 text-left text-[13px]/[16px] font-medium tabular-nums text-ui-white transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-brand ${isOpen ? 'bg-brand-surface hover:bg-brand-surface-hover' : isHovered ? 'bg-ui-control-hover' : 'bg-[var(--ui-control)]'}`}
       >
         <CalendarIcon aria-hidden="true" className="absolute left-[5px] h-3.5 w-3.5 text-ui-white" />
         <span className={`truncate transition-colors duration-300 ${isDateHighlighted ? 'text-[var(--brand)]' : ''}`}>{displayValue || 'yyyy. mm. dd.'}</span>

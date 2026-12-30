@@ -1,5 +1,6 @@
 import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
-import KindBadge, { type BadgeKind } from '@/components/KindBadge'
+import KindBadge from '@/components/KindBadge'
+import { groupLevelKind } from '@/utils/groupLevelKind'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { CandleIcon, ChevronRightIcon } from '@/components/icons/AppIcons'
 import { useEffect, useLayoutEffect, useRef } from 'react'
@@ -52,7 +53,6 @@ export interface PopupState extends PopupContent {
 }
 
 // 그룹 팝업 제목 앞 배지 — 단계(sectorLevel) 순서다.
-const SECTOR_LEVEL_KINDS: BadgeKind[] = ['대분류', '중분류', '소분류']
 
 // 팝업 제목 줄 오른쪽 아이콘 칸(그룹 제외·들어가기·종목 차트) — 크림색 바탕에서 경계가 흐려 보여 팝업 옛 외곽선 색으로 테두리를 둔다(2026-12-09 사용자 요청).
 const POPUP_ICON_BUTTON_CLASS = 'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--ui-popup-border)] bg-ui-selection p-0 text-ui-surface outline-none transition-colors hover:bg-ui-selection-hover'
@@ -292,7 +292,7 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
       >
         <div className="flex items-center justify-between gap-3 font-bold">
           <div className="flex min-w-0 items-center gap-1.5">
-            <KindBadge kind={isSectorPopup ? SECTOR_LEVEL_KINDS[popup.sectorLevel ?? -1] ?? '그룹' : '종목'} />
+            <KindBadge kind={isSectorPopup ? groupLevelKind((popup.sectorLevel ?? -1) + 1) : '종목'} />
             <span className={mobileEnlarged ? 'min-w-0 truncate' : undefined}>{popup.title}</span>
           </div>
           {excludeSector && (

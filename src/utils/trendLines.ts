@@ -1,3 +1,4 @@
+import { accumulateRates, totalRate } from './accumulateRates.ts'
 import type { GroupRate } from './leadingGroups.ts'
 
 export interface TrendDay {
@@ -22,18 +23,6 @@ export type TrendGroupView = 'all' | 'edge'
 const TOP_COUNT = 10
 const BOTTOM_COUNT = 5
 
-// 하루 등락률을 이어 붙인다. 하루라도 값이 없으면 누적이 틀리므로 null이다.
-function accumulate(rates: readonly (number | null | undefined)[]): number[] | null {
-  const values = [0]
-  let growth = 1
-  for (const rate of rates) {
-    if (rate === null || rate === undefined) return null
-    growth *= 1 + rate / 100
-    values.push((growth - 1) * 100)
-  }
-  return values
-}
-
 const lastOf = (line: TrendLine) => line.values[line.values.length - 1]
 
 // 날짜 순서로 받은 날들의 누적 선. 그룹은 누적이 높은 순서이고 지수는 뒤에 붙는다.
@@ -42,11 +31,11 @@ export function trendLines(days: readonly TrendDay[], view: TrendGroupView, extr
   if (days.length === 0) return { groups: [], indexes: [] }
   const maps = days.map(day => new Map(day.groups.map(group => [group.name, group.value])))
   const all = days[days.length - 1].groups.flatMap(({ name, path }): TrendLine[] => {
-    const values = accumulate(maps.map(map => map.get(name)))
+    const values = accumulateRates(maps.map(map => map.get(name)))
     return values ? [{ name, path: path ?? [name], values, isIndex: false }] : []
   }).sort((a, b) => lastOf(b) - lastOf(a))
   const indexes = days[0].indexes.flatMap(({ name }): TrendLine[] => {
-    const values = accumulate(days.map(day => day.indexes.find(index => index.name === name)?.value))
+    const values = accumulateRates(days.map(day => day.indexes.find(index => index.name === name)?.value))
     return values ? [{ name, path: [name], values, isIndex: true }] : []
   })
   const isShown = ({ name }: TrendLine, rank: number) => view === 'all' || extraNames.includes(name) || rank < TOP_COUNT || rank >= all.length - BOTTOM_COUNT
@@ -66,7 +55,7 @@ export function stockTotals(days: readonly TrendDay[], groupName: string): Stock
   const groups = days.map(day => day.groups.find(group => group.name === groupName))
   const rates = groups.map(group => new Map(group?.stocks?.('all').map(item => [item.stockCode, item.changeRate])))
   return (groups[groups.length - 1]?.stocks?.('ranged') ?? []).flatMap(({ stockCode, stockName }): StockTotal[] => {
-    const values = accumulate(rates.map(day => day.get(stockCode)))
-    return values ? [{ code: stockCode, name: stockName, value: values[values.length - 1] }] : []
+    const value = totalRate(rates.map(day => day.get(stockCode)))
+    return value === null ? [] : [{ code: stockCode, name: stockName, value }]
   }).sort((a, b) => b.value - a.value)
 }

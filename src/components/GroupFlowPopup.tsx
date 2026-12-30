@@ -4,7 +4,8 @@ import { createPortal } from 'react-dom'
 import { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
 import FlowLine from '@/components/FlowLine'
 import { DROPDOWN_SCROLL_CLASS, DROPDOWN_SNAP_ITEM_CLASS } from '@/components/dropdownStyle'
-import KindBadge, { type BadgeKind } from '@/components/KindBadge'
+import KindBadge from '@/components/KindBadge'
+import { groupLevelKind } from '@/utils/groupLevelKind'
 import { CandleIcon, TrashIcon } from '@/components/icons/AppIcons'
 import SettingsSectionIcon from '@/components/SettingsSectionIcon'
 import { LoadNote } from '@/components/LoadState'
@@ -19,7 +20,6 @@ import { toPctSigned } from '@/utils/format'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { popupRateInk } from '@/utils/popupRateInk'
 
-const LEVEL_KINDS: BadgeKind[] = ['대분류', '중분류', '소분류']
 const MARGIN = 8
 const ICON_BUTTON_CLASS = 'ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--ui-popup-border)] bg-ui-selection p-0 text-ui-surface outline-none transition-colors hover:bg-ui-selection-hover'
 export const GROUP_FLOW_POPUP_WIDTH = 460
@@ -112,7 +112,7 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   return createPortal(
     <div ref={ref} role="dialog" aria-label={`${target.name} 그래프`} data-heatmap-popup onContextMenu={event => event.preventDefault()} className={`invisible fixed z-[9999] ${isListOnly ? LIST_POPUP_WIDTH_CLASS : 'max-w-[calc(100vw-16px)]'} select-none ${POPUP_FRAME_CLASS} px-2.5 pb-2.5 pt-2`} style={isListOnly ? undefined : { width: GROUP_FLOW_POPUP_WIDTH }}>
       <div className="flex items-center gap-1.5 text-base font-bold">
-        <KindBadge kind={target.level === 'stock' ? '종목' : LEVEL_KINDS[target.level - 1] ?? '그룹'} />
+        <KindBadge kind={target.level === 'stock' ? '종목' : groupLevelKind(target.level)} />
         <span className="min-w-0 truncate">{target.name}</span>
         <span className="tabular-nums" style={{ color: inkOf(target.value) }}>{valueText(target.value)}</span>
         {onExclude && <button type="button" aria-label={`${target.name} 제외`} onClick={() => void exclude()} className={ICON_BUTTON_CLASS}>

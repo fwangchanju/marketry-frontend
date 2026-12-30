@@ -1,4 +1,5 @@
 import type { HeatmapItem, HeatmapSectorNode } from '../types/api.ts'
+import { totalRate } from './accumulateRates.ts'
 import { isMarketValueExcluded, type MarketValueExclusions } from './marketValueTier.ts'
 import { isProtectedSectorName } from './protectedSector.ts'
 import { collectItems, computeSectorAverage } from './sectorAverage.ts'
@@ -64,27 +65,29 @@ const WEEKDAY_COUNT = 5
 // 하루 등락률을 이어 붙인 그 달의 누적. 거래일마다 시세가 있는 그룹만 견준다. 상승은 오른 것만 많이 오른 순서, 하락은 내린 것만 많이 내린 순서다.
 // 지수(indexDays)는 비교 기준이라 오르내림과 상관없이 늘 넣고, 그룹 열 개를 고른 뒤 제 순서에 끼운다(2026-12-30 사용자 결정).
 export function monthTotals(days: readonly (readonly GroupRate[])[], direction: RateDirection, indexDays: readonly (readonly { name: string; value: number | null }[])[] = [], limit = MONTH_TOTAL_COUNT): MonthTotal[] {
-  const totals = new Map<string, { growth: number; dayCount: number; leadingDays: number }>()
+  const totals = new Map<string, { rates: number[]; leadingDays: number }>()
   for (const rates of days) {
     const leading = new Set(leadingGroups(rates, direction).map(group => group.name))
     for (const { name, value } of rates) {
-      const total = totals.get(name) ?? { growth: 1, dayCount: 0, leadingDays: 0 }
-      totals.set(name, { growth: total.growth * (1 + value / 100), dayCount: total.dayCount + 1, leadingDays: total.leadingDays + (leading.has(name) ? 1 : 0) })
+      const total = totals.get(name) ?? { rates: [], leadingDays: 0 }
+      total.rates.push(value)
+      if (leading.has(name)) total.leadingDays += 1
+      totals.set(name, total)
     }
   }
   // 화면에 0.0%로 적히는 값은 오른 것도 내린 것도 아니다.
   const isShown = ({ value }: MonthTotal) => (direction === 'up' ? Math.round(value * 10) > 0 : Math.round(value * 10) < 0)
   const inOrder = (a: MonthTotal, b: MonthTotal) => (direction === 'up' ? b.value - a.value : a.value - b.value)
   const groups = [...totals]
-    .filter(([, total]) => total.dayCount === days.length)
-    .map(([name, { growth, leadingDays }]): MonthTotal => ({ name, value: (growth - 1) * 100, leadingDays }))
+    .filter(([, total]) => total.rates.length === days.length)
+    .map(([name, { rates, leadingDays }]): MonthTotal => ({ name, value: totalRate(rates)!, leadingDays }))
     .filter(isShown)
     .sort(inOrder)
     .slice(0, limit)
   // 하루라도 값이 없는 지수는 누적이 틀리므로 뺀다.
   const indexes = (indexDays[0] ?? []).flatMap(({ name }): MonthTotal[] => {
-    const rates = indexDays.map(day => day.find(index => index.name === name)?.value ?? null)
-    return rates.includes(null) ? [] : [{ name, value: (rates.reduce<number>((growth, rate) => growth * (1 + rate! / 100), 1) - 1) * 100, leadingDays: null }]
+    const value = totalRate(indexDays.map(day => day.find(index => index.name === name)?.value))
+    return value === null ? [] : [{ name, value, leadingDays: null }]
   })
   return [...groups, ...indexes].sort(inOrder)
 }
