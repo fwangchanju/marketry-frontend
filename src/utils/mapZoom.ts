@@ -1,5 +1,4 @@
-// 모바일 종목 지도의 확대·이동 계산. 화면 위치 = 기준 위치 × scale + (x, y)다.
-// 박스는 CSS로 늘리지 않고 확대한 좌표·크기로 다시 놓아서, 커진 박스 안에 이름이 들어가면 이름을 새로 그린다.
+// 종목 지도(PC·MOBILE)의 확대·이동 계산. 화면 위치 = 기준 위치 × scale + (x, y)다.
 export interface ZoomTransform {
   scale: number
   x: number

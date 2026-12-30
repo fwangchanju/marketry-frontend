@@ -395,8 +395,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     colors: buildMarketColors(colorSettings, settingsProfile === 'mine'),
     onChangeBoxSizeMarketCapRatio: (value: number) => setBoxSizeMarketCapRatio(Math.max(0, Math.min(100, Math.round(value)))),
     topPickSectorKeys,
-    // URL 쿼리(avgMode/sectorFilter)로 값을 직접 세팅해야 하는 페이지용 — 토글(prev => !prev)과 달리
-    // 원하는 값을 그대로 넘겨 세팅한다.
+    // 토글(prev => !prev)과 달리 원하는 값을 그대로 넘겨 세팅한다.
     onChangeAvgChangeRateUseSimple: setAvgChangeRateUseSimple,
     excludedMarketValueTiers,
     boxLabelMinAreaPercent,
@@ -407,7 +406,6 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     colorScale,
     sectorExclusion,
     excludedSectorNames: exclusionStore.names,
-    onChangeSectorFilterEnabled: setSectorFilterEnabled,
     // 화면별 설정(그래프 페이지 등)도 지금 분류 기준으로 따로 저장하도록 내보낸다.
     settingsProfile,
   }

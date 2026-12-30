@@ -1,5 +1,4 @@
-// keepPageLabel: 시장 배지 위의 페이지 라벨(MAP)을 남긴다(텔레그램 판·스크린샷 창 모두, SUMMARY 판의 SUMMARY와 같은 모양). false를 주면 숨긴다.
-export function revealMobileCapture(cloned: Node, keepPageLabel = true) {
+export function revealMobileCapture(cloned: Node) {
   if (!(cloned instanceof Element)) return
   const mobileFrame = cloned.querySelector<HTMLElement>('[data-map-mobile-capture-frame]')
   if (mobileFrame) mobileFrame.style.opacity = '1'
@@ -54,14 +53,9 @@ export function revealMobileCapture(cloned: Node, keepPageLabel = true) {
       changeRateButton.style.pointerEvents = 'none'
       changeRateButton.style.transition = 'none'
     }
-    // 모바일 캡처에서는 시장 배지와 겹치지 않도록 MAP 페이지 라벨을 숨긴다.
-    if (keepPageLabel) {
-      // 라벨이 툴바 위쪽으로 살짝 걸쳐 있어 잘리지 않게 한다.
-      toolbar.style.overflow = 'visible'
-      leftContent.style.overflow = 'visible'
-    } else {
-      leftContent.querySelector('.font-roboto-latin > span.absolute')?.remove()
-    }
+    // 시장 배지 위의 페이지 라벨(MAP)이 툴바 위쪽으로 살짝 걸쳐 있어 잘리지 않게 한다(텔레그램 판·스크린샷 창 모두).
+    toolbar.style.overflow = 'visible'
+    leftContent.style.overflow = 'visible'
     toolbar.append(leftContent)
     if (toolbarRight) {
       const rightContent = toolbarRight.cloneNode(true) as HTMLElement

@@ -20,7 +20,7 @@ interface Props {
   depth: number
   onSelectSector: (sectorName: string) => void
   onExcludeSector: (sectorId: number, sectorName: string) => void
-  // 있으면 종목 우클릭 팝업에 차트 아이콘이 나온다. 없는 화면(일본·미국 등 아직 연결 전)은 아이콘이 없다.
+  // 있으면 종목 우클릭 팝업에 차트 아이콘이 나온다. 넘기지 않으면(캡처·밀기 미리보기) 아이콘이 없다.
   onOpenStockChart?: (stock: { code: string; name: string }) => void
   // 차트를 여는 방식(설정창 공통 설정 탭의 "종목 차트"). 우클릭은 팝업의 아이콘으로, 클릭·더블 클릭은 종목 박스에서 바로 연다. 종목 이동이 켜져 있으면 끌어 놓기와 겹쳐서 클릭·더블 클릭으로는 열지 않는다.
   stockChartTrigger?: StockChartTrigger

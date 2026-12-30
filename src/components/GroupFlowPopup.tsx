@@ -1,4 +1,4 @@
-import { LIST_POPUP_WIDTH_CLASS, POPUP_FRAME_CLASS } from '@/components/popupStyle'
+import { LIST_POPUP_WIDTH_CLASS, POPUP_FRAME_CLASS, POPUP_ICON_BUTTON_CLASS } from '@/components/popupStyle'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
@@ -12,7 +12,7 @@ import { LoadNote } from '@/components/LoadState'
 import PopupStockName from '@/components/PopupStockName'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import type { HeatmapItem } from '@/types/api'
-import { appConfirm } from '@/utils/appDialogBus'
+import { confirmGroupExclusion } from '@/utils/confirmGroupExclusion'
 import { priceNumber, type CurrencyUnit } from '@/utils/currencyUnit'
 import { flowShape, type DayFlow, type FlowSeries } from '@/utils/dayFlow'
 import { currentPriceLabel } from '@/utils/flowPriceLabels'
@@ -21,7 +21,7 @@ import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { popupRateInk } from '@/utils/popupRateInk'
 
 const MARGIN = 8
-const ICON_BUTTON_CLASS = 'ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[var(--ui-popup-border)] bg-ui-selection p-0 text-ui-surface outline-none transition-colors hover:bg-ui-selection-hover'
+const ICON_BUTTON_CLASS = `ml-auto ${POPUP_ICON_BUTTON_CLASS}`
 export const GROUP_FLOW_POPUP_WIDTH = 460
 // 그래프 칸 124px에서 FlowLine이 위아래로 비우는 5px씩을 뺀 선의 높이.
 const CHART_PAD = 5
@@ -107,7 +107,7 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   const exclude = async () => {
     // 확인 창과 겹쳐 보이지 않게 먼저 닫는다(지도 팝업과 같다).
     onClose()
-    if (await appConfirm(`[${target.name}]\n지도에서 제외하시겠습니까?`, { title: '그룹 제외' })) onExclude?.()
+    if (await confirmGroupExclusion(target.name)) onExclude?.()
   }
   return createPortal(
     <div ref={ref} role="dialog" aria-label={`${target.name} 그래프`} data-heatmap-popup onContextMenu={event => event.preventDefault()} className={`invisible fixed z-[9999] ${isListOnly ? LIST_POPUP_WIDTH_CLASS : 'max-w-[calc(100vw-16px)]'} select-none ${POPUP_FRAME_CLASS} px-2.5 pb-2.5 pt-2`} style={isListOnly ? undefined : { width: GROUP_FLOW_POPUP_WIDTH }}>

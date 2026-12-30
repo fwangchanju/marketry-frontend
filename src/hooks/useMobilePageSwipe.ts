@@ -13,33 +13,12 @@ export function isMobilePageZoomed(): boolean {
   return typeof window !== 'undefined' && (window.visualViewport?.scale ?? 1) > 1.01
 }
 
-// 확대 상태를 렌더에도 반영한다. 확대 중에는 페이지 전환 대신 브라우저의 한 손가락 화면 이동을 살려야
-// 하므로 touch-action을 바꿔 준다(판정만으로는 이미 그려진 touch-action이 남는다).
-export function useIsMobilePageZoomed(): boolean {
-  const [zoomed, setZoomed] = useState(isMobilePageZoomed)
-  useEffect(() => {
-    const update = () => setZoomed(isMobilePageZoomed())
-    const viewport = window.visualViewport
-    viewport?.addEventListener('resize', update)
-    viewport?.addEventListener('scroll', update)
-    window.addEventListener('resize', update)
-    update()
-    return () => {
-      viewport?.removeEventListener('resize', update)
-      viewport?.removeEventListener('scroll', update)
-      window.removeEventListener('resize', update)
-    }
-  }, [])
-  return zoomed
-}
-
 // 그룹 지도·그룹 등락률 화면에서는 화면 확대 자체를 받지 않는다. 확대되면 지도 조작과 페이지 전환이 겹친다.
 // 뷰포트 메타는 iOS Safari가 무시하고, 헤드리스에서만 먹히는 확인이었다. 실제 MOBILE에서도 막히도록
 // 문서 루트와 본문 모두 세로 스크롤만 허용하고, 두 손가락이 닿은 뒤의 이동을 캡처 단계에서 취소한다.
 // iOS는 touches.length와 별도로 scale을 주므로 둘 다 본다.
-export function useDisableScreenZoom(enabled = true): void {
+export function useDisableScreenZoom(): void {
   useEffect(() => {
-    if (!enabled) return
     const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]')
     const previousMeta = meta?.content
     const root = document.documentElement
@@ -69,7 +48,7 @@ export function useDisableScreenZoom(enabled = true): void {
       document.removeEventListener('touchstart', blockPinch, touchOptions)
       document.removeEventListener('touchmove', blockPinch, touchOptions)
     }
-  }, [enabled])
+  }, [])
 }
 
 // 손가락 아래에서 판 안쪽으로 스크롤되는 영역(그룹 등락률 막대 목록 등). 이 영역이 끝에 닿지 않았으면 위아래 밀기는 스크롤에 맡긴다.
@@ -94,12 +73,11 @@ function scrollerAtEdge(scroller: HTMLElement | null, dy: number): boolean {
 
 // 모바일 페이지의 슬라이드 이동. 좌우: 왼쪽으로 밀면 next, 오른쪽으로 밀면 previous(페이지 이동).
 // 위아래(vertical을 넘길 때만, element는 이벤트를 붙일 판): 위로 밀면 next(국가 변경), 아래로 밀면 previous — MOBILE 지도는 아래로 밀기를 쓰지 않고 브라우저에 맡긴다(2026-11-27 사용자 결정, 새로고침 판은 별로라 뺌). 미리보기 판 없이 지금 판만 밀려 나간다.
-export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevious: () => void, onBeforeNavigate?: (direction: 'next' | 'previous') => void, allowPinchZoom = true, onSwipeStart?: () => void, vertical?: { element: HTMLElement | null; onSwipe: (direction: 'next' | 'previous') => void; allowPrevious?: boolean }) {
+export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevious: () => void, onBeforeNavigate?: (direction: 'next' | 'previous') => void, onSwipeStart?: () => void, vertical?: { element: HTMLElement | null; onSwipe: (direction: 'next' | 'previous') => void; allowPrevious?: boolean }) {
   const element = vertical?.element ?? null
   const onVerticalSwipe = vertical?.onSwipe
   // false면 아래로 밀기(previous)는 받지 않고 브라우저에 맡긴다(브라우저의 당겨서 새로고침 등).
   const allowPrevious = vertical?.allowPrevious ?? true
-  const zoomed = useIsMobilePageZoomed()
   // axis: 처음 정해진 방향. 'v'는 마우스로 위아래를 끄는 나라 이동이다(손가락은 아래 터치 이벤트가 맡는다).
   const startRef = useRef<{ pointerId: number; x: number; y: number; mouse: boolean; axis: 'h' | 'v' | null; scroller: HTMLElement | null } | null>(null)
   const suppressClickRef = useRef(false)
@@ -309,11 +287,8 @@ export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevi
   }
   if (!enabled) return { handlers: undefined, style: undefined, offset: 0, verticalOffset: 0, active: false }
   const style: CSSProperties = {
-    // 1배에서는 세로 스크롤만 브라우저에 맡기고 가로 전환은 이 훅이 처리한다. 종목 지도는 pinch-zoom을 함께
-    // 넣지 않으면 브라우저가 핀치 확대 자체를 받지 않는다(2026-11-25 실제 핀치 확인). 확대 후에는 한 손가락으로
-    // 보이는 화면을 이동할 수 있게 auto로 바꾼다. 그룹 지도·그룹 등락률은 확대 상태여도 auto로 풀지 않는다 —
-    // 종목 지도에서 확대한 채 넘어오면 안쪽 판이 다시 확대를 허용하는 구멍이 된다.
-    touchAction: allowPinchZoom ? (zoomed ? 'auto' : 'pan-y pinch-zoom') : 'pan-y',
+    // 세로 스크롤만 브라우저에 맡기고 가로 전환은 이 훅이 처리한다. 확대 상태여도 풀지 않는다 — 풀면 안쪽 판이 화면 확대를 다시 허용한다.
+    touchAction: 'pan-y',
     transform: offset !== 0 ? `translateX(${offset}px)` : verticalOffset !== 0 ? `translateY(${verticalOffset}px)` : undefined,
     transition: settling ? `transform ${reducedMotion ? 0 : MOBILE_PAGE_SWIPE_SETTLE_MS}ms cubic-bezier(0.2, 0.7, 0.2, 1)` : undefined,
   }

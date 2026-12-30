@@ -12,11 +12,33 @@ export function currentMarketValueOf(item: HeatmapItem): number {
   return item.currentMarketValue ?? item.totalMarketValue
 }
 
-// node.items + 모든 하위 섹터의 items(재귀) — 하위 섹터가 isExcluded여도 포함한다.
-export function collectItems(node: HeatmapSectorNode): HeatmapItem[] {
+// 종목과 하위 그룹을 가진 것. 원본 그룹, 걸러진 그룹, 지도에 그리는 그룹이 모두 이 모양이다.
+interface ItemNode {
+  items: HeatmapItem[]
+  children: ItemNode[]
+}
+
+// 그룹의 종목 + 모든 하위 그룹의 종목 — 원본 그룹이면 하위 그룹이 isExcluded여도 포함한다.
+export function collectItems(node: ItemNode): HeatmapItem[] {
   const items = [...node.items]
   for (const child of node.children) items.push(...collectItems(child))
   return items
+}
+
+// 종목 모음의 시총 가중·동일 가중 등락률. 계산할 종목이 없으면 null이다.
+export function averageOfItems(items: readonly HeatmapItem[]): SectorAverage {
+  let weightedSum = 0
+  let totalValue = 0
+  let simpleSum = 0
+  for (const item of items) {
+    weightedSum += item.changeRate * item.totalMarketValue
+    totalValue += item.totalMarketValue
+    simpleSum += item.changeRate
+  }
+  return {
+    weightedAvg: totalValue > 0 ? weightedSum / totalValue : null,
+    simpleAvg: items.length > 0 ? simpleSum / items.length : null,
+  }
 }
 
 // 제외한 하위 그룹과 시가총액 구간을 뺀, 화면에 보이는 종목.
@@ -36,21 +58,7 @@ export function computeSectorAverage(
   node: HeatmapSectorNode,
   excludedTierLabels: Set<string>,
 ): SectorAverage {
-  let weightedSum = 0
-  let totalValue = 0
-  let simpleSum = 0
-  let itemCount = 0
-  for (const item of collectItems(node)) {
-    if (isMarketValueExcluded(item, excludedTierLabels)) continue
-    weightedSum += item.changeRate * item.totalMarketValue
-    totalValue += item.totalMarketValue
-    simpleSum += item.changeRate
-    itemCount += 1
-  }
-  return {
-    weightedAvg: totalValue > 0 ? weightedSum / totalValue : null,
-    simpleAvg: itemCount > 0 ? simpleSum / itemCount : null,
-  }
+  return averageOfItems(collectItems(node).filter(item => !isMarketValueExcluded(item, excludedTierLabels)))
 }
 
 export interface SectorSummary {

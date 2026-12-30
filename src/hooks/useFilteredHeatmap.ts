@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { HeatmapSectorNode, HeatmapItem } from '@/types/api'
-import { computeSectorAverage } from '@/utils/sectorAverage'
+import { averageOfItems, collectItems, computeSectorAverage } from '@/utils/sectorAverage'
 import { isMarketValueExcluded } from '@/utils/marketValueTier'
 
 // 종목 등락 방향 — 기준(0% 또는 지수)보다 오른 종목만, 또는 내린 종목만 남긴다. 기준과 같은 종목은 어느 쪽에도 넣지 않는다.
@@ -59,18 +59,7 @@ function filterNodes(
     // 전체 모드는 기존 집계 규칙을 보존한다. 등락 필터가 켜진 동안에는 화면에 남은 종목으로 계산한다.
     const { weightedAvg, simpleAvg } = filters.stockChange === null
       ? originalAverage
-      : (() => {
-          const visibleItems = [...items, ...children.flatMap(collectAllItems)]
-          const totalValue = visibleItems.reduce((sum, item) => sum + item.totalMarketValue, 0)
-          return {
-            weightedAvg: totalValue > 0
-              ? visibleItems.reduce((sum, item) => sum + item.changeRate * item.totalMarketValue, 0) / totalValue
-              : null,
-            simpleAvg: visibleItems.length > 0
-              ? visibleItems.reduce((sum, item) => sum + item.changeRate, 0) / visibleItems.length
-              : null,
-          }
-        })()
+      : averageOfItems([...items, ...children.flatMap(collectItems)])
     result.push({
       ...node,
       items,
@@ -95,14 +84,6 @@ export function filterTreeByExclusions(
   })
 }
 
-// depth === maxDepth인 노드는 이 뎁스까지만 태그를 보여준다는 뜻 — 그 밑에 있던 하위 섹터들의
-// 태그(헤더)는 없애되, 안에 있던 종목은 사라지지 않고 전부 이 노드 박스 안으로 펼쳐서 보여준다.
-export function collectAllItems(node: FilteredHeatmapSectorNode): HeatmapItem[] {
-  const items = [...node.items]
-  for (const child of node.children) items.push(...collectAllItems(child))
-  return items
-}
-
 // 루트 섹터를 절대 depth 0으로 보고, 화면에서 접어 보이는지와 무관하게 해당 단계의 섹터만 모은다.
 // 업종 톱픽은 드릴다운한 현재 화면이 아니라 필터가 적용된 전체 트리 기준으로 순위를 매겨야 하므로,
 // limitDepth 이후의 화면용 트리가 아니라 이 함수에 filteredRootNodes를 직접 넘겨 쓴다.
@@ -120,7 +101,7 @@ export function collectSectorsAtDepth(
 // 보이는 위치(형제 노드들 또는 드릴다운으로 들어온 노드 하나) 아래 종목을 전부 하나로 모은다.
 export function flattenAllItems(nodes: FilteredHeatmapSectorNode[]): HeatmapItem[] {
   const result: HeatmapItem[] = []
-  for (const node of nodes) result.push(...collectAllItems(node))
+  for (const node of nodes) result.push(...collectItems(node))
   return result
 }
 
@@ -129,6 +110,8 @@ export function flattenAllItems(nodes: FilteredHeatmapSectorNode[]): HeatmapItem
 // 뎁스 제한이 절대(진짜 루트 기준)가 아니라 항상 지금 위치 기준 상대값으로 적용된다 — 안 그러면 뎁스
 // 제한이 드릴다운 경로 탐색에 쓰는 트리(useHeatmapDrilldown)까지 미리 잘라버려서, maxDepth를 줄일
 // 때 이미 진입해 있던 깊은 섹터가 트리에서 통째로 사라져 경로 매칭이 중간에 끊기는 문제가 있었다.
+// depth === maxDepth인 노드는 이 뎁스까지만 태그를 보여준다는 뜻 — 그 밑에 있던 하위 섹터들의
+// 태그(헤더)는 없애되, 안에 있던 종목은 사라지지 않고 전부 이 노드 박스 안으로 펼쳐서 보여준다.
 export function limitDepth(
   nodes: FilteredHeatmapSectorNode[],
   maxDepth: number,
@@ -137,7 +120,7 @@ export function limitDepth(
   const result: FilteredHeatmapSectorNode[] = []
   for (const node of nodes) {
     if (depth >= maxDepth) {
-      const items = collectAllItems(node)
+      const items = collectItems(node)
       const totalMarketValue = items.reduce((sum, item) => sum + item.totalMarketValue, 0)
       if (totalMarketValue <= 0) continue
       result.push({ ...node, items, children: [], totalMarketValue })
