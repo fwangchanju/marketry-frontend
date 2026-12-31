@@ -1,3 +1,4 @@
+import { useHoldReload } from '@/hooks/useHoldReload'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
@@ -195,6 +196,7 @@ export default function AdminMessagePage() {
 
   const saved = setting.data
   const isDirty = saved !== undefined && draft !== null && (isSameDraft(draft, toDraft(saved)) === false || saved.saved === false)
+  useHoldReload(isDirty)
 
   // 설정창 헤더 오른쪽의 되돌리기·저장 — 다른 페이지 설정창과 같은 아이콘이다. 바꾼 값이 있으면 저장 아이콘 모서리에 점이 뜬다.
   const handleDiscard = async () => {

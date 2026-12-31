@@ -42,6 +42,9 @@ const setLiveSnapshotTime = (liveSnapshotTime: string | null) => {
   if (state.liveSnapshotTime !== liveSnapshotTime) update({ liveSnapshotTime })
 }
 
+// 지난 날짜·기간을 고른 상태인지 — 새로고침하면 풀리므로 새 버전 자동 새로고침을 미루는 데 쓴다.
+export const hasDateSelection = () => state.pinned !== null || state.range !== null
+
 export function useDateSelection() {
   const current = useSyncExternalStore(subscribe, () => state, () => state)
   return { ...current, setSelection, setLiveSnapshotTime }

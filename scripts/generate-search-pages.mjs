@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -37,9 +38,23 @@ export function renderSearchPage(template, path, { title, description, canonical
   return html
 }
 
+// 열어 둔 탭이 새 배포를 알아보는 버전(src/utils/autoReload.ts). 화면 파일 이름에는 내용으로 만든 값이 붙으므로, 첫 HTML이 부르는 파일 이름만으로 만든다.
+// 같은 화면을 다시 빌드하면 값이 같다.
+export function appVersionOf(html) {
+  const files = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.(?:js|css))"/g)].map(match => match[1]).sort()
+  if (files.length === 0) throw new Error('Expected built asset files in dist/index.html')
+  return createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 16)
+}
+
+export function withAppVersion(html, version) {
+  return replaceOnce(html, /<\/head>/g, `<meta name="app-version" content="${version}" /></head>`)
+}
+
 async function generate() {
   const pages = JSON.parse(await readFile('src/utils/searchMetadata.json', 'utf8'))
-  const template = await readFile('dist/index.html', 'utf8')
+  const built = await readFile('dist/index.html', 'utf8')
+  const version = appVersionOf(built)
+  const template = withAppVersion(built, version)
   for (const [path, page] of Object.entries(pages)) {
     // 첫 화면은 아래에서 index.html로 쓴다.
     if (path === '/') continue
@@ -50,6 +65,7 @@ async function generate() {
     await writeFile(destination, renderSearchPage(template, path, page))
   }
   await writeFile('dist/index.html', renderSearchPage(template, '/', pages['/']))
+  await writeFile('dist/version.json', JSON.stringify({ version }))
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await generate()
