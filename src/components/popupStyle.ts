@@ -13,10 +13,16 @@ export const LIST_POPUP_WIDTH_CLASS = 'w-max min-w-[200px] max-w-[min(340px,calc
 // 그룹·종목 창(PopupParts) 아래쪽 숫자 묶음.
 export const POPUP_ROWS_BLOCK_CLASS = 'mt-[7px] border-t border-ui-border pt-[5px] text-[14px] leading-[21px]'
 
-// 종목 목록 — 구분선은 종목명 글자부터 등락률 글자까지다. 스크롤 막대(6px)는 창 여백(18px) 한가운데에 둔다: 막대 양쪽이 6px씩이다.
-// 왼쪽 4px은 종목명에 마우스를 올린 바탕이 잘리지 않게 넓힌 자리다.
-export const POPUP_LIST_PADDING_CLASS = 'px-[18px] pb-[8px] pt-[8px]'
-export const POPUP_LIST_CLASS = 'm-0 -ml-[4px] -mr-[12px] list-none p-0 pl-[4px] text-sm'
-export const POPUP_LIST_ITEM_CLASS = 'mr-[6px] border-t border-ui-border'
+// 여백은 눈에 보이는 거리로 네 변을 맞춘다. 줄 높이에 든 빈틈(머리 2px, 목록 줄 6~11px)을 빼고 적는다(2026-12-31 사용자 결정).
+// 종목이 여덟을 넘어 스크롤 막대가 있으면 18px, 없으면 12px이다. 막대(6px)는 18px 한가운데에 두어 양쪽이 6px씩 뜬다.
+export const POPUP_LIST_MAX_ROWS = 8
+export function popupPaddingClass(rowCount: number, content: 'numbers' | 'list' | 'flowList' | 'flow'): string {
+  if (rowCount > POPUP_LIST_MAX_ROWS) return `px-[18px] pt-[16px] ${content === 'flowList' ? 'pb-[12px]' : 'pb-[8px]'}`
+  return `px-[12px] pt-[10px] ${{ numbers: 'pb-[8px]', list: 'pb-[4px]', flowList: 'pb-[6px]', flow: 'pb-[9px]' }[content]}`
+}
+
+// 종목 목록 — 구분선은 종목명 글자부터 등락률 글자까지다. 왼쪽 4px은 종목명에 마우스를 올린 바탕이 잘리지 않게 넓힌 자리다.
+export const popupListClass = (rowCount: number) => `m-0 -ml-[4px] list-none p-0 pl-[4px] text-sm ${rowCount > POPUP_LIST_MAX_ROWS ? '-mr-[12px] [&>li]:mr-[6px]' : ''}`
+export const POPUP_LIST_ITEM_CLASS = 'border-t border-ui-border'
 // 공통 scrollbar-width(thin)는 윈도우에서 막대가 6px보다 넓어 오른쪽 끝이 어긋난다. auto로 되돌려 6px 막대를 쓴다.
-export const POPUP_LIST_STYLE: CSSProperties = { scrollbarGutter: 'stable', scrollbarWidth: 'auto', scrollbarColor: 'auto' }
+export const POPUP_LIST_STYLE: CSSProperties = { scrollbarWidth: 'auto', scrollbarColor: 'auto' }

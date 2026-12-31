@@ -1,4 +1,4 @@
-import { LIST_POPUP_WIDTH_CLASS, POPUP_FRAME_CLASS, POPUP_LIST_CLASS, POPUP_LIST_ITEM_CLASS, POPUP_LIST_PADDING_CLASS, POPUP_LIST_STYLE, POPUP_ROWS_BLOCK_CLASS } from '@/components/popupStyle'
+import { LIST_POPUP_WIDTH_CLASS, POPUP_FRAME_CLASS, POPUP_LIST_ITEM_CLASS, POPUP_LIST_STYLE, popupListClass, popupPaddingClass, POPUP_ROWS_BLOCK_CLASS } from '@/components/popupStyle'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
@@ -107,6 +107,7 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
     if (await confirmGroupExclusion(target.name)) onExclude?.()
   }
   const isStock = target.level === 'stock'
+  const rowCount = isStock ? 0 : stocks.length
   const title = { kind: target.level === 'stock' ? '종목' as const : groupLevelKind(target.level), name: target.name, rate: valueText(target.value), rateColor: inkOf(target.value) }
   const countText = `${target.items.length}종목`
   const buttons = (
@@ -117,7 +118,7 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
     </>
   )
   return createPortal(
-    <div ref={ref} role="dialog" aria-label={isListOnly ? target.name : `${target.name} 그래프`} data-heatmap-popup onContextMenu={event => event.preventDefault()} className={`invisible fixed z-[9999] ${isListOnly ? LIST_POPUP_WIDTH_CLASS : 'max-w-[calc(100vw-16px)]'} select-none ${POPUP_FRAME_CLASS} ${POPUP_LIST_PADDING_CLASS}`} style={isListOnly ? undefined : { width: GROUP_FLOW_POPUP_WIDTH }}>
+    <div ref={ref} role="dialog" aria-label={isListOnly ? target.name : `${target.name} 그래프`} data-heatmap-popup onContextMenu={event => event.preventDefault()} className={`invisible fixed z-[9999] ${isListOnly ? LIST_POPUP_WIDTH_CLASS : 'max-w-[calc(100vw-16px)]'} select-none ${POPUP_FRAME_CLASS} ${popupPaddingClass(rowCount, isListOnly ? (isStock ? 'numbers' : 'list') : isStock ? 'flow' : 'flowList')}`} style={isListOnly ? undefined : { width: GROUP_FLOW_POPUP_WIDTH }}>
       {isListOnly ? (
         <>
           <PopupHead {...title}>{buttons}</PopupHead>
@@ -155,7 +156,7 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
         </div>
       )}
       {/* 여덟 줄까지 보인다(목록만 36px, 그래프가 있으면 가격을 이름 아래에 적어 40px). 드롭다운처럼 줄 단위로 멈춰 마지막 줄이 잘리지 않는다. */}
-      {!isStock && <ul className={`${POPUP_LIST_CLASS} mt-[4px] ${isListOnly ? 'max-h-[288px]' : 'max-h-[320px]'} ${DROPDOWN_SCROLL_CLASS}`} style={POPUP_LIST_STYLE}>
+      {!isStock && <ul className={`${popupListClass(rowCount)} mt-[4px] ${isListOnly ? 'max-h-[288px]' : 'max-h-[320px]'} ${DROPDOWN_SCROLL_CLASS}`} style={POPUP_LIST_STYLE}>
         {stocks.map(({ item, value }) => {
           const name = <PopupStockName name={item.stockName} onOpen={() => { onClose(); onOpenStock(item) }} />
           const price = priceNumber(item.currentPrice, currencyUnit)
