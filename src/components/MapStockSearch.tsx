@@ -4,7 +4,7 @@ import { useOffHoverMute } from '@/hooks/useOffHoverMute'
 import { useMapPopupPlace } from '@/hooks/useMapPopupPlace'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { createPortal } from 'react-dom'
-import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
+import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_IDLE_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
 import { SearchIcon } from '@/components/icons/AppIcons'
 import StockSearchList, { STOCK_SEARCH_LIST_WIDTH_CLASS } from '@/components/StockSearchList'
 import { STOCK_SEARCH_QUERY_MAX_LENGTH, useStockSearch, type StockSearchRow } from '@/hooks/useStockSearch'
@@ -25,7 +25,7 @@ export function MapStockSearchChip({ isOpen, disabled, onToggle, buttonRef }: { 
         disabled={disabled}
         {...hoverMute}
         onClick={onToggle}
-        className={`${TOOLBAR_ICON_BUTTON_CLASS} ${isOpen ? 'text-[var(--brand)]' : 'text-ui-text'}`}
+        className={`${TOOLBAR_ICON_BUTTON_CLASS} ${isOpen ? 'text-[var(--brand)]' : TOOLBAR_ICON_IDLE_CLASS}`}
       >
         <SearchIcon strokeWidth={TOOLBAR_ICON_STROKE} className={TOOLBAR_ICON_CLASS} aria-hidden="true" />
       </button>

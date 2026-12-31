@@ -6,3 +6,5 @@ export const BRAND_HOVER_CLASS = 'not-data-[hover-muted]:hover:text-[var(--brand
 export const TOOLBAR_ICON_BUTTON_CLASS = `toolbar-icon-button flex h-(--toolbar-badge-height) w-7 shrink-0 items-center justify-center border-0 bg-transparent p-0 outline-none transition-colors ${BRAND_HOVER_CLASS} focus-visible:text-[var(--brand)] disabled:pointer-events-none disabled:opacity-35`
 export const TOOLBAR_ICON_CLASS = 'h-5 w-5 shrink-0'
 export const TOOLBAR_ICON_STROKE = 1.6
+// 켜지 않은 툴바·상단 아이콘 색 — 왼쪽 메뉴 아이콘과 같은 회색이다(2027-01-01 사용자 요청).
+export const TOOLBAR_ICON_IDLE_CLASS = 'text-ui-muted'

@@ -1,4 +1,4 @@
-import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS } from '@/components/toolbarIconButton'
+import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_IDLE_CLASS } from '@/components/toolbarIconButton'
 import type { UsaLead } from '@/utils/compareUsaDay'
 
 const SUN_RAYS = 'M2.7 0H3.8M1.91 1.91L2.69 2.69M0 2.7V3.8M-1.91 1.91L-2.69 2.69M-2.7 0H-3.8M-1.91 -1.91L-2.69 -2.69M0 -2.7V-3.8M1.91 -1.91L2.69 -2.69'
@@ -10,7 +10,7 @@ const RIGHT = 'translate(19.7 8.5)'
 export default function CompareLeadButton({ lead, onToggle }: { lead: UsaLead; onToggle: () => void }) {
   const isPrevious = lead === 'previous'
   return (
-    <button type="button" data-compare-lead={lead} aria-label="미국 거래일 바꾸기" onClick={onToggle} className={`${TOOLBAR_ICON_BUTTON_CLASS} cursor-pointer text-ui-text`}>
+    <button type="button" data-compare-lead={lead} aria-label="미국 거래일 바꾸기" onClick={onToggle} className={`${TOOLBAR_ICON_BUTTON_CLASS} cursor-pointer ${TOOLBAR_ICON_IDLE_CLASS}`}>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round" className={TOOLBAR_ICON_CLASS} aria-hidden="true">
         <g transform={isPrevious ? RIGHT : LEFT}>
           <circle r={1.5} fill="currentColor" stroke="none" />
