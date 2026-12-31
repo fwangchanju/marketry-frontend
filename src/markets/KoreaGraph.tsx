@@ -27,7 +27,6 @@ export default function KoreaGraph() {
   const [searchParams] = useSearchParams()
   // 하루 재생은 텔레그램 캡처 주소에서만 끈다(MOBILE은 KoreaMobile이 따로 그린다). K-STOCK은 재생 시각마다 코스피·코스닥 지수도 함께 받는다.
   const settings = useKoreaSettings({ allowChangeRateMode: true, allowReplay: searchParams.get('capture') !== 'mobile', replayIndexes: true })
-  const { excludedIds: excludedSectorIds } = settings.sectorExclusion
   const { settingsModalProps, avgChangeRateUseSimple, onChangeAvgChangeRateUseSimple, market, source, nxtOnly, changeRateMode, data, rangeStartTime, isLoading: isBaseLoading, isError, isHeatmapSuccess, isMarketValueTierRangeReady, isRefetchingHeatmap, excludedMarketValueTiers, settingsProfile } = settings
   const [graphMode, setGraphMode] = usePageSetting<GraphViewMode>(profileSettingKey(settingsProfile, 'heatmap.graphMode'), 'current')
   // 막대 하나가 가리키는 업종 분류 깊이(1=대분류, 2=중분류, 3=소분류). 하위 단계가 없는 분류(거래소)는 대분류만 고를 수 있다.
@@ -54,18 +53,17 @@ export default function KoreaGraph() {
     isHeatmapSuccess &&
     (data?.snapshotTime == null ||
       (isPairSettled && !pairQuery.isPlaceholderData && isMarketValueTierRangeReady))
-  // 설정창 위쪽 "nn/nn종목" — 분모는 지금 시장의 모든 종목, 분자는 지도 설정창과 같은 기준(제외한 업종은 하위 업종까지,
-  // 제외한 시가총액 구간)으로 걸러 남은 종목이다.
+  // 설정창 위쪽 "nn/nn종목" — 분모는 지금 시장의 모든 종목, 분자는 지도 설정창과 같은 기준(시가총액 구간)으로 걸러 남은 종목이다.
   const stockCountLabel = useMemo(() => {
     const nodes = displayNow?.items ?? []
     // 분모에는 정지로 지도에서 뺀 종목도 더해 전체 종목 수와 맞춘다.
     const total = nodes.reduce((sum, node) => sum + collectItems(node).length, 0) + (displayNow?.suspendedStockCount ?? 0)
-    const included = filterTreeByExclusions(nodes, excludedSectorIds, excludedMarketValueTiers).reduce(
+    const included = filterTreeByExclusions(nodes, excludedMarketValueTiers).reduce(
       (sum, node) => sum + collectItems(node).length,
       0,
     )
     return formatStockCountLabel(included, total)
-  }, [displayNow, excludedSectorIds, excludedMarketValueTiers])
+  }, [displayNow, excludedMarketValueTiers])
 
   // 기간은 날짜별 지수로, 하루는 업종과 같은 시각의 지수로 만든다.
   const { indexBars, deltaIndexBars } = useMemo(() => {
@@ -103,7 +101,7 @@ export default function KoreaGraph() {
       taxonomy={settingsModalProps.taxonomy}
       filters={{
         valueRange: { tiers: settingsModalProps.tiers, slot: settingsModalProps.tierRangeSlot, setSlot: settingsModalProps.onChangeTierRangeSlot, minIndex: settingsModalProps.tierRangeMinIndex, maxIndex: settingsModalProps.tierRangeMaxIndex, setRange: settingsModalProps.onChangeTierRange, excluded: excludedMarketValueTiers },
-        sectorExclusion: settings.sectorExclusion,
+        suspendedStockCount: settings.suspendedStockCount,
       }}
       colors={settings.colors}
       mapPath={marketRoute('/map', market)}

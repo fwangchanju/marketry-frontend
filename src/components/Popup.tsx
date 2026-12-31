@@ -1,12 +1,10 @@
 import { POPUP_FRAME_CLASS, POPUP_ROWS_BLOCK_CLASS, popupPaddingClass } from '@/components/popupStyle'
-import KindBadge from '@/components/KindBadge'
-import { PopupDate, PopupHead, PopupIconButton, PopupNote, PopupRows, type PopupSession } from '@/components/PopupParts'
+import { PopupDate, PopupHead, EnterGroupIcon, PopupIconButton, PopupNote, PopupRows, type PopupSession } from '@/components/PopupParts'
 import { groupLevelKind } from '@/utils/groupLevelKind'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
-import { CandleIcon, ChevronRightIcon, TrashIcon } from '@/components/icons/AppIcons'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { CandleIcon } from '@/components/icons/AppIcons'
+import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { confirmGroupExclusion } from '@/utils/confirmGroupExclusion'
 import { toPctSignedGrouped } from '@/utils/format'
 import { mobileViewport } from '@/utils/mobileViewport'
 import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_SCALE, MOBILE_POPUP_Z_CLASS, mobilePopupTop } from '@/utils/mobilePopupScale'
@@ -14,10 +12,9 @@ import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_SCALE, MOBILE_POPUP_Z_CLASS, 
 export interface PopupContent {
   title: string
   rows: string[]
-  excludeSector?: { id: number; name: string }
-  // 종목 팝업이 가리키는 종목 — Popup에 onOpenChart가 있을 때만 제목 줄 오른쪽에 차트 아이콘을 둔다(업종의 휴지통 자리와 같은 방식).
+  // 종목 팝업이 가리키는 종목 — Popup에 onOpenChart가 있을 때만 제목 줄 오른쪽에 차트 아이콘을 둔다.
   chartStock?: { code: string; name: string }
-  // 그룹 팝업이 가리키는 그룹 이름 — Popup에 onEnterSector가 있을 때만(MOBILE 종목 지도) 제목 줄 오른쪽에 들어가기(›) 아이콘을 둔다.
+  // 그룹 팝업이 가리키는 그룹 이름 — Popup에 onEnterSector가 있을 때만 제목 줄 오른쪽에 그 그룹 지도로 들어가는 아이콘을 둔다.
   enterSector?: string
   // 종목 팝업이 가리키는 종목의 등락률(이름 아래 큰 숫자).
   changeRate?: number
@@ -30,11 +27,6 @@ export interface PopupContent {
   // 우클릭한 섹터/종목 박스를 식별하는 키('sector-<id>' | 'stock-<code>') — 팝업이 떠 있는 동안
   // 해당 박스에만 하이라이트를 붙이는 데 쓴다(Heatmap.highlightedKey).
   targetKey: string
-  // true면 커서 이동(hover)으로 뜬 임시 팝업 — 마우스 이벤트를 받지 않아서 커서가 팝업 위로 가도
-  // 박스의 pointerleave가 튀지 않는다.
-  tooltip?: boolean
-  // 커서 이동(hover)으로 뜬 팝업이 따라갈 마우스의 뷰포트 좌표. 있으면 박스 가장자리가 아니라 마우스 근처에 놓고 마우스를 따라 움직인다.
-  pointer?: { x: number; y: number }
 }
 
 // 우클릭한 박스(섹터 전체 박스 혹은 종목 박스)의 뷰포트 기준 rect. 팝업은 마우스 좌표가 아니라
@@ -54,9 +46,8 @@ export interface PopupState extends PopupContent {
 
 interface Props {
   popup: PopupState | null
-  onExcludeSector: (sectorId: number, sectorName: string) => void
   onOpenChart?: (stock: { code: string; name: string }) => void
-  // 그룹으로 들어간다 — MOBILE 종목 지도는 한 번 누르기로 들어가지 않고 그룹 팝업의 › 아이콘으로만 들어간다(2026-12-09 사용자 결정).
+  // 그룹으로 들어간다 — MOBILE 종목 지도는 한 번 누르기로 들어가지 않고 이 아이콘으로만 들어간다(2026-12-09 사용자 결정).
   onEnterSector?: (sectorName: string, anchorRect: PopupAnchorRect) => void
   onClose: () => void
   // 실제 MOBILE 화면에서만 true. 툴바 줄 팝업과 같은 배율·클램프로 키운다. 캡처·미리보기·PC는 false.
@@ -75,22 +66,20 @@ export interface PopupTitleRate {
   session: (PopupSession & { date: string }) | null
 }
 
-export default function Popup({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose, mobileEnlarged = false, titleRate }: Props) {
+export default function Popup({ popup, onOpenChart, onEnterSector, onClose, mobileEnlarged = false, titleRate }: Props) {
   // popup이 null이면 PopupBody를 트리에서 아예 뺀다 — 이래야 popup이 바뀔 때마다(닫혔다 다시 열릴
   // 때마다) PopupBody가 실제로 언마운트·재마운트되어 confirming/위치 계산 state가 매번 새로 시작한다.
   // Popup 자신은 부모가 항상 렌더하는 컴포넌트라 여기 직접 훅을 두면 그 state가 다음 팝업까지
   // 이어져버린다.
   if (!popup) return null
   return createPortal(
-    <PopupBody popup={popup} onExcludeSector={onExcludeSector} onOpenChart={onOpenChart} onEnterSector={onEnterSector} onClose={onClose} mobileEnlarged={mobileEnlarged} titleRate={titleRate} />,
+    <PopupBody popup={popup} onOpenChart={onOpenChart} onEnterSector={onEnterSector} onClose={onClose} mobileEnlarged={mobileEnlarged} titleRate={titleRate} />,
     document.body,
   )
 }
 
 // 팝업 본체와 우클릭한 박스 사이의 간격.
 const POPUP_GAP = 2
-// 커서 이동 팝업과 마우스 사이의 간격(오른쪽·아래).
-const POINTER_GAP = 14
 const POPUP_MARGIN = 8
 // MOBILE 팝업의 너비는 대체로 같고, 이름이 길 때만 최대까지 넓어진다(2026-12-31 사용자 결정, 전에는 200px 고정). 높이는 내용 줄 수를 따른다.
 // 이 값에 MOBILE_POPUP_SCALE을 곱한 너비로 보인다.
@@ -98,32 +87,6 @@ const MOBILE_POPUP_MIN_WIDTH = 224
 const MOBILE_POPUP_MAX_WIDTH = 304
 // PC 숫자 창의 최소 너비. 목록 창(LIST_POPUP_WIDTH_CLASS)과 같다.
 const PC_POPUP_MIN_WIDTH = 200
-
-interface PointerBounds {
-  minLeft: number
-  maxRight: number
-  minTop: number
-  maxBottom: number
-}
-
-// 마우스 오른쪽 아래에 GAP만큼 띄워 놓는다. 지도 경계에 걸리면 마우스 왼쪽·위쪽으로 뒤집고, 그래도 넘치면 경계 안으로 클램프해서
-// 지도 밖으로 나가지 않게 한다.
-function placeNearPointer(el: HTMLElement, point: { x: number; y: number }, bounds: PointerBounds) {
-  const { width, height } = el.getBoundingClientRect()
-  let left = point.x + POINTER_GAP
-  if (left + width > bounds.maxRight) {
-    left = point.x - POINTER_GAP - width
-  }
-  left = Math.min(Math.max(left, bounds.minLeft), bounds.maxRight - width)
-  let top = point.y + POINTER_GAP
-  if (top + height > bounds.maxBottom) {
-    top = point.y - POINTER_GAP - height
-  }
-  top = Math.min(Math.max(top, bounds.minTop), bounds.maxBottom - height)
-  el.style.left = `${left}px`
-  el.style.top = `${top}px`
-  el.style.visibility = 'visible'
-}
 
 // MOBILE 팝업을 가로 가운데, 정해진 중심선 위치에 다시 놓는다. 창 크기와 화면 확대·이동이 바뀌어도 같은 자리를
 // 유지하도록 열 때의 값이 아니라 지금 화면을 매번 읽는다.
@@ -148,7 +111,6 @@ function placeMobilePopup(el: HTMLElement) {
 
 interface PopupBodyProps {
   popup: PopupState
-  onExcludeSector: (sectorId: number, sectorName: string) => void
   onOpenChart?: (stock: { code: string; name: string }) => void
   onEnterSector?: (sectorName: string, anchorRect: PopupAnchorRect) => void
   onClose: () => void
@@ -156,7 +118,7 @@ interface PopupBodyProps {
   titleRate?: PopupTitleRate
 }
 
-function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose, mobileEnlarged, titleRate }: PopupBodyProps) {
+function PopupBody({ popup, onOpenChart, onEnterSector, onClose, mobileEnlarged, titleRate }: PopupBodyProps) {
   const elRef = useRef<HTMLDivElement>(null)
   // MOBILE 팝업이 떠 있을 때 바깥을 누르면 팝업만 닫고, 그 누름이 아래 업종·종목까지 눌려 이동하지 않게 한다(2026-11-27 사용자 제보).
   useCloseOnOutside(mobileEnlarged, onClose, [elRef], { swallowTap: true })
@@ -169,9 +131,6 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
   const minLeft = Math.max(POPUP_MARGIN, popup.mapBounds.left + POPUP_MARGIN)
   const maxRight = Math.min(window.innerWidth - POPUP_MARGIN, popup.mapBounds.right - POPUP_MARGIN)
   const maxWidth = Math.max(1, maxRight - minLeft)
-  const minTop = Math.max(POPUP_MARGIN, popup.mapBounds.top + POPUP_MARGIN)
-  const maxBottom = Math.min(window.innerHeight - POPUP_MARGIN, popup.mapBounds.bottom - POPUP_MARGIN)
-  const pointer = popup.pointer
   // 팝업 크기는 내용(제목/행 목록 vs 삭제 확인 문구+버튼)에 따라 달라서 미리 알 수 없다. 일단
   // 기본 위치(혹은 이전 위치)로 그려보고, 실제 렌더된 크기를 getBoundingClientRect로 잰 뒤
   // 뷰포트를 넘치지 않는 최종 위치를 다시 계산한다 — useLayoutEffect라 이 보정은 브라우저가
@@ -182,10 +141,6 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
     if (mobileEnlarged) {
       // MOBILE에서는 누른 칸 옆이 아니라 가로 가운데, 정해진 중심선 위치에 띄운다.
       placeMobilePopup(el)
-      return
-    }
-    if (pointer) {
-      placeNearPointer(el, pointer, { minLeft, maxRight, minTop, maxBottom })
       return
     }
     const { width, height } = el.getBoundingClientRect()
@@ -220,7 +175,7 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
     el.style.left = `${left}px`
     el.style.top = `${top}px`
     el.style.visibility = 'visible'
-  }, [popup, pointer, minLeft, maxRight, minTop, maxBottom, mobileEnlarged])
+  }, [popup, minLeft, maxRight, mobileEnlarged])
 
   // 렌더 사이에 화면 확대·이동이 바뀌었을 수 있어 매 렌더마다 다시 맞춘다.
   useLayoutEffect(() => {
@@ -247,32 +202,10 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
     }
   }, [mobileEnlarged])
 
-  // 커서 이동 팝업은 마우스를 따라간다. 지도 전체를 다시 그리지 않도록 상태를 바꾸지 않고 위치만 직접 옮기며, 프레임당 한 번만 갱신한다.
-  useEffect(() => {
-    const el = elRef.current
-    if (!pointer || !el) return
-    let frame = 0
-    let latest = pointer
-    const handlePointerMove = (e: PointerEvent) => {
-      latest = { x: e.clientX, y: e.clientY }
-      if (frame) return
-      frame = requestAnimationFrame(() => {
-        frame = 0
-        placeNearPointer(el, latest, { minLeft, maxRight, minTop, maxBottom })
-      })
-    }
-    document.addEventListener('pointermove', handlePointerMove)
-    return () => {
-      document.removeEventListener('pointermove', handlePointerMove)
-      cancelAnimationFrame(frame)
-    }
-  }, [pointer, minLeft, maxRight, minTop, maxBottom])
-
-  const excludeSector = popup.excludeSector
-  const chartStock = onOpenChart && !popup.tooltip ? popup.chartStock : undefined
-  const enterSector = onEnterSector && !popup.tooltip ? popup.enterSector : undefined
+  const chartStock = onOpenChart ? popup.chartStock : undefined
+  const enterSector = onEnterSector ? popup.enterSector : undefined
   const isSectorPopup = popup.targetKey.startsWith('sector:')
-  const shownRate = titleRate && !popup.tooltip
+  const shownRate = titleRate
     ? (isSectorPopup ? (titleRate.useSimpleAverage ? popup.averageRates?.simple : popup.averageRates?.weighted) : popup.changeRate) ?? null
     : null
   // 크게 적은 등락률과 같은 줄은 뺀다. 그룹은 첫 줄이 시총 가중, 둘째 줄이 동일 가중이고 크게 적지 않은 쪽만 남는다.
@@ -284,12 +217,12 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
 
   return (
     <>
-      {/* 외곽선 없이 둥근 크림색 카드(2026-11-27 MOBILE, 2026-12-09 PC도 같게 사용자 결정). 뒤 화면 어둡게(툴바 팝업과 같은 막)는 MOBILE만 — PC는 마우스를 올리면 뜨는 팝업이라 어둡게 하지 않는다. */}
+      {/* 외곽선 없이 둥근 크림색 카드(2026-11-27 MOBILE, 2026-12-09 PC도 같게 사용자 결정). 뒤 화면 어둡게(툴바 팝업과 같은 막)는 MOBILE만. */}
       {mobileEnlarged && <div aria-hidden="true" className={MOBILE_POPUP_BACKDROP_CLASS} />}
       <div
         ref={elRef}
         data-heatmap-popup
-        className={`invisible ${mobileEnlarged ? `absolute ${MOBILE_POPUP_Z_CLASS} box-border cursor-pointer` : 'fixed z-[9999] w-max break-words'} ${POPUP_FRAME_CLASS} border-0 select-none text-left text-base ${popup.tooltip ? 'pointer-events-none px-2 py-1' : popupPaddingClass(0, 'numbers')}`}
+        className={`invisible ${mobileEnlarged ? `absolute ${MOBILE_POPUP_Z_CLASS} box-border cursor-pointer` : 'fixed z-[9999] w-max break-words'} ${POPUP_FRAME_CLASS} border-0 select-none text-left text-base ${popupPaddingClass(0, 'numbers')}`}
         onPointerDown={mobileEnlarged ? () => { pressedRef.current = true } : undefined}
         onClickCapture={mobileEnlarged ? event => {
           const pressed = pressedRef.current
@@ -307,62 +240,35 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
           // 브라우저의 글자 자동 확대도 끈다. 고정 크기 안에서 줄이 바뀌지 않아야 한다.
           ...(mobileEnlarged
             ? { width: 'max-content', minWidth: MOBILE_POPUP_MIN_WIDTH, maxWidth: MOBILE_POPUP_MAX_WIDTH, fontSize: '16px', transformOrigin: 'top left', textSizeAdjust: '100%', WebkitTextSizeAdjust: '100%' }
-            : { maxWidth, minWidth: popup.tooltip ? undefined : PC_POPUP_MIN_WIDTH }),
+            : { maxWidth, minWidth: PC_POPUP_MIN_WIDTH }),
         }}
       >
-        {popup.tooltip ? (
-          <>
-            <div className="flex items-center gap-1.5 font-bold">
-              <KindBadge kind={kind} />
-              <span>{popup.title}</span>
-            </div>
-            <div className="pl-1 text-sm tabular-nums">
-              {popup.rows.map((row, index) => <div key={index}>{row}</div>)}
-            </div>
-          </>
-        ) : (
-          <>
-            <PopupHead kind={kind} name={popup.title} rate={titleRate && shownRate !== null ? toPctSignedGrouped(shownRate, titleRate.decimalPlaces) : null} rateColor={shownRate === null ? undefined : inkOf(shownRate)}>
-              {excludeSector && (
-                <PopupIconButton
-                  aria-label={`${excludeSector.name} 제외`}
-                  onClick={async () => {
-                    // 확인 창이 뜨는 동안 우클릭 팝업은 먼저 닫는다(두 창이 겹쳐 보이지 않게).
-                    onClose()
-                    if (!await confirmGroupExclusion(excludeSector.name)) return
-                    onExcludeSector(excludeSector.id, excludeSector.name)
-                  }}
-                >
-                  <TrashIcon aria-hidden="true" />
-                </PopupIconButton>
-              )}
-              {enterSector && (
-                <PopupIconButton
-                  aria-label={`${enterSector} 들어가기`}
-                  onClick={() => {
-                    onClose()
-                    onEnterSector?.(enterSector, popup.anchorRect)
-                  }}
-                >
-                  <ChevronRightIcon aria-hidden="true" />
-                </PopupIconButton>
-              )}
-              {chartStock && (
-                <PopupIconButton
-                  aria-label={`${chartStock.name} 차트`}
-                  onClick={() => {
-                    onClose()
-                    onOpenChart?.(chartStock)
-                  }}
-                >
-                  <CandleIcon aria-hidden="true" />
-                </PopupIconButton>
-              )}
-            </PopupHead>
-            {session && <PopupNote className="mt-[3px]"><PopupDate date={session.date} session={session} /></PopupNote>}
-            <PopupRows rows={rows} inkOf={inkOf} className={POPUP_ROWS_BLOCK_CLASS} />
-          </>
-        )}
+        <PopupHead kind={kind} name={popup.title} rate={titleRate && shownRate !== null ? toPctSignedGrouped(shownRate, titleRate.decimalPlaces) : null} rateColor={shownRate === null ? undefined : inkOf(shownRate)}>
+          {enterSector && (
+            <PopupIconButton
+              aria-label={`${enterSector} 들어가기`}
+              onClick={() => {
+                onClose()
+                onEnterSector?.(enterSector, popup.anchorRect)
+              }}
+            >
+              <EnterGroupIcon />
+            </PopupIconButton>
+          )}
+          {chartStock && (
+            <PopupIconButton
+              aria-label={`${chartStock.name} 차트`}
+              onClick={() => {
+                onClose()
+                onOpenChart?.(chartStock)
+              }}
+            >
+              <CandleIcon aria-hidden="true" />
+            </PopupIconButton>
+          )}
+        </PopupHead>
+        {session && <PopupNote className="mt-[3px]"><PopupDate date={session.date} session={session} /></PopupNote>}
+        <PopupRows rows={rows} inkOf={inkOf} className={POPUP_ROWS_BLOCK_CLASS} />
       </div>
     </>
   )

@@ -1,3 +1,4 @@
+import SettingsSectionIcon from '@/components/SettingsSectionIcon'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { CalendarIcon } from '@/components/icons/AppIcons'
 import KindBadge, { type BadgeKind } from '@/components/KindBadge'
@@ -72,4 +73,9 @@ export function PopupRows({ rows, inkOf, className = '' }: { rows: readonly stri
       })}
     </div>
   )
+}
+
+// 그룹 지도로 들어가기 — 왼쪽 메뉴의 MAP과 같은 아이콘을 PC와 MOBILE이 같이 쓴다(2027-01-01 사용자 결정).
+export function EnterGroupIcon() {
+  return <SettingsSectionIcon icon="composition" viewBox="2 2 20 20" strokeWidth={1.7} />
 }

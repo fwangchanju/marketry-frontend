@@ -20,7 +20,7 @@ const LIST_POPUP_MAX_WIDTH = 340
 const stockValueOf = (item: HeatmapItem) => item.changeRate
 
 // PC MAP의 그룹·종목을 우클릭하면 뜨는 창 — TREND의 그룹 창과 같은 부품(GroupFlowPopup)이고, 지도 팝업에 있던 숫자를 이름 아래에 함께 적는다. 종목은 목록이 없다(2026-12-25 사용자 결정).
-export default function MapFlowPopup({ popup, node, market, currencyUnit, range, listSession, excludedSectorIds, excludedTiers, useSimpleAverage, decimalPlaces, colorScale, onExclude, onOpenStock, onClose }: {
+export default function MapFlowPopup({ popup, node, market, currencyUnit, range, listSession, excludedTiers, useSimpleAverage, decimalPlaces, colorScale, onEnterGroup, onOpenStock, onClose }: {
   popup: PopupState
   // 지도 이름표의 평균을 만든 그룹. 평소에는 필터를 거치지 않은 원본이고, 등락 방향을 켠 동안에는 걸러진 그룹이다. 종목 창이면 null이다.
   node: HeatmapSectorNode | null
@@ -30,19 +30,18 @@ export default function MapFlowPopup({ popup, node, market, currencyUnit, range,
   range: FlowRange | null
   // 프리마켓·애프터마켓 별도 — 날짜와 세션을 적고 목록만 보인다.
   listSession: (PopupSession & { date: string }) | null
-  excludedSectorIds: ReadonlySet<number>
   excludedTiers: MarketValueExclusions
   useSimpleAverage: boolean
   decimalPlaces: number
   colorScale: ColorScaleConfig
-  onExclude: (sectorId: number, sectorName: string) => void
+  onEnterGroup: (sectorName: string, anchorRect: PopupState['anchorRect']) => void
   // 종목 창의 차트 아이콘이나 그룹 창의 종목명을 눌렀을 때.
   onOpenStock: (stock: { code: string; name: string }) => void
   onClose: () => void
 }) {
   const dayFlow = useDayFlow(market, range?.times ?? null, range !== null)
   const flow = dayFlow.data?.flow ?? null
-  const { excludeSector, chartStock } = popup
+  const { enterSector, chartStock } = popup
   const stockCode = chartStock?.code
   const series = useMemo(() => {
     if (!flow) return undefined
@@ -66,13 +65,13 @@ export default function MapFlowPopup({ popup, node, market, currencyUnit, range,
       name: popup.title,
       level: node ? (popup.sectorLevel ?? -1) + 1 : 'stock',
       value: (average ? (useSimpleAverage ? average.simpleAvg : average.weightedAvg) : popup.changeRate) ?? 0,
-      items: node ? visibleItems(node, excludedSectorIds, excludedTiers) : [],
+      items: node ? visibleItems(node, excludedTiers) : [],
       point: { x: range && !fitsRight && fitsLeft ? left : box.right + GAP, y: box.top },
       // 목록만 있는 창은 너비가 내용에 따라 달라서, 자리를 잰 뒤 박스 왼쪽에 붙인다.
       leftEnd: !range && fitsLeft ? box.left - GAP : undefined,
       bounds: { right: map.right, bottom: map.bottom },
     }
-  }, [popup, node, range, useSimpleAverage, excludedSectorIds, excludedTiers])
+  }, [popup, node, range, useSimpleAverage, excludedTiers])
   const valueText = useCallback((value: number) => toPctSignedGrouped(value, decimalPlaces), [decimalPlaces])
   return (
     <GroupFlowPopup
@@ -91,7 +90,7 @@ export default function MapFlowPopup({ popup, node, market, currencyUnit, range,
       date={listSession?.date}
       session={listSession ?? undefined}
       currencyUnit={currencyUnit}
-      onExclude={excludeSector && (() => onExclude(excludeSector.id, excludeSector.name))}
+      onEnterGroup={enterSector === undefined ? undefined : () => onEnterGroup(enterSector, popup.anchorRect)}
       onOpenChart={chartStock && (() => onOpenStock(chartStock))}
       onOpenStock={item => onOpenStock({ code: item.stockCode, name: item.stockName })}
       onClose={onClose}

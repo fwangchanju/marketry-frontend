@@ -20,7 +20,7 @@ type SnapshotMarketDefinition = {
   routeMarket: 'japan' | 'usa' | 'taiwan'
   // 저장된 설정의 이름 앞부분. 바꾸면 저장값이 사라진다.
   settingPrefix: string
-  fixed: Pick<typeof JAPAN_MAP_FIXED, 'colorScale' | 'boxLabelMinAreaPercent' | 'stockPopupOnHover'> & { strongIndustryColor: string }
+  fixed: Pick<typeof JAPAN_MAP_FIXED, 'colorScale' | 'boxLabelMinAreaPercent'> & { strongIndustryColor: string }
   // 번들에 든 종목 목록. 서버에서 받는 시장은 null이다.
   bundledStocks: readonly { code: string; name: string; isAdr?: boolean }[] | null
   // 그래프에서 고를 수 있는 업종 단계 수와 설정 저장 이름의 앞부분.

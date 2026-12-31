@@ -3,11 +3,9 @@ import type { HeatmapSectorNode, HeatmapItem } from '@/types/api'
 import { averageOfItems, collectItems, computeSectorAverage } from '@/utils/sectorAverage'
 import { isMarketValueExcluded } from '@/utils/marketValueTier'
 
-// 종목 등락 방향 — 기준(0% 또는 지수)보다 오른 종목만, 또는 내린 종목만 남긴다. 기준과 같은 종목은 어느 쪽에도 넣지 않는다.
-// 기준을 모르는 종목(비교할 지수 값이 없음)은 뺀다.
+// 종목 등락 방향 — 오른 종목만, 또는 내린 종목만 남긴다. 0%인 종목은 어느 쪽에도 넣지 않는다.
 export interface StockChangeRule {
   direction: 'rising' | 'falling'
-  baselineOf: (item: HeatmapItem) => number | null
 }
 
 interface DirectionFilters {
@@ -16,12 +14,10 @@ interface DirectionFilters {
 
 function passesStockChange(item: HeatmapItem, rule: StockChangeRule | null): boolean {
   if (rule === null) return true
-  const baseline = rule.baselineOf(item)
-  if (baseline === null) return false
-  return rule.direction === 'rising' ? item.changeRate > baseline : item.changeRate < baseline
+  return rule.direction === 'rising' ? item.changeRate > 0 : item.changeRate < 0
 }
 
-// 필터링(섹터 제외/시가총액 구간/등락 방향)까지 반영된 뒤에도 화면이 필요로 하는 등락률 평균 두 개를 들고
+// 필터링(시가총액 구간/등락 방향)까지 반영된 뒤에도 화면이 필요로 하는 등락률 평균 두 개를 들고
 // 있는 노드 — 종목을 매번 다시 순회하지 않도록 필터링 시점에 한 번만 계산해서 붙여둔다.
 // weightedAvgChangeRate/simpleAvgChangeRate가 null이면 지금 선택된 구간에 해당하는 종목이 하나도
 // 없다는 뜻이다.
@@ -31,26 +27,21 @@ export interface FilteredHeatmapSectorNode extends HeatmapSectorNode {
   children: FilteredHeatmapSectorNode[]
 }
 
-// 섹터 exclude는 하위 전체로 자동 전파된다 — 제외된 노드는 자식을 아예 살펴보지 않고 통째로 버리므로,
-// 자식이 스스로 isExcluded=false여도 부모가 제외되면 같이 사라진다.
 // 시총 0(또는 tier/방향으로 다 걸러진) 종목/섹터는 히트맵에 빈 슬리버로 남지 않도록 재귀적으로 가지치기한다.
 function filterNodes(
   nodes: HeatmapSectorNode[],
-  excludedSectorIds: ReadonlySet<number>,
   excludedMarketValueTiers: Set<string>,
   filters: DirectionFilters,
 ): FilteredHeatmapSectorNode[] {
   const result: FilteredHeatmapSectorNode[] = []
   for (const node of nodes) {
-    if (excludedSectorIds.has(node.sectorId)) continue
-
     // 해당 업종의 원래 평균(시총 구간 제외는 반영).
     const originalAverage = computeSectorAverage(node, excludedMarketValueTiers)
     const items = node.items.filter(
       item => item.totalMarketValue > 0 && !isMarketValueExcluded(item, excludedMarketValueTiers) &&
         passesStockChange(item, filters.stockChange),
     )
-    const children = filterNodes(node.children, excludedSectorIds, excludedMarketValueTiers, filters)
+    const children = filterNodes(node.children, excludedMarketValueTiers, filters)
     const totalMarketValue =
       items.reduce((sum, item) => sum + item.totalMarketValue, 0) +
       children.reduce((sum, child) => sum + child.totalMarketValue, 0)
@@ -72,14 +63,13 @@ function filterNodes(
   return result
 }
 
-// 등락 방향 필터 없이 업종 제외·시가총액 구간 제외만 지도와 같은 규칙(하위 업종 제외 포함)으로 걸러낸 트리.
+// 등락 방향 필터 없이 시가총액 구간 제외만 지도와 같은 규칙으로 걸러낸 트리.
 // 그래프 페이지가 지도 설정창과 같은 기준으로 종목 수를 세는 데 쓴다.
 export function filterTreeByExclusions(
   nodes: HeatmapSectorNode[],
-  excludedSectorIds: ReadonlySet<number>,
   excludedMarketValueTiers: Set<string>,
 ): FilteredHeatmapSectorNode[] {
-  return filterNodes(nodes, excludedSectorIds, excludedMarketValueTiers, {
+  return filterNodes(nodes, excludedMarketValueTiers, {
     stockChange: null,
   })
 }
@@ -146,13 +136,12 @@ function computeMaxDepth(nodes: FilteredHeatmapSectorNode[], depth = 1): number 
 
 export function useFilteredHeatmap(
   rootNodes: HeatmapSectorNode[],
-  excludedSectorIds: ReadonlySet<number>,
   excludedMarketValueTiers: Set<string>,
   filters: DirectionFilters,
 ) {
   const excludeTierFiltered = useMemo(
-    () => filterNodes(rootNodes, excludedSectorIds, excludedMarketValueTiers, filters),
-    [rootNodes, excludedSectorIds, excludedMarketValueTiers, filters],
+    () => filterNodes(rootNodes, excludedMarketValueTiers, filters),
+    [rootNodes, excludedMarketValueTiers, filters],
   )
   // 슬라이더 분모(전체 뎁스) — exclude/tier 필터링까지 반영된 트리 기준으로, 실제로 의미 있는 뎁스만
   // 센다. 뎁스 제한(limitDepth)은 여기서 미리 적용하지 않는다 — 드릴다운이 실제 뎁스를 그대로 오갈 수

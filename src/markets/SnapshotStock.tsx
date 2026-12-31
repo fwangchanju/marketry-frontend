@@ -70,7 +70,7 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
       isCaptureReady={!isLoading}
       isMineEmpty={taxonomy === 'MINE' && !isLoading && !isError && (sectorInfos.data ?? []).length === 0}
       mineSetupPath={snapshotRoute('/sector', market)}
-      panel={{ stockCountHint: stockCountHintOf(market), onlyTaxonomy: modeLimit.only, snapshotTime: publishedAt, alsoTaxonomies: modeLimit.also, withoutMiddle: modeLimit.withoutMiddle, onSelectTaxonomy: next => selectTaxonomy(next === 'NXT' ? 'KRX' : next) }}
+      panel={{ stockCountHint: stockCountHintOf(market, null), onlyTaxonomy: modeLimit.only, snapshotTime: publishedAt, alsoTaxonomies: modeLimit.also, withoutMiddle: modeLimit.withoutMiddle, onSelectTaxonomy: next => selectTaxonomy(next === 'NXT' ? 'KRX' : next) }}
     >
       {/* 모드를 바꾸면 선택·검색·필터·변경 내역을 새로 시작한다(모든 시장이 같다). */}
       {slots => <SnapshotStockTable key={taxonomy} market={market} stockCodes={stocks.codes} otcCodes={stocks.otcCodes} adrCodes={stocks.adrCodes} listedNameByCode={stocks.listedNameByCode} sectorInfos={sectorInfos.data} classifications={classifications.data} sectorIdByCode={data.sectorIdByCode} names={namesQuery.data} quotes={quotesQuery.data?.quotes} quotesTime={quotesQuery.data?.snapshotTime ?? null} krwRate={krwRate} rateNote={rateNote} canEdit={canEdit} slots={slots} />}

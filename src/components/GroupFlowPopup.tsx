@@ -5,14 +5,13 @@ import { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
 import FlowLine from '@/components/FlowLine'
 import { DROPDOWN_SCROLL_CLASS, DROPDOWN_SNAP_ITEM_CLASS } from '@/components/dropdownStyle'
 import { groupLevelKind } from '@/utils/groupLevelKind'
-import { CandleIcon, TrashIcon } from '@/components/icons/AppIcons'
+import { CandleIcon } from '@/components/icons/AppIcons'
 import SettingsSectionIcon from '@/components/SettingsSectionIcon'
 import { LoadNote } from '@/components/LoadState'
-import { PopupDate, PopupHead, PopupIconButton, PopupNote, PopupRows, PopupTitle, type PopupSession } from '@/components/PopupParts'
+import { PopupDate, PopupHead, EnterGroupIcon, PopupIconButton, PopupNote, PopupRows, PopupTitle, type PopupSession } from '@/components/PopupParts'
 import PopupStockName from '@/components/PopupStockName'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import type { HeatmapItem } from '@/types/api'
-import { confirmGroupExclusion } from '@/utils/confirmGroupExclusion'
 import { priceNumber, type CurrencyUnit } from '@/utils/currencyUnit'
 import type { DayFlow, FlowSeries } from '@/utils/dayFlow'
 import { toPctSigned } from '@/utils/format'
@@ -39,7 +38,7 @@ export interface GroupFlowTarget {
 
 // MAP의 그룹·종목을 우클릭하면 뜨는 창 — 그룹의 하루 선과 그룹 안 모든 종목의 선·가격·등락률. 종목은 같은 창에서 목록만 뺀다.
 // GRAPH에서는 선 위에 또 선이 겹쳐 정신없어서 뺐다(2026-12-26 사용자 결정).
-export default function GroupFlowPopup({ target, series, flow, flowState, onRetry, startLabel, endLabel, slotCount, valueText, valueOf, colorScale, rows, date, session, currencyUnit, onExclude, onOpenChart, onOpenTrend, onOpenStock, onClose, closesOnOutside = false }: {
+export default function GroupFlowPopup({ target, series, flow, flowState, onRetry, startLabel, endLabel, slotCount, valueText, valueOf, colorScale, rows, date, session, currencyUnit, onEnterGroup, onOpenChart, onOpenTrend, onOpenStock, onClose, closesOnOutside = false }: {
   target: GroupFlowTarget
   series: FlowSeries | undefined
   flow: DayFlow | null
@@ -60,8 +59,8 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   // 날짜 뒤에 색 점과 함께 적는 세션(MAP의 프리마켓·애프터마켓 별도).
   session?: PopupSession
   currencyUnit: CurrencyUnit
-  // 제외할 수 없는 그룹이면 넘기지 않는다.
-  onExclude?: () => void
+  // 있으면 제목 줄 오른쪽에 그 그룹 지도로 들어가는 아이콘을 둔다(MAP).
+  onEnterGroup?: () => void
   // 있으면 제목 줄 오른쪽에 차트 아이콘을 둔다(종목 창).
   onOpenChart?: () => void
   // 있으면 제목 줄 오른쪽에 좌측 메뉴 TREND와 같은 아이콘을 둔다(CALENDAR의 날짜 창).
@@ -102,18 +101,13 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   const upInk = popupRateInk(1, colorScale)
   const downInk = popupRateInk(-1, colorScale)
   const inkOf = (value: number) => (value > 0 ? upInk : value < 0 ? downInk : undefined)
-  const exclude = async () => {
-    // 확인 창과 겹쳐 보이지 않게 먼저 닫는다(지도 팝업과 같다).
-    onClose()
-    if (await confirmGroupExclusion(target.name)) onExclude?.()
-  }
   const isStock = target.level === 'stock'
   const rowCount = isStock ? 0 : stocks.length
   const title = { kind: target.level === 'stock' ? '종목' as const : groupLevelKind(target.level), name: target.name, rate: valueText(target.value), rateColor: inkOf(target.value) }
   const countText = `${target.items.length}종목`
   const buttons = (
     <>
-      {onExclude && <PopupIconButton aria-label={`${target.name} 제외`} onClick={() => void exclude()}><TrashIcon aria-hidden="true" /></PopupIconButton>}
+      {onEnterGroup && <PopupIconButton aria-label={`${target.name} 들어가기`} onClick={() => { onClose(); onEnterGroup() }}><EnterGroupIcon /></PopupIconButton>}
       {onOpenChart && <PopupIconButton aria-label={`${target.name} 차트`} onClick={() => { onClose(); onOpenChart() }}><CandleIcon aria-hidden="true" /></PopupIconButton>}
       {onOpenTrend && <PopupIconButton aria-label="TREND에서 보기" onClick={() => { onClose(); onOpenTrend() }}><SettingsSectionIcon icon="trend" viewBox="2 1.5 20 20" strokeWidth={1.7} /></PopupIconButton>}
     </>

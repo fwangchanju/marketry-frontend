@@ -22,12 +22,12 @@ const tree = [
 ]
 
 test('소분류를 엄격히 고르면 소분류 없는 중분류는 제외한다', () => {
-  const entries = collectAtDepth(tree, 3, new Set(), new Set(), false)
+  const entries = collectAtDepth(tree, 3, new Set(), false)
   assert.deepEqual(entries.map(entry => entry.pathKey), ['대분류>소분류 있음>실제 소분류'])
 })
 
 test('shallower leaf 포함 옵션이 켜진 호출은 기존 fallback을 유지한다', () => {
-  const entries = collectAtDepth(tree, 3, new Set(), new Set(), true)
+  const entries = collectAtDepth(tree, 3, new Set(), true)
   assert.deepEqual(entries.map(entry => entry.pathKey), [
     '대분류>소분류 있음>실제 소분류',
     '대분류>소분류 없음',

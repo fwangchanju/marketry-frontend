@@ -5,15 +5,15 @@ import { calendarRows, groupRates, groupRatesByDepth, leadingGroups, monthTotals
 const item = (changeRate, totalMarketValue = 1) => ({ changeRate, totalMarketValue, marketValueTier: '대형주' })
 const node = (sectorId, sectorName, items) => ({ sectorId, sectorName, items, children: [] })
 
-test('등락률이 높은 그룹 세 개를 고르고 업종이 아닌 그룹과 제외한 그룹은 뺀다', () => {
-  const tree = [node(1, '반도체', [item(1)]), node(2, '로봇', [item(3)]), node(3, '거래 정지', [item(9)]), node(7, '미분류', [item(7)]), node(4, '배터리', [item(8)]), node(5, '금융', [item(-1)]), node(6, '운송', [item(2)])]
-  assert.deepEqual(leadingGroups(groupRates(tree, new Set([4]), new Set(), false), 'up').map(group => group.name), ['로봇', '운송', '반도체'])
+test('등락률이 높은 그룹 세 개를 고르고 업종이 아닌 그룹은 뺀다', () => {
+  const tree = [node(1, '반도체', [item(1)]), node(2, '로봇', [item(3)]), node(3, '거래 정지', [item(9)]), node(7, '미분류', [item(7)]), node(4, '배터리', [item(0.5)]), node(5, '금융', [item(-1)]), node(6, '운송', [item(2)])]
+  assert.deepEqual(leadingGroups(groupRates(tree, new Set(), false), 'up').map(group => group.name), ['로봇', '운송', '반도체'])
 })
 
 test('평균 방식에 따라 값이 다르다', () => {
   const tree = [node(1, '반도체', [item(1, 3), item(5, 1)])]
-  assert.equal(groupRates(tree, new Set(), new Set(), false)[0].value, 2)
-  assert.equal(groupRates(tree, new Set(), new Set(), true)[0].value, 3)
+  assert.equal(groupRates(tree, new Set(), false)[0].value, 2)
+  assert.equal(groupRates(tree, new Set(), true)[0].value, 3)
 })
 
 test('월~금 칸만 만들고 평일이 없는 주는 두지 않는다', () => {
@@ -40,7 +40,7 @@ test('단계마다 그 단계의 그룹을 고르고, 하위가 없으면 위 �
     node(2, '로봇', [item(3)]),
     { ...node(3, '거래 정지', []), children: [node(31, '정지 하위', [item(20)])] },
   ]
-  assert.deepEqual(groupRatesByDepth(tree, new Set(), new Set(), false).map(rates => rates.map(rate => rate.name)), [
+  assert.deepEqual(groupRatesByDepth(tree, new Set(), false).map(rates => rates.map(rate => rate.name)), [
     ['반도체', '로봇'], ['메모리', '로봇', '장비'], ['HBM', 'NAND', '로봇', '장비'],
   ])
 })
@@ -73,7 +73,7 @@ test('등락률 값만 남긴 지도로 계산해도 결과가 같다', () => {
   assert.equal('lastPrice' in slim[0].items[0], false)
   assert.equal(slim[0].items[0].currentPrice, 100)
   assert.equal(slim[0].items[0].stockName, '가')
-  const ratesOf = nodes => groupRatesByDepth(nodes, new Set([2]), new Set(), false).map(groups => groups.map(({ name, value, path }) => ({ name, value, path })))
+  const ratesOf = nodes => groupRatesByDepth(nodes, new Set(), false).map(groups => groups.map(({ name, value, path }) => ({ name, value, path })))
   assert.deepEqual(ratesOf(slim), ratesOf(tree))
 })
 

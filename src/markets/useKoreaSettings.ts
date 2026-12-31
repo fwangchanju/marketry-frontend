@@ -1,5 +1,5 @@
 import { useSettingsPanelOpen } from '@/hooks/useSettingsPanelOpen'
-import { useStockPopupOnHover } from '@/hooks/useStockChart'
+import { useDepthMetric } from '@/hooks/useDepthMetric'
 import { useMemo } from 'react'
 import { useLocation } from 'react-router-dom'
 import type { TaxonomySelection } from '@/hooks/useTaxonomySelection'
@@ -7,7 +7,6 @@ import { useModeSelection } from '@/hooks/useModeSelection'
 import { settingDefaultsFor } from '@/utils/settingDefaults'
 import type { TaxonomySource, TaxonomyKey } from '@/utils/taxonomyNames'
 import type { ChangeRateChoice } from '@/api/heatmap'
-import { useTransientSetting } from '@/hooks/useTransientSetting'
 import { usePageSetting } from '@/hooks/usePageSetting'
 import { useRouteAwareMarket } from '@/hooks/useRouteAwareMarket'
 import { useIsLoggedIn } from '@/hooks/useSession'
@@ -21,28 +20,9 @@ import { isTelegramMapCapture, useTelegramCaptureSetting } from '@/hooks/useTele
 import { profileSettingKey, type SettingsProfile } from '@/utils/settingsSchema'
 import { useUserPreferences } from '@/hooks/useUserPreferences'
 import { useDefaultPreferences } from '@/hooks/useDefaultPreferences'
-import type { DepthMetric, StockLabelMode } from '@/utils/heatmapTypes'
 import { useKoreaQuotes } from '@/markets/useKoreaQuotes'
-import { stockChangeKey, useStockChangeFilter } from '@/markets/stockChangeFilter'
-import { isKoreaRegularSnapshot, useKoreaStockIndexRates } from '@/markets/useKoreaStockIndexRates'
-import { useKoreaSectorExclusionStore } from '@/markets/useKoreaSectorExclusionStore'
-import { useSectorExclusion } from '@/hooks/useSectorExclusion'
+import { useStockChangeFilter } from '@/markets/stockChangeFilter'
 import { useTopPickSectorKeys } from '@/hooks/useTopPickSectorKeys'
-
-type StoredDepthMetric = DepthMetric | 'avgChangeRate' | [number, number] | null
-const DEPTH_METRICS: DepthMetric[] = ['weightedAvgChangeRate', 'simpleAvgChangeRate', 'upDownCount', 'marketValue']
-
-function resolveDepthMetric(stored: StoredDepthMetric): DepthMetric {
-  // 예전에는 박스 크기 옵션과 등락률 평균 방식이 연결돼 있었다. 이전 저장값은
-  // 독립 선택으로 전환하면서 동일 가중을 고정 기본값으로 사용해 더 이상 박스 크기를 따르지 않는다.
-  if (Array.isArray(stored)) {
-    if (stored[0] === 0 && stored[1] === 1) return 'simpleAvgChangeRate'
-    return DEPTH_METRICS[stored[0]] ?? 'simpleAvgChangeRate'
-  }
-  return stored === 'avgChangeRate' || stored === null ? 'simpleAvgChangeRate' : stored
-}
-
-const STOCK_LABEL_MODES: StockLabelMode[] = ['off', 'nameOnly', 'rateOnly', 'both']
 
 // "설정" 사이드바(SettingsPanel) + 색상 구간 편집 패널이 필요로 하는 상태/로직 전부를
 // 여기 한 곳에 모아둔다 — 세션스토리지 키를 그대로 공유해서 어느 페이지에서 열어도 같은 값을 보고
@@ -95,7 +75,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const profileDefaults = settingDefaultsFor(isLoggedIn, settingsProfile)
   const profileKey = (key: string) => profileSettingKey(settingsProfile, key)
   const quotes = useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly: options?.readOnlyTelegramSnapshot ?? false, allowReplay: (options?.allowReplay ?? false) && !isTelegramCapture, replayIndexes: options?.replayIndexes ?? false, ignoresRange: isCompare, closeAfterHours: isCompare })
-  const { nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays, pinnedSnapshotTime, rangeStartTime, rangeBaseSnapshotTime, rangeBaseKind, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks, data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay, regularOpen, regularClose, isReplayPending, replayIndexOverviews, clockTime } = quotes
+  const { nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays, pinnedSnapshotTime, rangeStartTime, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks, data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay, regularOpen, isReplayPending, replayIndexOverviews, clockTime } = quotes
   // 섹터 랭킹/강세 업종 계산에 쓰는 평균 방식은 박스 크기 비율과 별도로 저장한다.
   const [avgChangeRateUseSimple, setAvgChangeRateUseSimple] = usePageSetting(profileKey('heatmap.avgChangeRateUseSimple'), profileDefaults.avgChangeRateUseSimple)
   // 0은 동일 크기, 100은 시가총액 비례이며 중간값은 시가총액 차이를 거듭제곱으로 압축한다.
@@ -115,15 +95,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     colorEditorPanelProps,
   } = colorSettings
   const boxSizeMarketCapRatio = Math.max(0, Math.min(100, Math.round(storedBoxSizeMarketCapRatio)))
-  const [storedDepthMetric, setStoredDepthMetric] = usePageSetting<StoredDepthMetric>(
-    profileKey('heatmap.activeDepthMetric'),
-    profileDefaults.depthMetric,
-  )
-  const selectedDepthMetric = resolveDepthMetric(storedDepthMetric)
-  const [depthMetricEnabled, setDepthMetricEnabled] = usePageSetting(
-    profileKey('heatmap.depthMetricEnabled'),
-    storedDepthMetric !== null,
-  )
+  const [depthMetric, setDepthMetric] = useDepthMetric()
   // 분류별 데이터 깊이에 맞춰 화면에 적용하되, 사용자가 고른 범위는 전환해도 보존한다.
   // 기본값: 대분류~중분류(index 0~1) — 렌더러가 스크린샷으로 찍는 기본 화면에 등락률이 보이도록.
   const [depthMetricMinIndex, setDepthMetricMinIndex] = usePageSetting(profileKey('heatmap.depthMetricMinIndex'), profileDefaults.depthMetricMinIndex)
@@ -133,19 +105,9 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // 공통 설정 탭의 3-3 텍스트 표시 기준은 저장하지 않는다(새로고침하면 기본값).
   // 텍스트 표시 기준(박스 안 글자를 보여 주는 최소 넓이 비중)은 설정창에서 바꾸지 않고 기본값으로 고정한다.
   const boxLabelMinAreaPercent = profileDefaults.boxLabelMinAreaPercent
-  // 종목 박스에 이름만/등락률만/둘 다/끄기 중 뭘 보여줄지 — 기본은 둘 다(기존 동작 유지, 배열 앞에
-  // "끄기"가 추가되면서 both의 인덱스가 2에서 3으로 밀림).
-  const [stockLabelModeIndex, setStockLabelModeIndex] = usePageSetting(profileKey('heatmap.stockLabelModeIndex'), profileDefaults.stockLabelModeIndex)
-  // 기존 저장값 0(끄기)도 유지하며, 켜고 끄는 동안 선택한 표기 방식은 보존한다.
-  const [stockLabelEnabled, setStockLabelEnabled] = usePageSetting(profileKey('heatmap.stockLabelEnabled'), stockLabelModeIndex !== 0)
-  const selectedStockLabelModeIndex = stockLabelModeIndex || 3
-  const stockLabelMode = stockLabelEnabled ? STOCK_LABEL_MODES[selectedStockLabelModeIndex] : 'off'
   // 지도 페이지에 표시되는 모든 등락률(%)의 소수점 자릿수 — 인덱스가 그대로 자릿수(0=정수, 1=소수
   // 1자리, 2=소수 2자리). 기본값 1(소수 1자리).
   const [decimalPlacesIndex, setDecimalPlacesIndex] = usePageSetting(profileKey('heatmap.decimalPlacesIndex'), profileDefaults.decimalPlacesIndex)
-  // 종목 박스 설명 팝업을 여는 방식 — false=우클릭(기존 동작), true=커서를 박스 위로 옮길 때. 섹터(대/중/소분류)
-  // 팝업은 이 설정과 무관하게 항상 우클릭이다.
-  const [stockPopupOnHover, setStockPopupOnHover] = useStockPopupOnHover(profileDefaults.stockPopupOnHover)
   const decimalPlaces = decimalPlacesIndex
   // 시가총액 구간 범위는 같은 분류의 지도와 섹터 랭킹이 공유한다.
   const {
@@ -160,8 +122,6 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     excludedMarketValueTiers,
     isTierRangeReady: isMarketValueTierRangeReady,
   } = useMarketValueTierRange(true, settingsProfile)
-  // 섹터 제외를 목록별로 켜고 끄는 게 아니라, 제외 적용 자체를 통째로 켜고 끄는 마스터 스위치.
-  const [sectorFilterEnabled, setSectorFilterEnabled] = usePageSetting(profileKey('heatmap.sectorFilterEnabled'), profileDefaults.sectorFilterEnabled)
   // null = 제한 없음(전체 뎁스 표시). 슬라이더의 실제 상한(availableMaxDepth)은 트리 계산 후에 나온다.
   // 기본값 2(렌더러 스크린샷 기준 화면에 맞춤).
   const [selectedMaxDepth, setMaxDepth] = usePageSetting<number | null>(profileKey('heatmap.selectedMaxDepth'), profileDefaults.maxDepth)
@@ -175,40 +135,14 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // 설정 사이드바 열림 상태. 이 브라우저에 저장해 페이지를 옮기거나 새로고침해도 마지막 상태를 유지한다.
   const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
   const taxonomy: TaxonomyKey = isMarketry ? 'MARKETRY' : isMine ? 'MINE' : nxtOnly ? 'NXT' : 'KRX'
-  const exclusionStore = useKoreaSectorExclusionStore({ data, rootNodes, isMine, isMarketry, isLoggedIn, readOnly: options?.readOnlyTelegramSnapshot ?? false, isTelegramCapture, sectorFilterEnabled })
-  const excludedCountsReady = Boolean(data) && !isError && !isHeatmapLoading && !isWaitingForSession && !isCloseWaiting && isMarketValueTierRangeReady
-  const sectorExclusion = useSectorExclusion({
-    tree: rootNodes,
-    store: exclusionStore,
-    enabled: sectorFilterEnabled,
-    toggle: () => setSectorFilterEnabled(prev => !prev),
-    valueExclusions: excludedMarketValueTiers,
-    countsReady: excludedCountsReady,
-    // 지도·평균에서 항상 빼는 정지 종목 수 — 설정창의 업종 제외 목록에 고정 항목으로 보여 준다.
-    suspendedStockCount: data?.suspendedStockCount ?? 0,
-  })
-  const excludedSectorIds = exclusionStore.excludedIds
 
-  // 종목 등락 방향은 지도에서만 적용한다. 지수 기준은 애프터 별도(지수가 정규장 종가에 멈춤)일 때만 막는다. 기간·하루(종가 포함)는 비교할 수 있다.
+  // 종목 등락 방향은 지도에서만 적용한다.
   const isMapPage = pathname.startsWith('/map/')
-  const [stockChangeEnabled] = useTransientSetting(stockChangeKey(source, 'enabled'), false)
-  const stockChangeIndex = useKoreaStockIndexRates({
-    snapshotTime: data?.snapshotTime ?? null,
-    available: changeRateMode === 'daily',
-    // 한국 정규장은 09:00~15:40 칸(15:35 종가 칸 포함)이다. 종가 보기는 시각과 상관없이 정규장 종가끼리 비교한다.
-    regular: changeRateChoice === 'close' || isKoreaRegularSnapshot(data?.snapshotTime ?? null, regularOpen, regularClose),
-    enabled: isMapPage && stockChangeEnabled,
-    // 하루 재생 중이면 그날 지수를 한 번에 받아 칸마다 기다리지 않는다(기간 재생은 없다).
-    replayDate: replay?.isOpen ? data?.snapshotTime?.slice(0, 10) ?? null : null,
-    // 기간 등락률: 시작일 전 영업일 종가(기준 스냅샷) 대비 종료 스냅샷의 지수 기간 등락률로 비교한다. 기준이 아직 없으면(null) 로딩으로 본다.
-    range: rangeStartTime === undefined ? undefined : rangeBaseSnapshotTime ? { baseSnapshotTime: rangeBaseSnapshotTime, baseKind: rangeBaseKind } : null,
-  })
-  const stockChange = useStockChangeFilter(source, stockChangeIndex, isMapPage)
+  const stockChange = useStockChangeFilter(source, isMapPage)
   const directionFilters = useMemo(() => ({ stockChange: stockChange.rule }), [stockChange.rule])
 
   const { filteredRootNodes, availableMaxDepth } = useFilteredHeatmap(
     rootNodes,
-    excludedSectorIds,
     excludedMarketValueTiers,
     directionFilters,
   )
@@ -219,14 +153,14 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const isDepthMetricRangeValid = depthMetricClampedMinIndex < availableMaxDepth
 
   const activeDepthRange: [number, number] | null =
-    depthMetricEnabled && isDepthMetricRangeValid
+    isDepthMetricRangeValid
       ? [depthMetricClampedMinIndex, visibleDepthMetricMaxIndex]
       : null
 
-  const weightedAvgDepthRange = selectedDepthMetric === 'weightedAvgChangeRate' ? activeDepthRange : null
-  const simpleAvgDepthRange = selectedDepthMetric === 'simpleAvgChangeRate' ? activeDepthRange : null
-  const upDownCountDepthRange = selectedDepthMetric === 'upDownCount' ? activeDepthRange : null
-  const marketValueDepthRange = selectedDepthMetric === 'marketValue' ? activeDepthRange : null
+  const weightedAvgDepthRange = depthMetric === 'weightedAvgChangeRate' ? activeDepthRange : null
+  const simpleAvgDepthRange = depthMetric === 'simpleAvgChangeRate' ? activeDepthRange : null
+  const upDownCountDepthRange = depthMetric === 'upDownCount' ? activeDepthRange : null
+  const marketValueDepthRange = depthMetric === 'marketValue' ? activeDepthRange : null
 
   // 선호 업종 라디오의 활성 상한은 업종 단계 설정을 따른다. 대/중/소분류 설정은 데이터가 얕아도
   // 미리 선택할 수 있게 두고, 현재 데이터에 해당 섹터가 없으면 강조 대상만 빈 Set으로 둔다.
@@ -238,15 +172,11 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     taxonomyMaxDepth ?? Number.POSITIVE_INFINITY,
   )
   const effectiveTopPickDepth = taxonomyMaxDepth === null ? topPickDepth : Math.min(topPickDepth, taxonomyMaxDepth - 1)
-  const topPickSectorKeys = useTopPickSectorKeys({ nodes: filteredRootNodes, enabled: topPickEnabled, depth: effectiveTopPickDepth, maxDepth: topPickMaxSelectableDepth, count: selectedTopPickCount, metric: selectedDepthMetric })
+  const topPickSectorKeys = useTopPickSectorKeys({ nodes: filteredRootNodes, enabled: topPickEnabled, depth: effectiveTopPickDepth, maxDepth: topPickMaxSelectableDepth, count: selectedTopPickCount, metric: depthMetric })
 
   // Mode 선택(MARKETRY / 거래소 / 내 기준). 거래소는 KRX·NXT를 합친 한 칸이고, 시간대에 따라
   // NXT 거래 종목만 남길지 자동으로 정한다(taxonomy 값은 그 결과로 'KRX' 또는 'NXT'가 된다).
   const handleSelectTaxonomy = (next: TaxonomyKey) => selectMode(next === 'MARKETRY' || next === 'MINE' ? next : 'KRX')
-
-  const handleChangeActiveDepthMetric = (metric: DepthMetric) => setStoredDepthMetric(metric)
-
-  const handleToggleDepthMetric = () => setDepthMetricEnabled(prev => !prev)
 
   const handleChangeMaxDepth = (nextMaxDepth: number) => {
     setMaxDepth(nextMaxDepth)
@@ -268,10 +198,8 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     onToggleSectorLevel: () => setSectorLevelEnabled(prev => !prev),
     availableMaxDepth,
     onChangeMaxDepth: handleChangeMaxDepth,
-    activeDepthMetric: selectedDepthMetric,
-    onChangeActiveDepthMetric: handleChangeActiveDepthMetric,
-    depthMetricEnabled,
-    onToggleDepthMetric: handleToggleDepthMetric,
+    activeDepthMetric: depthMetric,
+    onChangeActiveDepthMetric: setDepthMetric,
     depthMetricMinIndex: depthMetricClampedMinIndex,
     depthMetricMaxIndex,
     onChangeDepthMetricRange: handleChangeDepthMetricRange,
@@ -283,14 +211,8 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     onChangeTopPickDepth: setTopPickDepth,
     onChangeTopPickCount: setTopPickCount,
     avgChangeRateUseSimple,
-    stockLabelModeIndex: selectedStockLabelModeIndex,
-    stockLabelEnabled,
-    onToggleStockLabel: () => setStockLabelEnabled(prev => !prev),
-    onChangeStockLabelModeIndex: setStockLabelModeIndex,
     decimalPlacesIndex,
     onChangeDecimalPlacesIndex: setDecimalPlacesIndex,
-    stockPopupOnHover,
-    onChangeStockPopupOnHover: setStockPopupOnHover,
     tiers: valueTiers,
     tierRangeMinIndex: tierRangeMinIndex === -1 ? 0 : tierRangeMinIndex,
     tierRangeMaxIndex: tierRangeMaxIndex === -1 ? Math.max(valueTiers.length - 1, 0) : tierRangeMaxIndex,
@@ -318,23 +240,18 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
         // 기본값으로 불러올 때는 켜진 번호와 상관없이 1번 범위다.
         tierRangeMinValue: valueTiers[firstTierRange.minIndex]?.thresholdValue ?? 0,
         tierRangeMaxValue: valueTiers[firstTierRange.maxIndex + 1]?.thresholdValue ?? null,
-        sectorFilterEnabled: sectorFilterEnabled,
         sectorLevelEnabled: sectorLevelEnabled,
         selectedMaxDepth: selectedMaxDepth,
-        activeDepthMetric: storedDepthMetric,
-        depthMetricEnabled: depthMetricEnabled,
         depthMetricMinIndex: depthMetricMinIndex,
         depthMetricMaxIndex: depthMetricMaxIndex,
         boxSizeMarketCapRatio: boxSizeMarketCapRatio,
-        stockLabelModeIndex: stockLabelModeIndex,
-        stockLabelEnabled: stockLabelEnabled,
         decimalPlacesIndex: decimalPlacesIndex,
         strongIndustryColor: strongIndustryColor,
         topPickDepth: topPickDepth,
         topPickCount: topPickCount,
         topPickEnabled: topPickEnabled,
       },
-      excludedSectors: exclusionStore.snapshotExcludedSectors,
+      excludedSectors: [],
     },
     colorEditorPanelProps,
     // 지도 페이지가 히트맵을 실제로 그리는 데 직접 필요한 값들.
@@ -377,7 +294,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     isMarketValueTierRangeReady,
     rootNodes,
     filteredRootNodes,
-    stockChangeSection: stockChange.section,
+    stockChange,
     availableMaxDepth,
     // 선택한 업종 단계는 KRX와 MARKETRY 분류에 동일하게 적용한다.
     maxDepth,
@@ -397,13 +314,9 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     onChangeAvgChangeRateUseSimple: setAvgChangeRateUseSimple,
     excludedMarketValueTiers,
     boxLabelMinAreaPercent,
-    stockLabelMode,
     decimalPlaces,
-    stockPopupOnHover,
-    setStockPopupOnHover,
     colorScale,
-    sectorExclusion,
-    excludedSectorNames: exclusionStore.names,
+    suspendedStockCount: data?.suspendedStockCount ?? 0,
     // 화면별 설정(그래프 페이지 등)도 지금 분류 기준으로 따로 저장하도록 내보낸다.
     settingsProfile,
   }

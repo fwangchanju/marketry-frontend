@@ -106,7 +106,7 @@ export interface MobileMarketData {
   isDailyBasis: boolean
   colors: Pick<MarketColors, 'colorScale' | 'strongIndustryColor'>
   // 종목 지도로 스와이프할 때 따라올 미리보기. 박스 크기는 이 화면이 넣는다.
-  mapPreview: Omit<ComponentProps<typeof Heatmap>, 'boxSizeMarketCapRatio' | 'heightClassName' | 'onSelectSector' | 'onExcludeSector' | 'selfSectorName' | 'depth' | 'zoomOutRequestDepth' | 'onZoomOutComplete' | 'canExclude' | 'stockPopupOnHover'>
+  mapPreview: Omit<ComponentProps<typeof Heatmap>, 'boxSizeMarketCapRatio' | 'heightClassName' | 'onSelectSector' | 'selfSectorName' | 'depth' | 'zoomOutRequestDepth' | 'onZoomOutComplete' | 'canExclude' | 'stockPopupOnHover'>
   routes: { map: string }
   menu: ReturnType<typeof marketMenu>
   routeMarket: RouteMarket
@@ -175,7 +175,7 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
     const parent = mid ?? major
     if (!parent && graphDepth > 1 && selectableDepth > 1) {
       const effectiveGraphDepth = Math.min(graphDepth, selectableDepth)
-      return collectAtDepth(filteredNodes, effectiveGraphDepth, new Set<number>(), new Set<string>(), effectiveGraphDepth < 3)
+      return collectAtDepth(filteredNodes, effectiveGraphDepth, new Set<string>(), effectiveGraphDepth < 3)
         .map(({ node, pathKey }) => toMobileSectorItem(node as FilteredHeatmapSectorNode, pathKey, summaryOf(pathKey)))
         .filter((item): item is MobileSectorItem => item !== null)
     }
@@ -372,7 +372,7 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
               <MobileMapHeatmapFrame
                 path={[]}
                 marketLabel={marketLabel}
-                heatmapProps={{ ...mapPreview, groups: isGroupView ? toGroupViewGroups(mapPreview.groups) : mapPreview.groups, groupView: isGroupView, selfSectorName: null, depth: 0, onSelectSector: () => {}, onExcludeSector: () => {}, heightClassName: 'min-h-0 flex-1', boxSizeMarketCapRatio, canExclude: false, stockPopupOnHover: false, zoomOutRequestDepth: null, onZoomOutComplete: () => {} }}
+                heatmapProps={{ ...mapPreview, groups: isGroupView ? toGroupViewGroups(mapPreview.groups) : mapPreview.groups, groupView: isGroupView, selfSectorName: null, depth: 0, onSelectSector: () => {}, heightClassName: 'min-h-0 flex-1', boxSizeMarketCapRatio, zoomOutRequestDepth: null, onZoomOutComplete: () => {} }}
               />
             </div>
           </div>

@@ -18,7 +18,7 @@ interface ItemNode {
   children: ItemNode[]
 }
 
-// 그룹의 종목 + 모든 하위 그룹의 종목 — 원본 그룹이면 하위 그룹이 isExcluded여도 포함한다.
+// 그룹의 종목 + 모든 하위 그룹의 종목.
 export function collectItems(node: ItemNode): HeatmapItem[] {
   const items = [...node.items]
   for (const child of node.children) items.push(...collectItems(child))
@@ -41,17 +41,19 @@ export function averageOfItems(items: readonly HeatmapItem[]): SectorAverage {
   }
 }
 
-// 제외한 하위 그룹과 시가총액 구간을 뺀, 화면에 보이는 종목.
-export function visibleItems(node: HeatmapSectorNode, excludedSectorIds: ReadonlySet<number>, excludedTiers: Set<string>): HeatmapItem[] {
-  return [
-    ...node.items.filter(item => !isMarketValueExcluded(item, excludedTiers)),
-    ...node.children.filter(child => !excludedSectorIds.has(child.sectorId)).flatMap(child => visibleItems(child, excludedSectorIds, excludedTiers)),
-  ]
+// 시가총액 구간을 뺀, 화면에 보이는 종목.
+export function visibleItems(node: HeatmapSectorNode, excludedTiers: Set<string>): HeatmapItem[] {
+  return collectItems(node).filter(item => !isMarketValueExcluded(item, excludedTiers))
+}
+
+// 시가총액 범위를 거친 뒤 화면에 남는 종목 수(설정창의 "n/m종목"에 쓴다).
+export function countVisibleItems(nodes: HeatmapSectorNode[], excludedTiers: Set<string>): number {
+  return nodes.reduce((sum, node) => sum + visibleItems(node, excludedTiers).filter(item => item.totalMarketValue > 0).length, 0)
 }
 
 // 섹터(하위 전체 포함)의 등락률 평균 — 백엔드 집계(SectorTierAggregationService.collectItems)와 같은 규칙으로
 // 계산한다. 거르는 건 marketValueTier가 excludedTierLabels에 있는
-// 것 하나뿐이다 — 하위 제외 섹터도, 시가총액 0인 종목도 전부 더한다. 지도 헤더·업종 톱픽·섹터
+// 것 하나뿐이다 — 시가총액 0인 종목도 전부 더한다. 지도 헤더·업종 톱픽·섹터
 // 그래프·텔레그램 캡션이 전부 이 값을 봐야 화면 숫자가 일치한다. 반드시 필터 전 원본 노드에 적용해야
 // 한다 — 필터로 거른 뒤의 items/children으로 새로 만든 노드에 적용하면 이 규칙이 깨진다.
 export function computeSectorAverage(
@@ -71,7 +73,7 @@ export interface SectorSummary {
   advancers: number
   decliners: number
   unchanged: number
-  // 위 숫자를 만든 종목들(제외한 하위 업종의 종목도 포함, 시총 구간 제외만 뺀 것)
+  // 위 숫자를 만든 종목들(시총 구간 제외만 뺀 것)
   items: HeatmapItem[]
 }
 

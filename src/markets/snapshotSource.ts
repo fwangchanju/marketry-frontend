@@ -45,7 +45,7 @@ export interface SnapshotSource {
   // 애프터마켓 등락률 기준(종가·합산·별도, 미국). 고를 수 없는 시장이나 시간대면 visible이 false다. 그날 종가가 아직 없으면 종가·별도가 lockedChoices에 들어간다.
   basis: { choice: ChangeRateChoice; visible: boolean; lockedChoices: readonly ChangeRateChoice[]; onChange: (choice: ChangeRateChoice) => void; isCloseView: boolean }
   tabStorageName: string
-  // 종목 구성 탭의 시가총액 범위(지도·그래프와 같은 저장 값)와 금액 단위.
+  // 종목 탭의 시가총액 범위(지도·그래프와 같은 저장 값)와 금액 단위.
   settingPrefix: string
   currencyUnit: CurrencyUnit
   // 설정창의 "n/m종목"의 m.

@@ -11,8 +11,8 @@ import PcPageShell from '@/components/PcPageShell'
 import ScrollArea from '@/components/ScrollArea'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import { SettingsGraphDepthSection } from '@/components/settings/GraphSections'
-import { SettingsExcludeSection, SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
-import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
+import { SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
+import { PAGE_TABS } from '@/components/settings/settingsSections'
 import Toolbar from '@/components/Toolbar'
 import ToolbarChip from '@/components/ToolbarChip'
 import ToolbarModeText from '@/components/ToolbarModeText'
@@ -41,8 +41,6 @@ let lastDirection: RateDirection = 'up'
 // 그룹 세 줄과 휴장 글자의 크기.
 const GROUP_TEXT_CLASS = 'text-[14px] @max-[185px]:text-[13px] @max-[135px]:text-[12px]'
 
-const SECTION_ORDER: SettingsPanelSectionId[] = ['sheet', 'composition']
-
 // 화면에 0.0%로 적히는 값은 부호와 색도 0으로 본다.
 const roundRate = (value: number) => Number(value.toFixed(1)) || 0
 const rateText = (value: number) => `${roundRate(value) > 0 ? '+' : ''}${roundRate(value).toFixed(1)}%`
@@ -68,7 +66,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
   source: CalendarSource
 }) {
   const { days, liveDate, state, colors, filters, isComplete } = source
-  const { valueRange, sectorExclusion } = filters
+  const { valueRange, suspendedStockCount } = filters
   const { colorScale } = colors
   const [pick, setPick] = useState<GroupPick | null>(null)
   // 같은 곳에서 같은 그룹을 다시 누르면 풀린다. 달력에서 고른 그룹을 순위에서 누르면 모든 날 보기로 바뀐다.
@@ -127,13 +125,14 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
     <PcPageShell
       screenshot={{ captureReady: isComplete }}
       panel={panelState => (
-        <SettingsPanel pageLabel="Calendar" stockCountLabel={source.stockCountLabel} stockCountHint={stockCountHintOf(market)} sheetTabLabel="달력" sheetTabIcon="calendar" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
-          <SettingsPanelGroup section="sheet">
-            <SettingsGraphDepthSection depth={depth} onChange={selectDepth} selectableDepth={3} draftKey={CALENDAR_DEPTH_KEY} description="달력에 적을 단계 하나 선택" />
-          </SettingsPanelGroup>
+        <SettingsPanel pageLabel="Calendar" stockCountLabel={source.stockCountLabel} stockCountHint={stockCountHintOf(market, suspendedStockCount)} showPreferenceActions={false} tabs={PAGE_TABS.calendar} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
           <SettingsPanelGroup section="composition">
-            <SettingsMarketValueSection tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} slot={valueRange.slot} onChangeSlot={valueRange.setSlot} countLabel={valueRange.countLabel} showDivider={false} currencyUnit={source.currencyUnit} />
-            <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
+            <SettingsMarketValueSection tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} slot={valueRange.slot} onChangeSlot={valueRange.setSlot} countLabel={valueRange.countLabel} showDivider={false} />
+          </SettingsPanelGroup>
+          <SettingsPanelGroup section="industry">
+            <div className="settings-plain-content">
+              <SettingsGraphDepthSection depth={depth} onChange={selectDepth} selectableDepth={3} draftKey={CALENDAR_DEPTH_KEY} description="달력에 적을 단계 하나 선택" />
+            </div>
           </SettingsPanelGroup>
         </SettingsPanel>
       )}

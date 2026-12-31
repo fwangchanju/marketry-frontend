@@ -14,7 +14,7 @@ import { groupRatesByDepth, ratesOnlyTree } from '@/utils/leadingGroups'
 import { monthCloseTrees } from '@/utils/monthCloseTrees'
 import { queued } from '@/utils/requestQueue'
 import { collectItems } from '@/utils/sectorAverage'
-import { countVisibleItems } from '@/utils/sectorExclusion'
+import { countVisibleItems } from '@/utils/sectorAverage'
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
 import { getKstDate } from '@/utils/tradingWindow'
 
@@ -31,7 +31,6 @@ const combineTrees = (results: UseQueryResult<HeatmapSectorNode[]>[]) => ({
 export function useKoreaCalendar(month: string | null): CalendarSource {
   const settings = useKoreaSettings({ compare: true })
   const { settingsModalProps, avgChangeRateUseSimple, excludedMarketValueTiers, isMarketValueTierRangeReady, colors } = settings
-  const { excludedIds } = settings.sectorExclusion
   const session = useTradingSession()
   const live = useHeatmap('ALL_STOCK', 'MARKETRY', false)
   const summary = useMarketSummary()
@@ -65,11 +64,11 @@ export function useKoreaCalendar(month: string | null): CalendarSource {
   })
   const closeTrees = useMemo(() => pastDays.map(({ snapshotTime }, index) => monthCloses.data?.get(snapshotTime) ?? closes.trees[index]), [pastDays, monthCloses.data, closes.trees])
   const closeGroups = useMemo(
-    () => closeTrees.map(tree => (tree && isSettingsReady ? groupRatesByDepth(tree, excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple) : null)),
-    [closeTrees, isSettingsReady, excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple],
+    () => closeTrees.map(tree => (tree && isSettingsReady ? groupRatesByDepth(tree, excludedMarketValueTiers, avgChangeRateUseSimple) : null)),
+    [closeTrees, isSettingsReady, excludedMarketValueTiers, avgChangeRateUseSimple],
   )
 
-  const liveGroups = useMemo(() => groupRatesByDepth(live.data?.items ?? [], excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple), [live.data, excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple])
+  const liveGroups = useMemo(() => groupRatesByDepth(live.data?.items ?? [], excludedMarketValueTiers, avgChangeRateUseSimple), [live.data, excludedMarketValueTiers, avgChangeRateUseSimple])
   const overviews = summary.data?.marketOverviews
   // 오늘 지수는 종가 기록이 들어오기 전까지 지금 값이다.
   const indexRate = (market: 'KOSPI' | 'KOSDAQ', date: string) =>
@@ -89,9 +88,9 @@ export function useKoreaCalendar(month: string | null): CalendarSource {
   const liveTree = live.data?.items
   // 분모에는 정지로 지도에서 뺀 종목도 더해 GRAPH와 맞춘다.
   const stockCountLabel = useMemo(() => formatStockCountLabel(
-    countVisibleItems(liveTree ?? [], excludedIds, excludedMarketValueTiers),
+    countVisibleItems(liveTree ?? [], excludedMarketValueTiers),
     (liveTree ?? []).reduce((sum, node) => sum + collectItems(node).length, 0) + (live.data?.suspendedStockCount ?? 0),
-  ), [liveTree, live.data?.suspendedStockCount, excludedIds, excludedMarketValueTiers])
+  ), [liveTree, live.data?.suspendedStockCount, excludedMarketValueTiers])
 
   const queries = [live, closeDays, indexHistory, monthCloses]
   const isError = settings.isError || closes.isError || queries.some(query => query.isError)
@@ -105,7 +104,7 @@ export function useKoreaCalendar(month: string | null): CalendarSource {
     colors,
     filters: {
       valueRange: { tiers: settingsModalProps.tiers, slot: settingsModalProps.tierRangeSlot, setSlot: settingsModalProps.onChangeTierRangeSlot, minIndex: settingsModalProps.tierRangeMinIndex, maxIndex: settingsModalProps.tierRangeMaxIndex, setRange: settingsModalProps.onChangeTierRange, excluded: excludedMarketValueTiers },
-      sectorExclusion: settings.sectorExclusion,
+      suspendedStockCount: live.data?.suspendedStockCount ?? 0,
     },
     currencyUnit: '원',
     useSimpleAverage: avgChangeRateUseSimple,

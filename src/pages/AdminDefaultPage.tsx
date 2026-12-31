@@ -6,7 +6,7 @@ import { MainLoadError } from '@/components/LoadState'
 import AdminPageFrame from '@/components/AdminPageFrame'
 import PageMainFrame from '@/components/PageMainFrame'
 import { InfoPageHeading } from '@/components/InfoDocument'
-import TelegramImageSettings, { CommonDefaultSettings, type CommonDefaultValues, type DefaultModeProfile } from '@/components/TelegramImageSettings'
+import TelegramImageSettings, { type DefaultModeProfile } from '@/components/TelegramImageSettings'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
 import { useMarketValueTiers } from '@/hooks/useMarketValueTiers'
@@ -16,7 +16,7 @@ import { useDefaultPreferences, type DefaultProfiles } from '@/hooks/useDefaultP
 import { useUserPreferences } from '@/hooks/useUserPreferences'
 import { useDefaultTagRows } from '@/hooks/useDefaultTagRows'
 import { TAG_MARKETS } from '@/utils/defaultTagRows'
-import { STOCK_CHART_TRIGGER_KEY, STOCK_POPUP_ON_HOVER_KEY, profileDefaultForSettingKey, readSavedSetting } from '@/utils/settingsSchema'
+import { profileDefaultForSettingKey, readSavedSetting } from '@/utils/settingsSchema'
 import { SNAPSHOT_STOCK_COUNT_DEFAULT, snapshotCountRange } from '@/utils/snapshotMarketValue'
 import { isAdminSession } from '@/utils/adminAccess'
 import { appAlert, appConfirm } from '@/utils/appDialogBus'
@@ -24,7 +24,6 @@ import { settingDefaultsFor } from '@/utils/settingDefaults'
 import { defaultExcludedTierLabels } from '@/utils/marketValueTier'
 import type { MarketValueTierItem } from '@/types/api'
 
-type DefaultProfile = DefaultModeProfile | 'common'
 type LoadState = 'idle' | 'loading' | 'ready' | 'error'
 const MODE_PROFILES: DefaultModeProfile[] = ['marketry', 'exchange', 'mine']
 const PROFILE_LABELS = { marketry: 'MARKETRY', exchange: '거래소', mine: '내 기준' } as const
@@ -32,7 +31,6 @@ const PROFILE_LABELS = { marketry: 'MARKETRY', exchange: '거래소', mine: '내
 const EXCHANGE_SOURCES = [['KR', '한국거래소'], ['JP', '야후파이낸스'], ['TW', '대만거래소'], ['US', '야후파이낸스']] as const
 // 한국이 아닌 국가의 종목 범위 — 금액이 아니라 종목 수로 저장한다(snapshotCountRange).
 const OTHER_TIER_MARKETS = ['japan', 'taiwan', 'usa'] as const
-const COMMON_CODE_DEFAULTS: CommonDefaultValues = { stockPopupOnHover: false, stockChartTrigger: 'rightClick' }
 
 type ProfileSnapshot = {
   values: TelegramImageValues
@@ -104,16 +102,7 @@ function profilePayload(snapshot: ProfileSnapshot, profile: DefaultModeProfile) 
     colorCustomOn: snapshot.colorCustomOn,
   }
   for (const [key, value] of Object.entries(preferences)) {
-    if (key !== 'tierRangeMinValue' && key !== 'tierRangeMaxValue') {
-      const setting = key
-      if (setting === 'activeDepthMetric' && Array.isArray(value)) {
-        result[setting] = value[0] === 0 && value[1] === 1
-          ? 'simpleAvgChangeRate'
-          : ['weightedAvgChangeRate', 'simpleAvgChangeRate', 'upDownCount', 'marketValue'][Number(value[0])] ?? 'simpleAvgChangeRate'
-      } else {
-        result[setting] = value
-      }
-    }
+    if (key !== 'tierRangeMinValue' && key !== 'tierRangeMaxValue') result[key] = value
   }
   // 제외 그룹의 기본값은 "없음"이다. 빈 목록을 보내지 않으면 텔레그램 지도가 분류의 제외 표시를 대신 쓴다. 내 기준은 자기 분류에 둔다.
   if (profile === 'marketry') result.excludedSectorKeys = []
@@ -142,16 +131,11 @@ function savedView(profileSettings: Record<string, unknown> | undefined, profile
   const preferences: Record<string, unknown> = {
     tierRangeMinValue: defaultMin,
     tierRangeMaxValue: defaultMax,
-    sectorFilterEnabled: codeDefaults.sectorFilterEnabled,
     sectorLevelEnabled: codeDefaults.sectorLevelEnabled,
     selectedMaxDepth: codeDefaults.maxDepth,
-    activeDepthMetric: codeDefaults.depthMetric,
-    depthMetricEnabled: true,
     depthMetricMinIndex: codeDefaults.depthMetricMinIndex,
     depthMetricMaxIndex: codeDefaults.depthMetricMaxIndex,
     boxSizeMarketCapRatio: codeDefaults.boxSizeMarketCapRatio,
-    stockLabelModeIndex: codeDefaults.stockLabelModeIndex,
-    stockLabelEnabled: codeDefaults.stockLabelModeIndex !== 0,
     decimalPlacesIndex: codeDefaults.decimalPlacesIndex,
     strongIndustryColor: codeDefaults.strongIndustryColor,
     topPickDepth: codeDefaults.topPickDepth,
@@ -183,12 +167,9 @@ export default function AdminDefaultPage() {
   const { data: tiers = [] } = useMarketValueTiers()
   const queryClient = useQueryClient()
   const [snapshots, setSnapshots] = useState<Record<DefaultModeProfile, ProfileSnapshot | null>>({ marketry: null, exchange: null, mine: null })
-  const [commonCurrent, setCommonCurrent] = useState<CommonDefaultValues | null>(null)
   const [loadVersions, setLoadVersions] = useState<Record<DefaultModeProfile, number>>({ marketry: 0, exchange: 0, mine: 0 })
-  const [loadStates, setLoadStates] = useState<Record<DefaultProfile, LoadState>>({ marketry: 'idle', exchange: 'idle', mine: 'idle', common: 'idle' })
-  const [savedSnapshots, setSavedSnapshots] = useState<Record<DefaultProfile, string | null>>({ marketry: null, exchange: null, mine: null, common: null })
-  const account = useUserPreferences()
-  const publicDefaults = useDefaultPreferences(isAdmin)
+  const [loadStates, setLoadStates] = useState<Record<DefaultModeProfile, LoadState>>({ marketry: 'idle', exchange: 'idle', mine: 'idle' })
+  const [savedSnapshots, setSavedSnapshots] = useState<Record<DefaultModeProfile, string | null>>({ marketry: null, exchange: null, mine: null })
   const updateSnapshot = useCallback((profile: DefaultModeProfile, snapshot: ProfileSnapshot | null) => {
     setSnapshots(previous => {
       if (JSON.stringify(previous[profile]) === JSON.stringify(snapshot)) return previous
@@ -208,7 +189,7 @@ export default function AdminDefaultPage() {
   const marketryTags = useDefaultTagRows('marketry', defaults.data?.marketry, loadStates.marketry === 'ready')
   const exchangeTags = useDefaultTagRows('exchange', defaults.data?.exchange, loadStates.exchange === 'ready')
   const save = useMutation({
-    mutationFn: ({ value }: { value: DefaultProfiles; profile: DefaultProfile; snapshot: string }) => saveAdminDefaults(value),
+    mutationFn: ({ value }: { value: DefaultProfiles; profile: DefaultModeProfile; snapshot: string }) => saveAdminDefaults(value),
     onSuccess: (result, variables) => {
       queryClient.setQueryData(['admin-default-preferences'], result)
       queryClient.setQueryData(['default-preferences'], result)
@@ -217,38 +198,15 @@ export default function AdminDefaultPage() {
     },
     onError: () => void appAlert('기본값을 저장하지 못했습니다.', { title: '저장 실패' }),
   })
-  // 공통 설정의 설정값 칸 — 저장된 공통 기본값, 없으면 코드의 처음 값.
-  const savedCommon: CommonDefaultValues = { ...COMMON_CODE_DEFAULTS, ...(defaults.data?.common as Partial<CommonDefaultValues> | undefined) }
-  // 공통 설정은 화면이 쓰는 순서(계정 저장값 → 공통 기본값 → 처음 값)대로 지금 계정 값을 읽는다.
-  const readCommon = (): CommonDefaultValues | null => {
-    if (!account.isLoaded || !publicDefaults.isFetched) return null
-    const value = <T,>(key: string, initial: T): T => {
-      const saved = readSavedSetting(key, account.data)
-      return saved.found ? saved.value as T : profileDefaultForSettingKey(publicDefaults.data, key, initial).value
-    }
-    return { stockPopupOnHover: value(STOCK_POPUP_ON_HOVER_KEY, COMMON_CODE_DEFAULTS.stockPopupOnHover), stockChartTrigger: value(STOCK_CHART_TRIGGER_KEY, COMMON_CODE_DEFAULTS.stockChartTrigger) }
-  }
-  const handleLoad = (profile: DefaultProfile) => {
+  const handleLoad = (profile: DefaultModeProfile) => {
     setSavedSnapshots(previous => ({ ...previous, [profile]: null }))
-    if (profile === 'common') {
-      const current = readCommon()
-      setCommonCurrent(current)
-      setLoadStates(previous => ({ ...previous, common: current ? 'ready' : 'error' }))
-      return
-    }
     setSnapshots(previous => ({ ...previous, [profile]: null }))
     setLoadStates(previous => ({ ...previous, [profile]: 'loading' }))
     setLoadVersions(previous => ({ ...previous, [profile]: previous[profile] + 1 }))
   }
-  const handleSave = async (profile: DefaultProfile) => {
+  const handleSave = async (profile: DefaultModeProfile) => {
     if (!defaults.data || save.isPending) return
-    const label = profile === 'common' ? '공통 설정' : PROFILE_LABELS[profile]
-    if (profile === 'common') {
-      if (!commonCurrent) return
-      if (!await appConfirm(`[${label}] 설정을 기본값으로 저장하시겠습니까?`, { title: '기본값 저장' })) return
-      save.mutate({ value: { ...defaults.data, common: { ...commonCurrent } }, profile, snapshot: JSON.stringify(commonCurrent) })
-      return
-    }
+    const label = PROFILE_LABELS[profile]
     const snapshot = snapshots[profile]
     if (!snapshot) return
     if (!await appConfirm(`[${label}] 설정을 기본값으로 저장하시겠습니까?`, { title: '기본값 저장' })) return
@@ -265,7 +223,7 @@ export default function AdminDefaultPage() {
     }
     save.mutate({ value: next, profile, snapshot: JSON.stringify(snapshot) })
   }
-  const isSavedNow = (profile: DefaultProfile) => savedSnapshots[profile] !== null && savedSnapshots[profile] === JSON.stringify(profile === 'common' ? commonCurrent : snapshots[profile])
+  const isSavedNow = (profile: DefaultModeProfile) => savedSnapshots[profile] !== null && savedSnapshots[profile] === JSON.stringify(snapshots[profile])
 
   return (
     <AdminPageFrame
@@ -281,7 +239,6 @@ export default function AdminDefaultPage() {
           {/* MODE 1은 첫 칸 위 여백(pt-7)만큼 남겨 맨 위에서 멈춘다. 공통 16px이면 맨 위에서 눌러도 12px 내려갔다. MODE 2·3은 앞 칸 구분선이 보이지 않게 공통 16px 그대로 둔다. */}
           {/* 머리의 MODE 1~3 버튼이 이 자리로 바로 내려간다(2026-12-13 사용자 요청, 배너 페이지 머리 버튼 모양). */}
           {MODE_PROFILES.map((profile, index) => <TelegramImageSettings key={profile} id={`default-mode-${index + 1}`} number={String(index + 1)} title={`MODE ${index + 1}`} profileLabel={PROFILE_LABELS[profile]} sources={profile === 'exchange' ? EXCHANGE_SOURCES : undefined} tagRows={profile === 'marketry' ? marketryTags.rows : profile === 'exchange' ? exchangeTags.rows : undefined} saved={savedView(defaults.data?.[profile], profile, tiers, profile === 'mine' ? defaults.data?.marketry : undefined)} current={snapshots[profile]?.values ?? null} loadState={loadStates[profile]} isSaved={isSavedNow(profile)} onLoad={() => handleLoad(profile)} onSave={() => void handleSave(profile)} />)}
-          <CommonDefaultSettings number="4" saved={savedCommon} current={commonCurrent} loadState={loadStates.common} isSaved={isSavedNow('common')} onLoad={() => handleLoad('common')} onSave={() => void handleSave('common')} />
         </article>}
       </PageMainFrame>
       {MODE_PROFILES.map(profile => loadVersions[profile] > 0 && <ProfileReader key={`${profile}-${loadVersions[profile]}`} profile={profile} onSnapshot={updateSnapshot} />)}

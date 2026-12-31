@@ -1,5 +1,3 @@
-import type { StockChartTrigger } from '@/hooks/useStockChart'
-import SettingsSegmentedControl from '@/components/SettingsSegmentedControl'
 import { useContext, useEffect, useState } from 'react'
 import { HINT_BUBBLE_CLASS } from '@/components/hintBubbleStyle'
 import { hexToHsl, type ColorScaleConfig } from '@/utils/heatmapColorScale'
@@ -7,78 +5,11 @@ import HeatmapColorThresholdEditorPanel, { type ColorThresholdEditorProps } from
 import { CheckIcon, RefreshIcon } from '@/components/icons/AppIcons'
 import { ACCENT_PALETTE } from '@/utils/accentPalette'
 import { appConfirm } from '@/utils/appDialogBus'
-import { SettingNotSavedMark, SettingHelpBubble, SettingDescription, SettingItem, SettingTitle } from '@/components/settings/SettingItemParts'
+import { SettingHelpBubble, SettingDescription, SettingTitle } from '@/components/settings/SettingItemParts'
 import { SettingsFeedbackContext } from '@/components/settings/settingsContexts'
 import { BlockedClickHint } from '@/components/settings/CursorHintBubble'
 import { ToggleSwitch } from '@/components/settings/ToggleSwitch'
 import { settingNumber } from '@/components/settings/settingsSections'
-
-// 공통 설정 탭의 "종목 이동" — 지도에서 종목 박스를 끌어 다른 업종에 놓으면 화면에서만 옮겨 그린다(서버·브라우저에 저장하지 않고, 다른 페이지로 가거나 새로고침하면 원래대로).
-export function SettingsStockMoveSection({
-  enabled,
-  onChange,
-}: {
-  enabled: boolean
-  onChange: (enabled: boolean) => void
-}) {
-  return (
-    <SettingItem
-      title="종목 이동"
-      titleMark={<><SettingNotSavedMark /><SettingHelpBubble label="종목 이동" description={"종목을 끌어 다른 그룹에 놓으면\n화면에서만 옮겨 보입니다.\n저장되지 않으며 다른 페이지로\n가면 원래대로 돌아갑니다."} /></>}
-      description="종목을 끌어 다른 그룹으로 이동"
-    >
-      <SettingsSegmentedControl label="종목 이동" options={[{ value: false, label: '끄기' }, { value: true, label: '켜기' }]} value={enabled} onChange={onChange} />
-    </SettingItem>
-  )
-}
-
-export function SettingsStockPopupSection({
-  stockPopupOnHover,
-  onChangeStockPopupOnHover,
-}: {
-  stockPopupOnHover: boolean
-  onChangeStockPopupOnHover: (onHover: boolean) => void
-}) {
-  return (
-    <SettingItem
-      title="종목 정보"
-      titleMark={<SettingHelpBubble label="종목 정보" description={"그룹 정보는 우클릭으로만\n열 수 있습니다."} />}
-      description="종목 정보를 여는 방식"
-    >
-      <SettingsSegmentedControl label="종목 정보 여는 방식" options={[{ value: false, label: '우클릭' }, { value: true, label: '마우스 올리기' }]} value={stockPopupOnHover} onChange={onChangeStockPopupOnHover} />
-    </SettingItem>
-  )
-}
-
-const STOCK_CHART_TRIGGER_OPTIONS: { label: string; value: StockChartTrigger }[] = [
-  { label: '우클릭', value: 'rightClick' },
-  { label: '원 클릭', value: 'click' },
-  { label: '더블 클릭', value: 'doubleClick' },
-]
-
-export function SettingsStockChartSection({
-  trigger,
-  onChangeTrigger,
-  rightClickDisabled,
-}: {
-  trigger: StockChartTrigger
-  onChangeTrigger: (trigger: StockChartTrigger) => void
-  // 종목 정보가 마우스 올리기이면 우클릭 팝업이 없어서 우클릭으로는 차트를 열 수 없다.
-  rightClickDisabled: boolean
-}) {
-  const options = STOCK_CHART_TRIGGER_OPTIONS.map(option => (rightClickDisabled && option.value === 'rightClick'
-    ? { ...option, disabled: true, hint: '종목 정보가 마우스 올리기일 때는 고를 수 없습니다' }
-    : option))
-  return (
-    <SettingItem
-      title="종목 차트"
-      titleMark={<SettingHelpBubble label="종목 차트" description={"우클릭은 팝업의 차트 아이콘을 눌러 엽니다.\n원 클릭·더블 클릭은 종목 박스에서\n바로 엽니다. 종목 이동이 켜져 있으면\n원 클릭·더블 클릭으로 열리지 않습니다.\n종목 정보가 마우스 올리기이면\n우클릭은 고를 수 없습니다."} />}
-      description="종목 차트를 여는 방식"
-    >
-      <SettingsSegmentedControl label="종목 차트 여는 방식" options={options} value={trigger} onChange={onChangeTrigger} />
-    </SettingItem>
-  )
-}
 
 const COLOR_OFF_NOTICE_MS = 2000
 
