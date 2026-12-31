@@ -611,9 +611,9 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
         <div className="flex items-center gap-4">
           <div className="flex shrink-0 items-baseline gap-1.5 text-base">
             <span className="mr-1 font-bold text-ui-white">{stockName}</span>
-            <span className={`font-bold ${changeClass(latestRate)}`}>{priceText(market, latest.close)}</span>
+            <span className={`font-medium ${changeClass(latestRate)}`}>{priceText(market, latest.close)}</span>
             {latestRate !== null && (
-              <span className={`font-semibold ${changeClass(latestRate)}`}>
+              <span className={`font-medium ${changeClass(latestRate)}`}>
                 {latestRate > 0 ? '▲' : latestRate < 0 ? '▼' : ''}{axisPriceText(market, Math.abs(latestDiff))} ({latestRate > 0 ? '+' : ''}{latestRate.toFixed(2)}%)
               </span>
             )}
@@ -627,7 +627,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
                 type="button"
                 aria-pressed={interval === option.value}
                 onClick={() => setInterval(option.value)}
-                className={`cursor-pointer rounded-md border-0 px-2.5 py-1 text-xs font-semibold ${interval === option.value ? 'bg-ui-control text-ui-white' : 'bg-transparent text-ui-text hover:bg-ui-panel'}`}
+                className={`cursor-pointer rounded-md border-0 px-2.5 py-1 text-[13px] leading-4 font-semibold ${interval === option.value ? 'bg-ui-control text-ui-white' : 'bg-transparent text-ui-text hover:bg-ui-panel'}`}
               >
                 {option.label}
               </button>
@@ -642,7 +642,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
                 aria-label={`${average.days}일 이동평균선 ${hiddenAverages.includes(average.days) ? '보이기' : '숨기기'}`}
                 data-hint={`${average.days}일선 ${hiddenAverages.includes(average.days) ? '보이기' : '숨기기'}`}
                 onClick={() => setHiddenAverages(hidden => (hidden.includes(average.days) ? hidden.filter(days => days !== average.days) : [...hidden, average.days]))}
-                className={`inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-xs ${hiddenAverages.includes(average.days) ? 'opacity-35' : ''}`}
+                className={`inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-[13px] leading-4 ${hiddenAverages.includes(average.days) ? 'opacity-35' : ''}`}
                 style={{ color: average.color }}
               >
                 <i aria-hidden="true" className="inline-block h-0.5 w-3" style={{ backgroundColor: average.color }} />{average.days}
