@@ -7,7 +7,7 @@ import MonthPicker from '@/components/MonthPicker'
 import PcPageShell from '@/components/PcPageShell'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import { SettingsGraphDepthSection } from '@/components/settings/GraphSections'
-import { SettingsExcludeSection, SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
+import { SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
 import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
 import Toolbar from '@/components/Toolbar'
 import ToolbarChip from '@/components/ToolbarChip'
@@ -42,7 +42,7 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
   source: CalendarSource
 }) {
   const { days, liveDate, state, colors, filters, isComplete } = source
-  const { valueRange, sectorExclusion } = filters
+  const { valueRange, suspendedStockCount } = filters
   const { colorScale } = colors
   const [depth, setDepth] = usePageSetting<number>(CALENDAR_DEPTH_KEY, 1)
   // 눌러서 고정한 그룹들. 아직 누르지 않았으면(null) CALENDAR에서 온 날의 1·2·3위다.
@@ -85,13 +85,12 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
     <PcPageShell
       screenshot={{ captureReady: isComplete }}
       panel={panelState => (
-        <SettingsPanel pageLabel="Trend" stockCountLabel={source.stockCountLabel} stockCountHint={stockCountHintOf(market)} sheetTabLabel="추세" sheetTabIcon="trend" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
+        <SettingsPanel pageLabel="Trend" stockCountLabel={source.stockCountLabel} stockCountHint={stockCountHintOf(market, suspendedStockCount)} sheetTabLabel="추세" sheetTabIcon="trend" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
           <SettingsPanelGroup section="sheet">
             <SettingsGraphDepthSection depth={depth} onChange={selectDepth} selectableDepth={3} draftKey={CALENDAR_DEPTH_KEY} description="그래프에 그릴 단계 하나 선택" />
           </SettingsPanelGroup>
           <SettingsPanelGroup section="composition">
             <SettingsMarketValueSection tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} slot={valueRange.slot} onChangeSlot={valueRange.setSlot} countLabel={valueRange.countLabel} showDivider={false} />
-            <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
           </SettingsPanelGroup>
         </SettingsPanel>
       )}

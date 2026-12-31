@@ -13,7 +13,7 @@ import { INDEX_MARKET_BY_KEY, type RankColumnItem, type RankIndexMarket } from '
 import ScrollArea from '@/components/ScrollArea'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import { SettingsAverageModeSection, SettingsBeforeMinutesSection, SettingsGraphDepthSection } from '@/components/settings/GraphSections'
-import { SettingsExcludeSection, SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
+import { SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
 import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import Toolbar from '@/components/Toolbar'
@@ -71,11 +71,10 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const navigate = useNavigate()
   const openStockChart = useOpenStockChart()
   const { tree, indexBars, state, period, isMineEmpty, features } = market
-  const { valueRange, sectorExclusion } = filters
+  const { valueRange, suspendedStockCount } = filters
   const { depth, selectableDepth, useSimpleAverage, showDelta, beforeNodes, deltaIndexBars, beforeMinutes, toggleDelta } = graph
   const { colorScale, strongIndustryColor, legendSwatches } = colors
   const isRange = period.rangeStart !== null
-  const excludedSectorIds = sectorExclusion.excludedIds as Set<number>
   const excludedTiers = valueRange.excluded
 
   // 선은 전일 종가 대비 등락률이라, 화면 숫자의 기준이 같은 하루 보기에서만 쓴다.
@@ -112,9 +111,9 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
     const nodeByKey = new Map<string, HeatmapSectorNode>()
     // 가장 깊은 단계가 아니면, 하위 분류가 없는 업종도 그 자리에 남긴다.
     const keepShallower = depth < selectableDepth
-    const beforeByPath = new Map(showDelta ? collectAtDepth(beforeNodes, depth, new Set<number>(), new Set<string>(), keepShallower).map(({ node, pathKey }) => [pathKey, node]) : [])
+    const beforeByPath = new Map(showDelta ? collectAtDepth(beforeNodes, depth, new Set<string>(), keepShallower).map(({ node, pathKey }) => [pathKey, node]) : [])
     const entries: RankColumnItem[] = []
-    for (const { node, pathKey } of collectAtDepth(tree, depth, excludedSectorIds, excludedTiers, keepShallower)) {
+    for (const { node, pathKey } of collectAtDepth(tree, depth, excludedTiers, keepShallower)) {
       const now = valueOf(node)
       // 종목이 하나도 없는 업종은 평균이 null이라 뺀다.
       if (now === null) continue
@@ -130,7 +129,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
     const bars: readonly MarketIndexBar[] = showDelta ? deltaIndexBars : indexBars
     for (const bar of bars) if (bar.value !== null) entries.push({ key: bar.key, sectorName: bar.name, value: bar.value, isReference: true })
     return { chart: buildRankChart(entries), nodeByKey }
-  }, [tree, beforeNodes, showDelta, depth, selectableDepth, valueOf, excludedSectorIds, excludedTiers, indexBars, deltaIndexBars])
+  }, [tree, beforeNodes, showDelta, depth, selectableDepth, valueOf, excludedTiers, indexBars, deltaIndexBars])
 
   // 종목 하나의 값 — N분 전 대비를 보는 중이면 그 사이의 변화다. 비교할 값이 없으면 null이다.
   const beforeRates = useMemo(
@@ -143,8 +142,8 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
     return before === undefined ? null : item.changeRate - before
   }, [beforeRates])
   const itemsByKey = useMemo(
-    () => new Map(Array.from(nodeByKey, ([key, node]) => [key, visibleItems(node, excludedSectorIds, excludedTiers)])),
-    [nodeByKey, excludedSectorIds, excludedTiers],
+    () => new Map(Array.from(nodeByKey, ([key, node]) => [key, visibleItems(node, excludedTiers)])),
+    [nodeByKey, excludedTiers],
   )
   // 그룹마다 고른 기준의 첫 종목. 시총은 값이 없는 종목이라도 다음 종목으로 넘기지 않고 비워 둔다(대표종목이 바뀌면 안 된다).
   const leadByKey = useMemo(() => {
@@ -161,7 +160,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
     return leads
   }, [itemsByKey, stockValueOf, leadPick])
   const flow = dayFlow.data?.flow ?? null
-  // 그룹 평균은 막대와 같은 규칙이라 제외한 하위 그룹의 종목도 넣고 시가총액 구간만 뺀다(computeSectorAverage).
+  // 그룹 평균은 막대와 같은 규칙이라 시가총액 구간만 뺀다(computeSectorAverage).
   const seriesOf = useCallback(
     (node: HeatmapSectorNode) => (flow ? groupFlow(collectItems(node).filter(item => !isMarketValueExcluded(item, excludedTiers)), flow, useSimpleAverage) : []),
     [flow, excludedTiers, useSimpleAverage],
@@ -179,7 +178,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const hasDetail = isFlowView && flow !== null && areaWidth >= DETAIL_MIN_WIDTH && shownGroupKeys.length > 0
   const pickedKey = !hasDetail ? null : detailPick && shownGroupKeys.includes(detailPick) ? detailPick : shownGroupKeys[0]
   const pickedNode = pickedKey === null ? undefined : nodeByKey.get(pickedKey)
-  const itemsOf = useCallback((node: HeatmapSectorNode) => visibleItems(node, excludedSectorIds, excludedTiers), [excludedSectorIds, excludedTiers])
+  const itemsOf = useCallback((node: HeatmapSectorNode) => visibleItems(node, excludedTiers), [excludedTiers])
   const stockSeriesOf = useCallback((item: HeatmapItem) => flow?.changeRates[item.stockCode], [flow])
   const openDetailStock = useCallback((item: HeatmapItem) => {
     // 줄 값은 분류 경로 전체다.
@@ -232,10 +231,9 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
       capture={{ id: CAPTURE_ID.SECTOR, isReady: isCaptureReady }}
       screenshot={{ captureReady: isCaptureReady, emptyPreview: isMineEmpty && state.status === 'ready' ? mineGuide : undefined }}
       panel={panelState => (
-        <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} stockCountHint={stockCountHintOf(market.id)} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Graph" sectionOrder={SECTION_ORDER} taxonomyAtBottom {...panelState}>
+        <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} stockCountHint={stockCountHintOf(market.id, suspendedStockCount)} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Graph" sectionOrder={SECTION_ORDER} taxonomyAtBottom {...panelState}>
           <SettingsPanelGroup section="composition">
             <SettingsMarketValueSection tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} slot={valueRange.slot} onChangeSlot={valueRange.setSlot} countLabel={valueRange.countLabel} showDivider={false} />
-            <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
           </SettingsPanelGroup>
           <SettingsPanelGroup section="graph">
             <SettingsGraphDepthSection depth={graph.depth} onChange={graph.setDepth} selectableDepth={selectableDepth} />

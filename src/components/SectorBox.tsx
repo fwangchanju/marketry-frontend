@@ -37,8 +37,6 @@ interface Props {
   weightedAvgDepthRange: [number, number] | null
   simpleAvgDepthRange: [number, number] | null
   upDownCountDepthRange: [number, number] | null
-  // 내 기준 모드가 아닐 때는 섹터 제외 액션 자체를 제공하지 않는다.
-  canExclude: boolean
   // 하위 StockBox까지 그대로 관통해서 전달 — 박스 색칠 설정의 단일 출처.
   colorScale: ColorScaleConfig
   // 하위 StockBox까지 그대로 관통해서 전달 — 종목명/등락률 표시 여부를 가르는 넓이 비중(%) 기준.
@@ -85,7 +83,6 @@ function SectorBox({
   weightedAvgDepthRange,
   simpleAvgDepthRange,
   upDownCountDepthRange,
-  canExclude,
   colorScale,
   labelMinAreaPercent,
   stockLabelMode,
@@ -108,7 +105,7 @@ function SectorBox({
   const isGroupBox = groupView && !sector.isSelf && sector.subSectors.length === 0
   // 팝업이 이 섹터를 대상으로 떠 있는 동안 호버 오버레이를 고정해서 보여준다(index.css의 .is-pinned).
   const isPinned = highlightedKey === sectorKey
-  // 업종 정보는 제외 버튼을 사용할 수 있도록 우클릭으로만 연다.
+  // 업종 정보는 우클릭으로만 연다.
   const openSectorPopup = (target: HTMLElement) => {
     onOpenPopup({
       title: sector.sectorName,
@@ -119,8 +116,7 @@ function SectorBox({
         `그룹 시총: ${toJoEokDecimal(sector.currentMarketValue / 100_000_000)}${currencySuffix(currencyUnit)}`,
       ],
       averageRates: { weighted: sector.weightedAvgChangeRate, simple: sector.simpleAvgChangeRate },
-      // 등락률은 지도 그룹명 옆 숫자와 같은 값이다(제외한 하위 그룹도 넣고 시가총액 구간만 뺀다. 등락 방향을 켜면 남은 종목만). 안내 줄은 2026-12-09 사용자 요청으로 뺐다.
-      excludeSector: canExclude && !isRestGroup ? { id: sector.sectorId, name: sector.sectorName } : undefined,
+      // 등락률은 지도 그룹명 옆 숫자와 같은 값이다(시가총액 구간만 뺀다. 등락 방향을 켜면 남은 종목만). 안내 줄은 2026-12-09 사용자 요청으로 뺐다.
       // 드릴다운으로 들어온 자기 자신(isSelf)은 이미 들어와 있으니 들어가기 아이콘을 두지 않는다.
       enterSector: sector.isSelf || isRestGroup ? undefined : sector.sectorName,
       sectorId: isRestGroup ? undefined : sector.sectorId,
@@ -299,7 +295,6 @@ function SectorBox({
           weightedAvgDepthRange={weightedAvgDepthRange}
           simpleAvgDepthRange={simpleAvgDepthRange}
           upDownCountDepthRange={upDownCountDepthRange}
-          canExclude={canExclude}
           colorScale={colorScale}
           labelMinAreaPercent={labelMinAreaPercent}
           stockLabelMode={stockLabelMode}

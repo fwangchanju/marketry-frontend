@@ -87,8 +87,6 @@ export const JAPAN_MAP_DRAFT_KEY_MAP: Readonly<Record<string, string>> = {
   'heatmap.tierRange2MinValue': `${JAPAN_MAP_SETTING_PREFIX}tierRange2MinValue`,
   'heatmap.tierRange2MaxValue': `${JAPAN_MAP_SETTING_PREFIX}tierRange2MaxValue`,
   'heatmap.tierRangeSlot': `${JAPAN_MAP_SETTING_PREFIX}tierRangeSlot`,
-  'heatmap.sectorFilterEnabled': `${JAPAN_MAP_SETTING_PREFIX}sectorFilterEnabled`,
-  'heatmap.excludedSectorKeys': `${JAPAN_MAP_SETTING_PREFIX}excludedSectorIds`,
 }
 
 // 텔레그램 렌더러가 여는 일본 지도 화면인지. 이때는 이 브라우저의 저장값을 쓰지 않고 관리자가 정한 기본값만 쓴다.

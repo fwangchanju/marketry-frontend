@@ -11,7 +11,7 @@ import PcPageShell from '@/components/PcPageShell'
 import ScrollArea from '@/components/ScrollArea'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import { SettingsGraphDepthSection } from '@/components/settings/GraphSections'
-import { SettingsExcludeSection, SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
+import { SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
 import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
 import Toolbar from '@/components/Toolbar'
 import ToolbarChip from '@/components/ToolbarChip'
@@ -68,7 +68,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
   source: CalendarSource
 }) {
   const { days, liveDate, state, colors, filters, isComplete } = source
-  const { valueRange, sectorExclusion } = filters
+  const { valueRange, suspendedStockCount } = filters
   const { colorScale } = colors
   const [pick, setPick] = useState<GroupPick | null>(null)
   // 같은 곳에서 같은 그룹을 다시 누르면 풀린다. 달력에서 고른 그룹을 순위에서 누르면 모든 날 보기로 바뀐다.
@@ -127,13 +127,12 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
     <PcPageShell
       screenshot={{ captureReady: isComplete }}
       panel={panelState => (
-        <SettingsPanel pageLabel="Calendar" stockCountLabel={source.stockCountLabel} stockCountHint={stockCountHintOf(market)} sheetTabLabel="달력" sheetTabIcon="calendar" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
+        <SettingsPanel pageLabel="Calendar" stockCountLabel={source.stockCountLabel} stockCountHint={stockCountHintOf(market, suspendedStockCount)} sheetTabLabel="달력" sheetTabIcon="calendar" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
           <SettingsPanelGroup section="sheet">
             <SettingsGraphDepthSection depth={depth} onChange={selectDepth} selectableDepth={3} draftKey={CALENDAR_DEPTH_KEY} description="달력에 적을 단계 하나 선택" />
           </SettingsPanelGroup>
           <SettingsPanelGroup section="composition">
             <SettingsMarketValueSection tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} slot={valueRange.slot} onChangeSlot={valueRange.setSlot} countLabel={valueRange.countLabel} showDivider={false} />
-            <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
           </SettingsPanelGroup>
         </SettingsPanel>
       )}

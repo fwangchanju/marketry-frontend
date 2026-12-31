@@ -25,8 +25,6 @@ import type { DepthMetric, StockLabelMode } from '@/utils/heatmapTypes'
 import { useKoreaQuotes } from '@/markets/useKoreaQuotes'
 import { stockChangeKey, useStockChangeFilter } from '@/markets/stockChangeFilter'
 import { isKoreaRegularSnapshot, useKoreaStockIndexRates } from '@/markets/useKoreaStockIndexRates'
-import { useKoreaSectorExclusionStore } from '@/markets/useKoreaSectorExclusionStore'
-import { useSectorExclusion } from '@/hooks/useSectorExclusion'
 import { useTopPickSectorKeys } from '@/hooks/useTopPickSectorKeys'
 
 type StoredDepthMetric = DepthMetric | 'avgChangeRate' | [number, number] | null
@@ -160,8 +158,6 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     excludedMarketValueTiers,
     isTierRangeReady: isMarketValueTierRangeReady,
   } = useMarketValueTierRange(true, settingsProfile)
-  // 섹터 제외를 목록별로 켜고 끄는 게 아니라, 제외 적용 자체를 통째로 켜고 끄는 마스터 스위치.
-  const [sectorFilterEnabled, setSectorFilterEnabled] = usePageSetting(profileKey('heatmap.sectorFilterEnabled'), profileDefaults.sectorFilterEnabled)
   // null = 제한 없음(전체 뎁스 표시). 슬라이더의 실제 상한(availableMaxDepth)은 트리 계산 후에 나온다.
   // 기본값 2(렌더러 스크린샷 기준 화면에 맞춤).
   const [selectedMaxDepth, setMaxDepth] = usePageSetting<number | null>(profileKey('heatmap.selectedMaxDepth'), profileDefaults.maxDepth)
@@ -175,19 +171,6 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // 설정 사이드바 열림 상태. 이 브라우저에 저장해 페이지를 옮기거나 새로고침해도 마지막 상태를 유지한다.
   const [isSettingsOpen, setIsSettingsOpen] = useSettingsPanelOpen()
   const taxonomy: TaxonomyKey = isMarketry ? 'MARKETRY' : isMine ? 'MINE' : nxtOnly ? 'NXT' : 'KRX'
-  const exclusionStore = useKoreaSectorExclusionStore({ data, rootNodes, isMine, isMarketry, isLoggedIn, readOnly: options?.readOnlyTelegramSnapshot ?? false, isTelegramCapture, sectorFilterEnabled })
-  const excludedCountsReady = Boolean(data) && !isError && !isHeatmapLoading && !isWaitingForSession && !isCloseWaiting && isMarketValueTierRangeReady
-  const sectorExclusion = useSectorExclusion({
-    tree: rootNodes,
-    store: exclusionStore,
-    enabled: sectorFilterEnabled,
-    toggle: () => setSectorFilterEnabled(prev => !prev),
-    valueExclusions: excludedMarketValueTiers,
-    countsReady: excludedCountsReady,
-    // 지도·평균에서 항상 빼는 정지 종목 수 — 설정창의 업종 제외 목록에 고정 항목으로 보여 준다.
-    suspendedStockCount: data?.suspendedStockCount ?? 0,
-  })
-  const excludedSectorIds = exclusionStore.excludedIds
 
   // 종목 등락 방향은 지도에서만 적용한다. 지수 기준은 애프터 별도(지수가 정규장 종가에 멈춤)일 때만 막는다. 기간·하루(종가 포함)는 비교할 수 있다.
   const isMapPage = pathname.startsWith('/map/')
@@ -208,7 +191,6 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
 
   const { filteredRootNodes, availableMaxDepth } = useFilteredHeatmap(
     rootNodes,
-    excludedSectorIds,
     excludedMarketValueTiers,
     directionFilters,
   )
@@ -318,7 +300,6 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
         // 기본값으로 불러올 때는 켜진 번호와 상관없이 1번 범위다.
         tierRangeMinValue: valueTiers[firstTierRange.minIndex]?.thresholdValue ?? 0,
         tierRangeMaxValue: valueTiers[firstTierRange.maxIndex + 1]?.thresholdValue ?? null,
-        sectorFilterEnabled: sectorFilterEnabled,
         sectorLevelEnabled: sectorLevelEnabled,
         selectedMaxDepth: selectedMaxDepth,
         activeDepthMetric: storedDepthMetric,
@@ -334,7 +315,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
         topPickCount: topPickCount,
         topPickEnabled: topPickEnabled,
       },
-      excludedSectors: exclusionStore.snapshotExcludedSectors,
+      excludedSectors: [],
     },
     colorEditorPanelProps,
     // 지도 페이지가 히트맵을 실제로 그리는 데 직접 필요한 값들.
@@ -402,8 +383,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     stockPopupOnHover,
     setStockPopupOnHover,
     colorScale,
-    sectorExclusion,
-    excludedSectorNames: exclusionStore.names,
+    suspendedStockCount: data?.suspendedStockCount ?? 0,
     // 화면별 설정(그래프 페이지 등)도 지금 분류 기준으로 따로 저장하도록 내보낸다.
     settingsProfile,
   }

@@ -30,9 +30,6 @@ const PROTECTED_SECTOR_DELETE_MESSAGES: Record<string, string> = {
 export const SUSPENDED_STOCK_HINT = '거래 정지 종목은 다른 그룹으로 옮길 수 없습니다.'
 export const isSuspendedSectorName = (name: string | null | undefined) => name === SUSPENDED_SECTOR_NAME
 
-// 설정창의 업종 제외 목록에 해제할 수 없는 항목으로 보여 주는 안내.
-export const SUSPENDED_EXCLUDE_HINT = '거래 정지 종목은 지도·평균에서\n항상 제외되며 해제할 수 없습니다.'
-
 export const isProtectedSectorName = (name: string) => (PROTECTED_SECTOR_NAMES as readonly string[]).includes(name)
 // 거래소 표에는 미분류(키움 업종이 없는 종목)와 거래 정지만 있다 — 읽기 전용이고, 거래 정지는 재개되면 서버가 다음 조회부터 키움 업종으로 돌려놓는다.
 // 거래소 표의 미분류는 색과 위치만 다르게 하고 툴팁은 두지 않는다.

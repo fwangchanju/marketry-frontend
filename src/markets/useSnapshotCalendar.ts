@@ -6,14 +6,13 @@ import { marketQuotesQuery, useMarketIndexCloses, useMarketQuotes, useMarketSnap
 import { useSnapshotColorSettings } from '@/markets/useSnapshotColorSettings'
 import { useSnapshotGraphPreferences } from '@/markets/useSnapshotGraphPreferences'
 import { useSnapshotMarketSummary, type SnapshotFixedDay } from '@/markets/useSnapshotMarketSummary'
-import { useSnapshotSectorExclusion } from '@/markets/useSnapshotSectorExclusion'
 import { useSnapshotTierRange } from '@/markets/useSnapshotTierRange'
 import { indexChangeRate, shiftDate } from '@/utils/indexChange'
 import { groupRatesByDepth } from '@/utils/leadingGroups'
 import { valueRangeExclusions } from '@/utils/marketValueRange'
 import type { SnapshotMarket } from '@/utils/markets'
 import { queued } from '@/utils/requestQueue'
-import { countVisibleItems } from '@/utils/sectorExclusion'
+import { countVisibleItems } from '@/utils/sectorAverage'
 import { keepCloseRows, nextMonthKey, snapshotTimesAsDays } from '@/utils/snapshotPick'
 import { snapshotMarketValueSteps } from '@/utils/snapshotMarketValue'
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
@@ -37,8 +36,6 @@ export function useSnapshotCalendar(market: SnapshotMarket, month: string | null
   const source = useSnapshotMarketSummary(market, 'MARKETRY', false, false, LIVE_DAY)
   const { avgChangeRateUseSimple } = useSnapshotGraphPreferences(market, 'MARKETRY')
   const tierRange = useSnapshotTierRange(source.settingPrefix, source.tree)
-  const sectorExclusion = useSnapshotSectorExclusion(source.settingPrefix, source.tree, tierRange.excludedMarketValueTiers)
-  const { excludedIds } = sectorExclusion
   const colors = useSnapshotColorSettings({ taxonomy: 'MARKETRY', participantScope: routeMarket })
   const times = useMarketSnapshotTimes(market)
   const live = useMarketQuotes(market)
@@ -64,7 +61,7 @@ export function useSnapshotCalendar(market: SnapshotMarket, month: string | null
 
   const { treeOf } = source
   const { minIndex, maxIndex, tiers, excludedMarketValueTiers } = tierRange
-  const stockCountLabel = useMemo(() => formatStockCountLabel(countVisibleItems(source.tree, excludedIds, excludedMarketValueTiers), source.totalCount), [source.tree, source.totalCount, excludedIds, excludedMarketValueTiers])
+  const stockCountLabel = useMemo(() => formatStockCountLabel(countVisibleItems(source.tree, excludedMarketValueTiers), source.totalCount), [source.tree, source.totalCount, excludedMarketValueTiers])
   const isFullRange = minIndex === 0 && maxIndex === tiers.length - 1
   const liveIndex = source.indexBars[0].value
   const days = useMemo(() => {
@@ -75,7 +72,7 @@ export function useSnapshotCalendar(market: SnapshotMarket, month: string | null
       const excludedTiers = isFullRange ? new Set<string>() : valueRangeExclusions(snapshotMarketValueSteps(tree), minIndex, maxIndex)
       const closeRate = indexChangeRate(closes.data ?? [], tradingDays, date, date)
       return {
-        groups: tree.length === 0 ? null : groupRatesByDepth(tree, excludedIds as ReadonlySet<number>, excludedTiers, avgChangeRateUseSimple),
+        groups: tree.length === 0 ? null : groupRatesByDepth(tree, excludedTiers, avgChangeRateUseSimple),
         indexes: [{ name: index.name, value: closeRate ?? (date === liveDate ? liveIndex : null) }],
       }
     }
@@ -84,7 +81,7 @@ export function useSnapshotCalendar(market: SnapshotMarket, month: string | null
     const isPremarket = market === 'USA' && liveTime !== null && usaSessionAt(liveTime) === '프리마켓'
     if (liveDate !== null && liveDate.startsWith(shownMonth) && !map.has(liveDate) && !isPremarket) map.set(liveDate, dayOf(liveDate, live.data))
     return map
-  }, [market, index.name, times.data, closes.data, closeDays, quotes.snapshots, live.data, liveTime, liveDate, liveIndex, shownMonth, treeOf, excludedIds, isFullRange, minIndex, maxIndex, avgChangeRateUseSimple])
+  }, [market, index.name, times.data, closes.data, closeDays, quotes.snapshots, live.data, liveTime, liveDate, liveIndex, shownMonth, treeOf, isFullRange, minIndex, maxIndex, avgChangeRateUseSimple])
 
   const isError = source.isError || times.isError || live.isError || closes.isError || quotes.isError
   const isLoading = source.isLoading || times.isLoading || live.isLoading || closes.isLoading
@@ -95,7 +92,7 @@ export function useSnapshotCalendar(market: SnapshotMarket, month: string | null
     liveTime: closeDays.some(day => day.date === liveDate) ? null : liveTime,
     state: isError ? { status: 'error', retry } : isLoading ? { status: 'loading' } : { status: 'ready' },
     colors,
-    filters: { valueRange: { ...tierRange, excluded: excludedMarketValueTiers }, sectorExclusion },
+    filters: { valueRange: { ...tierRange, excluded: excludedMarketValueTiers }, suspendedStockCount: null },
     currencyUnit,
     useSimpleAverage: avgChangeRateUseSimple,
     stockCountLabel,

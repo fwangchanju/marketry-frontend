@@ -70,7 +70,7 @@ export function SettingsMemberInfoPopover({ onClose }: { onClose: () => void }) 
       {/* 국가마다 따로 저장하는 항목(2026-12-25 사용자 결정). 항목이 바뀌면 settingsSchema.ts의 SHARED_ITEMS와 함께 고친다. */}
       <div className="border-t border-ui-border pt-3 text-[13px]">
         <div className="pb-1 text-[13px] font-bold text-brand">국가별 설정</div>
-        <div>시가총액 범위 · 그룹 제외 · 그룹 링크</div>
+        <div>시가총액 범위 · 그룹 링크</div>
         <div className="pt-1.5 text-[12px] whitespace-nowrap text-ui-muted">(그 외 항목은 국가 간 연동됩니다.)</div>
       </div>
     </div>

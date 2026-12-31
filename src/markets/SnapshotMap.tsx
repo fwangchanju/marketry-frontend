@@ -2,7 +2,6 @@ import { snapshotRoute } from '@/utils/markets'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
 import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import { useSnapshotColorSettings } from '@/markets/useSnapshotColorSettings'
-import { useSnapshotSectorExclusion } from '@/markets/useSnapshotSectorExclusion'
 import { marketMenu } from '@/utils/marketMenu'
 import { useCallback, useMemo } from 'react'
 import { useStockPopupOnHover } from '@/hooks/useStockChart'
@@ -41,7 +40,6 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   const [sectorLinkIconEnabled, setSectorLinkIconEnabled] = useLocalPersistedState('map.sectorLinkIconEnabled', false)
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   const tierRange = useSnapshotTierRange(settingPrefix, tree)
-  const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
   const colorSettings = useSnapshotColorSettings({ taxonomy, participantScope: routeMarket })
   const { colorScale } = colorSettings
   // 종목 등락 방향의 지수 기준 — 모든 종목을 그 시장 지수(닛케이·S&P500) 하나와 비교한다. 지수 막대와 같은 값이다(종가 칸은 종가 기준 값).
@@ -57,7 +55,7 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   const stockChange = useStockChangeFilter(taxonomy, stockChangeIndex)
   const [stockPopupOnHover, setStockPopupOnHover] = useStockPopupOnHover(fixed.stockPopupOnHover)
   const directionFilters = useMemo(() => ({ stockChange: stockChange.rule }), [stockChange.rule])
-  const { filteredRootNodes, availableMaxDepth } = useFilteredHeatmap(tree, sectorExclusion.excludedIds, tierRange.excludedMarketValueTiers, directionFilters)
+  const { filteredRootNodes, availableMaxDepth } = useFilteredHeatmap(tree, tierRange.excludedMarketValueTiers, directionFilters)
   const { maxDepth, topPickMaxSelectableDepth, heatmap } = useSnapshotMapDisplay({ market, preferences, filteredRootNodes, availableMaxDepth })
   const topPick: MarketMap['topPick'] = {
     taxonomy,
@@ -101,7 +99,7 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
         filteredNodes: filteredRootNodes,
         maxDepth,
         totalStockCount: totalCount,
-        heatmap: { ...heatmap, stretch: null, canExclude: true },
+        heatmap: { ...heatmap, stretch: null },
         boxSizeRatio: preferences.boxSizeMarketCapRatio,
         setBoxSizeRatio,
         captureSettleKey: snapshotTime ?? '',
@@ -118,7 +116,7 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
       taxonomy={taxonomy}
       filters={{
         valueRange: { ...tierRange, excluded: tierRange.excludedMarketValueTiers },
-        sectorExclusion,
+        suspendedStockCount: null,
       }}
       colors={colorSettings}
       routes={{ graph: snapshotRoute('/graph', market) }}

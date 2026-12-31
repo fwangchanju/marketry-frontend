@@ -3,7 +3,6 @@ import { isMarketValueExcluded, type MarketValueExclusions } from './marketValue
 import { isSuspendedSectorName } from './protectedSector.ts'
 
 export const SUSPENDED_REASON = '거래 정지'
-export const EXCLUDED_GROUP_REASON = '그룹 제외'
 export const MARKET_VALUE_REASON = '시가총액 제외'
 export const DIRECTION_REASON = '등락 방향 제외'
 // 위 어느 것도 아닌 경우(시가총액 값이 없는 종목 등).
@@ -26,29 +25,26 @@ export function collectSuspendedNodes(fullNodes: readonly HeatmapSectorNode[], m
 }
 
 // 지금 지도에 없는 종목마다 이유 하나(2026-12-16 사용자 결정). 지도를 거르는 순서(useFilteredHeatmap)와 같은 기준을 쓴다.
-// 이유가 여럿이면 거래 정지 → 그룹 제외 → 시가총액 → 등락 방향 순서로 먼저 걸리는 것을 보여 준다.
-export function collectHiddenReasons({ nodes, suspendedNodes, shownCodes, excludedSectorIds, exclusions, isDirectionFiltered }: {
+// 이유가 여럿이면 거래 정지 → 시가총액 → 등락 방향 순서로 먼저 걸리는 것을 보여 준다.
+export function collectHiddenReasons({ nodes, suspendedNodes, shownCodes, exclusions, isDirectionFiltered }: {
   nodes: readonly HeatmapSectorNode[]
   suspendedNodes: readonly HeatmapSectorNode[]
   shownCodes: ReadonlySet<string>
-  excludedSectorIds: ReadonlySet<number>
   exclusions: MarketValueExclusions
   isDirectionFiltered: boolean
 }): Map<string, string> {
   const reasons = new Map<string, string>()
-  const visit = (node: HeatmapSectorNode, isSuspended: boolean, isParentExcluded: boolean) => {
-    const isExcluded = isParentExcluded || excludedSectorIds.has(node.sectorId)
+  const visit = (node: HeatmapSectorNode, isSuspended: boolean) => {
     for (const item of node.items) {
       if (shownCodes.has(item.stockCode)) continue
       reasons.set(item.stockCode, isSuspended ? SUSPENDED_REASON
-        : isExcluded ? EXCLUDED_GROUP_REASON
-          : item.totalMarketValue <= 0 ? UNKNOWN_REASON
-            : isMarketValueExcluded(item, exclusions) ? MARKET_VALUE_REASON
-              : isDirectionFiltered ? DIRECTION_REASON : UNKNOWN_REASON)
+        : item.totalMarketValue <= 0 ? UNKNOWN_REASON
+          : isMarketValueExcluded(item, exclusions) ? MARKET_VALUE_REASON
+            : isDirectionFiltered ? DIRECTION_REASON : UNKNOWN_REASON)
     }
-    for (const child of node.children) visit(child, isSuspended, isExcluded)
+    for (const child of node.children) visit(child, isSuspended)
   }
-  for (const node of nodes) visit(node, false, false)
-  for (const node of suspendedNodes) visit(node, true, false)
+  for (const node of nodes) visit(node, false)
+  for (const node of suspendedNodes) visit(node, true)
   return reasons
 }

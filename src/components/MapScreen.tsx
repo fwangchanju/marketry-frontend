@@ -18,7 +18,7 @@ import type { StockDrop } from '@/hooks/useStockDrag'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import PcPageShell from '@/components/PcPageShell'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
-import { SettingsMarketValueSection, SettingsExcludeSection } from '@/components/settings/StockCompositionSections'
+import { SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
 import { SettingsSectorLevelSection, SettingsTopPickSection } from '@/components/settings/SectorSections'
 import { SettingsColorSection, SettingsStrongIndustryColorSection } from '@/components/settings/CommonSections'
 import { SettingsStockSizeSelector } from '@/components/settings/StockBoxSections'
@@ -129,9 +129,9 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
 }) {
   const { label, tree: rootNodes, state, indexBars, isMineEmpty, features, currencyUnit } = market
   const { filteredNodes: filteredRootNodes, maxDepth, heatmap, boxSizeRatio, stockPopupOnHover, scope } = map
-  const { valueRange, sectorExclusion } = filters
+  const { valueRange, suspendedStockCount } = filters
   const { colorScale, strongIndustryColor, legendSwatches } = colors
-  const { marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch, tile, canExclude, labelMinAreaPercent, stockLabelMode, decimalPlaces, topPickSectorKeys } = heatmap
+  const { marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch, tile, labelMinAreaPercent, stockLabelMode, decimalPlaces, topPickSectorKeys } = heatmap
   // 그룹·종목 우클릭 창의 하루 흐름. 선은 전일 종가 대비 하루 보기에서만 맞으므로 GRAPH와 같은 조건에서만 쓰고, 나머지(기간·재생 중)는 기본 팝업을 띄운다.
   const { replay } = market.period
   const flowRange = useMemo(
@@ -216,15 +216,15 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     const sector = rootNodes.find(node => node.sectorId === sectorId)
     if (sector) map.setSectorTags(withSectorTag(map.sectorTags, sectorTagKey(sector), tag))
   }
-  // 링크 팝업(툴바의 링크 아이콘, 2026-12-23). 지금 지도에 보이는 첫 화면 대분류를 시가총액 큰 순으로 보여 준다(그룹 제외·빈 그룹은 빼고).
+  // 링크 팝업(툴바의 링크 아이콘, 2026-12-23). 지금 지도에 보이는 첫 화면 대분류를 시가총액 큰 순으로 보여 준다(빈 그룹은 빼고).
   const [isLinkOpen, setIsLinkOpen] = useState(false)
   const linkButtonRef = useRef<HTMLButtonElement>(null)
   const closeLink = useCallback(() => setIsLinkOpen(false), [])
   const linkGroups = useMemo(() => [...filteredRootNodes].sort((a, b) => b.totalMarketValue - a.totalMarketValue).map(node => ({ id: node.sectorId, name: node.sectorName })), [filteredRootNodes])
   const linkButtonProps = { isOpen: isLinkOpen, onToggle: () => setIsLinkOpen(open => !open), buttonRef: linkButtonRef }
-  // 지금 뎁스(path) 기준으로, 섹터 제외/시가총액 구간 필터를 적용하기 전 원본 트리에 있는 전체 종목 수.
+  // 지금 뎁스(path) 기준으로, 시가총액 구간 필터를 적용하기 전 원본 트리에 있는 전체 종목 수.
   const rawCurrentNode = findRawNodeByPath(rootNodes, path)
-  // 제외·시가총액 범위로 거르기 전의 종목 수 — 설정창 위쪽 "nn/nn종목"의 분모.
+  // 시가총액 범위로 거르기 전의 종목 수 — 설정창 위쪽 "nn/nn종목"의 분모.
   const totalItemCount = rawCurrentNode ? collectItems(rawCurrentNode).length : map.totalStockCount
   // 시장 안의 구분이 바뀌면 들어간 업종을 처음으로 돌린다. 첫 렌더는 되돌릴 것이 없어 실제로 바뀐 때만 반응한다.
   const previousScopeRef = useRef(scope)
@@ -269,10 +269,9 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     nodes: rootNodes,
     suspendedNodes: suspendedNodes ?? [],
     shownCodes: new Set(flattenAllItems(filteredRootNodes).map(item => item.stockCode)),
-    excludedSectorIds: sectorExclusion.excludedIds,
     exclusions: valueRange.excluded,
     isDirectionFiltered: map.changeFilters.enabled,
-  }) : NO_HIDDEN_REASONS, [canSearch, rootNodes, suspendedNodes, filteredRootNodes, sectorExclusion.excludedIds, valueRange.excluded, map.changeFilters.enabled])
+  }) : NO_HIDDEN_REASONS, [canSearch, rootNodes, suspendedNodes, filteredRootNodes, valueRange.excluded, map.changeFilters.enabled])
   const handleSearchSelect = (stockCode: string) => {
     setIsSearchOpen(false)
     if (path.length > 0 && !visibleItems.some(item => item.stockCode === stockCode)) reset()
@@ -282,7 +281,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   }
   const searchButtonProps = { isOpen: canSearch, disabled: isSearchDisabled, onToggle: () => setIsSearchOpen(open => !open), buttonRef: searchButtonRef }
   // 종목을 옮겨 그리는 동안에는 원본 그룹과 지도의 종목이 달라 기본 팝업을 쓴다.
-  const renderPopup = (popup: PopupState, onClose: () => void) => {
+  const renderPopup = (popup: PopupState, onClose: () => void, onEnterSector: (sectorName: string, anchorRect: PopupState['anchorRect']) => void) => {
     if (stockMoveEnabled || (!flowRange && !listSession)) return null
     // 등락 방향을 켠 동안에는 지도의 그룹 평균도 화면에 남은 종목으로 계산하므로 창도 걸러진 그룹을 쓴다.
     const node = popup.sectorId === undefined ? null : findNodeById(map.changeFilters.enabled ? filteredRootNodes : rootNodes, popup.sectorId)
@@ -296,12 +295,11 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
         currencyUnit={currencyUnit}
         range={listSession ? null : flowRange}
         listSession={listSession}
-        excludedSectorIds={sectorExclusion.excludedIds}
         excludedTiers={valueRange.excluded}
         useSimpleAverage={captureRowMetric === 'simpleAvgChangeRate'}
         decimalPlaces={decimalPlaces}
         colorScale={colorScale}
-        onExclude={sectorExclusion.exclude}
+        onEnterGroup={onEnterSector}
         onOpenStock={openStockChart}
         onClose={onClose}
       />
@@ -407,7 +405,6 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                   depth: path.length,
                   // 실제 MOBILE 화면은 그룹 팝업의 › 아이콘으로 그룹에 들어가고, 경로 줄 이름·뒤로가기로 올라온다(2026-12-09 사용자 결정). 캡처는 그대로 움직이지 않는다.
                   onSelectSector: isMobileMapFrame ? enterSector : () => {},
-                  onExcludeSector: () => {},
                   heightClassName: 'min-h-0 flex-1',
                   marketValueDepthRange,
                   weightedAvgDepthRange,
@@ -419,7 +416,6 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                   currencyUnit,
                   stretch: stretch ?? undefined,
                   tile,
-                  canExclude: false,
                   colorScale,
                   labelMinAreaPercent,
                   stockLabelMode,
@@ -521,7 +517,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           sectionOrder={SECTION_ORDER}
           taxonomyAtBottom
           stockCountLabel={formatStockCountLabel(visibleItems.length, totalItemCount)}
-          stockCountHint={stockCountHintOf(market.id)}
+          stockCountHint={stockCountHintOf(market.id, suspendedStockCount)}
           onSelectTaxonomy={next => {
             panel.selectTaxonomy(next)
             reset()
@@ -529,7 +525,6 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
         >
           <SettingsPanelGroup section="composition">
             <SettingsMarketValueSection tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} slot={valueRange.slot} onChangeSlot={valueRange.setSlot} countLabel={valueRange.countLabel} showDivider={false} />
-            <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />
             <MapChangeFilterSections {...map.changeFilters} onAfterChange={reset} />
           </SettingsPanelGroup>
           <SettingsPanelGroup section="industry">
@@ -603,7 +598,6 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
               selfSectorName={isFullyFlattened ? FLAT_GROUP_NAME : (currentNode?.sectorName ?? null)}
               depth={path.length}
               onSelectSector={enterSector}
-              onExcludeSector={sectorExclusion.exclude}
               renderPopup={renderPopup}
               popupTitleRate={popupTitleRate}
               stockChartTrigger={stockChartTrigger}
@@ -617,7 +611,6 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
               currencyUnit={currencyUnit}
               stretch={stretch ?? undefined}
               tile={tile}
-              canExclude={canExclude}
               colorScale={colorScale}
               labelMinAreaPercent={labelMinAreaPercent}
               stockLabelMode={stockLabelMode}

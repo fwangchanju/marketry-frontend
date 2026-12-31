@@ -17,7 +17,7 @@ export interface CalendarSource {
   liveTime: string | null
   state: MarketDataState
   colors: MarketColors
-  // GRAPH와 같은 값을 쓰는 시가총액 범위·그룹 제외. 여기서 바꾸면 MAP·GRAPH도 바뀐다.
+  // GRAPH와 같은 값을 쓰는 시가총액 범위. 여기서 바꾸면 MAP·GRAPH도 바뀐다.
   filters: MarketFilters
   currencyUnit: CurrencyUnit
   // 그룹 평균 방식(GRAPH와 같은 값).

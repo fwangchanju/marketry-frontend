@@ -45,7 +45,7 @@ export function MapStockSearchMobileButton({ isOpen, disabled, onToggle, buttonR
 const NO_HIDDEN_REASONS: ReadonlyMap<string, string> = new Map()
 
 // MAP·CHART 종목 검색 창(2026-12-16 사용자 결정) — PC는 돋보기 바로 아래(2026-12-25 사용자 결정), MOBILE은 글자판에 가리지 않게 상단 줄 바로 아래에 뜬다.
-// 고른 뒤의 일(MAP은 그 종목으로 확대, CHART는 그 종목 차트로 이동)은 화면이 정한다. MAP에서 시가총액 범위·그룹 제외 등으로 지금 지도에 없는 종목은 흐리게 이유와 함께 보이고 고를 수 없다.
+// 고른 뒤의 일(MAP은 그 종목으로 확대, CHART는 그 종목 차트로 이동)은 화면이 정한다. MAP에서 시가총액 범위 등으로 지금 지도에 없는 종목은 흐리게 이유와 함께 보이고 고를 수 없다.
 export default function MapStockSearch({ nodes, hiddenReasons = NO_HIDDEN_REASONS, isMobile, onSelect, onClose, triggerRef }: {
   nodes: readonly HeatmapSectorNode[]
   // 지금 지도에 없는 종목의 이유(종목 코드별). MAP만 넘긴다.

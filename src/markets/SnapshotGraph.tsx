@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import GraphScreen from '@/components/GraphScreen'
 import { useSnapshotColorSettings } from '@/markets/useSnapshotColorSettings'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
-import { useSnapshotSectorExclusion } from '@/markets/useSnapshotSectorExclusion'
 import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import { useSnapshotTierRange } from '@/markets/useSnapshotTierRange'
 import type { MarketIndexBar } from '@/markets/marketContract'
@@ -16,7 +15,7 @@ import { resolveHeatmapColor } from '@/utils/heatmapColorScale'
 import { graphIndexValue, intradayRateAt } from '@/utils/indexChange'
 import { marketMenu } from '@/utils/marketMenu'
 import { snapshotRoute, type SnapshotMarket } from '@/utils/markets'
-import { countVisibleItems } from '@/utils/sectorExclusion'
+import { countVisibleItems } from '@/utils/sectorAverage'
 import { subtractMinutesFromSnapshotTime } from '@/utils/snapshotTime'
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
 import { snapshotPanel } from '@/markets/marketPanel'
@@ -35,7 +34,6 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   const preferences = useSnapshotGraphPreferences(market, taxonomy)
   const { beforeMinutes } = preferences
   const tierRange = useSnapshotTierRange(settingPrefix, tree)
-  const sectorExclusion = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
   const colorSettings = useSnapshotColorSettings({ taxonomy, participantScope: routeMarket })
   const { colorScale } = colorSettings
   // 재생하는 동안은 한국과 같이 N분 전 대비를 끄고 그 시각의 등락률만 보여 준다.
@@ -52,7 +50,7 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
   const indexBefore = useMarketIndexQuotes(market, showDelta && beforeTime ? beforeTime.slice(0, 10) : null)
   const deltaValue = showDelta ? graphIndexValue({ showDelta: true, nowRate: intradayRateAt(indexNow.data, snapshotTime), beforeRate: intradayRateAt(indexBefore.data, beforeTime), dailyRate: null }) : null
   const deltaIndexBars = useMemo<MarketIndexBar[]>(() => [deltaValue === null ? { key: index.key, name: index.name, value: null, reason: '비교할 지수 값이 없습니다.' } : { key: index.key, name: index.name, value: deltaValue }], [index, deltaValue])
-  const shownCount = useMemo(() => countVisibleItems(tree, sectorExclusion.excludedIds, tierRange.excludedMarketValueTiers), [tree, sectorExclusion.excludedIds, tierRange.excludedMarketValueTiers])
+  const shownCount = useMemo(() => countVisibleItems(tree, tierRange.excludedMarketValueTiers), [tree, tierRange.excludedMarketValueTiers])
   const isAllLoading = isLoading || isIndexLoading || beforeQuotes.isLoading || indexNow.isLoading || indexBefore.isLoading
   const retrySource = { ...source, isError: isError || beforeQuotes.isError, refetchAll: () => Promise.all([refetchAll(), ...(beforeTime === null ? [] : [beforeQuotes.refetch()])]) }
   const marketData = snapshotMarketData(retrySource, taxonomy, resolveHeatmapColor(5, colorScale), isAllLoading)
@@ -71,7 +69,7 @@ export default function SnapshotGraph({ market }: { market: SnapshotMarket }) {
       taxonomy={taxonomy}
       filters={{
         valueRange: { ...tierRange, excluded: tierRange.excludedMarketValueTiers },
-        sectorExclusion,
+        suspendedStockCount: null,
       }}
       colors={colorSettings}
       mapPath={mapPath}

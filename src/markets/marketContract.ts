@@ -12,7 +12,6 @@ import type { HeatmapSectorNode, MarketValueTierItem } from '@/types/api'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import type { MarketValueExclusions } from '@/utils/marketValueTier'
 import type { SectorTags } from '@/utils/sectorTags'
-import type { ExcludedSector } from '@/utils/sectorExclusion'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
 import type { MapReplay } from '@/hooks/useMapReplay'
 
@@ -84,7 +83,8 @@ export interface MarketScreenData {
 export interface MarketFilters {
   // slot·setSlot은 범위 두 벌을 쓰는 한국만 준다.
   valueRange: { tiers: MarketValueTierItem[]; slot?: TierRangeSlot; setSlot?: (slot: TierRangeSlot) => void; minIndex: number; maxIndex: number; setRange: (min: number, max: number) => void; excluded: MarketValueExclusions; countLabel?: string }
-  sectorExclusion: { enabled: boolean; toggle: () => void; excludedIds: ReadonlySet<number>; rows: ExcludedSector[]; exclude: (sectorId: number, sectorName: string) => void; remove: (sectorId: number) => void; suspendedStockCount: number | null }
+  // 연속 5거래일 이상 거래가 정지돼 지도·평균에서 늘 빠지는 종목 수(한국). 따로 빠지는 종목이 없는 시장은 null.
+  suspendedStockCount: number | null
 }
 
 export interface MarketColors {
@@ -124,7 +124,7 @@ export interface MarketMap {
   maxDepth: number | null
   // 시장 전체를 볼 때의 전체 종목 수.
   totalStockCount: number
-  heatmap: Pick<HeatmapProps, 'marketValueDepthRange' | 'weightedAvgDepthRange' | 'simpleAvgDepthRange' | 'upDownCountDepthRange' | 'tile' | 'canExclude' | 'labelMinAreaPercent' | 'stockLabelMode' | 'decimalPlaces' | 'topPickSectorKeys'> & { stretch: HeatmapProps['stretch'] | null }
+  heatmap: Pick<HeatmapProps, 'marketValueDepthRange' | 'weightedAvgDepthRange' | 'simpleAvgDepthRange' | 'upDownCountDepthRange' | 'tile' | 'labelMinAreaPercent' | 'stockLabelMode' | 'decimalPlaces' | 'topPickSectorKeys'> & { stretch: HeatmapProps['stretch'] | null }
   boxSizeRatio: number
   setBoxSizeRatio: (ratio: number) => void
   // 캡처를 찍기 전에 화면이 멈췄는지 보는 값. 툴바 시각처럼 움직이는 표시가 바뀌면 다시 기다린다.

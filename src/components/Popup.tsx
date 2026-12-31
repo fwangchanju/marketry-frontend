@@ -1,12 +1,11 @@
 import { POPUP_FRAME_CLASS, POPUP_ROWS_BLOCK_CLASS, popupPaddingClass } from '@/components/popupStyle'
 import KindBadge from '@/components/KindBadge'
-import { PopupDate, PopupHead, PopupIconButton, PopupNote, PopupRows, type PopupSession } from '@/components/PopupParts'
+import { PopupDate, PopupHead, EnterGroupIcon, PopupIconButton, PopupNote, PopupRows, type PopupSession } from '@/components/PopupParts'
 import { groupLevelKind } from '@/utils/groupLevelKind'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
-import { CandleIcon, ChevronRightIcon, TrashIcon } from '@/components/icons/AppIcons'
+import { CandleIcon } from '@/components/icons/AppIcons'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { confirmGroupExclusion } from '@/utils/confirmGroupExclusion'
 import { toPctSignedGrouped } from '@/utils/format'
 import { mobileViewport } from '@/utils/mobileViewport'
 import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_SCALE, MOBILE_POPUP_Z_CLASS, mobilePopupTop } from '@/utils/mobilePopupScale'
@@ -14,10 +13,9 @@ import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_SCALE, MOBILE_POPUP_Z_CLASS, 
 export interface PopupContent {
   title: string
   rows: string[]
-  excludeSector?: { id: number; name: string }
-  // 종목 팝업이 가리키는 종목 — Popup에 onOpenChart가 있을 때만 제목 줄 오른쪽에 차트 아이콘을 둔다(업종의 휴지통 자리와 같은 방식).
+  // 종목 팝업이 가리키는 종목 — Popup에 onOpenChart가 있을 때만 제목 줄 오른쪽에 차트 아이콘을 둔다.
   chartStock?: { code: string; name: string }
-  // 그룹 팝업이 가리키는 그룹 이름 — Popup에 onEnterSector가 있을 때만(MOBILE 종목 지도) 제목 줄 오른쪽에 들어가기(›) 아이콘을 둔다.
+  // 그룹 팝업이 가리키는 그룹 이름 — Popup에 onEnterSector가 있을 때만 제목 줄 오른쪽에 그 그룹 지도로 들어가는 아이콘을 둔다.
   enterSector?: string
   // 종목 팝업이 가리키는 종목의 등락률(이름 아래 큰 숫자).
   changeRate?: number
@@ -54,9 +52,8 @@ export interface PopupState extends PopupContent {
 
 interface Props {
   popup: PopupState | null
-  onExcludeSector: (sectorId: number, sectorName: string) => void
   onOpenChart?: (stock: { code: string; name: string }) => void
-  // 그룹으로 들어간다 — MOBILE 종목 지도는 한 번 누르기로 들어가지 않고 그룹 팝업의 › 아이콘으로만 들어간다(2026-12-09 사용자 결정).
+  // 그룹으로 들어간다 — MOBILE 종목 지도는 한 번 누르기로 들어가지 않고 이 아이콘으로만 들어간다(2026-12-09 사용자 결정).
   onEnterSector?: (sectorName: string, anchorRect: PopupAnchorRect) => void
   onClose: () => void
   // 실제 MOBILE 화면에서만 true. 툴바 줄 팝업과 같은 배율·클램프로 키운다. 캡처·미리보기·PC는 false.
@@ -75,14 +72,14 @@ export interface PopupTitleRate {
   session: (PopupSession & { date: string }) | null
 }
 
-export default function Popup({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose, mobileEnlarged = false, titleRate }: Props) {
+export default function Popup({ popup, onOpenChart, onEnterSector, onClose, mobileEnlarged = false, titleRate }: Props) {
   // popup이 null이면 PopupBody를 트리에서 아예 뺀다 — 이래야 popup이 바뀔 때마다(닫혔다 다시 열릴
   // 때마다) PopupBody가 실제로 언마운트·재마운트되어 confirming/위치 계산 state가 매번 새로 시작한다.
   // Popup 자신은 부모가 항상 렌더하는 컴포넌트라 여기 직접 훅을 두면 그 state가 다음 팝업까지
   // 이어져버린다.
   if (!popup) return null
   return createPortal(
-    <PopupBody popup={popup} onExcludeSector={onExcludeSector} onOpenChart={onOpenChart} onEnterSector={onEnterSector} onClose={onClose} mobileEnlarged={mobileEnlarged} titleRate={titleRate} />,
+    <PopupBody popup={popup} onOpenChart={onOpenChart} onEnterSector={onEnterSector} onClose={onClose} mobileEnlarged={mobileEnlarged} titleRate={titleRate} />,
     document.body,
   )
 }
@@ -148,7 +145,6 @@ function placeMobilePopup(el: HTMLElement) {
 
 interface PopupBodyProps {
   popup: PopupState
-  onExcludeSector: (sectorId: number, sectorName: string) => void
   onOpenChart?: (stock: { code: string; name: string }) => void
   onEnterSector?: (sectorName: string, anchorRect: PopupAnchorRect) => void
   onClose: () => void
@@ -156,7 +152,7 @@ interface PopupBodyProps {
   titleRate?: PopupTitleRate
 }
 
-function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose, mobileEnlarged, titleRate }: PopupBodyProps) {
+function PopupBody({ popup, onOpenChart, onEnterSector, onClose, mobileEnlarged, titleRate }: PopupBodyProps) {
   const elRef = useRef<HTMLDivElement>(null)
   // MOBILE 팝업이 떠 있을 때 바깥을 누르면 팝업만 닫고, 그 누름이 아래 업종·종목까지 눌려 이동하지 않게 한다(2026-11-27 사용자 제보).
   useCloseOnOutside(mobileEnlarged, onClose, [elRef], { swallowTap: true })
@@ -268,7 +264,6 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
     }
   }, [pointer, minLeft, maxRight, minTop, maxBottom])
 
-  const excludeSector = popup.excludeSector
   const chartStock = onOpenChart && !popup.tooltip ? popup.chartStock : undefined
   const enterSector = onEnterSector && !popup.tooltip ? popup.enterSector : undefined
   const isSectorPopup = popup.targetKey.startsWith('sector:')
@@ -323,19 +318,6 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
         ) : (
           <>
             <PopupHead kind={kind} name={popup.title} rate={titleRate && shownRate !== null ? toPctSignedGrouped(shownRate, titleRate.decimalPlaces) : null} rateColor={shownRate === null ? undefined : inkOf(shownRate)}>
-              {excludeSector && (
-                <PopupIconButton
-                  aria-label={`${excludeSector.name} 제외`}
-                  onClick={async () => {
-                    // 확인 창이 뜨는 동안 우클릭 팝업은 먼저 닫는다(두 창이 겹쳐 보이지 않게).
-                    onClose()
-                    if (!await confirmGroupExclusion(excludeSector.name)) return
-                    onExcludeSector(excludeSector.id, excludeSector.name)
-                  }}
-                >
-                  <TrashIcon aria-hidden="true" />
-                </PopupIconButton>
-              )}
               {enterSector && (
                 <PopupIconButton
                   aria-label={`${enterSector} 들어가기`}
@@ -344,7 +326,7 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
                     onEnterSector?.(enterSector, popup.anchorRect)
                   }}
                 >
-                  <ChevronRightIcon aria-hidden="true" />
+                  <EnterGroupIcon />
                 </PopupIconButton>
               )}
               {chartStock && (

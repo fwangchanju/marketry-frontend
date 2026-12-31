@@ -38,8 +38,6 @@ export const USA_MAP_DRAFT_KEY_MAP: Readonly<Record<string, string>> = {
   'heatmap.tierRange2MinValue': `${USA_MAP_SETTING_PREFIX}tierRange2MinValue`,
   'heatmap.tierRange2MaxValue': `${USA_MAP_SETTING_PREFIX}tierRange2MaxValue`,
   'heatmap.tierRangeSlot': `${USA_MAP_SETTING_PREFIX}tierRangeSlot`,
-  'heatmap.sectorFilterEnabled': `${USA_MAP_SETTING_PREFIX}sectorFilterEnabled`,
-  'heatmap.excludedSectorKeys': `${USA_MAP_SETTING_PREFIX}excludedSectorIds`,
 }
 
 // 설정창이 고른 탭을 기억하는 이름. 한국·일본 화면과 겹치지 않게 미국 화면마다 따로 둔다.

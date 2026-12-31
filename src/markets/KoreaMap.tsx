@@ -41,7 +41,7 @@ export default function KoreaMap() {
         maxDepth: maxDepth ?? null,
         // 정지로 지도에서 뺀 종목도 더해 전체 종목 수와 맞춘다.
         totalStockCount: rootNodes.reduce((sum, node) => sum + collectItems(node).length, 0) + suspendedStockCount,
-        heatmap: { marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch: mapStretchFor(taxonomy), tile: mapTileMethod(), canExclude: true, labelMinAreaPercent: boxLabelMinAreaPercent, stockLabelMode, decimalPlaces, topPickSectorKeys },
+        heatmap: { marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch: mapStretchFor(taxonomy), tile: mapTileMethod(), labelMinAreaPercent: boxLabelMinAreaPercent, stockLabelMode, decimalPlaces, topPickSectorKeys },
         boxSizeRatio: boxSizeMarketCapRatio,
         setBoxSizeRatio: onChangeBoxSizeMarketCapRatio,
         captureSettleKey: `${data?.snapshotTime}|${changeRateChoice}`,
@@ -59,7 +59,7 @@ export default function KoreaMap() {
       taxonomy={settingsModalProps.taxonomy}
       filters={{
         valueRange: { tiers: settingsModalProps.tiers, slot: settingsModalProps.tierRangeSlot, setSlot: settingsModalProps.onChangeTierRangeSlot, minIndex: settingsModalProps.tierRangeMinIndex, maxIndex: settingsModalProps.tierRangeMaxIndex, setRange: settingsModalProps.onChangeTierRange, excluded: excludedMarketValueTiers },
-        sectorExclusion: settings.sectorExclusion,
+        suspendedStockCount,
       }}
       colors={settings.colors}
       routes={{ graph: marketRoute('/graph', market) }}

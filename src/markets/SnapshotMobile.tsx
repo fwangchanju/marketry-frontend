@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import MobileScreen from '@/components/MobileScreen'
 import { limitDepth, useFilteredHeatmap } from '@/hooks/useFilteredHeatmap'
 import { useSnapshotColorSettings } from '@/markets/useSnapshotColorSettings'
-import { useSnapshotSectorExclusion } from '@/markets/useSnapshotSectorExclusion'
 import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import { useSnapshotTierRange } from '@/markets/useSnapshotTierRange'
 import { snapshotMarketData } from '@/markets/snapshotMarketData'
@@ -28,9 +27,8 @@ export default function SnapshotMobile({ market }: { market: SnapshotMarket }) {
   const source = useSnapshotMarketSummary(market, taxonomy, false, true)
   const { tree, isLoading, isIndexLoading, isIndexFetching, settingPrefix, currencyUnit } = source
   const tierRange = useSnapshotTierRange(settingPrefix, tree)
-  const { excludedIds: excludedSectorIds } = useSnapshotSectorExclusion(settingPrefix, tree, tierRange.excludedMarketValueTiers, taxonomy === 'MINE' ? market : null)
   const { colorScale, strongIndustryColor } = useSnapshotColorSettings({ taxonomy, participantScope: 'mine' })
-  const { filteredRootNodes, availableMaxDepth } = useFilteredHeatmap(tree, excludedSectorIds, tierRange.excludedMarketValueTiers, FILTERS)
+  const { filteredRootNodes, availableMaxDepth } = useFilteredHeatmap(tree, tierRange.excludedMarketValueTiers, FILTERS)
   const { preferences } = useSnapshotMapPreferences(market, taxonomy)
   const { maxDepth, heatmap } = useSnapshotMapDisplay({ market, preferences, filteredRootNodes, availableMaxDepth })
   // 종목 지도(/map)가 최상위에서 쓰는 것과 같은 단계 제한을 쓴다(한국과 같다).

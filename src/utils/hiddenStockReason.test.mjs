@@ -6,10 +6,9 @@ const item = (stockCode, totalMarketValue) => ({ stockCode, totalMarketValue, ma
 const node = (sectorId, items, children = []) => ({ sectorId, items, children })
 const exclusions = Object.assign(new Set(), { marketValueRange: { min: 100, max: null } })
 const collect = (options = {}) => collectHiddenReasons({
-  nodes: [node(1, [item('shown', 500), item('small', 50), item('flat', 500), item('zero', 0)]), node(2, [], [node(3, [item('excluded', 50)])])],
+  nodes: [node(1, [item('shown', 500), item('small', 50), item('flat', 500), item('zero', 0)])],
   suspendedNodes: [node(9, [item('halted', 50)])],
   shownCodes: new Set(['shown']),
-  excludedSectorIds: new Set([2]),
   exclusions,
   isDirectionFiltered: true,
   ...options,
@@ -17,7 +16,7 @@ const collect = (options = {}) => collectHiddenReasons({
 
 test('지도에 없는 종목마다 먼저 걸리는 이유 하나를 준다', () => {
   assert.deepEqual(Object.fromEntries(collect()), {
-    small: '시가총액 제외', flat: '등락 방향 제외', zero: '지도에 없음', excluded: '그룹 제외', halted: '거래 정지',
+    small: '시가총액 제외', flat: '등락 방향 제외', zero: '지도에 없음', halted: '거래 정지',
   })
 })
 

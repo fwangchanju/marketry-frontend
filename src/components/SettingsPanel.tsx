@@ -21,7 +21,6 @@ import { createDefaultColorScale } from '@/utils/heatmapColorScale'
 import { colorScaleDraftSession } from '@/utils/colorScaleDraftSession'
 import Spinner from '@/components/Spinner'
 import { REFRESH_FEEDBACK_MIN_DURATION_MS } from '@/utils/uiFeedback'
-import { clearMineExcludedSectors } from '@/api/heatmap'
 import { appAlert, appConfirm } from '@/utils/appDialogBus'
 import { isAdminSession } from '@/utils/adminAccess'
 import { exchangeNameOf } from '@/utils/markets'
@@ -291,7 +290,7 @@ export default function SettingsPanel({
     const timer = setTimeout(() => setLoadWaitExpired(true), SETTINGS_LOAD_WAIT_MS)
     return () => clearTimeout(timer)
   }, [isLoggedIn, preferencesLoaded])
-  // 지금 Mode의 화면 설정을 지워 기본값으로 초기화한다. 제외 그룹까지 지우고 태그만 남긴다.
+  // 지금 Mode의 화면 설정을 지워 기본값으로 초기화한다. 태그만 남긴다.
   const resetToDefaults = async () => {
     if (!preferences) return
     const taxonomyName = TAXONOMY_NAMES[selectedTaxonomy].title
@@ -306,10 +305,7 @@ export default function SettingsPanel({
     if (settingsProfile === 'mine') entries.push([COLOR_SCALE_SETTING_KEY, createDefaultColorScale()])
     setIsSavingPreferences(true)
     runPreferenceAction(() => {
-      // 제외 그룹을 먼저 푼다. 실패하면 설정을 지우기 전에 멈춰 다시 누를 수 있다.
-      const clearExclusions = settingsProfile === 'mine' ? clearMineExcludedSectors() : Promise.resolve()
-      clearExclusions
-        .then(() => commitPreferences(entries))
+      commitPreferences(entries)
         .then(() => {
           discardDrafts(draftScope)
           if (settingsProfile === 'mine') colorScaleDraftSession.replace(createDefaultColorScale())

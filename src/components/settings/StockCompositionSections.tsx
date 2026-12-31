@@ -1,20 +1,10 @@
 import type { TierRangeSlot } from '@/utils/tierRangeSlot'
-import { SUSPENDED_EXCLUDE_HINT, SUSPENDED_SECTOR_NAME } from '@/utils/protectedSector'
-import { toCount } from '@/utils/format'
-import ScrollArea from '@/components/ScrollArea'
 import type { StockChangeChoice, StockChangeSectionState } from '@/markets/stockChangeFilter'
 import SettingsSegmentedControl from '@/components/SettingsSegmentedControl'
-import { ReturnArrowIcon } from '@/components/icons/AppIcons'
 import type { MarketValueTierItem } from '@/types/api'
-import { appConfirm } from '@/utils/appDialogBus'
-import { SettingPlainTitle, SettingTitle, SettingDescription, SettingChangeDot, SettingNotSavedMark } from '@/components/settings/SettingItemParts'
+import { SettingPlainTitle, SettingTitle, SettingDescription, SettingNotSavedMark } from '@/components/settings/SettingItemParts'
 import { RangeSlider } from '@/components/settings/SettingsSliders'
 import { ToggleSwitch } from '@/components/settings/ToggleSwitch'
-import type { ExcludedSector } from '@/utils/sectorExclusion'
-
-// 제외 업종 툴팁 — 맨 위에 `제외 업종`, 아래에 이름 전체 경로("대분류 > 중분류 > 소분류")를 보여 준다. 목록에서 이름이 말줄임표로 잘려도 여기서 전체를 읽을 수 있다.
-const excludedSectorHint = (sectorName: string, coveredByParent: boolean, stockCount: number | null) =>
-  `제외 그룹\n${sectorName}${coveredByParent ? '\n~~상위 그룹도 제외됨~~' : ''}${stockCount === 0 ? '\n~~현재 조건에서 제외되는 종목이 없습니다.~~' : ''}`
 
 // 시가총액(원)을 "200조"·"5,000억"처럼 읽기 쉬운 단위로 적는다.
 function toWonLabel(won: number): string {
@@ -154,73 +144,3 @@ export function SettingsStockChangeSection({
   )
 }
 
-export function SettingsExcludeSection({
-  sectorFilterEnabled,
-  onToggleSectorFilter,
-  excludedSectors,
-  onRemoveExcludedSector,
-  suspendedStockCount,
-}: {
-  // 개별 섹터를 켜고 끄는 토글이 아니라, "섹터 제외를 적용할지 말지" 자체를 한 번에 켜고 끄는 스위치.
-  // 어떤 섹터를 제외 목록에 넣을지는 히트맵에서 우클릭으로 추가/이 목록에서 X로 제거하는 것으로만 관리한다.
-  sectorFilterEnabled: boolean
-  onToggleSectorFilter: () => void
-  excludedSectors: ExcludedSector[]
-  onRemoveExcludedSector: (sectorId: number) => void
-  // 연속 5거래일 정지로 항상 빼는 종목 수 — 있으면 목록 맨 위에 해제할 수 없는 `거래 정지` 항목으로 보여 준다(업종 제외 스위치와 상관없이 늘 적용된다).
-  suspendedStockCount?: number
-}) {
-  return (
-    <div className="settings-second-exclude text-ui-white mt-4 pt-6">
-      <div className="text-sm">
-        <ToggleSwitch
-          checked={sectorFilterEnabled}
-          onChange={onToggleSectorFilter}
-          label="그룹 제외"
-          labelSuffix={<SettingChangeDot draftKeys={['heatmap.sectorFilterEnabled', 'heatmap.excludedSectorKeys']} />}
-          forceLabelWhite
-          labelClassName="text-[15px] settings-section-num"
-
-        />
-        <SettingDescription dimmed={!sectorFilterEnabled}>그룹 박스를 우클릭 후 제외</SettingDescription>
-        <ScrollArea
-          className="settings-control-inset settings-exclude-list mt-[7px] h-[92px] max-h-[92px] flex-shrink-0"
-        >
-            {suspendedStockCount !== undefined && (
-              // 업종 제외를 끄거나 켜는 것과 상관없이 항상 제외되므로 흐리게 하지 않고, 눌러도 복원되지 않는다.
-              <div
-                data-hint={SUSPENDED_EXCLUDE_HINT}
-                className="flex h-5 w-full shrink-0 cursor-default items-center gap-1.5 pl-2 pr-1.5 text-[13px] font-medium text-[#f04452]"
-              >
-                {/* 다른 제외 업종 줄과 같은 자리·크기의 아이콘 — 복원할 수 없는 항목이라 흐리게 해서 이름이 같은 선에서 시작하게 맞춘다. */}
-                <ReturnArrowIcon strokeWidth={2.3} className="h-3.5 w-3.5 shrink-0 text-ui-muted" aria-hidden="true" />
-                <span className="min-w-0 truncate">{SUSPENDED_SECTOR_NAME}</span>
-                <span className="ml-auto shrink-0 tabular-nums text-ui-muted">{toCount(suspendedStockCount)}</span>
-              </div>
-            )}
-            {excludedSectors.map(sector => (
-              // 지도 위쪽 이동 경로의 되돌아가기 버튼과 같은 모양 — 이름 앞에 되돌아가기 표시가 붙은 한 버튼이다.
-              <button
-                key={sector.sectorId}
-                type="button"
-                onClick={async () => {
-                  if (!await appConfirm(`[${sector.sectorName}]\n지도로 복원하시겠습니까?`, { title: '그룹 복원' })) return
-                  onRemoveExcludedSector(sector.sectorId)
-                }}
-                aria-label={`${sector.sectorName} 지도에 다시 표시`}
-                data-hint={excludedSectorHint(sector.sectorName, sector.coveredByParent, sector.stockCount)}
-                // 업종 제외 스위치를 끄면 목록이 흐려지고 눌리지 않는다(위의 거래 정지 고정 항목은 늘 적용되므로 제외한다).
-                inert={!sectorFilterEnabled}
-                className={`flex h-5 w-full shrink-0 cursor-pointer items-center justify-start gap-1.5 border-0 bg-transparent pl-2 pr-1.5 text-left text-[13px] font-medium text-ui-white transition-colors hover:bg-[var(--accent)]/35 ${!sectorFilterEnabled ? 'opacity-35' : sector.coveredByParent ? 'opacity-50' : ''}`}
-              >
-                <ReturnArrowIcon strokeWidth={2.3} className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 truncate">{sector.sectorName}</span>
-                {/* 이름이 길면 말줄임표로 줄고 숫자 칸은 그대로 남는다. 상위 업종도 제외된 줄은 줄 전체를 흐리게 하며, 눌러서 복원하는 것은 그대로 된다. */}
-                <span className="ml-auto shrink-0 tabular-nums text-ui-muted">{sector.stockCount === null ? '–' : toCount(sector.stockCount)}</span>
-              </button>
-            ))}
-        </ScrollArea>
-      </div>
-    </div>
-  )
-}

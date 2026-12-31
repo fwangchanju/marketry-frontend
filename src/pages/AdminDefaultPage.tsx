@@ -142,7 +142,6 @@ function savedView(profileSettings: Record<string, unknown> | undefined, profile
   const preferences: Record<string, unknown> = {
     tierRangeMinValue: defaultMin,
     tierRangeMaxValue: defaultMax,
-    sectorFilterEnabled: codeDefaults.sectorFilterEnabled,
     sectorLevelEnabled: codeDefaults.sectorLevelEnabled,
     selectedMaxDepth: codeDefaults.maxDepth,
     activeDepthMetric: codeDefaults.depthMetric,

@@ -26,8 +26,6 @@ export interface SettingDefaults {
   // 1-1 시가총액 범위: 'all'은 모든 구간, 'excludeDefaultTiers'는 기본 제외 구간(소형주)을 뺀다,
   // 'topTwoTiers'는 시가총액이 큰 두 구간(초대형주+대형주)만, 'topThreeTiers'는 큰 세 구간(중형주까지)을 보여준다
   tierRange: 'all' | 'excludeDefaultTiers' | 'topTwoTiers' | 'topThreeTiers'
-  // 1-2 제외 업종 변경 사용 여부
-  sectorFilterEnabled: boolean
   // 3-1 박스 크기: 시가총액 반영 비율(0=동일 크기 ~ 100=시가총액 비례)
   boxSizeMarketCapRatio: number
   // 3-2 박스 내 표기: 0=끄기, 1=종목명, 2=등락률, 3=종목명+등락률
@@ -58,7 +56,6 @@ export const MEMBER_DEFAULTS: SettingDefaults = {
   topPickDepth: 0, // 4-3 대분류
   topPickCount: 2, // 4-3 상위 업종 강조 2개
   tierRange: 'topThreeTiers', // 1-1 중형주까지
-  sectorFilterEnabled: true,
   boxSizeMarketCapRatio: 40, // 3-1 40%
   stockLabelModeIndex: 3,
   boxLabelMinAreaPercent: 0.01, // 미사용 탭 텍스트 표시 기준 0.01%
