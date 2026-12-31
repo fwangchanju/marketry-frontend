@@ -39,7 +39,7 @@ export interface GroupFlowTarget {
 
 // MAP의 그룹·종목을 우클릭하면 뜨는 창 — 그룹의 하루 선과 그룹 안 모든 종목의 선·가격·등락률. 종목은 같은 창에서 목록만 뺀다.
 // GRAPH에서는 선 위에 또 선이 겹쳐 정신없어서 뺐다(2026-12-26 사용자 결정).
-export default function GroupFlowPopup({ target, series, flow, flowState, onRetry, startLabel, endLabel, slotCount, valueText, valueOf, colorScale, rows, date, session, currencyUnit, onExclude, onOpenChart, onOpenTrend, onOpenStock, onClose, keepsPageOnClose = false }: {
+export default function GroupFlowPopup({ target, series, flow, flowState, onRetry, startLabel, endLabel, slotCount, valueText, valueOf, colorScale, rows, date, session, currencyUnit, onExclude, onOpenChart, onOpenTrend, onOpenStock, onClose, closesOnOutside = false }: {
   target: GroupFlowTarget
   series: FlowSeries | undefined
   flow: DayFlow | null
@@ -69,11 +69,12 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   // 목록의 종목명을 눌렀을 때.
   onOpenStock: (item: HeatmapItem) => void
   onClose: () => void
-  // 바깥을 눌러 닫을 때 그 아래 화면은 눌리지 않게 한다.
-  keepsPageOnClose?: boolean
+  // 바깥을 누르면 창이 스스로 닫히고 그 아래 화면은 눌리지 않는다. MAP은 지도(useDismissMapPopup)가 닫으므로 켜지 않는다.
+  // 둘 다 들으면 운영 빌드에서 이 창이 먼저 닫혀, 지도의 누름 막기가 불리지 못하고 그룹으로 들어간다(2027-01-01).
+  closesOnOutside?: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  useCloseOnOutside(true, onClose, [ref], { swallowTap: keepsPageOnClose })
+  useCloseOnOutside(closesOnOutside, onClose, [ref], { swallowTap: true })
   const { x, y } = target.point
   const { bounds, leftEnd } = target
   useLayoutEffect(() => {

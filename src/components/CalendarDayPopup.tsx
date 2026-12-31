@@ -106,7 +106,7 @@ function DayPopup({ market, date, group, anchor, area, useSimpleAverage, colorSc
       onOpenTrend={onOpenTrend}
       onOpenStock={onOpenStock}
       onClose={onClose}
-      keepsPageOnClose
+      closesOnOutside
     />
   )
 }
