@@ -510,9 +510,9 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           </SettingsPanelGroup>
           <SettingsPanelGroup section="industry">
             <SettingsDepthLevelSection {...map.sectorLevel} />
-            <SettingsSectorLinkSection isOpen={isLinkOpen} onToggle={() => setIsLinkOpen(open => !open)} buttonRef={linkButtonRef} />
             <SettingsDepthRangeSection {...map.sectorLevel} />
             <SettingsTopPickSection {...map.topPick} />
+            <SettingsSectorLinkSection isOpen={isLinkOpen} onToggle={() => setIsLinkOpen(open => !open)} buttonRef={linkButtonRef} />
           </SettingsPanelGroup>
           {/* 공통 설정 = 네 국가가 같이 쓰는 값(2026-12-09 사용자 결정). 이 탭은 MAP에만 있다(2026-12-26 사용자 결정). */}
           <SettingsPanelGroup section="special">
