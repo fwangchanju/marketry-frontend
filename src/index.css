@@ -1336,8 +1336,9 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 }
 /* 맥은 표준 속성(scrollbar-width·color)이 있으면 스크롤할 때만 막대를 띄운다. 팝업은 아래에 더 있는 것이 늘 보이게 되돌린다. */
 @supports selector(::-webkit-scrollbar) { .popup-theme :not(.scroll-area-viewport) { scrollbar-width: auto; scrollbar-color: auto; } }
-.popup-theme ::-webkit-scrollbar-track { background: color-mix(in srgb, var(--ui-muted) 20%, transparent); }
-.popup-theme ::-webkit-scrollbar-thumb { background: var(--ui-muted); }
+/* 옅은 회색(2026-12-31 사용자 결정). */
+.popup-theme ::-webkit-scrollbar-track { background: color-mix(in srgb, var(--ui-muted) 10%, transparent); }
+.popup-theme ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ui-muted) 50%, transparent); }
 .popup-theme .column-filter-options::-webkit-scrollbar-track { background: transparent; } /* 항목이 적어도 막대 자리가 늘 있는 목록 */
 /* 체크 칸 — 비었을 때는 입력칸 바탕에 테두리, 고르면 강조색에 바탕색 체크다. */
 .popup-theme .thin-check { border: 1px solid var(--ui-muted); background-color: var(--ui-popup-field); }
