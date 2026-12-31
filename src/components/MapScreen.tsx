@@ -372,7 +372,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const mapToolbarNode = <Toolbar><MarketToolbar market={market} menu={menu} leadingIcon={isMobileMapFrame || isMobileCaptureMode ? null : <><MapGroupViewButton isOn={isGroupView} onToggle={() => setGroupView(!isGroupView)} /><SectorLinkToolbarButton {...linkButtonProps} /></>} right={isMobileMapFrame ? null : (
     // 캡처는 화면의 폭을 그대로 옮기고 돋보기만 뺀다. 오른쪽에 붙여야 빈 돋보기 자리 때문에 분류 배지가 밀리지 않는다.
     <span data-capture-fit className="flex min-w-0 items-center justify-end gap-1">
-      {!isMobileCaptureMode && <MapStockSearchChip {...searchButtonProps} />}
+      {!isMobileCaptureMode && <span className="toolbar-icons contents"><MapStockSearchChip {...searchButtonProps} /></span>}
       <TaxonomyBadge taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} />
     </span>
   )} /></Toolbar>
