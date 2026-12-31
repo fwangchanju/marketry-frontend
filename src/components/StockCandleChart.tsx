@@ -22,14 +22,14 @@ interface Props {
 
 // 받아 오는 기간(일) — 서버가 허용하는 최대치(10년)라 보관된 일봉을 전부 받는다. 왼쪽으로 끌면 이전 기록이 나온다.
 const CANDLE_DAYS = 3650
-// 봉 단위마다 처음 보이는 봉 수 — 일봉 약 6개월, 주봉 약 2년, 월봉은 전체.
-const VISIBLE_BARS: Record<Interval, number | null> = { day: 126, week: 104, month: null }
+// 봉 단위마다 처음 보이는 봉 수 — 일봉 약 1년(2027-01-01 사용자 결정, 예전 6개월), 주봉 약 2년, 월봉은 전체.
+const VISIBLE_BARS: Record<Interval, number | null> = { day: 245, week: 104, month: null }
 // 오른 봉·내린 봉 색(2026-11-20 사용자 결정: 증권사 앱 시안의 빨강·파랑). 차트에는 이 두 색 말고는 회색만 쓴다.
 const UP_COLOR = '#f04452'
 const DOWN_COLOR = '#3182f6'
-// 봉 한 칸의 최소 폭(px) — 더 줄이면 몸통·꼬리가 선처럼 뭉개져 이 폭에서 축소를 멈춘다(라이브러리 기본 0.5).
-// 2026-12-06에 4px로 정했으나 MOBILE에서 일봉이 3개월 반까지만 보여 PC·MOBILE 모두 3px로 낮췄다(2026-12-09 사용자 결정).
-const MIN_BAR_SPACING = 3
+// 봉 한 칸의 최소 폭(px) — 끝까지 축소하면 봉이 선처럼 보이지만 긴 흐름을 볼 수 있다. 처음 화면은 위의 봉 수로 정해진다.
+// 4px(2026-12-06)·3px(2026-12-09)는 보이는 기간이 너무 짧아 0.5px로 낮췄다(2027-01-01 사용자 결정).
+const MIN_BAR_SPACING = 0.5
 // 날짜 줄 글자 하나가 차지한다고 볼 글자 수(라이브러리 기본 8). 연도를 두 자리로 줄인 뒤에도 눈금이 촘촘해지지 않게 그대로 둔다.
 const TICK_MARK_CHARACTERS = 4
 // 회색은 새 값을 만들지 않고 공통 무채색 단계(docs/ui-colors.md)만 쓴다(2026-12-16 사용자 결정). 캔버스에 그리는 곳은 resolveColor로 실제 값을 읽어 넘긴다.
@@ -76,10 +76,22 @@ const PRICE_BADGE_PAD_TOP = 3
 const PRICE_BADGE_PAD_BOTTOM = 2
 const PRICE_BADGE_LINE_GAP = 4
 
+// 가격축 맨 위의 LH·LC·HC 세 줄(화면에 보이는 최저가→최고가, 최저가→현재가, 최고가→현재가의 등락률) 자리 높이. 이 안의 가격 눈금은 비우고,
+// 봉과 현재가 배지가 이 줄을 가리지 않게 가격 칸 위 여백을 그 아래로 잡는다(2027-01-01 사용자 결정).
+const RATE_ROWS_HEIGHT = 62
+const PRICE_TOP_SPACE = 74
+const PRICE_BOTTOM_MARGIN = 0.05
+// 최고·최저 봉 옆 글자 — 봉을 가리키는 화살표까지의 폭과, 옆자리가 모자랄 때 봉 위·아래로 띄우는 거리.
+const EXTREME_FONT_SIZE = 12
+const EXTREME_LEADER_WIDTH = 25
+const EXTREME_OFFSET_Y = 11
+
 // 숨긴 이동평균선(일수 목록)의 처음 값 — 모두 보인다. 매 렌더 새 배열을 넘기지 않게 상수로 둔다.
 const NO_HIDDEN_AVERAGES: number[] = []
 
 type PriceBadge = { top: number; text: string; color: string; sub?: string }
+type ExtremeLabel = { text: string; x: number; y: number; side: 'left' | 'right' | 'center' }
+type Extremes = { high: ExtremeLabel; low: ExtremeLabel; rangeRate: string; lowRate: string; highRate: string }
 // 가격축 글자와 현재가·커서 배지 글자가 같은 크기로 보이도록 둘 다 이 값(px)을 쓴다.
 const AXIS_FONT_SIZE = 12
 // 오른쪽 축(가격·거래량 공통) — 글자는 오른쪽 끝에 붙이고, 글자 크기는 차트 너비에 맞춘 축 너비 안에 가장 긴 숫자가 들어가는 크기로 정한다(2026-11-28 사용자 요청).
@@ -130,7 +142,7 @@ function groupCandles(candles: StockDailyCandle[], interval: Interval): StockDai
     if (key !== currentKey || !last) {
       currentKey = key
       grouped.push({ ...candle, todayVolumeMissing: candle.provisional === true && candle.volume === 0 })
-    } else {
+    } else if (!candle.awaitingOpen) {
       last.high = Math.max(last.high, candle.high)
       last.low = Math.min(last.low, candle.low)
       last.close = candle.close
@@ -158,6 +170,11 @@ function movingAverage(candles: StockDailyCandle[], days: number) {
 // 앞 봉의 종가에 견준 등락률.
 function changeRate(price: number, previous: StockDailyCandle | undefined): number | null {
   return previous && previous.close !== 0 ? ((price - previous.close) / previous.close) * 100 : null
+}
+
+// 가격축 LH·LC·HC 숫자 — 자리가 좁아 % 없이 소수점 두 자리로 쓴다.
+function extremeRateText(price: number, extreme: number): string {
+  return (extreme === 0 ? 0 : (price / extreme - 1) * 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 // 출처 배지를 누르면 TradingView 사이트에서 같은 종목 차트를 연다(2026-11-20 사용자 요청).
@@ -200,6 +217,8 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
   const [timeLabelCenter, setTimeLabelCenter] = useState<number | null>(null)
   // 오른쪽 가격축 위에 직접 그리는 배지 — 커서 가격(위·아래 칸)과 현재가. top은 차트 영역 위에서부터의 거리, left는 축 글자 시작 자리.
   const [priceBadges, setPriceBadges] = useState<{ textLeft: number; axisWidth: number; fontSize: number; textWidth: number; labelRight: number | null; cursor: PriceBadge | null; last: PriceBadge | null }>({ textLeft: 0, axisWidth: 0, fontSize: AXIS_FONT_SIZE, textWidth: 0, labelRight: null, cursor: null, last: null })
+  // 화면에 보이는 봉의 최고·최저 글자와 가격축 LH·LC·HC.
+  const [extremes, setExtremes] = useState<Extremes | null>(null)
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['stock-daily-candles', market, stockCode, CANDLE_DAYS],
     queryFn: ({ signal }) => DAILY_CANDLE_LOADERS[market](stockCode, CANDLE_DAYS, signal),
@@ -243,8 +262,8 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
         attributionLogo: false,
       },
       grid: { vertLines: { visible: false }, horzLines: { color: resolveColor(container, GRID_COLOR) } },
-      // 가격 칸 위아래 빈 공간은 5%씩(2026-12-10 사용자 지시, 예전 10%. 라이브러리 기본은 위 20%·아래 10%).
-      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.05, bottom: 0.05 } },
+      // 가격 칸 아래 빈 공간은 5%(2026-12-10 사용자 지시, 예전 10%). 위는 LH·LC·HC 세 줄 자리만큼 아래 placeBadges에서 칸 높이에 맞춰 다시 정한다.
+      rightPriceScale: { borderVisible: false, scaleMargins: { top: PRICE_BOTTOM_MARGIN, bottom: PRICE_BOTTOM_MARGIN } },
       // 휠로 확대·축소할 때 커서 자리가 아니라 오른쪽 끝을 기준으로 해 마지막 봉과 빈칸 5개 자리는 그대로 두고 왼쪽 끝만 움직인다(2026-12-06 사용자 요청).
       // 첫 봉 왼쪽으로는 빈 공간이 생기지 않게 막고, 창 크기가 바뀌어도 보이던 기간을 그대로 둔다(같은 날 사용자 요청).
       // 오른쪽 끝은 라이브러리 fixRightEdge를 쓰면 빈칸 5개까지 없어져서, 아래에서 빈칸 5개를 넘지 않게 직접 되돌린다.
@@ -273,7 +292,10 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       measure.font = `${size}px ${fontFamily}`
       return measure.measureText(text).width
     }
-    const widestTexts = [axisPriceText(market, Math.max(...bars.map(bar => bar.high))), volumeAxisText(Math.max(...bars.map(bar => bar.volume)) * 1.05)]
+    const widestTexts = [axisPriceText(market, Math.max(...bars.map(bar => bar.high))), volumeAxisText(Math.max(...bars.map(bar => bar.volume)) * 1.05),
+      // LH·LC·HC 줄도 축 안에 들어가게 전체 기간에서 가장 긴 값으로 함께 잰다.
+      `LH\u2002${extremeRateText(Math.max(...bars.map(bar => bar.high)), Math.min(...bars.map(bar => bar.low)))}`,
+      `HC\u2002${extremeRateText(bars[bars.length - 1].close, Math.max(...bars.map(bar => bar.high)))}`]
     let axisFont = AXIS_FONT_SIZE
     const widestWidth = () => Math.max(...widestTexts.map(text => textWidth(text, axisFont)))
     // 앞을 폭이 큰 공백부터 차례로 채워 오른쪽 끝을 맞춘다. 공백 개수가 많으면 글자 폭 오차가 쌓여서 큰 것(전각·반각)부터 쓰고, 남는 폭만 보통·얇은 공백으로 채운다.
@@ -298,7 +320,12 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
     axisFont = fitFont()
     chart.applyOptions({ layout: { fontSize: axisFont } })
     const priceFormat = { type: 'custom' as const, minMove: market === 'usa' ? 0.01 : 1, formatter: (price: number) => rightAligned(axisPriceText(market, price)) }
-    const candles = chart.addSeries(CandlestickSeries, {
+    // 가격축 눈금은 LH·LC·HC 자리에 걸리면 비운다. 눈금 글자는 봉 시리즈의 표기를 따른다.
+    const axisTickText = (price: number): string => {
+      const y = candles.priceToCoordinate(price)
+      return y !== null && y < RATE_ROWS_HEIGHT + axisFont / 2 ? '' : priceFormat.formatter(price)
+    }
+    const candles: ISeriesApi<'Candlestick'> = chart.addSeries(CandlestickSeries, {
       priceFormat,
       lastValueVisible: false,
       // 현재가 점선은 라이브러리 것을 끄고 아래에서 직접 단다 — 과거를 볼 때 화면 맨 오른쪽 봉의 종가로 옮기려고.
@@ -306,19 +333,23 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       upColor: UP_COLOR, downColor: DOWN_COLOR, borderUpColor: UP_COLOR, borderDownColor: DOWN_COLOR, wickUpColor: UP_COLOR, wickDownColor: DOWN_COLOR,
     })
     // 장중 임시 봉(오늘, 5분 시세로 만든 값)은 몸통을 옅게 칠해 확정된 봉과 구분한다(2026-11-20 사용자 결정).
-    candles.setData(bars.map(({ date, open, high, low, close, provisional }) => ({
-      time: date as Time, open, high, low, close, ...(provisional ? { color: close >= open ? PROVISIONAL_UP_BODY : PROVISIONAL_DOWN_BODY } : {}),
+    // 미국 프리마켓의 오늘 칸은 네 값이 모두 전일 종가라 회색 가로선으로 보인다(2027-01-01 사용자 결정).
+    const awaitingColor = resolveColor(container, AXIS_TEXT_COLOR)
+    candles.setData(bars.map(({ date, open, high, low, close, provisional, awaitingOpen }) => ({
+      time: date as Time, open, high, low, close,
+      ...(awaitingOpen ? { color: awaitingColor, borderColor: awaitingColor, wickColor: awaitingColor } : provisional ? { color: close >= open ? PROVISIONAL_UP_BODY : PROVISIONAL_DOWN_BODY } : {}),
     })))
+    candles.applyOptions({ priceFormat: { ...priceFormat, formatter: axisTickText } })
     const averageLines = averageLinesRef.current
     averageLines.clear()
     for (const average of MOVING_AVERAGES) {
       const line = chart.addSeries(LineSeries, { priceFormat, color: resolveColor(container, average.color), lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, visible: !hiddenAveragesRef.current.includes(average.days) })
-      line.setData(movingAverage(bars, average.days))
+      line.setData(movingAverage(bars.filter(bar => !bar.awaitingOpen), average.days))
       averageLines.set(average.days, line)
     }
     // 거래량은 봉과 겹치지 않게 아래 칸(두 번째 판)에 회색 막대로 그린다.
     const volume = chart.addSeries(HistogramSeries, { priceFormat: { type: 'custom', minMove: 1, formatter: (amount: number) => rightAligned(volumeAxisText(amount)) }, color: resolveColor(container, VOLUME_COLOR), priceLineVisible: false, lastValueVisible: false }, 1)
-    // 위의 여백 5%는 가격 칸만이고, 거래량 칸은 10% 그대로다(여백 설정이 모든 칸에 걸려서 따로 되돌린다).
+    // 위의 여백은 가격 칸만이고, 거래량 칸은 10% 그대로다(여백 설정이 모든 칸에 걸려서 따로 되돌린다).
     volume.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0.1 } })
     // 임시 봉은 거래량이 없어서 막대를 비워 둔다(주봉·월봉은 확정된 날의 거래량 합을 그대로 보인다).
     volume.setData(bars.map(({ date, volume: amount, provisional }) => (provisional && amount === 0 ? { time: date as Time } : { time: date as Time, value: amount })))
@@ -331,7 +362,8 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
     const volumeFormat = volumeAxisText
     const lastBar = bars[bars.length - 1]
     // 현재가 배지 둘째 줄의 등락률 — 위 정보 줄과 같은 값(마지막 일봉의 전일 종가 대비)이다.
-    const lastRate = data && data.length > 0 ? changeRate(data[data.length - 1].close, data[data.length - 2]) : null
+    const tradedDays = (data ?? []).filter(candle => !candle.awaitingOpen)
+    const lastRate = tradedDays.length > 0 ? changeRate(tradedDays[tradedDays.length - 1].close, tradedDays[tradedDays.length - 2]) : null
     // 배지·점선은 화면 맨 오른쪽(빈칸 바로 왼쪽)에 보이는 봉의 종가·등락률을 따른다. 처음 화면에서는 마지막 봉이다(2026-12-06 사용자 결정).
     // 마지막 봉은 위 정보 줄과 같은 값(마지막 일봉의 전일 종가 대비)을, 그 앞 봉은 바로 앞 봉 종가 대비를 쓴다.
     const { priceLineWidth, priceLineStyle } = candles.options()
@@ -398,11 +430,47 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
         timeLabelAt = null
       }
     }
+    // 화면에 보이는 봉(오른쪽 빈칸 덮개 아래는 뺀다) 가운데 최고·최저를 찾아 그 봉 옆에 가격을 적는다(날짜는 뺐다, 2027-01-01 사용자 결정).
+    // 글자는 자리가 넓은 쪽 옆에 두고, 양옆 모두 모자라면 최고는 봉 위, 최저는 봉 아래에 둔다.
+    const findExtremes = (): Extremes | null => {
+      const range = chart.timeScale().getVisibleLogicalRange()
+      if (!range) return null
+      const end = badgeBarIndex()
+      const start = Math.min(end, Math.max(0, Math.ceil(range.from)))
+      let highest = start
+      let lowest = start
+      for (let index = start + 1; index <= end; index += 1) {
+        if (bars[index].high > bars[highest].high) highest = index
+        if (bars[index].low < bars[lowest].low) lowest = index
+      }
+      const plotWidth = chart.timeScale().width()
+      const label = (index: number, price: number, name: string, offset: number): ExtremeLabel | null => {
+        const x = chart.timeScale().logicalToCoordinate(index as Logical)
+        const y = candles.priceToCoordinate(price)
+        if (x === null || y === null) return null
+        const text = `${name} ${axisPriceText(market, price)}`
+        const width = textWidth(text, EXTREME_FONT_SIZE)
+        const side = x > plotWidth / 2 ? 'left' : 'right'
+        if ((side === 'left' ? x : plotWidth - x) >= width + EXTREME_LEADER_WIDTH + 4) return { text, x, y, side }
+        return { text, x: Math.min(Math.max(x, width / 2 + 4), plotWidth - width / 2 - 4), y: y + offset, side: 'center' }
+      }
+      const high = label(highest, bars[highest].high, '최고', -EXTREME_OFFSET_Y)
+      const low = label(lowest, bars[lowest].low, '최저', EXTREME_OFFSET_Y)
+      return high && low ? { high, low, rangeRate: extremeRateText(bars[highest].high, bars[lowest].low), lowRate: extremeRateText(lastBar.close, bars[lowest].low), highRate: extremeRateText(lastBar.close, bars[highest].high) } : null
+    }
+    let priceTopMargin = 0
     // 현재가 배지 자리는 화면을 끌거나 크기가 바뀌면 달라지므로 그때마다 다시 잰다.
     let hasPlaced = false
     const placeBadges = () => {
       const volumeTop = chart.paneSize(0).height + 1
       hasPlaced = true
+      const topMargin = Math.min(0.4, PRICE_TOP_SPACE / Math.max(1, chart.paneSize(0).height))
+      if (Math.abs(topMargin - priceTopMargin) > 0.001) {
+        priceTopMargin = topMargin
+        candles.priceScale().applyOptions({ scaleMargins: { top: topMargin, bottom: PRICE_BOTTOM_MARGIN } })
+        schedulePlace()
+      }
+      setExtremes(findExtremes())
       setVolumeArea({ top: volumeTop, base: volumeTop + (volume.priceToCoordinate(0) ?? chart.paneSize(1).height) })
       const index = badgeBarIndex()
       const badgeBar = bars[index]
@@ -508,6 +576,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       setHoverIndex(null)
       setHoverAt(null)
       setRightGapMask(null)
+      setExtremes(null)
       setTimeLabelCenter(null)
       setPriceBadges({ textLeft: 0, axisWidth: 0, fontSize: AXIS_FONT_SIZE, textWidth: 0, labelRight: null, cursor: null, last: null })
       chart.remove()
@@ -524,11 +593,15 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
   if (isError) return <MainLoadError onRetry={() => { void refetch() }} />
   if (!data || data.length === 0) return <div className="relative flex-1"><EmptyMessage message={EMPTY_DATA_MESSAGE} topClass="top-0" /></div>
 
-  const latest = data[data.length - 1]
-  const latestRate = changeRate(latest.close, data[data.length - 2])
-  const latestDiff = data.length > 1 ? latest.close - data[data.length - 2].close : 0
+  // 프리마켓의 오늘 칸은 거래된 날이 아니라서 위 정보 줄은 마지막으로 거래된 날의 값을 쓴다.
+  const tradedDays = data.filter(candle => !candle.awaitingOpen)
+  const latest = tradedDays[tradedDays.length - 1] ?? data[data.length - 1]
+  const previous = tradedDays[tradedDays.length - 2]
+  const latestRate = changeRate(latest.close, previous)
+  const latestDiff = previous ? latest.close - previous.close : 0
 
-  const shownIndex = hoverIndex !== null && hoverIndex < bars.length ? hoverIndex : bars.length - 1
+  const lastIndex = bars.length > 1 && bars[bars.length - 1].awaitingOpen ? bars.length - 2 : bars.length - 1
+  const shownIndex = hoverIndex !== null && hoverIndex < bars.length ? hoverIndex : lastIndex
   const shownBar = bars[shownIndex]
   return (
     <div className="flex min-h-0 flex-1 flex-col tabular-nums">
@@ -580,7 +653,9 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
         {/* 셋째 줄: 마우스를 올린 날(없으면 가장 최근 날)의 값. 차트를 가리지 않게 상자 대신 줄로 보인다(2026-11-20 사용자 결정). 가격은 화폐 단위 없이 앞 봉 종가 대비 등락률을 괄호로 붙인다(2026-11-26 사용자 결정). 날짜는 아래 축 배지와 겹쳐 뺐다. 폭이 좁은 MOBILE은 두 칸씩 두 줄이다. */}
         {shownBar && (
           <div className="grid min-h-4 w-fit grid-cols-2 items-center gap-x-3 gap-y-1 whitespace-nowrap min-[769px]:flex">
-            {([['시가', shownBar.open], ['고가', shownBar.high], ['저가', shownBar.low], ['종가', shownBar.close]] as const).map(([label, value]) => {
+            {shownBar.awaitingOpen ? (
+              <span><span className="mr-1 text-ui-muted">전일 종가</span><span className="text-ui-text">{axisPriceText(market, shownBar.close)}</span></span>
+            ) : ([['시가', shownBar.open], ['고가', shownBar.high], ['저가', shownBar.low], ['종가', shownBar.close]] as const).map(([label, value]) => {
               const rate = changeRate(value, bars[shownIndex - 1])
               return (
                 <span key={label}>
@@ -597,6 +672,35 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
         {priceBadges.axisWidth > 0 && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0" style={{ width: priceBadges.axisWidth, backgroundColor: AXIS_BACKGROUND }} />}
         <div ref={containerRef} className="absolute inset-0" />
         {rightGapMask && <div aria-hidden="true" data-chart-right-gap className="pointer-events-none absolute top-0 z-[1] bg-ui-background" style={{ left: rightGapMask.left, width: rightGapMask.width, height: rightGapMask.height }} />}
+        {/* 가격축 맨 위 — 화면에 보이는 최저가에서 최고가까지(LH), 최저가(LC)·최고가(HC)에서 현재가까지의 등락률. 숫자는 아래 가격 눈금과 오른쪽 끝을 맞춘다(2027-01-01 사용자 결정). */}
+        {extremes && priceBadges.axisWidth > 0 && (
+          <div
+            data-chart-extreme-rates
+            className="pointer-events-none absolute z-[2] flex flex-col whitespace-nowrap"
+            style={{ top: 6, left: priceBadges.textLeft, width: (priceBadges.labelRight ?? priceBadges.textLeft + priceBadges.textWidth) - priceBadges.textLeft, fontSize: priceBadges.fontSize, lineHeight: '18px' }}
+          >
+            <div className="flex justify-between" style={{ color: UP_COLOR }}><span>LH</span><span>{extremes.rangeRate}</span></div>
+            <div className="flex justify-between" style={{ color: UP_COLOR }}><span>LC</span><span>{extremes.lowRate}</span></div>
+            <div className="flex justify-between" style={{ color: DOWN_COLOR }}><span>HC</span><span>{extremes.highRate}</span></div>
+          </div>
+        )}
+        {extremes && ([['high', extremes.high, UP_COLOR], ['low', extremes.low, DOWN_COLOR]] as const).map(([key, label, color]) => (
+          <div
+            key={key}
+            data-chart-extreme={key}
+            className={`pointer-events-none absolute z-[2] flex items-center gap-1 whitespace-nowrap leading-4 ${label.side === 'left' ? 'flex-row-reverse' : ''}`}
+            style={{ color, fontSize: EXTREME_FONT_SIZE, top: label.y, left: label.x + (label.side === 'left' ? -3 : label.side === 'right' ? 3 : 0), transform: `translate(${label.side === 'left' ? '-100%' : label.side === 'right' ? '0' : '-50%'}, -50%)` }}
+          >
+            {/* 가는 선 끝에 작은 화살촉 — 증권사 앱처럼 최고·최저 봉을 가리킨다(2027-01-01 사용자 지시). */}
+            {label.side !== 'center' && (
+              <svg aria-hidden="true" width="20" height="7" viewBox="0 0 20 7" className={`shrink-0 ${label.side === 'left' ? '-scale-x-100' : ''}`}>
+                <path d="M5 3.5H20" stroke="currentColor" />
+                <path d="M0 3.5 6 0.5V6.5Z" fill="currentColor" />
+              </svg>
+            )}
+            <span style={{ textShadow: '0 0 3px var(--ui-background), 0 0 3px var(--ui-background)' }}>{label.text}</span>
+          </div>
+        ))}
         {[priceBadges.last, priceBadges.cursor].map((badge, order) => badge && (
           <div
             key={order === 0 ? 'last' : 'cursor'}
