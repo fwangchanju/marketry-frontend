@@ -85,6 +85,9 @@ const PRICE_BOTTOM_MARGIN = 0.05
 const EXTREME_FONT_SIZE = 12
 const EXTREME_LEADER_WIDTH = 25
 const EXTREME_OFFSET_Y = 11
+// 프리마켓의 오늘 칸 가로선 — 현재가 점선과 같은 높이라 굵고 희게 덧그린다. 축소해 봉이 가늘어져도 이 폭보다 짧아지지 않는다(2027-01-01 사용자 요청).
+const AWAITING_LINE_HEIGHT = 3
+const AWAITING_LINE_MIN_WIDTH = 8
 
 // 숨긴 이동평균선(일수 목록)의 처음 값 — 모두 보인다. 매 렌더 새 배열을 넘기지 않게 상수로 둔다.
 const NO_HIDDEN_AVERAGES: number[] = []
@@ -219,6 +222,8 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
   const [priceBadges, setPriceBadges] = useState<{ textLeft: number; axisWidth: number; fontSize: number; textWidth: number; labelRight: number | null; cursor: PriceBadge | null; last: PriceBadge | null }>({ textLeft: 0, axisWidth: 0, fontSize: AXIS_FONT_SIZE, textWidth: 0, labelRight: null, cursor: null, last: null })
   // 화면에 보이는 봉의 최고·최저 글자와 가격축 LH·LC·HC.
   const [extremes, setExtremes] = useState<Extremes | null>(null)
+  // 미국 프리마켓의 오늘 칸에 덧그리는 가로선 자리.
+  const [awaitingLine, setAwaitingLine] = useState<{ left: number; top: number; width: number } | null>(null)
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['stock-daily-candles', market, stockCode, CANDLE_DAYS],
     queryFn: ({ signal }) => DAILY_CANDLE_LOADERS[market](stockCode, CANDLE_DAYS, signal),
@@ -333,7 +338,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       upColor: UP_COLOR, downColor: DOWN_COLOR, borderUpColor: UP_COLOR, borderDownColor: DOWN_COLOR, wickUpColor: UP_COLOR, wickDownColor: DOWN_COLOR,
     })
     // 장중 임시 봉(오늘, 5분 시세로 만든 값)은 몸통을 옅게 칠해 확정된 봉과 구분한다(2026-11-20 사용자 결정).
-    // 미국 프리마켓의 오늘 칸은 네 값이 모두 전일 종가라 회색 가로선으로 보인다(2027-01-01 사용자 결정).
+    // 미국 프리마켓의 오늘 칸은 네 값이 모두 전일 종가라 가로선으로 보인다(위에 흰 선을 덧그린다)(2027-01-01 사용자 결정).
     const awaitingColor = resolveColor(container, AXIS_TEXT_COLOR)
     candles.setData(bars.map(({ date, open, high, low, close, provisional, awaitingOpen }) => ({
       time: date as Time, open, high, low, close,
@@ -490,6 +495,11 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       const plotWidth = chart.timeScale().width()
       const gapLeft = range && range.to < rightEdge - 0.01 && lastX !== null && prevX !== null ? lastX - (rightEdge - range.to - 0.5) * (lastX - prevX) : null
       setRightGapMask(gapLeft === null || gapLeft >= plotWidth ? null : { left: Math.max(0, gapLeft), width: plotWidth - Math.max(0, gapLeft), height: chart.paneSize(0).height + 1 + chart.paneSize(1).height })
+      const awaitingY = lastBar.awaitingOpen ? candles.priceToCoordinate(lastBar.close) : null
+      const barWidth = lastX !== null && prevX !== null ? lastX - prevX : 0
+      const awaitingLeft = (lastX ?? 0) - barWidth * 0.4
+      const awaitingWidth = Math.min(Math.max(AWAITING_LINE_MIN_WIDTH, barWidth * 0.8), plotWidth - awaitingLeft)
+      setAwaitingLine(awaitingY === null || lastX === null || awaitingWidth <= 0 ? null : { left: awaitingLeft, top: awaitingY - AWAITING_LINE_HEIGHT / 2, width: awaitingWidth })
       const nextFont = fitFont()
       if (nextFont !== axisFont) {
         axisFont = nextFont
@@ -577,6 +587,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       setHoverAt(null)
       setRightGapMask(null)
       setExtremes(null)
+      setAwaitingLine(null)
       setTimeLabelCenter(null)
       setPriceBadges({ textLeft: 0, axisWidth: 0, fontSize: AXIS_FONT_SIZE, textWidth: 0, labelRight: null, cursor: null, last: null })
       chart.remove()
@@ -671,6 +682,7 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       <div className="relative min-h-0 flex-1 border-t border-ui-panel">
         {priceBadges.axisWidth > 0 && <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0" style={{ width: priceBadges.axisWidth, backgroundColor: AXIS_BACKGROUND }} />}
         <div ref={containerRef} className="absolute inset-0" />
+        {awaitingLine && <div aria-hidden="true" data-chart-awaiting className="pointer-events-none absolute z-[1] bg-ui-white" style={{ ...awaitingLine, height: AWAITING_LINE_HEIGHT }} />}
         {rightGapMask && <div aria-hidden="true" data-chart-right-gap className="pointer-events-none absolute top-0 z-[1] bg-ui-background" style={{ left: rightGapMask.left, width: rightGapMask.width, height: rightGapMask.height }} />}
         {/* 가격축 맨 위 — 화면에 보이는 최저가에서 최고가까지(LH), 최저가(LC)·최고가(HC)에서 현재가까지의 등락률. 숫자는 아래 가격 눈금과 오른쪽 끝을 맞춘다(2027-01-01 사용자 결정). */}
         {extremes && priceBadges.axisWidth > 0 && (
