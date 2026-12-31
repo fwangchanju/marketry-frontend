@@ -1,5 +1,4 @@
 import type { TierRangeSlot } from '@/utils/tierRangeSlot'
-import { currencyCode, type CurrencyUnit } from '@/utils/currencyUnit'
 import { SUSPENDED_EXCLUDE_HINT, SUSPENDED_SECTOR_NAME } from '@/utils/protectedSector'
 import { toCount } from '@/utils/format'
 import ScrollArea from '@/components/ScrollArea'
@@ -31,7 +30,6 @@ export function SettingsMarketValueSection({
   slot,
   onChangeSlot,
   showDivider = true,
-  currencyUnit = '원',
   countLabel,
 }: {
   // 오름차순(소→초) 정렬된 시가총액 구간 정의 — GET /map/value-tiers 조회 결과(useMarketValueTiers).
@@ -48,9 +46,7 @@ export function SettingsMarketValueSection({
   // 위에 구분선(border-t)을 그릴지 — 고정된 Mode 칸 바로 다음에 올 때(지도 페이지)는
   // false로 꺼서 이중 구분선을 피한다.
   showDivider?: boolean
-  // 제목에 한 번 적는 화폐 단위.
-  currencyUnit?: CurrencyUnit
-  // 시가총액 순위로 나누는 시장(일본·대만·미국)이 고른 범위의 이름. 있으면 금액 대신 이 이름을 보여 주고 제목에 화폐 단위를 적지 않는다.
+  // 시가총액 순위로 나누는 시장(일본·대만·미국)이 고른 범위의 이름. 있으면 금액 대신 이 이름을 보여 준다. 제목에는 어느 국가도 화폐 단위를 적지 않는다(2027-01-01 사용자 결정).
   countLabel?: string
 }) {
   // 저장 인덱스는 작은 금액부터, 화면은 큰 금액부터 표시한다.
@@ -71,7 +67,7 @@ export function SettingsMarketValueSection({
     <div className={`settings-market-value flex flex-col text-ui-white ${showDivider ? 'mt-6 pt-8' : 'pt-3'}`}>
       <div className="flex items-center justify-between text-[15px]">
         <p className="flex items-center">
-        <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue', 'heatmap.tierRange2MinValue', 'heatmap.tierRange2MaxValue', 'heatmap.tierRangeSlot']}>{countLabel !== undefined ? '시가총액 범위' : `시가총액 범위 (${currencyCode(currencyUnit)})`}</SettingTitle>
+        <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue', 'heatmap.tierRange2MinValue', 'heatmap.tierRange2MaxValue', 'heatmap.tierRangeSlot']}>시가총액 범위</SettingTitle>
         </p>
         {/* 스위치 모양이면 청록이 켜짐으로 읽혀 범위를 바꿔 뒀는지 알 수 없어, 번호 두 개를 나란히 둔다. 고른 번호는 1번과 2번 모두 다른 버튼의 고른 색과 같은 청록 동그라미다(2026-12-30 사용자 지시). */}
         {slot !== undefined && onChangeSlot && (

@@ -27,7 +27,7 @@ const TABS: { label: string; icon: SettingsSectionIconName; rows: number[]; coun
 ]
 // 사이트의 국가 순서(한국 → 일본 → 대만 → 미국). 한국은 앞머리 없는 옛 이름이고 다른 국가는 "국가." 앞머리를 붙인다.
 const DEFAULT_TIER_COUNTRIES = [
-  { prefix: '', label: '시가총액 범위 - 한국 (KRW)' },
+  { prefix: '', label: '시가총액 범위 - 한국' },
   { prefix: 'japan.', label: '시가총액 범위 - 일본' },
   { prefix: 'taiwan.', label: '시가총액 범위 - 대만' },
   { prefix: 'usa.', label: '시가총액 범위 - 미국' },
@@ -53,7 +53,7 @@ function ColorValue({ color, fixed = false }: { color: string; fixed?: boolean }
   return <span className="inline-flex h-4 items-center gap-2 leading-4"><span aria-hidden="true" className="h-3.5 w-[8px] shrink-0 border border-ui-white/35 [clip-path:polygon(50%_0,100%_18%,100%_100%,0_100%,0_18%)]" style={{ backgroundColor: color }} />{label}{fixed && ' (고정)'}</span>
 }
 
-// 표기는 MAP 설정창과 같다. 한국은 금액(화폐 단위는 국가 이름 옆에 한 번), 다른 국가는 종목 수다.
+// 표기는 MAP 설정창과 같다. 한국은 금액(화폐 단위 없이), 다른 국가는 종목 수다.
 function range(values: Record<string, unknown>, prefix = '') {
   if (prefix) {
     const { count, skip } = snapshotCountRange(values[`${prefix}tierRangeMinValue`], values[`${prefix}tierRangeMaxValue`])
@@ -276,7 +276,7 @@ export default function TelegramImageSettings({
               <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-ui-white"><SettingsSectionIcon icon={tab.icon} className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />{tab.label}<span className="h-px flex-1 bg-ui-border" /></h3>
               {COLUMN_HEAD}
               {tab.countries && <>
-                {/* 국가별 범위는 한 줄에 "시가총액 범위 - 한국 (KRW)"·"시가총액 범위 - 일본"처럼 적는다(2026-12-13, 2026-12-25 사용자 결정). */}
+                {/* 국가별 범위는 한 줄에 "시가총액 범위 - 한국"·"시가총액 범위 - 일본"처럼 적는다(2026-12-13 사용자 결정). 화폐 단위는 적지 않는다(2027-01-01 사용자 결정). */}
                 {DEFAULT_TIER_COUNTRIES.map(country => <ValueRow key={country.label} name={country.label} index={`tier:${country.prefix}`} saved={saved} current={current} profileLabel={profileLabel} />)}
               </>}
               {rowsOf(tab.rows).map(index => <ValueRow key={NAMES[index]} name={NAMES[index]} index={index} saved={saved} current={current} profileLabel={profileLabel} />)}
