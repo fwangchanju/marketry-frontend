@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query'
-import { getHeatmap } from '@/api/heatmap'
+import { getHeatmap, getMonthCloses } from '@/api/heatmap'
 import { getMarketIndexHistory } from '@/api/marketSummary'
 import { MARKET_DATA_CACHE } from '@/hooks/cacheConfig'
 import { heatmapKeys } from '@/hooks/queryKeys'
@@ -11,6 +11,7 @@ import { useTradingSession } from '@/hooks/useTradingSession'
 import type { CalendarDay, CalendarSource } from '@/markets/calendarSource'
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
 import { groupRatesByDepth, ratesOnlyTree } from '@/utils/leadingGroups'
+import { monthCloseTrees } from '@/utils/monthCloseTrees'
 import { queued } from '@/utils/requestQueue'
 import { collectItems } from '@/utils/sectorAverage'
 import { countVisibleItems } from '@/utils/sectorExclusion'
@@ -39,23 +40,33 @@ export function useKoreaCalendar(month: string | null): CalendarSource {
   const closeDays = useSnapshotDays('ALL_STOCK', shownMonth, { enabled: shownMonth !== '' })
   // 오늘은 정규장이 끝날 때까지 목록에 5분마다 바뀌는 시각으로 들어 있어 빼고, 아래에서 지금 시세로 채운다.
   const openDate = session === '프리마켓' || session === '정규장' ? getKstDate(new Date()) : null
-  const pastDays = (closeDays.data ?? []).filter(day => day.date !== openDate)
+  const pastDays = useMemo(() => (closeDays.data ?? []).filter(day => day.date !== openDate), [closeDays.data, openDate])
   const indexHistory = useQuery({ queryKey: ['market-index-history', shownMonth], queryFn: () => getMarketIndexHistory(shownMonth), enabled: shownMonth !== '', ...MARKET_DATA_CACHE })
 
-  // 지도 한 장이 커서 등락률 계산에 쓰는 값만 남긴다. 종목 구성·평균 방식은 받은 값으로 다시 계산해, 바꿀 때마다 한 달치를 새로 받지 않는다.
+  // 지난 날짜는 한 달치를 한 번에 받는다. 종목 구성·평균 방식은 받은 값으로 다시 계산해, 바꿀 때마다 새로 받지 않는다.
   const isSettingsReady = !settings.isLoading && isMarketValueTierRangeReady
+  const monthCloses = useQuery({
+    queryKey: heatmapKeys.monthCloses(shownMonth),
+    queryFn: async () => monthCloseTrees(await getMonthCloses(shownMonth)),
+    enabled: shownMonth !== '',
+    staleTime: Infinity,
+    gcTime: 30 * 60_000,
+  })
+  // 한 달치에 없는 날(장이 끝난 오늘, 화면을 켜 둔 채 넘어간 날)만 그날 지도를 따로 받는다.
   const closes = useQueries({
     queries: pastDays.map(({ snapshotTime }) => ({
       queryKey: [...heatmapKeys.all, 'rates-only', snapshotTime],
       queryFn: ({ signal }: { signal: AbortSignal }) => queued(async () => ratesOnlyTree((await getHeatmap('ALL_STOCK', 'MARKETRY', snapshotTime)).items), signal),
+      enabled: monthCloses.isSuccess && !monthCloses.data.has(snapshotTime),
       staleTime: Infinity,
       gcTime: 30 * 60_000,
     })),
     combine: combineTrees,
   })
+  const closeTrees = useMemo(() => pastDays.map(({ snapshotTime }, index) => monthCloses.data?.get(snapshotTime) ?? closes.trees[index]), [pastDays, monthCloses.data, closes.trees])
   const closeGroups = useMemo(
-    () => closes.trees.map(tree => (tree && isSettingsReady ? groupRatesByDepth(tree, excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple) : null)),
-    [closes.trees, isSettingsReady, excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple],
+    () => closeTrees.map(tree => (tree && isSettingsReady ? groupRatesByDepth(tree, excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple) : null)),
+    [closeTrees, isSettingsReady, excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple],
   )
 
   const liveGroups = useMemo(() => groupRatesByDepth(live.data?.items ?? [], excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple), [live.data, excludedIds, excludedMarketValueTiers, avgChangeRateUseSimple])
@@ -82,7 +93,7 @@ export function useKoreaCalendar(month: string | null): CalendarSource {
     (liveTree ?? []).reduce((sum, node) => sum + collectItems(node).length, 0) + (live.data?.suspendedStockCount ?? 0),
   ), [liveTree, live.data?.suspendedStockCount, excludedIds, excludedMarketValueTiers])
 
-  const queries = [live, closeDays, indexHistory]
+  const queries = [live, closeDays, indexHistory, monthCloses]
   const isError = settings.isError || closes.isError || queries.some(query => query.isError)
   const isLoading = live.isLoading || closeDays.isLoading || indexHistory.isLoading || !isSettingsReady
   const retry = () => { void Promise.all([settings.refetchHeatmap(), ...queries.filter(query => query.isError).map(query => query.refetch()), closes.retry()]) }
@@ -99,6 +110,6 @@ export function useKoreaCalendar(month: string | null): CalendarSource {
     currencyUnit: '원',
     useSimpleAverage: avgChangeRateUseSimple,
     stockCountLabel,
-    isComplete: !isLoading && !isError && closes.isSuccess,
+    isComplete: !isLoading && !isError && closeTrees.every(tree => tree !== undefined),
   }
 }

@@ -6,6 +6,7 @@ import {
   HeatmapResponseSchema,
   HeatmapScaleResponseSchema,
   MarketTradingScheduleSchema,
+  MonthClosesSchema,
   MarketValueTierListResponseSchema,
   StockCatalogItemSchema,
   NxtBlockedStockSchema,
@@ -71,6 +72,10 @@ export const getSnapshotDays = (market: MarketQuery, month: string) =>
   client
     .get('/map/snapshot-days', { params: { market, month } })
     .then(r => z.array(SnapshotDaySchema).parse(r.data))
+
+// 한국 CALENDAR·TREND의 한 달 종가. 오늘은 담겨 있지 않다. 종목 값의 순서는 days와 같고, 그날 지도에 없는 종목은 null이다.
+export const getMonthCloses = (month: string) =>
+  client.get('/map/month-closes', { params: { month } }).then(r => MonthClosesSchema.parse(r.data))
 
 // from(포함하지 않음)부터 to(포함)까지의 거래일 수 — 주말·휴장일은 세지 않는다. 날짜는 'yyyy-MM-dd'.
 export const getTradingDayGap = (from: string, to: string) =>

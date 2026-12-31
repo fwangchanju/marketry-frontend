@@ -125,6 +125,44 @@ export const HeatmapResponseSchema = z.object({
 })
 export type HeatmapResponse = z.infer<typeof HeatmapResponseSchema>
 
+export interface MonthCloseSector {
+  sectorId: number
+  stableKey?: string | null
+  sectorName: string
+  isExcluded: boolean
+  children: MonthCloseSector[]
+  stocks: {
+    stockCode: string
+    stockName: string
+    currentPrices: (number | null)[]
+    changeRates: (number | null)[]
+    totalMarketValues: (number | null)[]
+  }[]
+}
+
+const MonthCloseSectorSchema: z.ZodType<MonthCloseSector> = z.lazy(() =>
+  z.object({
+    sectorId: z.number(),
+    stableKey: z.string().uuid().nullish(),
+    sectorName: z.string(),
+    isExcluded: z.boolean(),
+    children: z.array(MonthCloseSectorSchema),
+    stocks: z.array(z.object({
+      stockCode: z.string(),
+      stockName: z.string(),
+      currentPrices: z.array(z.number().nullable()),
+      changeRates: z.array(z.number().nullable()),
+      totalMarketValues: z.array(z.number().nullable()),
+    })),
+  }),
+)
+
+export const MonthClosesSchema = z.object({
+  days: z.array(z.object({ date: z.string(), snapshotTime: z.string() })),
+  sectors: z.array(MonthCloseSectorSchema),
+})
+export type MonthCloses = z.infer<typeof MonthClosesSchema>
+
 // 박스/범례 등락률 컬러 스케일의 기준값 하나(admin이 개별 CRUD하는 단위) — src/utils/heatmapColorScale.ts 참고.
 // side는 별도 필드로 두지 않고 thresholdPercent의 부호로 표현한다(음수=하락, 0=기준, 양수=상승).
 // id는 서버가 발급 — 로컬에서 막 추가해서 아직 서버에 반영 안 된 행은 id가 없다(생성 응답으로 받기 전까지).

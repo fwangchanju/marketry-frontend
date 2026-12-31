@@ -25,6 +25,7 @@ export const heatmapKeys = {
   priceAdjustments: (from: string, to: string) => [...heatmapKeys.all, 'price-adjustments', from, to] as const,
   tradingDayGap: (from: string, to: string) => [...heatmapKeys.all, 'trading-day-gap', from, to] as const,
   snapshotDays: (market: MarketQuery, month: string) => [...heatmapKeys.all, 'snapshot-days', market, month] as const,
+  monthCloses: (month: string) => [...heatmapKeys.all, 'month-closes', month] as const,
   scale: () => [...heatmapKeys.all, 'scale'] as const,
   notices: () => [...heatmapKeys.all, 'notices'] as const,
   valueTiers: () => [...heatmapKeys.all, 'value-tiers'] as const,
