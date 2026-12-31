@@ -42,8 +42,9 @@ export function SettingsMarketValueSection({
   tierRangeMaxIndex: number
   onChangeTierRange: (minIndex: number, maxIndex: number) => void
   // 범위 두 벌 중 켜진 번호. 누르면 그 번호에 기억된 범위로 바뀌고, 막대를 옮기면 켜진 번호의 범위가 바뀐다(2026-12-30 사용자 결정).
-  slot: TierRangeSlot
-  onChangeSlot: (slot: TierRangeSlot) => void
+  // 한국만 준다. 없으면 번호를 그리지 않는다.
+  slot?: TierRangeSlot
+  onChangeSlot?: (slot: TierRangeSlot) => void
   // 위에 구분선(border-t)을 그릴지 — 고정된 Mode 칸 바로 다음에 올 때(지도 페이지)는
   // false로 꺼서 이중 구분선을 피한다.
   showDivider?: boolean
@@ -73,21 +74,23 @@ export function SettingsMarketValueSection({
         <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue', 'heatmap.tierRange2MinValue', 'heatmap.tierRange2MaxValue', 'heatmap.tierRangeSlot']}>{countLabel !== undefined ? '시가총액 범위' : `시가총액 범위 (${currencyCode(currencyUnit)})`}</SettingTitle>
         </p>
         {/* 스위치 모양이면 청록이 켜짐으로 읽혀 범위를 바꿔 뒀는지 알 수 없어, 번호 두 개를 나란히 둔다. 고른 번호는 1번과 2번 모두 다른 버튼의 고른 색과 같은 청록 동그라미다(2026-12-30 사용자 지시). */}
-        <div role="radiogroup" aria-label="시가총액 범위 번호" className="-mr-1.5 flex shrink-0 items-center gap-1">
-          {([0, 1] as const).map(value => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={slot === value}
-              aria-label={`${value + 1}번 범위`}
-              onClick={() => onChangeSlot(value)}
-              className={`relative h-[18px] w-[18px] cursor-pointer appearance-none rounded-full border-0 p-0 text-center text-[12px]/[18px] font-bold tabular-nums shadow-none after:absolute after:-inset-x-0.5 after:-inset-y-1.5 after:content-[''] ${slot === value ? 'bg-brand-surface text-ui-white' : 'bg-transparent text-ui-muted hover:text-ui-white'}`}
-            >
-              {value + 1}
-            </button>
-          ))}
-        </div>
+        {slot !== undefined && onChangeSlot && (
+          <div role="radiogroup" aria-label="시가총액 범위 번호" className="-mr-1.5 flex shrink-0 items-center gap-1">
+            {([0, 1] as const).map(value => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={slot === value}
+                aria-label={`${value + 1}번 범위`}
+                onClick={() => onChangeSlot(value)}
+                className={`relative h-[18px] w-[18px] cursor-pointer appearance-none rounded-full border-0 p-0 text-center text-[12px]/[18px] font-bold tabular-nums shadow-none after:absolute after:-inset-x-0.5 after:-inset-y-1.5 after:content-[''] ${slot === value ? 'bg-brand-surface text-ui-white' : 'bg-transparent text-ui-muted hover:text-ui-white'}`}
+              >
+                {value + 1}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <SettingDescription>{countLabel !== undefined ? '전일 종가 시총이 큰 순서로 지도에 넣을 종목' : '지도를 구성할 종목의 전일 종가 시총'}</SettingDescription>
       <div className="flex min-h-[90px] flex-1 items-center pb-3 text-sm">
