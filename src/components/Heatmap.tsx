@@ -281,7 +281,7 @@ export default function Heatmap({
   // popup 상태 자체가 곧 하이라이트 대상의 단일 출처라 별도 state 없이 파생시킨다.
   const highlightedKey = popup?.targetKey ?? null
 
-  useDismissMapPopup(popup, setPopup)
+  useDismissMapPopup(popup, setPopup, containerRef)
   const closePopup = useCallback(() => setPopup(null), [])
   // PC 우클릭 창은 지도를 확대·축소하거나 창 크기를 바꾸면 박스와 자리가 어긋나므로 닫는다. 따라 움직이게 하면 느려서 뺐다(2026-12-31 사용자 결정).
   const closesOnMove = popup !== null && !popup.tooltip && !mobilePopupEnlarged
