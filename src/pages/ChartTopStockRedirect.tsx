@@ -23,7 +23,7 @@ function TopRedirect({ market, tree }: { market: RouteMarket; tree: ChartTree })
   const top = tree.nodes ? findTopStock(tree.nodes) : undefined
   if (tree.isError || top === null) return <Navigate to={defaultMapPath(market)} replace />
   if (top) {
-    const state: ChartRouteState = { stockName: top.name, sectorPath: top.sectorPath, marketLabel: label, mapPath: defaultMapPath(market) }
+    const state: ChartRouteState = { stockName: top.name, sectorPath: top.sectorPath, marketLabel: label, mapPath: defaultMapPath(market), isMarketryPath: true }
     return <Navigate to={chartRoute(market, top.code)} replace state={state} />
   }
   // MOBILE 차트 화면에는 이 목록이 없지만 주소로 바로 들어올 수 있어, 그때는 틀 없이 로딩원만 그린다.

@@ -113,7 +113,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
     return stockTotals(sorted, openedName)
   }, [openedName, days, depth])
   const openedGroup = opened && (opened.date === null ? monthRates.flat() : days.get(opened.date)?.groups?.[depth - 1] ?? []).find(group => group.name === opened.name)
-  const openChart = (stock: { code: string; name: string }) => openStockChart(CHART_MARKET_OF[market], stock, { sectorPath: [...openedGroup?.path ?? []], marketLabel: label })
+  const openChart = (stock: { code: string; name: string }) => openStockChart(CHART_MARKET_OF[market], stock, { sectorPath: [...openedGroup?.path ?? []], marketLabel: label, isMarketryPath: true })
   const openDayStocks = (date: string, name: string, row: DOMRect) => {
     if (bodyRef.current) setOpened({ name, row, date, area: bodyRef.current.getBoundingClientRect() })
   }
