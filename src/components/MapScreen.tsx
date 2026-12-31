@@ -26,6 +26,7 @@ import type { SettingsPanelSectionId } from '@/components/settings/settingsSecti
 import Heatmap from '@/components/Heatmap'
 import MapFlowPopup from '@/components/MapFlowPopup'
 import type { PopupState } from '@/components/Popup'
+import { popupRateInk } from '@/utils/popupRateInk'
 import { graphFlowRange } from '@/utils/flowRange'
 import MobileMapHeatmapFrame from '@/components/MobileMapHeatmapFrame'
 import { toDisplayGroup } from '@/utils/mobileMapHeatmap'
@@ -131,6 +132,9 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     () => (map.isDailyBasis && market.period.rangeStart === null && replay && !replay.isOpen ? graphFlowRange(replay, market.period.snapshotTime, market.id) : null),
     [map.isDailyBasis, market.period.rangeStart, market.period.snapshotTime, market.id, replay],
   )
+  // 프리마켓과 애프터마켓 별도에는 우클릭 창에 하루 선 없이 목록만 보인다(2026-12-31 사용자 결정).
+  const { listOnlySession, snapshotTime } = market.period
+  const listSession = useMemo(() => (listOnlySession && snapshotTime ? { label: listOnlySession, date: snapshotTime.slice(0, 10) } : null), [listOnlySession, snapshotTime])
   const isLoading = state.status === 'loading'
   const isError = state.status === 'error'
   const retry = state.status === 'error' ? state.retry : undefined
@@ -156,6 +160,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const captureRowMetric = isInDepthRange(simpleAvgDepthRange, 0) && !isInDepthRange(weightedAvgDepthRange, 0)
     ? 'simpleAvgChangeRate'
     : 'weightedAvgChangeRate'
+  const popupTitleRate = useMemo(() => ({ inkOf: (value: number) => popupRateInk(value, colorScale), decimalPlaces, useSimpleAverage: captureRowMetric === 'simpleAvgChangeRate' }), [colorScale, decimalPlaces, captureRowMetric])
   // 그룹 보기(PC는 툴바, MOBILE은 상단 줄 아이콘) — 이 브라우저의 화면 취향이고 PC와 MOBILE이 따로 기억한다. 텔레그램 지도는 늘 종목 지도다(2026-12-24 사용자 결정).
   const [pcGroupView, setPcGroupView] = useLocalPersistedState('map.groupView', false)
   const [mobileGroupView, setMobileGroupView] = useMobileGroupView()
@@ -272,7 +277,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const searchButtonProps = { isOpen: canSearch, disabled: isSearchDisabled, onToggle: () => setIsSearchOpen(open => !open), buttonRef: searchButtonRef }
   // 종목을 옮겨 그리는 동안에는 원본 그룹과 지도의 종목이 달라 기본 팝업을 쓴다.
   const renderPopup = (popup: PopupState, onClose: () => void) => {
-    if (stockMoveEnabled || !flowRange) return null
+    if (stockMoveEnabled || (!flowRange && !listSession)) return null
     // 등락 방향을 켠 동안에는 지도의 그룹 평균도 화면에 남은 종목으로 계산하므로 창도 걸러진 그룹을 쓴다.
     const node = popup.sectorId === undefined ? null : findNodeById(map.changeFilters.enabled ? filteredRootNodes : rootNodes, popup.sectorId)
     if (!node && !popup.chartStock) return null
@@ -283,7 +288,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
         node={node}
         market={market.id}
         currencyUnit={currencyUnit}
-        range={flowRange}
+        range={listSession ? null : flowRange}
+        listSession={listSession}
         excludedSectorIds={sectorExclusion.excludedIds}
         excludedTiers={valueRange.excluded}
         useSimpleAverage={captureRowMetric === 'simpleAvgChangeRate'}
@@ -591,6 +597,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
               onSelectSector={enterSector}
               onExcludeSector={sectorExclusion.exclude}
               renderPopup={renderPopup}
+              popupTitleRate={popupTitleRate}
               stockChartTrigger={stockChartTrigger}
               onOpenStockChart={openStockChart}
               heightClassName="min-h-0 flex-1"
