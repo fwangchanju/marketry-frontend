@@ -1,4 +1,4 @@
-import { LIST_POPUP_WIDTH_CLASS, POPUP_FRAME_CLASS, POPUP_LIST_ITEM_CLASS, POPUP_LIST_STYLE, popupListClass, popupPaddingClass, POPUP_ROWS_BLOCK_CLASS } from '@/components/popupStyle'
+import { LIST_POPUP_WIDTH_CLASS, POPUP_FLOW_LIST_MAX_ROWS, POPUP_FRAME_CLASS, POPUP_LIST_ITEM_CLASS, POPUP_LIST_STYLE, popupListClass, popupPaddingClass, POPUP_ROWS_BLOCK_CLASS } from '@/components/popupStyle'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
@@ -20,7 +20,7 @@ import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { popupRateInk } from '@/utils/popupRateInk'
 
 const MARGIN = 8
-export const GROUP_FLOW_POPUP_WIDTH = 460
+export const GROUP_FLOW_POPUP_WIDTH = 400
 // 이름·숫자 | 그래프 | 등락률·버튼. 머리와 목록이 같은 칸을 써서 그룹 그래프와 종목 그래프의 좌우 끝(시간축)이 똑같다 — 그룹 안에서 앞서는 종목을 위아래로 비교하기 위해서다(2026-12-31 사용자 결정).
 const FLOW_GRID_CLASS = 'grid grid-cols-[154px_minmax(0,1fr)_56px] gap-x-[8px]'
 
@@ -155,8 +155,8 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
           <div className="flex justify-end">{buttons}</div>
         </div>
       )}
-      {/* 여덟 줄까지 보인다(목록만 36px, 그래프가 있으면 가격을 이름 아래에 적어 40px). 드롭다운처럼 줄 단위로 멈춰 마지막 줄이 잘리지 않는다. */}
-      {!isStock && <ul className={`${popupListClass(rowCount)} mt-[4px] ${isListOnly ? 'max-h-[288px]' : 'max-h-[320px]'} ${DROPDOWN_SCROLL_CLASS}`} style={POPUP_LIST_STYLE}>
+      {/* 목록만 있으면 36px 여덟 줄, 그래프가 있으면 52px 다섯 줄까지 보인다(2027-01-01 사용자 결정). 드롭다운처럼 줄 단위로 멈춰 마지막 줄이 잘리지 않는다. */}
+      {!isStock && <ul className={`${popupListClass(rowCount, isListOnly ? undefined : POPUP_FLOW_LIST_MAX_ROWS)} mt-[4px] ${isListOnly ? 'max-h-[288px]' : 'max-h-[260px]'} ${DROPDOWN_SCROLL_CLASS}`} style={POPUP_LIST_STYLE}>
         {stocks.map(({ item, value }) => {
           const name = <PopupStockName name={item.stockName} onOpen={() => { onClose(); onOpenStock(item) }} />
           const price = priceNumber(item.currentPrice, currencyUnit)
@@ -168,12 +168,12 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
               {rate}
             </li>
           ) : (
-            <li key={item.stockCode} className={`${DROPDOWN_SNAP_ITEM_CLASS} ${POPUP_LIST_ITEM_CLASS} ${FLOW_GRID_CLASS} h-[40px] items-center`}>
+            <li key={item.stockCode} className={`${DROPDOWN_SNAP_ITEM_CLASS} ${POPUP_LIST_ITEM_CLASS} ${FLOW_GRID_CLASS} h-[52px] items-center`}>
               <div className="min-w-0 leading-[17px] [&_button]:py-0">
                 {name}
                 <span className="block text-[12px] leading-[15px] tabular-nums text-ui-muted">{price}</span>
               </div>
-              <span className="h-[39px]">{flowState !== 'empty' && <FlowLine series={flow?.changeRates[item.stockCode]} slotCount={slotCount} upColor={upInk} downColor={downInk} />}</span>
+              <span className="h-[51px]">{flowState !== 'empty' && <FlowLine series={flow?.changeRates[item.stockCode]} slotCount={slotCount} upColor={upInk} downColor={downInk} />}</span>
               {rate}
             </li>
           )
