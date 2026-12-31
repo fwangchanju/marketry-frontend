@@ -281,6 +281,13 @@ export default function Heatmap({
 
   useDismissMapPopup(popup, setPopup)
   const closePopup = useCallback(() => setPopup(null), [])
+  // PC 우클릭 창은 지도를 확대·축소하거나 창 크기를 바꾸면 박스와 자리가 어긋나므로 닫는다. 따라 움직이게 하면 느려서 뺐다(2026-12-31 사용자 결정).
+  const closesOnMove = popup !== null && !popup.tooltip && !mobilePopupEnlarged
+  useEffect(() => {
+    if (!closesOnMove) return
+    window.addEventListener('resize', closePopup)
+    return () => window.removeEventListener('resize', closePopup)
+  }, [closesOnMove, closePopup])
   const customPopup = popup && !popup.tooltip ? renderPopup?.(popup, closePopup) ?? null : null
 
   // 섹터 클릭 시점의 박스 위치를 잡아두고 실제 이동을 요청한다. 새 뎁스로 리렌더된 뒤
@@ -438,6 +445,10 @@ export default function Heatmap({
         if (suppressSectorHoverBorder && !ghost) setSuppressSectorHoverBorder(false)
       }}
       onPointerLeave={() => setSuppressSectorHoverBorder(false)}
+      onWheel={event => {
+        // 창은 지도 밖(body)에 그려지지만 React 이벤트는 여기까지 올라온다. 창 안의 목록을 굴리는 것은 뺀다.
+        if (closesOnMove && event.currentTarget.contains(event.target as Node)) closePopup()
+      }}
       onClick={e => openStockChartFromBox(e.target, 'click')}
       onDoubleClick={e => openStockChartFromBox(e.target, 'doubleClick')}
     >
