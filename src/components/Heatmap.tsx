@@ -1,5 +1,6 @@
 import type { StockChartTrigger } from '@/hooks/useStockChart'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { useDismissMapPopup } from '@/hooks/useDismissMapPopup'
 import { useHeatmapLayout, type DisplayGroup, type LaidOutSector } from '@/hooks/useHeatmapLayout'
 import SectorBox from './SectorBox'
@@ -204,7 +205,8 @@ export default function Heatmap({
       // 값이 그대로면 리렌더(히트맵 재계산)를 아예 건너뛰어 이 흔들림이 무한 재계산으로 이어지지 않게 막는다.
       const width = Math.round(entry.contentRect.width)
       const height = Math.round(entry.contentRect.height)
-      setSize(prev => (prev.width === width && prev.height === height ? prev : { width, height }))
+      // 틀이 바뀐 그 순간에 새 배치까지 그린다. 미루면 옛 배치가 잘린 채 먼저 보여 지도가 두 번 바뀐다(2027-01-01 사용자 제보).
+      flushSync(() => setSize(prev => (prev.width === width && prev.height === height ? prev : { width, height })))
     })
     observer.observe(el)
     return () => observer.disconnect()

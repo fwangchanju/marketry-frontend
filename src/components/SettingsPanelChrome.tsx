@@ -18,7 +18,7 @@ export function SettingsPanelShell({ isOpen, isOnLeft, children }: { isOpen: boo
     setAnimated(true)
     if (isOpen) setMounted(true)
   }
-  // 좌우를 바꿀 때는 여닫기 애니메이션을 다시 틀지 않는다. 틀면 여백이 -300px부터 다시 늘어나 지도가 그동안 계속 다시 계산된다.
+  // 좌우를 바꿀 때는 여닫기 애니메이션을 다시 틀지 않는다. 자리를 옮기는 움직임(useSettingsPanelSide)과 겹친다.
   const [prevIsOnLeft, setPrevIsOnLeft] = useState(isOnLeft)
   if (isOnLeft !== prevIsOnLeft) {
     setPrevIsOnLeft(isOnLeft)
@@ -32,8 +32,9 @@ export function SettingsPanelShell({ isOpen, isOnLeft, children }: { isOpen: boo
 
   if (!isOpen && !mounted) return null
   const sideName = isOnLeft ? 'left' : 'right'
-  const animationClass = !animated ? '' : isOpen ? `settings-panel-enter-${sideName}` : `settings-panel-leave-${sideName} pointer-events-none`
-  return <div data-settings-panel-shell className={`relative z-20 flex shrink-0 ${animationClass}`}>{children}</div>
+  // 닫히는 동안에는 자리를 차지하지 않고 메인 영역과 툴바(z-50) 위에 떠서 나간다. 본문 줄의 여백 규칙(data-settings-panel-shell)도 바로 닫힌 모양이 된다.
+  if (!isOpen) return <div data-settings-panel-leaving className={`pointer-events-none absolute inset-y-0 z-[60] flex ${isOnLeft ? 'left-0' : 'right-0'} settings-panel-leave-${sideName}`}>{children}</div>
+  return <div data-settings-panel-shell className={`relative z-20 flex shrink-0 ${animated ? `settings-panel-enter-${sideName}` : ''}`}>{children}</div>
 }
 
 export function SettingsPanelHeader({ children }: { children: ReactNode }) {
