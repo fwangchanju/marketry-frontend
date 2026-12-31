@@ -525,6 +525,8 @@ export default function StockCandleChart({ stockCode, stockName, market }: Props
       frame = requestAnimationFrame(placeBadges)
     }
     chart.timeScale().subscribeVisibleLogicalRangeChange(schedulePlace)
+    // 가격축을 끌거나 두 번 눌러 세로 비율이 바뀌면 위 이벤트가 오지 않는다. 차트가 다시 그려질 때마다 최고·최저·배지 자리를 맞춘다.
+    candles.attachPrimitive({ updateAllViews: schedulePlace })
     // 마지막 봉 오른쪽 빈칸이 5개를 넘으면 5개 자리로 되돌린다. 끌었을 때는 보이는 폭을 그대로 옮기고,
     // 축소해서 자료 전체보다 넓어졌을 때는(주봉·월봉에서 오른쪽이 텅 비던 문제) 첫 봉부터 빈칸 5개까지로 맞춘다.
     // 끌기를 놓고 움직임이 멈추면 봉이 칸 중간에 걸치지 않게 가장 가까운 봉 칸으로 맞춘다(2026-12-06 사용자 요청).
