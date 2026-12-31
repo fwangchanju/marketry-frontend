@@ -57,7 +57,7 @@ function ColorValue({ color, fixed = false }: { color: string; fixed?: boolean }
 function range(values: Record<string, unknown>, prefix = '') {
   if (prefix) {
     const { count, skip } = snapshotCountRange(values[`${prefix}tierRangeMinValue`], values[`${prefix}tierRangeMaxValue`])
-    return snapshotCountRangeLabel(count, skip)
+    return snapshotCountRangeLabel(prefix, count, skip)
   }
   const min = Number(values[`${prefix}tierRangeMinValue`] ?? 0)
   const max = (values[`${prefix}tierRangeMaxValue`] ?? null) as number | null

@@ -30,6 +30,7 @@ import { isAnnouncedHoliday } from '@/utils/marketHolidays'
 import { calendarMenu } from '@/utils/marketMenu'
 import { CALENDAR_DEPTH_KEY } from '@/utils/settingsSchema'
 import { stockTotals, type TrendDay } from '@/utils/trendLines'
+import { stockCountHintOf } from '@/utils/stockCountLabel'
 
 // 본문이 이보다 좁으면 달력 칸이 모자라 월간 순위를 두지 않는다.
 const SIDE_RANKING_MIN_WIDTH = 1000
@@ -126,7 +127,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
     <PcPageShell
       screenshot={{ captureReady: isComplete }}
       panel={panelState => (
-        <SettingsPanel pageLabel="Calendar" stockCountLabel={source.stockCountLabel} sheetTabLabel="달력" sheetTabIcon="calendar" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
+        <SettingsPanel pageLabel="Calendar" stockCountLabel={source.stockCountLabel} stockCountHint={stockCountHintOf(market)} sheetTabLabel="달력" sheetTabIcon="calendar" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
           <SettingsPanelGroup section="sheet">
             <SettingsGraphDepthSection depth={depth} onChange={selectDepth} selectableDepth={3} draftKey={CALENDAR_DEPTH_KEY} description="달력에 적을 단계 하나 선택" />
           </SettingsPanelGroup>

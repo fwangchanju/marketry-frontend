@@ -201,6 +201,8 @@ interface Props {
   onSelectTaxonomy?: (taxonomy: TaxonomyKey) => void
   // 지도 페이지의 현재/전체 종목 수를 제목 바로 옆에 표시한다.
   stockCountLabel?: string
+  // 종목 수에 마우스를 올리면 뜨는 설명. 없으면 툴팁도 없다.
+  stockCountHint?: string
   onRequestLogin?: () => void
   // 설정창이 화면 왼쪽에 붙어 있는지. 좌우 이동 버튼은 상단 영역(NavBarPageActions)에 있다(2026-12-19).
   isOnLeft?: boolean
@@ -242,6 +244,7 @@ export default function SettingsPanel({
   strongIndustryColor,
   onSelectTaxonomy,
   stockCountLabel,
+  stockCountHint,
   onRequestLogin,
   isOnLeft = false,
   sheetTabLabel,
@@ -421,7 +424,9 @@ export default function SettingsPanel({
           </p>
           {stockCountLabel && (
             <span className={`ml-auto ${hasTaxonomySelector ? 'mr-[6px]' : 'mr-[23px]'} flex h-7 w-[7.5rem] shrink-0 items-center whitespace-nowrap text-sm leading-none text-ui-muted`}>
-              <CountLabelWithBadge label={stockCountLabel} alignEnd />
+              <span className="ml-auto flex h-7 items-center" data-hint={stockCountHint}>
+                <CountLabelWithBadge label={stockCountLabel} alignEnd />
+              </span>
             </span>
           )}
           {/* i 아이콘은 종목 배지 바로 오른쪽. 배지 오른쪽 23px 자리(아이콘 20px + 3px)를 그대로 써서 배지 위치는 바뀌지 않는다. */}
