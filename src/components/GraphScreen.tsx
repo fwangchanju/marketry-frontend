@@ -37,6 +37,7 @@ import { buildRankChart } from '@/utils/rankChart'
 import { collectItems, computeSectorAverage, visibleItems } from '@/utils/sectorAverage'
 import { collectAtDepth } from '@/utils/sectorDepth'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
+import { stockCountHintOf } from '@/utils/stockCountLabel'
 
 // 공통 설정 탭은 MAP에만 둔다. 색과 초기화가 MAP과 같은 값이라 여기서는 뺐다(2026-12-26 사용자 결정).
 const SECTION_ORDER: SettingsPanelSectionId[] = ['graph', 'composition']
@@ -231,7 +232,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
       capture={{ id: CAPTURE_ID.SECTOR, isReady: isCaptureReady }}
       screenshot={{ captureReady: isCaptureReady, emptyPreview: isMineEmpty && state.status === 'ready' ? mineGuide : undefined }}
       panel={panelState => (
-        <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Graph" sectionOrder={SECTION_ORDER} taxonomyAtBottom {...panelState}>
+        <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} stockCountHint={stockCountHintOf(market.id)} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Graph" sectionOrder={SECTION_ORDER} taxonomyAtBottom {...panelState}>
           <SettingsPanelGroup section="composition">
             <SettingsMarketValueSection tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} slot={valueRange.slot} onChangeSlot={valueRange.setSlot} countLabel={valueRange.countLabel} showDivider={false} currencyUnit={market.currencyUnit} />
             <SettingsExcludeSection sectorFilterEnabled={sectorExclusion.enabled} onToggleSectorFilter={sectorExclusion.toggle} excludedSectors={sectorExclusion.rows} onRemoveExcludedSector={sectorExclusion.remove} suspendedStockCount={sectorExclusion.suspendedStockCount ?? undefined} />

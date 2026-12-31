@@ -18,8 +18,8 @@ export function useSnapshotTierRange(settingPrefix: string, tree: readonly Heatm
   const [storedMax, setStoredMax] = usePageSetting<number | null>(`${settingPrefix}tierRangeMaxValue`, null)
   const { minIndex, maxIndex, label } = useMemo(() => {
     const { count, skip } = snapshotCountRange(storedMin, storedMax)
-    return { minIndex: COUNTS.indexOf(count), maxIndex: skip === null ? LAST_INDEX : COUNTS.indexOf(skip) - 1, label: snapshotCountRangeLabel(count, skip) }
-  }, [storedMin, storedMax])
+    return { minIndex: COUNTS.indexOf(count), maxIndex: skip === null ? LAST_INDEX : COUNTS.indexOf(skip) - 1, label: snapshotCountRangeLabel(settingPrefix, count, skip) }
+  }, [settingPrefix, storedMin, storedMax])
   const setRange = (min: number, max: number) => {
     setStoredMin(COUNTS[min])
     setStoredMax(COUNTS[max + 1] ?? null)

@@ -48,7 +48,7 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
   isCaptureReady: boolean
   isMineEmpty: boolean
   mineSetupPath: string
-  panel: Pick<ComponentProps<typeof SettingsPanel>, 'onSelectTaxonomy' | 'onRequestLogin' | 'snapshotTime' | 'onlyTaxonomy' | 'alsoTaxonomies' | 'withoutMiddle'>
+  panel: Pick<ComponentProps<typeof SettingsPanel>, 'onSelectTaxonomy' | 'onRequestLogin' | 'snapshotTime' | 'onlyTaxonomy' | 'alsoTaxonomies' | 'withoutMiddle' | 'stockCountHint'>
   children: (slots: SheetSlots) => ReactNode
 }) {
   const isStock = page === 'STOCK'

@@ -43,7 +43,7 @@ import { MapChangeFilterSections, MapExperimentSections } from '@/components/Map
 import { useMapStockChart } from '@/hooks/useStockChart'
 import { useHeatmapDrilldown } from '@/hooks/useHeatmapDrilldown'
 import type { DisplayGroup } from '@/hooks/useHeatmapLayout'
-import { formatStockCountLabel } from '@/utils/stockCountLabel'
+import { formatStockCountLabel, stockCountHintOf } from '@/utils/stockCountLabel'
 import { CAPTURE_ID } from '@/utils/captureIds'
 import { SUMMARY_CAPTURE_FRAME_WIDTH, MAP_MOBILE_CAPTURE_FRAME_HEIGHT, screenshotElementToDataUrl } from '@/utils/screenshotToPreview'
 import { captureEdgePadding } from '@/utils/screenshotScale'
@@ -521,6 +521,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           sectionOrder={SECTION_ORDER}
           taxonomyAtBottom
           stockCountLabel={formatStockCountLabel(visibleItems.length, totalItemCount)}
+          stockCountHint={stockCountHintOf(market.id)}
           onSelectTaxonomy={next => {
             panel.selectTaxonomy(next)
             reset()

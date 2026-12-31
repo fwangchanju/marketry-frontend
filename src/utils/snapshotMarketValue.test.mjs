@@ -24,10 +24,17 @@ test('금액으로 저장한 옛 값은 처음 값(상위 200개)으로 본다',
 })
 
 test('범위 이름', () => {
-  assert.equal(snapshotCountRangeLabel(200, null), '상위 200개')
-  assert.equal(snapshotCountRangeLabel(500, null), '상위 500개')
-  assert.equal(snapshotCountRangeLabel(300, 50), '51위 ~ 300위')
-  assert.equal(snapshotCountRangeLabel(500, 100), '101위 ~ 500위')
+  assert.equal(snapshotCountRangeLabel('japan.mine.', 200, null), '상위 200개')
+  assert.equal(snapshotCountRangeLabel('japan.mine.', 500, null), '상위 500개')
+  assert.equal(snapshotCountRangeLabel('taiwan.mine.', 300, 50), '51위 ~ 300위')
+  assert.equal(snapshotCountRangeLabel('taiwan.mine.', 500, 100), '101위 ~ 500위')
+})
+
+test('미국은 500개가 넘어 첫 칸을 전체로 적는다', () => {
+  assert.equal(snapshotCountRangeLabel('usa.mine.', 500, null), '전체')
+  assert.equal(snapshotCountRangeLabel('usa.marketry.', 500, 100), '101위부터 전체')
+  assert.equal(snapshotCountRangeLabel('usa.', 300, null), '상위 300개')
+  assert.equal(snapshotMarketValueSteps(tree(523))[0].thresholdValue, 0)
 })
 
 test('시가총액 범위 변경 점 이름은 시장별 범위(japan·usa)로 센다', () => {

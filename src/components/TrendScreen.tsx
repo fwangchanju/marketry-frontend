@@ -25,6 +25,7 @@ import { calendarMenu } from '@/utils/marketMenu'
 import { CALENDAR_DEPTH_KEY } from '@/utils/settingsSchema'
 import { trendColors } from '@/utils/trendColors'
 import { stockTotals, trendLines, type TrendDay, type TrendGroupView } from '@/utils/trendLines'
+import { stockCountHintOf } from '@/utils/stockCountLabel'
 
 const SECTION_ORDER: SettingsPanelSectionId[] = ['sheet', 'composition']
 
@@ -84,7 +85,7 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
     <PcPageShell
       screenshot={{ captureReady: isComplete }}
       panel={panelState => (
-        <SettingsPanel pageLabel="Trend" stockCountLabel={source.stockCountLabel} sheetTabLabel="추세" sheetTabIcon="trend" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
+        <SettingsPanel pageLabel="Trend" stockCountLabel={source.stockCountLabel} stockCountHint={stockCountHintOf(market)} sheetTabLabel="추세" sheetTabIcon="trend" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
           <SettingsPanelGroup section="sheet">
             <SettingsGraphDepthSection depth={depth} onChange={selectDepth} selectableDepth={3} draftKey={CALENDAR_DEPTH_KEY} description="그래프에 그릴 단계 하나 선택" />
           </SettingsPanelGroup>
