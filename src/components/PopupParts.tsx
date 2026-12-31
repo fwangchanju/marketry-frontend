@@ -4,7 +4,7 @@ import KindBadge, { type BadgeKind } from '@/components/KindBadge'
 import { SessionDot } from '@/components/SessionGuideTable'
 
 // 그룹·종목 창(우클릭·길게 누르기)의 공통 구도 — MAP·CALENDAR·TREND와 PC·MOBILE이 같다(2026-12-31 사용자 결정).
-// 위에서부터 배지와 이름, 큰 등락률, 날짜와 세션, 숫자 줄이다. 오른쪽 버튼은 이름 윗선부터 등락률 아랫선까지의 높이다.
+// 위에서부터 이름과 배지, 큰 등락률, 날짜와 세션, 숫자 줄이다. 오른쪽 버튼은 이름 윗선부터 등락률 아랫선까지의 높이다.
 // MOBILE은 루트 글자 크기가 80%라 크기를 모두 px로 적는다.
 
 export interface PopupSession {
@@ -20,8 +20,9 @@ export function PopupTitle({ kind, name, rate, rateColor }: { kind: BadgeKind; n
   return (
     <div className="min-w-0 flex-1 whitespace-nowrap font-bold">
       <div className="flex items-center gap-[6px] text-[16px] leading-[22px]">
-        <KindBadge kind={kind} />
         <span className="min-w-0 truncate">{name}</span>
+        {/* 한글 글자는 줄 가운데보다 조금 위에 그려져, 배지를 그만큼 올려 가운데를 맞춘다. */}
+        <KindBadge kind={kind} className="relative -top-px" />
       </div>
       {rate !== null && <div className="text-[22px] leading-[28px] tabular-nums" style={{ color: rateColor }}>{rate}</div>}
     </div>

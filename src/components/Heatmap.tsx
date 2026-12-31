@@ -1,5 +1,6 @@
 import type { StockChartTrigger } from '@/hooks/useStockChart'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { useDismissMapPopup } from '@/hooks/useDismissMapPopup'
 import { useHeatmapLayout, type DisplayGroup, type LaidOutSector } from '@/hooks/useHeatmapLayout'
 import SectorBox from './SectorBox'
@@ -204,7 +205,8 @@ export default function Heatmap({
       // 값이 그대로면 리렌더(히트맵 재계산)를 아예 건너뛰어 이 흔들림이 무한 재계산으로 이어지지 않게 막는다.
       const width = Math.round(entry.contentRect.width)
       const height = Math.round(entry.contentRect.height)
-      setSize(prev => (prev.width === width && prev.height === height ? prev : { width, height }))
+      // 틀이 바뀐 그 순간에 새 배치까지 그린다. 미루면 옛 배치가 잘린 채 먼저 보여 지도가 두 번 바뀐다(2027-01-01 사용자 제보).
+      flushSync(() => setSize(prev => (prev.width === width && prev.height === height ? prev : { width, height })))
     })
     observer.observe(el)
     return () => observer.disconnect()
@@ -279,8 +281,15 @@ export default function Heatmap({
   // popup 상태 자체가 곧 하이라이트 대상의 단일 출처라 별도 state 없이 파생시킨다.
   const highlightedKey = popup?.targetKey ?? null
 
-  useDismissMapPopup(popup, setPopup)
+  useDismissMapPopup(popup, setPopup, containerRef)
   const closePopup = useCallback(() => setPopup(null), [])
+  // PC 우클릭 창은 지도를 확대·축소하거나 창 크기를 바꾸면 박스와 자리가 어긋나므로 닫는다. 따라 움직이게 하면 느려서 뺐다(2026-12-31 사용자 결정).
+  const closesOnMove = popup !== null && !popup.tooltip && !mobilePopupEnlarged
+  useEffect(() => {
+    if (!closesOnMove) return
+    window.addEventListener('resize', closePopup)
+    return () => window.removeEventListener('resize', closePopup)
+  }, [closesOnMove, closePopup])
   const customPopup = popup && !popup.tooltip ? renderPopup?.(popup, closePopup) ?? null : null
 
   // 섹터 클릭 시점의 박스 위치를 잡아두고 실제 이동을 요청한다. 새 뎁스로 리렌더된 뒤
@@ -438,6 +447,10 @@ export default function Heatmap({
         if (suppressSectorHoverBorder && !ghost) setSuppressSectorHoverBorder(false)
       }}
       onPointerLeave={() => setSuppressSectorHoverBorder(false)}
+      onWheel={event => {
+        // 창은 지도 밖(body)에 그려지지만 React 이벤트는 여기까지 올라온다. 창 안의 목록을 굴리는 것은 뺀다.
+        if (closesOnMove && event.currentTarget.contains(event.target as Node)) closePopup()
+      }}
       onClick={e => openStockChartFromBox(e.target, 'click')}
       onDoubleClick={e => openStockChartFromBox(e.target, 'doubleClick')}
     >

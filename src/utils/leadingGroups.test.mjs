@@ -63,7 +63,7 @@ test('월간 누적은 오른 그룹과 내린 그룹을 나누고 지수를 제
   const many = [Array.from({ length: 12 }, (_, index) => ({ name: `그룹${index}`, value: 20 - index }))]
   const withIndex = monthTotals(many, 'up', [[{ name: '코스피', value: 1 }]])
   assert.deepEqual(monthTotals([[{ name: '보합', value: -0.04 }]], 'down'), [])
-  assert.equal(withIndex.length, 11)
+  assert.equal(withIndex.length, 13)
   assert.equal(withIndex.at(-1).name, '코스피')
 })
 
@@ -77,8 +77,7 @@ test('등락률 값만 남긴 지도로 계산해도 결과가 같다', () => {
   assert.deepEqual(ratesOf(slim), ratesOf(tree))
 })
 
-test('달력 옆 순위는 개수를 넘기면 10개보다 많이 적는다', () => {
+test('달력 옆 순위는 오른 그룹을 모두 적는다', () => {
   const rates = Array.from({ length: 14 }, (_, index) => ({ name: `그룹${index}`, value: index + 1 }))
-  assert.equal(monthTotals([rates], 'up').length, 10)
-  assert.equal(monthTotals([rates], 'up', [], Infinity).length, 14)
+  assert.equal(monthTotals([rates], 'up').length, 14)
 })

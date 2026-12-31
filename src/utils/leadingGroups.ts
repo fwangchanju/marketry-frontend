@@ -58,13 +58,11 @@ export interface MonthTotal extends GroupRate {
   leadingDays: number | null
 }
 
-// 월간 누적 창에 적는 그룹 수.
-const MONTH_TOTAL_COUNT = 10
 const WEEKDAY_COUNT = 5
 
 // 하루 등락률을 이어 붙인 그 달의 누적. 거래일마다 시세가 있는 그룹만 견준다. 상승은 오른 것만 많이 오른 순서, 하락은 내린 것만 많이 내린 순서다.
-// 지수(indexDays)는 비교 기준이라 오르내림과 상관없이 늘 넣고, 그룹 열 개를 고른 뒤 제 순서에 끼운다(2026-12-30 사용자 결정).
-export function monthTotals(days: readonly (readonly GroupRate[])[], direction: RateDirection, indexDays: readonly (readonly { name: string; value: number | null }[])[] = [], limit = MONTH_TOTAL_COUNT): MonthTotal[] {
+// 지수(indexDays)는 비교 기준이라 오르내림과 상관없이 늘 넣고 제 순서에 끼운다(2026-12-30 사용자 결정).
+export function monthTotals(days: readonly (readonly GroupRate[])[], direction: RateDirection, indexDays: readonly (readonly { name: string; value: number | null }[])[] = []): MonthTotal[] {
   const totals = new Map<string, { rates: number[]; leadingDays: number }>()
   for (const rates of days) {
     const leading = new Set(leadingGroups(rates, direction).map(group => group.name))
@@ -82,8 +80,6 @@ export function monthTotals(days: readonly (readonly GroupRate[])[], direction: 
     .filter(([, total]) => total.rates.length === days.length)
     .map(([name, { rates, leadingDays }]): MonthTotal => ({ name, value: totalRate(rates)!, leadingDays }))
     .filter(isShown)
-    .sort(inOrder)
-    .slice(0, limit)
   // 하루라도 값이 없는 지수는 누적이 틀리므로 뺀다.
   const indexes = (indexDays[0] ?? []).flatMap(({ name }): MonthTotal[] => {
     const value = totalRate(indexDays.map(day => day.find(index => index.name === name)?.value))

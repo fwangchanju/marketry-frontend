@@ -5,8 +5,8 @@ import { swallowNextClick } from '@/utils/swallowNextClick'
 interface Options {
   // Esc를 눌렀을 때 할 일. 안 주면 닫기와 같고, null이면 Esc를 듣지 않는다(팝업이 자기 안에서 Esc를 처리할 때).
   onEscape?: ((event: KeyboardEvent) => void) | null
-  // 바깥 누름은 창만 닫고 아래 화면은 누르지 않는다. MOBILE 툴바 안의 팝업은 안 줘도 켜진다.
-  swallowTap?: boolean
+  // 바깥 누름은 창만 닫고 아래 화면은 누르지 않는다. MOBILE 툴바 안의 팝업은 안 줘도 켜진다. ref를 주면 그 안을 눌렀을 때만 막는다.
+  swallowTap?: boolean | RefObject<HTMLElement | null>
 }
 
 // 팝업이 열려 있는 동안 바깥을 누르거나 Esc를 누르면 닫는다. 모든 팝업·드롭다운이 이 훅 하나를 쓴다(2026-12-24 공통화).
@@ -18,7 +18,8 @@ export function useCloseOnOutside(isOpen: boolean, onClose: () => void, inside: 
     const target = event.target
     if (target instanceof Element && inside.some(area => (typeof area === 'string' ? target.closest(area) : area.current?.contains(target)))) return
     // 닫기와 같은 자리에서 불러야 팝업이 먼저 사라져 누름 막기를 놓치는 일이 없다.
-    if (swallowTap ?? isMobile) swallowNextClick()
+    const swallows = typeof swallowTap === 'object' ? target instanceof Node && swallowTap.current?.contains(target) : swallowTap ?? isMobile
+    if (swallows) swallowNextClick()
     onClose()
   })
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {

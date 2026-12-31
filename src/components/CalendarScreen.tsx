@@ -1,10 +1,8 @@
-import { popupRateInk } from '@/utils/popupRateInk'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import CalendarDayPopup from '@/components/CalendarDayPopup'
 import CalendarDirectionButton from '@/components/CalendarDirectionButton'
 import CalendarMonthRanking from '@/components/CalendarMonthRanking'
-import CalendarMonthTotals from '@/components/CalendarMonthTotals'
 import ChangeRateBar from '@/components/ChangeRateBar'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import { MainLoadError, MainLoading } from '@/components/LoadState'
@@ -33,7 +31,7 @@ import { calendarMenu } from '@/utils/marketMenu'
 import { CALENDAR_DEPTH_KEY } from '@/utils/settingsSchema'
 import { stockTotals, type TrendDay } from '@/utils/trendLines'
 
-// 본문이 이보다 좁으면 월간 순위를 달력 옆에 두지 않고 툴바의 트로피로 연다(2026-12-30 사용자 결정).
+// 본문이 이보다 좁으면 달력 칸이 모자라 월간 순위를 두지 않는다.
 const SIDE_RANKING_MIN_WIDTH = 1000
 
 // 상승·하락 중 보던 쪽. 국가를 바꿔도 같은 쪽을 보여 주고, 새로고침하면 상승으로 돌아온다.
@@ -151,7 +149,6 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <CalendarDirectionButton direction={direction} onToggle={toggleDirection} />
-          {totalsProps && !hasSideRanking && <CalendarMonthTotals {...totalsProps} rateInk={value => roundRate(value) === 0 ? undefined : popupRateInk(value, colorScale)} disabled={!isComplete || monthRates.length === 0} />}
         </div>
       </Toolbar>
       <div className="flex min-h-0 flex-1 flex-col">

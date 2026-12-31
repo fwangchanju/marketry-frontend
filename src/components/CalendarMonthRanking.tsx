@@ -26,7 +26,7 @@ export default function CalendarMonthRanking({ isLoading, weekHeight, ...props }
       <TotalsHeader depth={depth} title={title} dayCount={isLoading ? null : days.length} className={`${SIDE_ROW_CLASS} shrink-0 bg-ui-panel`} />
       {isLoading || isEmpty ? <div className="flex flex-1 items-center justify-center text-ui-muted">{isLoading ? <LoadNote state="loading" /> : EMPTY_DATA_MESSAGE}</div> : (
         <ScrollArea overlay scrollLabel="월간 순위" className="min-h-0 flex-1">
-          <TotalsRows {...props} totals={monthTotals(days, direction, indexDays, Infinity)} rowClass={SIDE_ROW_CLASS} rowHeight={rowHeight} indexClass="bg-[color-mix(in_srgb,var(--brand)_12%,transparent)]" indexNameClass="text-[var(--brand)]" groupClass="bg-transparent hover:bg-ui-white/10 focus-visible:bg-ui-white/10" pickedClass="!bg-ui-white/15" />
+          <TotalsRows {...props} totals={monthTotals(days, direction, indexDays)} rowClass={SIDE_ROW_CLASS} rowHeight={rowHeight} indexClass="bg-[color-mix(in_srgb,var(--brand)_12%,transparent)]" indexNameClass="text-[var(--brand)]" groupClass="bg-transparent hover:bg-ui-white/10 focus-visible:bg-ui-white/10" pickedClass="!bg-ui-white/15" />
         </ScrollArea>
       )}
     </section>
