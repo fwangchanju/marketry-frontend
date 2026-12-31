@@ -124,12 +124,17 @@ export async function commitDrafts(
   notify()
 }
 
-// 임시값이 하나라도 있으면 true. 값이 바뀔 때마다 다시 그려지게 구독한다.
-export function useHasDrafts(scope?: DraftScope): boolean {
-  useSyncExternalStore(subscribe, () => version)
+// 지금 저장하지 않은 값이 있는지 한 번만 본다(새 버전 자동 새로고침을 미루는 데 쓴다).
+export function hasDrafts(scope?: DraftScope): boolean {
   return activeDraftKeys(scope).length > 0 || [...participants.values()].some(
     participant => participant.hasChanges && inScope(participant.scope, scope),
   )
+}
+
+// 임시값이 하나라도 있으면 true. 값이 바뀔 때마다 다시 그려지게 구독한다.
+export function useHasDrafts(scope?: DraftScope): boolean {
+  useSyncExternalStore(subscribe, () => version)
+  return hasDrafts(scope)
 }
 
 // 주어진 저장 이름 중 하나라도 저장값과 다른 임시값이 있으면 true — 설정창 항목 제목 옆 변경 점에 쓴다.

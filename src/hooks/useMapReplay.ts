@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useHoldReload } from '@/hooks/useHoldReload'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 
 export { koreaReplayTimes, regularSessionTimes } from '@/utils/replayTimes'
@@ -69,6 +70,7 @@ export function useMapReplay({ times, slotCount, isFrameReady, prefetchFrame, cl
     setIsPlaying(false)
   }
   const open = isOpen && available
+  useHoldReload(open)
   const last = available ? times.length - 1 : 0
   const shownIndex = Math.min(index, last)
 

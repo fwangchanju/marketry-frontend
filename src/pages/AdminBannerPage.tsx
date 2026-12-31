@@ -1,3 +1,4 @@
+import { useHoldReload } from '@/hooks/useHoldReload'
 import { SETTINGS_ACTION_CLASS } from '@/utils/settingsActionClass'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -337,6 +338,7 @@ export default function AdminBannerPage() {
   const listedCampaign = useMemo(() => campaigns.data?.find(item => item.id === draft.id), [campaigns.data, draft.id])
   const selectedCampaign = listedCampaign ?? savedCampaign
   const isDirty = !isDraftSaved
+  useHoldReload((!showCampaignList && isDirty) || isRotationDirty)
   const isDraftValid = Boolean(draft.title.trim() && draft.startsAt && !scheduleError && (draft.type === 'NOTICE' ? draft.text.trim() : draft.file || savedCampaign?.hasImage))
   const saveButtonLabel = selectedCampaign?.status === 'LIVE' || selectedCampaign?.status === 'SCHEDULED'
     ? '저장'

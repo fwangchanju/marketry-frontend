@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, type ReactNode } from 'reac
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import KoreaMobile from './markets/KoreaMobile'
 import MobileSummaryPage from './pages/MobileSummaryPage'
+import AutoReload from './components/AutoReload'
 import PageLoadBoundary from './components/PageLoadBoundary'
 import LoginGateProvider from './components/LoginGateProvider'
 import AppDialogHost from './components/AppDialogHost'
@@ -185,6 +186,7 @@ export default function App() {
     <BrowserRouter>
       <SearchMetadata />
       <ClientMetricsReporter />
+      <AutoReload />
       <AppDialogHost />
       <HoverHintLayer />
       <MobileGate>
