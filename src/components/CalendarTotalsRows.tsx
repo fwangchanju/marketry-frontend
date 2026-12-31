@@ -2,7 +2,7 @@ import KindBadge from '@/components/KindBadge'
 import { groupLevelKind } from '@/utils/groupLevelKind'
 import type { GroupRate, MonthTotal, RateDirection } from '@/utils/leadingGroups'
 
-// 월간 순위의 제목 줄과 순위 줄. 달력 옆 순위(CalendarMonthRanking)와 트로피 창(CalendarMonthTotals)이 같이 쓴다.
+// 월간 순위(CalendarMonthRanking)의 제목 줄과 순위 줄.
 
 export interface MonthTotalsProps {
   month: string
