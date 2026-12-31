@@ -1,7 +1,10 @@
 import { useEffect, useRef } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { useLeaveToEntryPage } from '@/hooks/useLeaveToEntryPage'
 import { appAlert } from '@/utils/appDialogBus'
+import { planMapHistory, readMapHistory, type MapHistoryTrail } from '@/utils/mapHistoryTrail'
+
+const mapHistoryState = (heatmapPath: string[], heatmapTrail: MapHistoryTrail) => ({ ...(window.history.state ?? {}), heatmapPath, heatmapTrail })
 
 // 지도(한국·일본·미국)에서 분류를 한 단계씩 들어가고 나오는 것을 브라우저 기록과 키보드에 이어 준다.
 // 한국 지도(MapScreen)에 있던 처리를 그대로 옮긴 공통 부품이다 — 세 지도가 같이 쓴다(2026-11-14).
@@ -21,19 +24,16 @@ export function useMapDrilldownHistory({
   handleGoToDepth: (depth: number) => void
   isShareOpen: boolean
 }) {
-  // 들어간 단계 = 브라우저 기록 한 칸. 분류에 한 단계 들어갈 때마다 기록에 한 칸씩 쌓아서(직접 깊은 단계로
-  // 들어가면 그 단계 수만큼), 브라우저 뒤로가기(⌘[, 트랙패드 스와이프, 마우스 뒤로가기 버튼)를 연달아
-  // 눌러도 칸이 있는 만큼 계속 한 단계씩 올라간다. 전체 화면에서 더 누르면 원래대로 사이트 이전 페이지로
-  // 나간다. 앞으로가기(⌘])는 들어갔던 단계로 다시 내려간다. 각 칸은 그 시점의 경로(heatmapPath)를 가진다.
+  // 한 번 들어간 것 = 브라우저 기록 한 칸. 전체에서 중분류로 바로 들어가도 한 칸이라, 뒤로가기(⌘[, 트랙패드 스와이프, 마우스 뒤로가기 버튼)는
+  // 늘 직전에 보던 화면으로 간다(2026-12-31 사용자 결정, 예전에는 건너뛴 단계까지 쌓아 한 단계씩 올라갔다). 더 보던 화면이 없으면 사이트 이전 페이지로
+  // 나간다. 앞으로가기(⌘])는 들어갔던 화면으로 다시 간다. 각 칸은 그때의 경로(heatmapPath)와 아래 칸들의 깊이(heatmapTrail)를 가진다.
   // 뒤로가기로 돌아와 기록 칸의 경로로 다시 열린 지도는 처음부터 그 깊이에 있다(useHeatmapDrilldown이 heatmapPath로 시작). 그 아래 칸들은 기록에 이미 있다.
-  const historyDepthRef = useRef(path.length) // 지금 브라우저 기록 위치가 가리키는 깊이
+  const trailRef = useRef(readMapHistory(window.history.state).trail)
   const historyConsumingRef = useRef(false) // 코드가 일으킨 history.go()의 popstate는 무시한다
-  const historyPathnameRef = useRef(path.length > 0 ? window.location.pathname : '') // 기록 칸을 쌓은 주소 — 다른 주소로 이동했으면 go()로 정리하지 않는다
+  const historyPathnameRef = useRef(window.location.pathname) // 기록 칸을 쌓은 주소 — 다른 주소로 이동했으면 go()로 정리하지 않는다
   const prevPathLengthRef = useRef(path.length)
-  // 다른 페이지(그룹)에서 업종을 눌러 들어온 칸 — 그 칸이 곧 기준 칸이다. 기준 칸의 깊이(평소 0, 그룹에서 중분류로 들어오면 2)보다 얕은 단계는 기록 칸이 없다.
+  // 다른 페이지(그룹)에서 업종을 눌러 들어온 칸 — 새 칸을 쌓지 않고 그 칸에 경로를 적는다.
   const entryFromOtherPageRef = useRef(false)
-  const baseDepthRef = useRef(0)
-  const pendingBasePathRef = useRef<string[] | null>(null) // history.go()가 끝난 뒤 기준 칸에 적을 경로
   const pendingUpDepthRef = useRef<number | null>(null)
 
   // 위로 가는 요청 — 줌아웃 애니메이션 중이면 가장 위쪽 목표 깊이만 기억해 뒀다가 끝나면 이어서 처리한다.
@@ -52,73 +52,61 @@ export function useMapDrilldownHistory({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- handleGoToDepth는 매 렌더 새 함수
   }, [zoomOutRequestDepth, path.length])
 
-  // 경로 길이가 바뀔 때 기록을 맞춘다 — 들어갈 때는 칸을 쌓고, 버튼/백스페이스/시장 전환 등으로 올라올 때는
+  // 경로 길이가 바뀔 때 기록을 맞춘다 — 들어갈 때는 칸을 쌓고, 버튼/시장 전환 등으로 올라올 때는
   // 남은 칸을 history.go()로 정리한다(뒤로가기로 올라온 경우는 이미 칸이 소모돼 있어 할 일이 없다).
   useEffect(() => {
     const depth = path.length
     const previous = prevPathLengthRef.current
     prevPathLengthRef.current = depth
-    if (depth > previous) {
-      if (entryFromOtherPageRef.current) {
-        // 그룹에서 들어온 칸: 새 칸을 쌓지 않고 지금 칸에 경로를 적어 기준 칸으로 삼는다.
-        entryFromOtherPageRef.current = false
-        window.history.replaceState({ ...(window.history.state ?? {}), heatmapPath: path }, '')
-        baseDepthRef.current = depth
-        historyDepthRef.current = depth
-        historyPathnameRef.current = window.location.pathname
-      } else if (depth > historyDepthRef.current) {
-        for (let k = historyDepthRef.current + 1; k <= depth; k++) {
-          window.history.pushState({ ...(window.history.state ?? {}), heatmapPath: path.slice(0, k) }, '')
-        }
-        historyDepthRef.current = depth
-        historyPathnameRef.current = window.location.pathname
-      }
-    } else if (depth < previous) {
-      // 위로 올라올 때: 기준 칸 위에 쌓인 칸만 history.go()로 정리한다(기준 칸까지 지우면 그룹으로 나가 버린다).
-      const floor = Math.max(depth, baseDepthRef.current)
-      let consuming = false
-      if (floor < historyDepthRef.current) {
-        const stale = historyDepthRef.current - floor
-        historyDepthRef.current = floor
-        if (window.location.pathname === historyPathnameRef.current) {
-          historyConsumingRef.current = true
-          window.history.go(-stale)
-          consuming = true
-        }
-      }
-      // 기준 칸보다 얕은 단계로 올라오면 기준 칸이 그 얕은 경로를 가리키게 고친다(안 그러면 나중에 이 칸으로 돌아왔을 때 처음 깊이로 되돌아간다).
-      if (depth < baseDepthRef.current) {
-        baseDepthRef.current = depth
-        historyDepthRef.current = depth
-        if (consuming) pendingBasePathRef.current = path.slice(0, depth)
-        else window.history.replaceState({ ...(window.history.state ?? {}), heatmapPath: path.slice(0, depth) }, '')
-      }
+    if (depth === previous) return
+    const isEntry = depth > previous && entryFromOtherPageRef.current
+    if (isEntry || window.location.pathname !== historyPathnameRef.current) {
+      // 다른 페이지에서 들어온 칸이나 주소가 바뀐 칸은 지금 칸이 첫 칸이다.
+      entryFromOtherPageRef.current = false
+      historyPathnameRef.current = window.location.pathname
+      trailRef.current = [depth]
+      window.history.replaceState(mapHistoryState(path, trailRef.current), '')
+      return
     }
+    const plan = planMapHistory(trailRef.current, previous, depth)
+    trailRef.current = plan.trail
+    if (plan.push) window.history.pushState(mapHistoryState(path, plan.trail), '')
+    else if (plan.back > 0) {
+      historyConsumingRef.current = true
+      window.history.go(-plan.back)
+    } else if (plan.rewrite) window.history.replaceState(mapHistoryState(path, plan.trail), '')
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 길이가 바뀔 때만 반응하면 된다(path 내용은 그때의 값을 쓴다)
   }, [path.length])
+  // 같은 주소로 다시 이동하면(들어간 채 MAP 메뉴를 누름) 라우터가 지금 칸을 덮어써 경로가 지워지므로 다시 적는다.
+  const { key: locationKey } = useLocation()
+  const navigationType = useNavigationType()
+  useEffect(() => {
+    const trail = trailRef.current
+    if (navigationType !== 'REPLACE' || path.length === 0 || trail[trail.length - 1] !== path.length) return
+    if (window.location.pathname === historyPathnameRef.current) window.history.replaceState(mapHistoryState(path, trail), '')
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 이동했을 때만 반응하면 된다
+  }, [locationKey])
   useEffect(() => {
     const handlePopState = (e: PopStateEvent) => {
       if (historyConsumingRef.current) {
         historyConsumingRef.current = false
-        if (pendingBasePathRef.current !== null) {
-          window.history.replaceState({ ...(window.history.state ?? {}), heatmapPath: pendingBasePathRef.current }, '')
-          pendingBasePathRef.current = null
-        }
+        // 걷고 남은 칸이 지금 보는 경로를 가리키게 적는다.
+        window.history.replaceState(mapHistoryState(path, trailRef.current), '')
         return
       }
       // 이 지도 화면 안에서의 이동만 다룬다 — 다른 페이지로 나가는 뒤로가기는 그대로 둔다.
       if (!window.location.pathname.startsWith('/map')) return
-      const target: string[] = Array.isArray(e.state?.heatmapPath) ? e.state.heatmapPath : []
-      historyDepthRef.current = target.length
-      if (target.length < path.length) requestDepth(target.length)
-      else if (target.length > path.length) setPath(target)
+      const target = readMapHistory(e.state)
+      trailRef.current = target.trail
+      if (target.path.length < path.length) requestDepth(target.path.length)
+      else if (target.path.length > path.length) setPath(target.path)
     }
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- requestDepth/handleGoToDepth는 매 렌더 새 함수이고 path/zoomOutRequestDepth로 충분히 갱신된다
   }, [path, zoomOutRequestDepth])
 
-  // 백스페이스 = 브라우저 뒤로가기와 같다(한 단계 위로). 돌아가는 버튼이 눈에 잘 안 띄어서 백스페이스를 누르는
+  // 백스페이스 = 브라우저 뒤로가기와 같다(직전 화면으로). 돌아가는 버튼이 눈에 잘 안 띄어서 백스페이스를 누르는
   // 경우가 많다. 글자를 입력하는 중(입력창/편집 영역)이거나 수정키가 같이 눌렸거나 공유 팝업이 떠 있거나
   // 이미 전체 화면이면 동작하지 않고, 키를 계속 누르고 있어도(자동 반복) 한 번만 동작한다.
   useEffect(() => {
@@ -127,7 +115,7 @@ export function useMapDrilldownHistory({
       if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
       const target = e.target
       if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return
-      if (isShareOpen || historyDepthRef.current <= 0) return
+      if (isShareOpen || trailRef.current[trailRef.current.length - 1] <= 0) return
       e.preventDefault()
       window.history.back()
     }

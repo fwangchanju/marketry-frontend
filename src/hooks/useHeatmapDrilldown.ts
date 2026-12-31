@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { HeatmapSectorNode } from '@/types/api'
+import { readMapHistory } from '@/utils/mapHistoryTrail'
 
 // 섹터 이름은 DB에서 전체 유일(uk_mine_sector_user_market_name)이 보장되므로, 트리 전체를 뒤져서
 // 루트부터 해당 이름까지의 전체 경로를 찾을 수 있다. "전체" 화면에서는 세부 섹터 헤더가 이미
@@ -21,8 +22,7 @@ function findPathToSector<T extends HeatmapSectorNode>(
 
 function readHistoryHeatmapPath(): string[] {
   if (typeof window === 'undefined' || !window.location.pathname.startsWith('/map')) return []
-  const saved: unknown = window.history.state?.heatmapPath
-  return Array.isArray(saved) && saved.every(name => typeof name === 'string') ? saved : []
+  return readMapHistory(window.history.state).path
 }
 
 export function useHeatmapDrilldown<T extends HeatmapSectorNode>(rootNodes: T[]) {

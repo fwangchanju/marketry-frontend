@@ -33,6 +33,8 @@ export interface ChartRouteState {
   sectorPath?: string[]
   marketLabel?: string
   mapPath?: string
+  // 업종 경로가 지도의 Mode와 상관없이 MARKETRY 분류인지(CALENDAR·TREND·종목 검색·시가총액 1위). 지도·그래프에서 열면 그 화면의 Mode를 따른다.
+  isMarketryPath?: boolean
 }
 
 export function defaultMapPath(market: RouteMarket): string {
@@ -43,9 +45,9 @@ export function defaultMapPath(market: RouteMarket): string {
 export function useOpenStockChart() {
   const navigate = useNavigate()
   const location = useLocation()
-  return useCallback((market: RouteMarket, stock: { code: string; name: string }, options?: { sectorPath?: string[]; marketLabel?: string }) => {
+  return useCallback((market: RouteMarket, stock: { code: string; name: string }, options?: { sectorPath?: string[]; marketLabel?: string; isMarketryPath?: boolean }) => {
     const mapPath = location.pathname.startsWith('/map/') ? location.pathname : defaultMapPath(market)
-    const state: ChartRouteState = { stockName: stock.name, sectorPath: options?.sectorPath ?? [], marketLabel: options?.marketLabel, mapPath }
+    const state: ChartRouteState = { stockName: stock.name, sectorPath: options?.sectorPath ?? [], marketLabel: options?.marketLabel, mapPath, isMarketryPath: options?.isMarketryPath }
     navigate(chartRoute(market, stock.code), { state })
   }, [navigate, location.pathname])
 }

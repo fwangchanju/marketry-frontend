@@ -8,6 +8,7 @@ import PcPageFrame from '@/components/PcPageFrame'
 import ToolbarModeText from '@/components/ToolbarModeText'
 import ToolbarSearchSlot from '@/components/ToolbarSearchSlot'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
+import { useTaxonomySelection } from '@/hooks/useTaxonomySelection'
 import type { StockSearchRow } from '@/hooks/useStockSearch'
 import MarketryChartTree from '@/markets/MarketryChartTree'
 import { CHART_INFO_PANEL, CHART_MARKETS, chartMarketMenu, chartRoute, defaultMapPath, type ChartRouteState } from '@/utils/chartRoute'
@@ -31,13 +32,13 @@ export default function StockChartPage() {
       {tree => {
         const found = state.sectorPath === undefined && tree.nodes ? findStockInTree(tree.nodes, code) : null
         const name = found?.name ?? state.stockName ?? code
-        return <StockChartView market={market} code={code} name={name} sectorPath={found?.sectorPath ?? state.sectorPath ?? []} treeNodes={tree.nodes} />
+        return <StockChartView market={market} code={code} name={name} sectorPath={found?.sectorPath ?? state.sectorPath ?? []} isMarketryPath={found !== null || state.isMarketryPath === true} treeNodes={tree.nodes} />
       }}
     </MarketryChartTree>
   )
 }
 
-function StockChartView({ market, code, name, sectorPath, treeNodes }: { market: RouteMarket; code: string; name: string; sectorPath: string[]; treeNodes: readonly HeatmapSectorNode[] | undefined }) {
+function StockChartView({ market, code, name, sectorPath, isMarketryPath, treeNodes }: { market: RouteMarket; code: string; name: string; sectorPath: string[]; isMarketryPath: boolean; treeNodes: readonly HeatmapSectorNode[] | undefined }) {
   const location = useLocation()
   const navigate = useNavigate()
   const isNarrow = useIsNarrowScreen()
@@ -51,7 +52,12 @@ function StockChartView({ market, code, name, sectorPath, treeNodes }: { market:
     else navigate(mapPath, { replace: true })
   }
   const goToRoot = () => navigate(mapPath)
-  const goToSector = (name: string) => navigate(`${mapPath}?sector=${encodeURIComponent(name)}`)
+  const [mode, setMode] = useTaxonomySelection()
+  const goToSector = (name: string) => {
+    // MARKETRY 경로의 그룹은 거래소·내 기준 지도에 없거나 이름만 같을 수 있어, 지도를 MARKETRY로 바꿔서 연다(2026-12-31 사용자 결정).
+    if (isMarketryPath && mode !== 'MARKETRY') setMode('MARKETRY')
+    navigate(`${mapPath}?sector=${encodeURIComponent(name)}`)
+  }
   // 차트 부품은 "닫은 뒤 할 일"을 넘기는 방식이라, 할 일이 있으면 그 이동만 하고 없으면 닫는다.
   const closeChart = (afterClose?: () => void) => (afterClose ? afterClose() : close())
 
@@ -61,7 +67,7 @@ function StockChartView({ market, code, name, sectorPath, treeNodes }: { market:
   const closeSearch = useCallback(() => setIsSearchOpen(false), [])
   const searchButtonProps = { isOpen: isSearchOpen, disabled: !treeNodes?.length, onToggle: () => setIsSearchOpen(open => !open), buttonRef: searchButtonRef }
   const goToStock = (row: StockSearchRow) => {
-    const nextState: ChartRouteState = { stockName: row.name, sectorPath: row.sectorPath, marketLabel, mapPath }
+    const nextState: ChartRouteState = { stockName: row.name, sectorPath: row.sectorPath, marketLabel, mapPath, isMarketryPath: true }
     navigate(chartRoute(market, row.code), { state: nextState })
   }
   const mobileSearchNode = isSearchOpen && treeNodes && (
