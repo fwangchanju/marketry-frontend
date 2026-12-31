@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { useOffHoverMute } from '@/hooks/useOffHoverMute'
-import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
+import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_IDLE_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
 import { CloseIcon, PauseIcon, PlayIcon, ReplayIcon } from '@/components/icons/AppIcons'
 import type { MapReplay } from '@/hooks/useMapReplay'
 
@@ -23,7 +23,7 @@ export function MapReplayButton({ replay }: { replay: MapReplay | null }) {
       data-hint={MAP_REPLAY_HELP}
       {...hoverMute}
       onClick={replay?.toggleOpen}
-      className={`${TOOLBAR_ICON_BUTTON_CLASS} ${isOpen ? 'text-[var(--brand)]' : 'text-ui-text'}`}
+      className={`${TOOLBAR_ICON_BUTTON_CLASS} ${isOpen ? 'text-[var(--brand)]' : TOOLBAR_ICON_IDLE_CLASS}`}
     >
       <ReplayIcon strokeWidth={TOOLBAR_ICON_STROKE} className={TOOLBAR_ICON_CLASS} aria-hidden />
     </button>

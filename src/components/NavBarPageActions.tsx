@@ -1,3 +1,4 @@
+import { TOOLBAR_ICON_IDLE_CLASS } from '@/components/toolbarIconButton'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ScreenshotIcon, MaximizeIcon, MinimizeIcon, RefreshIcon, SettingsIcon } from '@/components/icons/AppIcons'
 import { BRAND_HOVER_CLASS } from '@/components/toolbarIconButton'
@@ -117,7 +118,7 @@ export default function NavBarPageActions({
         aria-label="스크린샷"
         aria-haspopup="dialog"
         aria-expanded={isScreenshotOpen}
-        className={`flex h-7 w-7 items-center justify-center border-0 outline-none hover:text-[var(--brand)] focus-visible:text-[var(--brand)] ${ICON_FRAME_CLASS} ${isScreenshotOpen ? 'text-[var(--brand)]' : 'text-ui-text'}`}
+        className={`flex h-7 w-7 items-center justify-center border-0 outline-none hover:text-[var(--brand)] focus-visible:text-[var(--brand)] ${ICON_FRAME_CLASS} ${isScreenshotOpen ? 'text-[var(--brand)]' : TOOLBAR_ICON_IDLE_CLASS}`}
         onClick={onOpenShare}
       >
         <ScreenshotIcon filled={isScreenshotOpen} className="h-5 w-5" />
@@ -126,7 +127,7 @@ export default function NavBarPageActions({
       <button
         type="button"
         aria-label={isNativeFullscreen ? '전체화면 끄기' : '전체화면 켜기'}
-        className={`${BUTTON_CLASS} ${ICON_FRAME_CLASS} ${isNativeFullscreen ? 'text-[var(--accent)]' : 'text-ui-text'}`}
+        className={`${BUTTON_CLASS} ${ICON_FRAME_CLASS} ${isNativeFullscreen ? 'text-[var(--accent)]' : TOOLBAR_ICON_IDLE_CLASS}`}
         {...fullscreenHoverMute}
         onClick={handleToggleNativeFullscreen}
       >
@@ -136,10 +137,10 @@ export default function NavBarPageActions({
         <button
           type="button"
           aria-label={isSettingsOnLeft ? `${settingsPanelName}을 오른쪽으로 이동` : `${settingsPanelName}을 왼쪽으로 이동`}
-          className={`flex h-7 w-7 items-center justify-center border-0 bg-transparent text-ui-text outline-none hover:text-[var(--brand)] focus-visible:text-[var(--brand)] ${ICON_FRAME_CLASS}`}
+          className={`flex h-7 w-7 items-center justify-center border-0 bg-transparent ${TOOLBAR_ICON_IDLE_CLASS} outline-none hover:text-[var(--brand)] focus-visible:text-[var(--brand)] ${ICON_FRAME_CLASS}`}
           onClick={onToggleSettingsSide}
         >
-          {/* 창 모양에서 설정창이 지금 있는 쪽을 옅게 채운다. 설정창이 열려 있으면 옆의 설정 아이콘과 같은 청록 칸을 흰 테두리 안쪽에 그린다(2026-12-26 사용자 결정, 전에는 늘 같은 양쪽 화살표였다). */}
+          {/* 창 모양에서 설정창이 지금 있는 쪽을 옅게 채운다. 설정창이 열려 있으면 옆의 설정 아이콘과 같은 청록 칸을 회색 테두리 안쪽에 그린다(2026-12-26 사용자 결정, 전에는 늘 같은 양쪽 화살표였다). */}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
             <rect x="3" y="3" width="18" height="18" rx="2" />
             {isSettingsOpen
@@ -153,7 +154,7 @@ export default function NavBarPageActions({
           type="button"
           aria-label="설정"
           data-settings-toggle
-          className={`${BUTTON_CLASS} ${ICON_FRAME_CLASS} ${isSettingsOpen ? 'text-[var(--accent)]' : 'text-ui-text'}`}
+          className={`${BUTTON_CLASS} ${ICON_FRAME_CLASS} ${isSettingsOpen ? 'text-[var(--accent)]' : TOOLBAR_ICON_IDLE_CLASS}`}
           {...settingsHoverMute}
           onClick={onToggleSettings}
         >
