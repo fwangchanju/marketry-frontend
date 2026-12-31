@@ -1,4 +1,4 @@
-import { POPUP_FRAME_CLASS, POPUP_ROWS_BLOCK_CLASS } from '@/components/popupStyle'
+import { POPUP_FRAME_CLASS, POPUP_ROWS_BLOCK_CLASS, popupPaddingClass } from '@/components/popupStyle'
 import KindBadge from '@/components/KindBadge'
 import { PopupDate, PopupHead, PopupIconButton, PopupNote, PopupRows, type PopupSession } from '@/components/PopupParts'
 import { groupLevelKind } from '@/utils/groupLevelKind'
@@ -289,7 +289,7 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
       <div
         ref={elRef}
         data-heatmap-popup
-        className={`invisible ${mobileEnlarged ? `absolute ${MOBILE_POPUP_Z_CLASS} box-border cursor-pointer` : 'fixed z-[9999] w-max break-words'} ${POPUP_FRAME_CLASS} border-0 select-none text-left text-base ${popup.tooltip ? 'pointer-events-none px-2 py-1' : 'px-[12px] py-[8px]'}`}
+        className={`invisible ${mobileEnlarged ? `absolute ${MOBILE_POPUP_Z_CLASS} box-border cursor-pointer` : 'fixed z-[9999] w-max break-words'} ${POPUP_FRAME_CLASS} border-0 select-none text-left text-base ${popup.tooltip ? 'pointer-events-none px-2 py-1' : popupPaddingClass(0, 'numbers')}`}
         onPointerDown={mobileEnlarged ? () => { pressedRef.current = true } : undefined}
         onClickCapture={mobileEnlarged ? event => {
           const pressed = pressedRef.current
