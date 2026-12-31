@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, type ReactNode } from 'reac
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import KoreaMobile from './markets/KoreaMobile'
 import MobileSummaryPage from './pages/MobileSummaryPage'
+import PageLoadBoundary from './components/PageLoadBoundary'
 import LoginGateProvider from './components/LoginGateProvider'
 import AppDialogHost from './components/AppDialogHost'
 import HoverHintLayer from './components/HoverHintLayer'
@@ -15,34 +16,35 @@ import { useSession } from './hooks/useSession'
 import { isAdminSession } from './utils/adminAccess'
 import { metricPageFromPath, reportClientMetric } from './utils/clientMetrics'
 import { adminAiTag } from './utils/adminAiVisit'
+import { loadPage } from './utils/pageLoad'
 import { isVisitIgnored } from './utils/visitIgnore'
 
 // 화면별로 코드를 나눠 받는다. 모바일 첫 화면·지도·그래프는 바로 번들에 두고,
 // PC 전용·관리자·글 페이지는 해당 주소를 열 때만 내려받는다.
-const Home = lazy(() => import('./markets/Home'))
-const KoreaMap = lazy(() => import('./markets/KoreaMap'))
-const SnapshotMap = lazy(() => import('./markets/SnapshotMap'))
-const KoreaGraph = lazy(() => import('./markets/KoreaGraph'))
-const SnapshotGraph = lazy(() => import('./markets/SnapshotGraph'))
-const Compare = lazy(() => import('./markets/Compare'))
-const Calendar = lazy(() => import('./markets/Calendar'))
-const Trend = lazy(() => import('./markets/Trend'))
-const KoreaSheet = lazy(() => import('./markets/KoreaSheet'))
-const SnapshotStock = lazy(() => import('./markets/SnapshotStock'))
-const SnapshotSector = lazy(() => import('./markets/SnapshotSector'))
-const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'))
-const TermsPage = lazy(() => import('./pages/TermsPage'))
-const SourcePage = lazy(() => import('./pages/SourcePage'))
-const ContactPage = lazy(() => import('./pages/ContactPage'))
-const GuidePage = lazy(() => import('./pages/GuidePage'))
-const StockChartPage = lazy(() => import('./pages/StockChartPage'))
-const ChartTopStockRedirect = lazy(() => import('./pages/ChartTopStockRedirect'))
-const ProfilePage = lazy(() => import('./pages/ProfilePage'))
-const AdminMemberPage = lazy(() => import('./pages/AdminMemberPage'))
-const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'))
-const AdminMessagePage = lazy(() => import('./pages/AdminMessagePage'))
-const AdminDefaultPage = lazy(() => import('./pages/AdminDefaultPage'))
-const AdminBannerPage = lazy(() => import('./pages/AdminBannerPage'))
+const Home = lazy(() => loadPage(() => import('./markets/Home')))
+const KoreaMap = lazy(() => loadPage(() => import('./markets/KoreaMap')))
+const SnapshotMap = lazy(() => loadPage(() => import('./markets/SnapshotMap')))
+const KoreaGraph = lazy(() => loadPage(() => import('./markets/KoreaGraph')))
+const SnapshotGraph = lazy(() => loadPage(() => import('./markets/SnapshotGraph')))
+const Compare = lazy(() => loadPage(() => import('./markets/Compare')))
+const Calendar = lazy(() => loadPage(() => import('./markets/Calendar')))
+const Trend = lazy(() => loadPage(() => import('./markets/Trend')))
+const KoreaSheet = lazy(() => loadPage(() => import('./markets/KoreaSheet')))
+const SnapshotStock = lazy(() => loadPage(() => import('./markets/SnapshotStock')))
+const SnapshotSector = lazy(() => loadPage(() => import('./markets/SnapshotSector')))
+const PrivacyPolicyPage = lazy(() => loadPage(() => import('./pages/PrivacyPolicyPage')))
+const TermsPage = lazy(() => loadPage(() => import('./pages/TermsPage')))
+const SourcePage = lazy(() => loadPage(() => import('./pages/SourcePage')))
+const ContactPage = lazy(() => loadPage(() => import('./pages/ContactPage')))
+const GuidePage = lazy(() => loadPage(() => import('./pages/GuidePage')))
+const StockChartPage = lazy(() => loadPage(() => import('./pages/StockChartPage')))
+const ChartTopStockRedirect = lazy(() => loadPage(() => import('./pages/ChartTopStockRedirect')))
+const ProfilePage = lazy(() => loadPage(() => import('./pages/ProfilePage')))
+const AdminMemberPage = lazy(() => loadPage(() => import('./pages/AdminMemberPage')))
+const AdminDashboardPage = lazy(() => loadPage(() => import('./pages/AdminDashboardPage')))
+const AdminMessagePage = lazy(() => loadPage(() => import('./pages/AdminMessagePage')))
+const AdminDefaultPage = lazy(() => loadPage(() => import('./pages/AdminDefaultPage')))
+const AdminBannerPage = lazy(() => loadPage(() => import('./pages/AdminBannerPage')))
 
 function ClientMetricsReporter() {
   const { pathname } = useLocation()
@@ -172,6 +174,12 @@ function MobileGate({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
+// 실패 안내가 떠 있을 때 다른 주소로 가면(뒤로 가기 등) 안내를 지운다.
+function RoutePageLoadBoundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  return <PageLoadBoundary pathname={pathname}>{children}</PageLoadBoundary>
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -183,6 +191,7 @@ export default function App() {
       <LoginGateProvider>
         <PageNumberStyle />
         {/* 페이지 코드를 불러오는 동안의 화면. 전체화면 로딩원은 띄우지 않고 배경만 유지한다. */}
+        <RoutePageLoadBoundary>
         <Suspense fallback={<div className="h-screen bg-ui-background" />}>
         <AdminOnlyMarketGate>
         <Routes>
@@ -258,6 +267,7 @@ export default function App() {
         </Routes>
         </AdminOnlyMarketGate>
         </Suspense>
+        </RoutePageLoadBoundary>
       </LoginGateProvider>
       </MobileGate>
     </BrowserRouter>
