@@ -62,8 +62,8 @@ type SettingItemId = 'depthLevel' | 'depthRange' | 'topPick'
 
 const SETTING_ITEM_POSITIONS: Record<SettingItemId, { section: SettingsPanelSectionId; item: number }> = {
   depthLevel: { section: 'industry', item: 1 },
-  depthRange: { section: 'industry', item: 3 },
-  topPick: { section: 'industry', item: 4 },
+  depthRange: { section: 'industry', item: 2 },
+  topPick: { section: 'industry', item: 3 },
 }
 
 // "2-1" 같은 설정 위치 번호.

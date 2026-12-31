@@ -157,7 +157,7 @@ export default function AdminDashboardPage() {
           {...panel}
           sectionOrder={['adminManage']}
           sectionIconOverrides={{ adminManage: 'dashboard' }}
-          sectionLabelOverrides={{ adminManage: '대시보드' }}
+          sectionLabelOverrides={{ adminManage: '통계' }}
         >
           <SettingsPanelGroup section="adminManage">
             <div className="settings-plain-content">
@@ -180,11 +180,11 @@ export default function AdminDashboardPage() {
         </SettingsPanel>
       )}
     >
-      <MainFrame borderless role="region" aria-label="회원 대시보드" className="flex w-full flex-col text-sm">
+      <MainFrame borderless role="region" aria-label="회원 통계" className="flex w-full flex-col text-sm">
         <ScrollArea
           overlay
           viewportRef={dashboardGridRef}
-          scrollLabel="회원 대시보드"
+          scrollLabel="회원 통계"
           className="min-h-0 flex-1"
           contentClassName="grid auto-rows-[280px] grid-cols-[repeat(auto-fill,minmax(378px,1fr))] gap-1.5"
           contentStyle={{ gridTemplateRows: `repeat(${dashboardRowSize.count}, ${dashboardRowSize.height}px)` }}
