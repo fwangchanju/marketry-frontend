@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { DROPDOWN_SCROLL_CLASS, DROPDOWN_SNAP_ITEM_CLASS } from '@/components/dropdownStyle'
-import KindBadge from '@/components/KindBadge'
 import { groupLevelKind } from '@/utils/groupLevelKind'
-import { LIST_POPUP_WIDTH_CLASS, POPUP_FRAME_CLASS } from '@/components/popupStyle'
+import { LIST_POPUP_WIDTH_CLASS, POPUP_FRAME_CLASS, POPUP_LIST_CLASS, POPUP_LIST_ITEM_CLASS, POPUP_LIST_PADDING_CLASS, POPUP_LIST_STYLE } from '@/components/popupStyle'
+import { PopupHead, PopupNote } from '@/components/PopupParts'
 import PopupStockName from '@/components/PopupStockName'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { toPctSigned } from '@/utils/format'
@@ -45,16 +45,12 @@ export default function TrendStocksPopup({ name, level, value, month, stocks, an
     return shown === 0 ? undefined : popupRateInk(shown > 0 ? 1 : -1, colorScale)
   }
   return createPortal(
-    <div ref={ref} role="dialog" aria-label={`${name} 종목 누적 등락률`} data-trend-stocks onContextMenu={event => event.preventDefault()} className={`invisible fixed z-[9999] ${LIST_POPUP_WIDTH_CLASS} select-none ${POPUP_FRAME_CLASS} px-2.5 pb-2.5 pt-2`}>
-      <div className="flex items-center gap-1.5 text-base font-bold">
-        <KindBadge kind={groupLevelKind(level)} />
-        <span className="min-w-0 truncate">{name}</span>
-        <span className="tabular-nums" style={{ color: inkOf(value) }}>{toPctSigned(value, 1)}</span>
-      </div>
-      <p className="m-0 mt-1 flex justify-between pl-1 pr-1 text-xs tabular-nums text-ui-muted"><span>{Number(month.slice(5))}월 누적</span><span>{stocks.length}종목</span></p>
-      <ul className={`m-0 mt-1.5 max-h-[288px] list-none p-0 text-sm ${DROPDOWN_SCROLL_CLASS}`}>
+    <div ref={ref} role="dialog" aria-label={`${name} 종목 누적 등락률`} data-trend-stocks onContextMenu={event => event.preventDefault()} className={`invisible fixed z-[9999] ${LIST_POPUP_WIDTH_CLASS} select-none ${POPUP_FRAME_CLASS} ${POPUP_LIST_PADDING_CLASS}`}>
+      <PopupHead kind={groupLevelKind(level)} name={name} rate={toPctSigned(value, 1)} rateColor={inkOf(value)} />
+      <PopupNote className="mt-[5px]"><span>{stocks.length}종목</span><span>{Number(month.slice(5))}월 누적</span></PopupNote>
+      <ul className={`${POPUP_LIST_CLASS} mt-[4px] max-h-[288px] ${DROPDOWN_SCROLL_CLASS}`} style={POPUP_LIST_STYLE}>
         {stocks.map(stock => (
-          <li key={stock.code} className={`${DROPDOWN_SNAP_ITEM_CLASS} flex h-[36px] items-center gap-4 border-t border-ui-border pr-1`}>
+          <li key={stock.code} className={`${DROPDOWN_SNAP_ITEM_CLASS} ${POPUP_LIST_ITEM_CLASS} flex h-[36px] items-center gap-4`}>
             <PopupStockName name={stock.name} onOpen={() => { onClose(); onOpenStock(stock) }} />
             <span className="shrink-0 text-right font-bold tabular-nums" style={{ color: inkOf(stock.value) }}>{toPctSigned(stock.value, 1)}</span>
           </li>

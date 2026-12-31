@@ -16,7 +16,7 @@ type KoreaSettings = ReturnType<typeof useKoreaSettings>
 
 // 한국의 값을 공통 모양으로 바꾼다. PC와 MOBILE이 함께 쓴다.
 export function koreaMarketData(settings: KoreaSettings, indexBars: MarketScreenData['indexBars'], isLoading: boolean): MarketScreenData {
-  const { market, settingsModalProps, data, rootNodes, isError, refetchHeatmap, isRefetchingHeatmap, pinnedSnapshotTime, rangeStartTime, rangeExcludedStocks, changeRateChoice, colorScale, nxtOnly, nxtOnlyWindow, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, isAfterHoursControlsVisible, isAfterHoursSelectable, onChangeChangeRateMode, replay, isReplayPending, clockTime } = settings
+  const { market, settingsModalProps, data, rootNodes, isError, refetchHeatmap, isRefetchingHeatmap, pinnedSnapshotTime, rangeStartTime, rangeExcludedStocks, changeRateChoice, colorScale, nxtOnly, nxtOnlyWindow, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, isAfterHoursControlsVisible, isAfterHoursSelectable, onChangeChangeRateMode, replay, isReplayPending, regularOpen, clockTime } = settings
   const isPastSnapshot = pinnedSnapshotTime !== undefined
   return {
     id: 'KOREA',
@@ -38,8 +38,8 @@ export function koreaMarketData(settings: KoreaSettings, indexBars: MarketScreen
       clear: () => onChangePinnedSnapshotTime(null),
       replay,
       isReplayPending,
-      // 지금 시세를 보는데 그날 정규장 시세가 아직 없으면 프리마켓이다(지연 개장일에도 맞는다).
-      listOnlySession: listOnlySessionOf({ isPremarket: Boolean(data?.snapshotTime) && replay === null && !isReplayPending, choice: changeRateChoice, isPast: isPastSnapshot, isReplaying: replay?.isOpen ?? false }),
+      // 지금 시세를 보는데 그날 정규장 시세가 아직 없으면 프리마켓이다(지연 개장일에도 맞는다). MOBILE MAP은 하루 재생이 늘 없어서 시각도 본다.
+      listOnlySession: listOnlySessionOf({ isPremarket: Boolean(data?.snapshotTime) && (data?.snapshotTime?.slice(11, 16) ?? '') <= regularOpen && replay === null && !isReplayPending, choice: changeRateChoice, isPast: isPastSnapshot, isReplaying: replay?.isOpen ?? false }),
       picker: (
         <DatePicker
                   market={market}
