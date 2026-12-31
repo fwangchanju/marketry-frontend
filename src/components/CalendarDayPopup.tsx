@@ -101,7 +101,7 @@ function DayPopup({ market, date, group, anchor, area, useSimpleAverage, colorSc
       valueText={rateText}
       valueOf={rateOf}
       colorScale={colorScale}
-      summary={[dateWithWeekday(date), `${items.length}종목`]}
+      date={dateWithWeekday(date)}
       currencyUnit={currencyUnit}
       onOpenTrend={onOpenTrend}
       onOpenStock={onOpenStock}

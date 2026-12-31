@@ -359,6 +359,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     pinnedSnapshotTime,
     replay,
     isReplayPending,
+    regularOpen,
     replayIndexOverviews,
     liveSnapshotTime,
     onChangePinnedSnapshotTime,

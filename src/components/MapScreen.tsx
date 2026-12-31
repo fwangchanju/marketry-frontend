@@ -27,6 +27,9 @@ import Heatmap from '@/components/Heatmap'
 import MapFlowPopup from '@/components/MapFlowPopup'
 import type { PopupState } from '@/components/Popup'
 import { popupRateInk } from '@/utils/popupRateInk'
+import { dateWithWeekday } from '@/utils/format'
+import type { ListOnlySession } from '@/utils/listOnlySession'
+import { MARKET_SESSIONS } from '@/markets/marketSessions'
 import { graphFlowRange } from '@/utils/flowRange'
 import MobileMapHeatmapFrame from '@/components/MobileMapHeatmapFrame'
 import { toDisplayGroup } from '@/utils/mobileMapHeatmap'
@@ -108,6 +111,9 @@ function findNodeById(nodes: readonly HeatmapSectorNode[], sectorId: number): He
   return null
 }
 
+// 프리마켓·애프터마켓 별도의 점 색. 툴바의 세션 표시와 같다.
+const LIST_SESSION_COLORS: Record<ListOnlySession, string> = { '프리마켓': MARKET_SESSIONS.USA.dotColors['프리마켓'], '애프터마켓 별도': MARKET_SESSIONS.USA.dotColors['애프터마켓'] }
+
 // 모든 시장의 MAP — PC, MOBILE 종목 지도, 텔레그램 캡처. 시장 이름을 보고 갈라지지 않고 넘겨받은 값만 그린다.
 export default function MapScreen({ market, map, menu, taxonomy, filters, colors, routes, routeMarket, panel }: {
   market: MarketScreenData
@@ -134,7 +140,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   )
   // 프리마켓과 애프터마켓 별도에는 우클릭 창에 하루 선 없이 목록만 보인다(2026-12-31 사용자 결정).
   const { listOnlySession, snapshotTime } = market.period
-  const listSession = useMemo(() => (listOnlySession && snapshotTime ? { label: listOnlySession, date: snapshotTime.slice(0, 10) } : null), [listOnlySession, snapshotTime])
+  const listSession = useMemo(() => (listOnlySession && snapshotTime ? { label: listOnlySession, color: LIST_SESSION_COLORS[listOnlySession], date: dateWithWeekday(snapshotTime.slice(0, 10)) } : null), [listOnlySession, snapshotTime])
   const isLoading = state.status === 'loading'
   const isError = state.status === 'error'
   const retry = state.status === 'error' ? state.retry : undefined
@@ -160,7 +166,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const captureRowMetric = isInDepthRange(simpleAvgDepthRange, 0) && !isInDepthRange(weightedAvgDepthRange, 0)
     ? 'simpleAvgChangeRate'
     : 'weightedAvgChangeRate'
-  const popupTitleRate = useMemo(() => ({ inkOf: (value: number) => popupRateInk(value, colorScale), decimalPlaces, useSimpleAverage: captureRowMetric === 'simpleAvgChangeRate' }), [colorScale, decimalPlaces, captureRowMetric])
+  const popupTitleRate = useMemo(() => ({ inkOf: (value: number) => popupRateInk(value, colorScale), decimalPlaces, useSimpleAverage: captureRowMetric === 'simpleAvgChangeRate', session: listSession }), [colorScale, decimalPlaces, captureRowMetric, listSession])
   // 그룹 보기(PC는 툴바, MOBILE은 상단 줄 아이콘) — 이 브라우저의 화면 취향이고 PC와 MOBILE이 따로 기억한다. 텔레그램 지도는 늘 종목 지도다(2026-12-24 사용자 결정).
   const [pcGroupView, setPcGroupView] = useLocalPersistedState('map.groupView', false)
   const [mobileGroupView, setMobileGroupView] = useMobileGroupView()
@@ -423,6 +429,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                   onOpenStockChart: isMobileMapFrame ? openStockChart : undefined,
                   // 실제 MOBILE 화면에서만 종목 팝업을 툴바 줄 팝업과 같은 배율로 키운다. 캡처·미리보기는 그대로다.
                   mobilePopupEnlarged: isMobileMapFrame,
+                  popupTitleRate,
                   // 실제 MOBILE 화면에서만 지도 자체 확대를 켠다(finviz 방식). 캡처·미리보기는 그대로다. 시장이나 경로가 바뀌면 처음 크기로 돌아간다.
                   focus: isMobileMapFrame ? searchFocus : undefined,
                   zoomKey: isMobileMapFrame ? `${routeMarket}|${path.join('/')}` : undefined,
