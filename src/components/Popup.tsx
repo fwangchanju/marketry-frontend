@@ -6,6 +6,7 @@ import { CandleIcon, ChevronRightIcon, TrashIcon } from '@/components/icons/AppI
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { confirmGroupExclusion } from '@/utils/confirmGroupExclusion'
+import { toPctSignedGrouped } from '@/utils/format'
 import { mobileViewport } from '@/utils/mobileViewport'
 import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_SCALE, MOBILE_POPUP_Z_CLASS, mobilePopupTop } from '@/utils/mobilePopupScale'
 
@@ -21,6 +22,8 @@ export interface PopupContent {
   enterSector?: string
   // 종목 팝업이 가리키는 종목의 등락률(하루 흐름 창의 제목 옆 숫자).
   changeRate?: number
+  // 그룹 팝업이 가리키는 그룹의 평균 등락률(시총 가중·동일 가중).
+  averageRates?: { weighted: number | null; simple: number | null }
   // 그룹 팝업이 가리키는 그룹 번호.
   sectorId?: number
   // 그룹 팝업의 단계(0 대분류·1 중분류·2 소분류) — 제목 앞 배지에 쓴다.
@@ -59,16 +62,26 @@ interface Props {
   onClose: () => void
   // 실제 MOBILE 화면에서만 true. 툴바 줄 팝업과 같은 배율·클램프로 키운다. 캡처·미리보기·PC는 false.
   mobileEnlarged?: boolean
+  // PC MAP의 우클릭 창 — 이름 옆에 등락률을 색으로 적는다(2026-12-31 사용자 결정). 마우스를 따라다니는 팝업과 MOBILE에는 쓰지 않는다.
+  titleRate?: PopupTitleRate
 }
 
-export default function Popup({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose, mobileEnlarged = false }: Props) {
+export interface PopupTitleRate {
+  // 상승·하락 글자색. popupRateInk를 여기서 직접 불러오면 rolldown 1.0.0-rc.10이 나눈 조각의 한글을 잘못 잘라 빌드가 멈춰서(2026-12-31), 화면이 넘긴다.
+  inkOf: (value: number) => string
+  decimalPlaces: number
+  // 지도가 동일 가중 평균을 보이면 그 값을 쓴다.
+  useSimpleAverage: boolean
+}
+
+export default function Popup({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose, mobileEnlarged = false, titleRate }: Props) {
   // popup이 null이면 PopupBody를 트리에서 아예 뺀다 — 이래야 popup이 바뀔 때마다(닫혔다 다시 열릴
   // 때마다) PopupBody가 실제로 언마운트·재마운트되어 confirming/위치 계산 state가 매번 새로 시작한다.
   // Popup 자신은 부모가 항상 렌더하는 컴포넌트라 여기 직접 훅을 두면 그 state가 다음 팝업까지
   // 이어져버린다.
   if (!popup) return null
   return createPortal(
-    <PopupBody popup={popup} onExcludeSector={onExcludeSector} onOpenChart={onOpenChart} onEnterSector={onEnterSector} onClose={onClose} mobileEnlarged={mobileEnlarged} />,
+    <PopupBody popup={popup} onExcludeSector={onExcludeSector} onOpenChart={onOpenChart} onEnterSector={onEnterSector} onClose={onClose} mobileEnlarged={mobileEnlarged} titleRate={titleRate} />,
     document.body,
   )
 }
@@ -136,9 +149,10 @@ interface PopupBodyProps {
   onEnterSector?: (sectorName: string, anchorRect: PopupAnchorRect) => void
   onClose: () => void
   mobileEnlarged: boolean
+  titleRate?: PopupTitleRate
 }
 
-function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose, mobileEnlarged }: PopupBodyProps) {
+function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose, mobileEnlarged, titleRate }: PopupBodyProps) {
   const elRef = useRef<HTMLDivElement>(null)
   // MOBILE 팝업이 떠 있을 때 바깥을 누르면 팝업만 닫고, 그 누름이 아래 업종·종목까지 눌려 이동하지 않게 한다(2026-11-27 사용자 제보).
   useCloseOnOutside(mobileEnlarged, onClose, [elRef], { swallowTap: true })
@@ -254,6 +268,11 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
   const chartStock = onOpenChart && !popup.tooltip ? popup.chartStock : undefined
   const enterSector = onEnterSector && !popup.tooltip ? popup.enterSector : undefined
   const isSectorPopup = popup.targetKey.startsWith('sector:')
+  const shownRate = titleRate && !popup.tooltip
+    ? (isSectorPopup ? (titleRate.useSimpleAverage ? popup.averageRates?.simple : popup.averageRates?.weighted) : popup.changeRate) ?? null
+    : null
+  // 종목의 첫 줄(등락률)은 이름 옆에 적었으면 뺀다. 그룹은 두 평균을 나란히 보도록 그대로 둔다.
+  const rows = shownRate !== null && !isSectorPopup ? popup.rows.slice(1) : popup.rows
 
   return (
     <>
@@ -287,6 +306,7 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
           <div className="flex min-w-0 items-center gap-1.5">
             <KindBadge kind={isSectorPopup ? groupLevelKind((popup.sectorLevel ?? -1) + 1) : '종목'} />
             <span className={mobileEnlarged ? 'min-w-0 truncate' : undefined}>{popup.title}</span>
+            {titleRate && shownRate !== null && <span className="tabular-nums" style={{ color: shownRate === 0 ? undefined : titleRate.inkOf(shownRate) }}>{toPctSignedGrouped(shownRate, titleRate.decimalPlaces)}</span>}
           </div>
           {excludeSector && (
             <button
@@ -331,7 +351,7 @@ function PopupBody({ popup, onExcludeSector, onOpenChart, onEnterSector, onClose
           )}
         </div>
         <div className={`pl-1 text-sm tabular-nums ${mobileEnlarged ? 'whitespace-nowrap' : ''}`} style={mobileEnlarged ? { fontSize: '14px' } : undefined}>
-          {popup.rows.map((row, index) => (
+          {rows.map((row, index) => (
             <div key={index}>{row}</div>
           ))}
         </div>

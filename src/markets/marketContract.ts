@@ -1,3 +1,4 @@
+import type { ListOnlySession } from '@/utils/listOnlySession'
 import type { TierRangeSlot } from '@/utils/tierRangeSlot'
 import type { ComponentProps, ReactNode } from 'react'
 import type ChangeRateBar from '@/components/ChangeRateBar'
@@ -47,6 +48,8 @@ export interface MarketPeriod {
   replay: MapReplay | null
   // 재생할 수 있는지 아직 모르는 동안(첫 로딩·날짜 이동) true. 툴바가 하루 재생 자리를 흐리게 미리 잡아 다른 아이콘이 밀리지 않게 한다.
   isReplayPending: boolean
+  // PC MAP의 우클릭 창이 하루 선 없이 목록만 보이는 세션. 그 밖에는 null이다.
+  listOnlySession: ListOnlySession | null
 }
 
 // 나라마다 있고 없는 기능. 없으면 null을 넘긴다. 화면은 시장 이름이 아니라 이 값이 있는지만 본다.

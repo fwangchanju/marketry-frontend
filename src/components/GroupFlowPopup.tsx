@@ -7,6 +7,7 @@ import { DROPDOWN_SCROLL_CLASS, DROPDOWN_SNAP_ITEM_CLASS } from '@/components/dr
 import KindBadge from '@/components/KindBadge'
 import { groupLevelKind } from '@/utils/groupLevelKind'
 import { CandleIcon, TrashIcon } from '@/components/icons/AppIcons'
+import { SessionDot } from '@/components/SessionGuideTable'
 import SettingsSectionIcon from '@/components/SettingsSectionIcon'
 import { LoadNote } from '@/components/LoadState'
 import PopupStockName from '@/components/PopupStockName'
@@ -42,12 +43,12 @@ export interface GroupFlowTarget {
 
 // MAP의 그룹·종목을 우클릭하면 뜨는 창 — 그룹의 하루 선과 그룹 안 모든 종목의 선·가격·등락률. 종목은 같은 창에서 목록만 뺀다.
 // GRAPH에서는 선 위에 또 선이 겹쳐 정신없어서 뺐다(2026-12-26 사용자 결정).
-export default function GroupFlowPopup({ target, series, flow, flowState, onRetry, startLabel, endLabel, slotCount, valueText, valueOf, colorScale, summary, prices, currencyUnit, onExclude, onOpenChart, onOpenTrend, onOpenStock, onClose, keepsPageOnClose = false }: {
+export default function GroupFlowPopup({ target, series, flow, flowState, onRetry, startLabel, endLabel, slotCount, valueText, valueOf, colorScale, summary, session, details, prices, currencyUnit, onExclude, onOpenChart, onOpenTrend, onOpenStock, onClose, keepsPageOnClose = false }: {
   target: GroupFlowTarget
   series: FlowSeries | undefined
   flow: DayFlow | null
   // 그날 하루 시세가 없으면 empty다. 선 자리와 시각은 그대로 두고 안내 문구를 적는다(2026-12-26 사용자 결정).
-  // none이면 선 자리 없이 목록만 보인다(CALENDAR의 오래된 날짜).
+  // none이면 선 자리 없이 목록만 보인다(CALENDAR의 오래된 날짜, MAP의 프리마켓·애프터마켓 별도).
   flowState: 'none' | 'empty' | 'loading' | 'error' | 'ready'
   onRetry: () => void
   startLabel: string
@@ -58,6 +59,10 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   colorScale: ColorScaleConfig
   // 제목 아래에 작게 적는 숫자(MAP — 그룹은 가중 등락률·등락 종목·시총, 종목은 현재가·전일종가·시가총액).
   summary?: readonly string[]
+  // 그 아래 줄에 색 점과 함께 적는 세션 이름(MAP의 프리마켓·애프터마켓 별도).
+  session?: { label: string; color: string }
+  // 목록이 없는 종목 창에 한 줄씩 적는 숫자.
+  details?: readonly string[]
   // 종목 창에서 그래프 위에 적을 현재가와 전일종가.
   prices?: { current: number; last: number }
   currencyUnit: CurrencyUnit
@@ -126,6 +131,8 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
         </button>}
       </div>
       {summary && <p className="m-0 mt-1 flex flex-wrap justify-between gap-x-2 pl-1 text-xs tabular-nums text-ui-muted">{summary.map(text => <span key={text} className="whitespace-nowrap">{text}</span>)}</p>}
+      {session && <p className="m-0 mt-1 flex items-center pl-1 text-xs text-ui-muted"><SessionDot color={session.color} /><span>{session.label}</span></p>}
+      {details && <div className="mt-1 pl-1 text-sm tabular-nums">{details.map(text => <div key={text}>{text}</div>)}</div>}
       {!isListOnly && <div className="mt-2 flex">
         {/* 전일 종가는 점선이 시작하는 왼쪽에 적는다. 자리는 숫자 길이만큼만 쓴다. */}
         {prices && <span className="relative mr-1.5 self-start whitespace-nowrap text-xs tabular-nums text-ui-muted" style={{ top: shape ? CHART_PAD + (shape.zeroY / 100) * CHART_HEIGHT : 0, transform: 'translateY(-50%)', visibility: shape ? undefined : 'hidden' }}>{priceNumber(prices.last, currencyUnit)}</span>}

@@ -3,6 +3,8 @@ import type { MarketScreenData } from '@/markets/marketContract'
 import MarketDatePicker from '@/components/MarketDatePicker'
 import { MarketSessionGroup } from '@/components/ToolbarControls'
 
+import { listOnlySessionOf } from '@/utils/listOnlySession'
+import { usaSessionAt } from '@/utils/usaMarketSession'
 import { collectItems } from '@/utils/sectorAverage'
 import { snapshotRoute } from '@/utils/markets'
 import type { SnapshotSource } from '@/markets/snapshotSource'
@@ -34,6 +36,7 @@ export function snapshotMarketData(source: SnapshotSource, taxonomy: SnapshotTax
       clear: () => select(null),
       replay: source.replay,
       isReplayPending: source.isReplayPending,
+      listOnlySession: listOnlySessionOf({ isPremarket: market === 'USA' && snapshotTime !== null && usaSessionAt(snapshotTime) === '프리마켓', choice: basis.choice, isPast: isPastSnapshot, isReplaying: source.replay?.isOpen ?? false }),
       picker: <MarketDatePicker market={market} snapshotTime={snapshotTime} liveTime={liveSnapshotTime} rangeStart={rangeStart} holidayColor={holidayColor} onSelect={select} onSelectRange={selectRange} />,
     },
     isMineEmpty: taxonomy === 'MINE' && tree.every(node => collectItems(node).length === 0),

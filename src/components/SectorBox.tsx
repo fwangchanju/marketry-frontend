@@ -118,6 +118,7 @@ function SectorBox({
         `등락 종목: ▲${advancerCount} ▼${declinerCount} ■${unchangedCount}`,
         `그룹 시총: ${toJoEokDecimal(sector.currentMarketValue / 100_000_000)}${currencySuffix(currencyUnit)}`,
       ],
+      averageRates: { weighted: sector.weightedAvgChangeRate, simple: sector.simpleAvgChangeRate },
       // 등락률은 지도 그룹명 옆 숫자와 같은 값이다(제외한 하위 그룹도 넣고 시가총액 구간만 뺀다. 등락 방향을 켜면 남은 종목만). 안내 줄은 2026-12-09 사용자 요청으로 뺐다.
       excludeSector: canExclude && !isRestGroup ? { id: sector.sectorId, name: sector.sectorName } : undefined,
       // 드릴다운으로 들어온 자기 자신(isSelf)은 이미 들어와 있으니 들어가기 아이콘을 두지 않는다.

@@ -7,6 +7,7 @@ import { MarketSessionGroup, TradingSessionChip } from '@/components/ToolbarCont
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
 import { MARKET_MAP_SNAPSHOT_PLACEHOLDER_ISO, toSnapshotDateLabel } from '@/utils/format'
 import { resolveHeatmapColor } from '@/utils/heatmapColorScale'
+import { listOnlySessionOf } from '@/utils/listOnlySession'
 import { collectItems } from '@/utils/sectorAverage'
 import type { MarketQuery } from '@/types/api'
 
@@ -37,6 +38,8 @@ export function koreaMarketData(settings: KoreaSettings, indexBars: MarketScreen
       clear: () => onChangePinnedSnapshotTime(null),
       replay,
       isReplayPending,
+      // 지금 시세를 보는데 그날 정규장 시세가 아직 없으면 프리마켓이다(지연 개장일에도 맞는다).
+      listOnlySession: listOnlySessionOf({ isPremarket: Boolean(data?.snapshotTime) && replay === null && !isReplayPending, choice: changeRateChoice, isPast: isPastSnapshot, isReplaying: replay?.isOpen ?? false }),
       picker: (
         <DatePicker
                   market={market}
