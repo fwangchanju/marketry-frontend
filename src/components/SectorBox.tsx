@@ -6,7 +6,6 @@ import type { PopupContent } from './Popup'
 import { sectorHeaderFontSize, sectorHeaderHeight, PADDING, type LaidOutSector } from '@/hooks/useHeatmapLayout'
 import { TAB_GAP, toJoEokDecimal, toPctSignedGrouped } from '@/utils/format'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
-import type { StockLabelMode } from '@/utils/heatmapTypes'
 import { isInDepthRange } from '@/utils/sectorDepth'
 import { REST_GROUP_ID } from '@/utils/mapGroupView'
 import { currencySuffix, type CurrencyUnit } from '@/utils/currencyUnit'
@@ -16,10 +15,6 @@ interface Props {
   // rect는 이 섹터 박스 전체의 화면상 위치 — 줌인 애니메이션이 어디서부터 확대되는지 계산하는 데 쓴다.
   onSelectSector: (sectorName: string, rect: DOMRect) => void
   onOpenPopup: (content: PopupContent, target: HTMLElement) => void
-  // 하위 종목 박스에 전달 — 마우스를 올려 띄운 종목 팝업은 박스를 벗어나면 닫는다.
-  onClosePopup: (targetKey: string) => void
-  // 하위 종목 박스에만 적용 — 업종 정보는 이 설정과 무관하게 항상 우클릭으로 연다.
-  stockPopupOnHover: boolean
   // 헤더를 좌클릭(주 버튼)으로 누르는 "순간"(pointerdown) 알림 — Heatmap이 이걸로
   // suppressSectorHoverBorder를 곧장 켜서, 줌인 애니메이션 시작 전에 hover 테두리가 잠깐
   // 반짝였다가 사라지는 걸 막는다. 우클릭(팝업)은 이 콜백을 아예 안 부른다.
@@ -41,8 +36,6 @@ interface Props {
   colorScale: ColorScaleConfig
   // 하위 StockBox까지 그대로 관통해서 전달 — 종목명/등락률 표시 여부를 가르는 넓이 비중(%) 기준.
   labelMinAreaPercent: number
-  // 하위 StockBox까지 그대로 관통해서 전달 — 종목명만/등락률만/둘 다 보여줄지.
-  stockLabelMode: StockLabelMode
   // 하위 StockBox까지 그대로 관통해서 전달 — 등락률(%) 표시 소수점 자릿수.
   decimalPlaces: number
   currencyUnit?: CurrencyUnit
@@ -74,8 +67,6 @@ function SectorBox({
   sector,
   onSelectSector,
   onOpenPopup,
-  onClosePopup,
-  stockPopupOnHover,
   onHeaderPressStart,
   highlightedKey,
   ancestorPath,
@@ -85,7 +76,6 @@ function SectorBox({
   upDownCountDepthRange,
   colorScale,
   labelMinAreaPercent,
-  stockLabelMode,
   decimalPlaces,
   currencyUnit = '원',
   topPickSectorKeys,
@@ -123,7 +113,6 @@ function SectorBox({
       // 드릴다운으로 들어온 자기 자신은 한 단계 위다.
       sectorLevel: sector.isSelf ? absoluteDepth - 1 : absoluteDepth,
       targetKey: sectorKey,
-      tooltip: false,
     }, target)
   }
   const isTopPick = topPickSectorKeys.has(JSON.stringify([sector.sectorId, sector.sectorName])) && !sector.isSelf
@@ -286,8 +275,6 @@ function SectorBox({
           sector={sub}
           onSelectSector={onSelectSector}
           onOpenPopup={onOpenPopup}
-          onClosePopup={onClosePopup}
-          stockPopupOnHover={stockPopupOnHover}
           onHeaderPressStart={onHeaderPressStart}
           highlightedKey={highlightedKey}
           ancestorPath={sectorPath}
@@ -297,7 +284,6 @@ function SectorBox({
           upDownCountDepthRange={upDownCountDepthRange}
           colorScale={colorScale}
           labelMinAreaPercent={labelMinAreaPercent}
-          stockLabelMode={stockLabelMode}
           decimalPlaces={decimalPlaces}
           currencyUnit={currencyUnit}
           topPickSectorKeys={topPickSectorKeys}
@@ -317,13 +303,10 @@ function SectorBox({
           height={box.height}
           areaPercent={box.areaPercent}
           labelMinAreaPercent={labelMinAreaPercent}
-          stockLabelMode={stockLabelMode}
           decimalPlaces={decimalPlaces}
           currencyUnit={currencyUnit}
           colorScale={colorScale}
           onOpenPopup={onOpenPopup}
-          onClosePopup={onClosePopup}
-          stockPopupOnHover={stockPopupOnHover}
           highlightedKey={highlightedKey}
           ancestorPath={sectorPath}
         />

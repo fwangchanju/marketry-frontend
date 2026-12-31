@@ -3,8 +3,7 @@ import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
 import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
 import { useSnapshotColorSettings } from '@/markets/useSnapshotColorSettings'
 import { marketMenu } from '@/utils/marketMenu'
-import { useCallback, useMemo } from 'react'
-import { useStockPopupOnHover } from '@/hooks/useStockChart'
+import { useMemo } from 'react'
 import { useSnapshotTierRange } from '@/markets/useSnapshotTierRange'
 import { useFilteredHeatmap } from '@/hooks/useFilteredHeatmap'
 import { resolveHeatmapColor } from '@/utils/heatmapColorScale'
@@ -16,8 +15,7 @@ import { SNAPSHOT_MARKETS } from '@/markets/snapshotMarkets'
 import { useSnapshotMapDisplay } from '@/markets/useSnapshotMapDisplay'
 import { useSnapshotMapPreferences } from '@/markets/useSnapshotMapPreferences'
 import { useSnapshotMarketSummary } from '@/markets/useSnapshotMarketSummary'
-import { INDEX_AFTER_HOURS_UNSUPPORTED_REASON, INDEX_OUTSIDE_REGULAR_REASON, useStockChangeFilter } from '@/markets/stockChangeFilter'
-import { isUsaRegularSnapshot } from '@/utils/usaMarketSession'
+import { useStockChangeFilter } from '@/markets/stockChangeFilter'
 import type { SnapshotMarket } from '@/utils/markets'
 import { NO_SECTOR_TAGS, type SectorTags } from '@/utils/sectorTags'
 import { usePageSetting } from '@/hooks/usePageSetting'
@@ -28,7 +26,7 @@ import { snapshotPanel } from '@/markets/marketPanel'
 
 // 스냅샷 시장의 MAP 데이터를 공통 화면에 넘긴다.
 export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
-  const { mapDraftKeyMap, tabStorage, routeMarket, fixed } = SNAPSHOT_MARKETS[market]
+  const { mapDraftKeyMap, tabStorage, routeMarket } = SNAPSHOT_MARKETS[market]
   const { taxonomy, selectTaxonomy } = useSnapshotTaxonomy(market)
   // 하루 재생은 PC에서만 켠다(MOBILE·텔레그램 캡처 제외, 한국과 같다).
   const isNarrow = useIsNarrowScreen()
@@ -42,21 +40,10 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   const tierRange = useSnapshotTierRange(settingPrefix, tree)
   const colorSettings = useSnapshotColorSettings({ taxonomy, participantScope: routeMarket })
   const { colorScale } = colorSettings
-  // 종목 등락 방향의 지수 기준 — 모든 종목을 그 시장 지수(닛케이·S&P500) 하나와 비교한다. 지수 막대와 같은 값이다(종가 칸은 종가 기준 값).
-  // 애프터 별도 기준 등락률은 지수가 장 마감 종가에 멈춰 있어 비교하지 않는다.
-  // 미국 프리·애프터 시각(종가 보기 제외)도 막는다. 일본은 프리·애프터가 없다.
-  const isOutsideRegular = market === 'USA' && !source.basis.isCloseView && snapshotTime !== null && !isUsaRegularSnapshot(snapshotTime)
-  const indexRate = source.basis.choice === 'afterHours' || isOutsideRegular ? null : source.indexBars[0]?.value ?? null
-  const indexRateOf = useCallback(() => indexRate, [indexRate])
-  const stockChangeIndex = useMemo(() => (
-    indexRate !== null ? { rateOf: indexRateOf, reason: '' }
-      : { rateOf: null, reason: source.basis.choice === 'afterHours' ? INDEX_AFTER_HOURS_UNSUPPORTED_REASON : isOutsideRegular ? INDEX_OUTSIDE_REGULAR_REASON : source.isIndexLoading ? '지수 값을 불러오는 중입니다.' : '이 시각의 지수 값이 없습니다.' }
-  ), [indexRate, indexRateOf, source.basis.choice, isOutsideRegular, source.isIndexLoading])
-  const stockChange = useStockChangeFilter(taxonomy, stockChangeIndex)
-  const [stockPopupOnHover, setStockPopupOnHover] = useStockPopupOnHover(fixed.stockPopupOnHover)
+  const stockChange = useStockChangeFilter(taxonomy)
   const directionFilters = useMemo(() => ({ stockChange: stockChange.rule }), [stockChange.rule])
   const { filteredRootNodes, availableMaxDepth } = useFilteredHeatmap(tree, tierRange.excludedMarketValueTiers, directionFilters)
-  const { maxDepth, topPickMaxSelectableDepth, heatmap } = useSnapshotMapDisplay({ market, preferences, filteredRootNodes, availableMaxDepth })
+  const { maxDepth, topPickMaxSelectableDepth, depthMetric, setDepthMetric, heatmap } = useSnapshotMapDisplay({ market, preferences, filteredRootNodes, availableMaxDepth })
   const topPick: MarketMap['topPick'] = {
     taxonomy,
     availableMaxDepth,
@@ -76,17 +63,11 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
     sectorLevelEnabled: preferences.sectorLevelEnabled,
     onToggleSectorLevel: () => update({ sectorLevelEnabled: !preferences.sectorLevelEnabled }),
     onChangeMaxDepth: (value: number) => update({ maxDepth: value }),
-    activeDepthMetric: preferences.activeDepthMetric,
-    onChangeActiveDepthMetric: (metric: typeof preferences.activeDepthMetric) => update({ activeDepthMetric: metric }),
-    depthMetricEnabled: preferences.depthMetricEnabled,
-    onToggleDepthMetric: () => update({ depthMetricEnabled: !preferences.depthMetricEnabled }),
+    activeDepthMetric: depthMetric,
+    onChangeActiveDepthMetric: setDepthMetric,
     depthMetricMinIndex: preferences.depthMetricMinIndex,
     depthMetricMaxIndex: preferences.depthMetricMaxIndex,
     onChangeDepthMetricRange: (minIndex: number, maxIndex: number) => update({ depthMetricMinIndex: minIndex, depthMetricMaxIndex: maxIndex }),
-    stockLabelModeIndex: preferences.stockLabelModeIndex,
-    stockLabelEnabled: preferences.stockLabelEnabled,
-    onToggleStockLabel: () => update({ stockLabelEnabled: !preferences.stockLabelEnabled }),
-    onChangeStockLabelModeIndex: (index: number) => update({ stockLabelModeIndex: index }),
     decimalPlacesIndex: preferences.decimalPlaces,
     onChangeDecimalPlacesIndex: (index: number) => update({ decimalPlaces: index }),
   }
@@ -103,8 +84,7 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
         boxSizeRatio: preferences.boxSizeMarketCapRatio,
         setBoxSizeRatio,
         captureSettleKey: snapshotTime ?? '',
-        stockPopupOnHover, setStockPopupOnHover,
-        changeFilters: stockChange.section,
+        stockChange,
         sectorTags, setSectorTags,
         sectorLinkIconEnabled, setSectorLinkIconEnabled,
         sectorLevel, topPick,

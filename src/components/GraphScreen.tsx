@@ -14,7 +14,7 @@ import ScrollArea from '@/components/ScrollArea'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import { SettingsAverageModeSection, SettingsBeforeMinutesSection, SettingsGraphDepthSection } from '@/components/settings/GraphSections'
 import { SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
-import type { SettingsPanelSectionId } from '@/components/settings/settingsSections'
+import { PAGE_TABS } from '@/components/settings/settingsSections'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
 import Toolbar from '@/components/Toolbar'
 import { useElementSize } from '@/hooks/useElementSize'
@@ -40,7 +40,6 @@ import type { TaxonomyKey } from '@/utils/taxonomyNames'
 import { stockCountHintOf } from '@/utils/stockCountLabel'
 
 // 공통 설정 탭은 MAP에만 둔다. 색과 초기화가 MAP과 같은 값이라 여기서는 뺐다(2026-12-26 사용자 결정).
-const SECTION_ORDER: SettingsPanelSectionId[] = ['graph', 'composition']
 
 type LeadPick = 'up' | 'down' | 'cap'
 const LEAD_TITLES: Record<LeadPick, string> = { up: '그룹 내 상위종목', down: '그룹 내 하위종목', cap: '그룹 내 대표종목' }
@@ -231,14 +230,16 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
       capture={{ id: CAPTURE_ID.SECTOR, isReady: isCaptureReady }}
       screenshot={{ captureReady: isCaptureReady, emptyPreview: isMineEmpty && state.status === 'ready' ? mineGuide : undefined }}
       panel={panelState => (
-        <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} stockCountHint={stockCountHintOf(market.id, suspendedStockCount)} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Graph" sectionOrder={SECTION_ORDER} taxonomyAtBottom {...panelState}>
+        <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} stockCountHint={stockCountHintOf(market.id, suspendedStockCount)} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Graph" tabs={PAGE_TABS.graph} taxonomyAtBottom {...panelState}>
           <SettingsPanelGroup section="composition">
             <SettingsMarketValueSection tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} slot={valueRange.slot} onChangeSlot={valueRange.setSlot} countLabel={valueRange.countLabel} showDivider={false} />
           </SettingsPanelGroup>
-          <SettingsPanelGroup section="graph">
-            <SettingsGraphDepthSection depth={graph.depth} onChange={graph.setDepth} selectableDepth={selectableDepth} />
-            <SettingsAverageModeSection avgChangeRateUseSimple={useSimpleAverage} onChange={graph.setUseSimpleAverage} enabled={!showDelta} onToggle={toggleDelta} toggleDisabled={isRange} />
-            <SettingsBeforeMinutesSection beforeMinutes={beforeMinutes} onChange={graph.setBeforeMinutes} enabled={showDelta} onToggle={toggleDelta} disabled={isRange} />
+          <SettingsPanelGroup section="industry">
+            <div className="settings-plain-content">
+              <SettingsGraphDepthSection depth={graph.depth} onChange={graph.setDepth} selectableDepth={selectableDepth} />
+              <SettingsAverageModeSection avgChangeRateUseSimple={useSimpleAverage} onChange={graph.setUseSimpleAverage} enabled={!showDelta} onToggle={toggleDelta} toggleDisabled={isRange} />
+              <SettingsBeforeMinutesSection beforeMinutes={beforeMinutes} onChange={graph.setBeforeMinutes} enabled={showDelta} onToggle={toggleDelta} disabled={isRange} />
+            </div>
           </SettingsPanelGroup>
         </SettingsPanel>
       )}

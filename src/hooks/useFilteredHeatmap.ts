@@ -3,11 +3,9 @@ import type { HeatmapSectorNode, HeatmapItem } from '@/types/api'
 import { averageOfItems, collectItems, computeSectorAverage } from '@/utils/sectorAverage'
 import { isMarketValueExcluded } from '@/utils/marketValueTier'
 
-// 종목 등락 방향 — 기준(0% 또는 지수)보다 오른 종목만, 또는 내린 종목만 남긴다. 기준과 같은 종목은 어느 쪽에도 넣지 않는다.
-// 기준을 모르는 종목(비교할 지수 값이 없음)은 뺀다.
+// 종목 등락 방향 — 오른 종목만, 또는 내린 종목만 남긴다. 0%인 종목은 어느 쪽에도 넣지 않는다.
 export interface StockChangeRule {
   direction: 'rising' | 'falling'
-  baselineOf: (item: HeatmapItem) => number | null
 }
 
 interface DirectionFilters {
@@ -16,9 +14,7 @@ interface DirectionFilters {
 
 function passesStockChange(item: HeatmapItem, rule: StockChangeRule | null): boolean {
   if (rule === null) return true
-  const baseline = rule.baselineOf(item)
-  if (baseline === null) return false
-  return rule.direction === 'rising' ? item.changeRate > baseline : item.changeRate < baseline
+  return rule.direction === 'rising' ? item.changeRate > 0 : item.changeRate < 0
 }
 
 // 필터링(시가총액 구간/등락 방향)까지 반영된 뒤에도 화면이 필요로 하는 등락률 평균 두 개를 들고

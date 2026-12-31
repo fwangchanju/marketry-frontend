@@ -26,7 +26,7 @@ export default function KoreaMap() {
   const [sectorTags, setSectorTags] = usePageSetting<SectorTags>(profileSettingKey(settings.settingsProfile, 'heatmap.sectorTags'), NO_SECTOR_TAGS)
   // 그룹명 앞 링크 아이콘 — 링크를 고를 때 느낌만 보는 스위치라 계정에 저장하지 않고 이 브라우저에만 둔다(하루·기간처럼, 처음은 끔). 네 나라·모드가 같이 쓴다(2026-12-23 사용자 결정).
   const [sectorLinkIconEnabled, setSectorLinkIconEnabled] = useLocalPersistedState('map.sectorLinkIconEnabled', false)
-  const { settingsModalProps, market, taxonomy, changeRateChoice, data, isLoading, rootNodes, filteredRootNodes, maxDepth, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, boxSizeMarketCapRatio, onChangeBoxSizeMarketCapRatio, topPickSectorKeys, boxLabelMinAreaPercent, stockLabelMode, stockPopupOnHover, setStockPopupOnHover, decimalPlaces, excludedMarketValueTiers, stockChangeSection } = settings
+  const { settingsModalProps, market, taxonomy, changeRateChoice, data, isLoading, rootNodes, filteredRootNodes, maxDepth, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, boxSizeMarketCapRatio, onChangeBoxSizeMarketCapRatio, topPickSectorKeys, boxLabelMinAreaPercent, decimalPlaces, excludedMarketValueTiers, stockChange } = settings
   const index = useKoreaIndexBars(settings, isMobile)
   const suspendedStockCount = data?.suspendedStockCount ?? 0
   const [isSuspendedNeeded, setIsSuspendedNeeded] = useState(false)
@@ -41,12 +41,11 @@ export default function KoreaMap() {
         maxDepth: maxDepth ?? null,
         // 정지로 지도에서 뺀 종목도 더해 전체 종목 수와 맞춘다.
         totalStockCount: rootNodes.reduce((sum, node) => sum + collectItems(node).length, 0) + suspendedStockCount,
-        heatmap: { marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch: mapStretchFor(taxonomy), tile: mapTileMethod(), labelMinAreaPercent: boxLabelMinAreaPercent, stockLabelMode, decimalPlaces, topPickSectorKeys },
+        heatmap: { marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch: mapStretchFor(taxonomy), tile: mapTileMethod(), labelMinAreaPercent: boxLabelMinAreaPercent, decimalPlaces, topPickSectorKeys },
         boxSizeRatio: boxSizeMarketCapRatio,
         setBoxSizeRatio: onChangeBoxSizeMarketCapRatio,
         captureSettleKey: `${data?.snapshotTime}|${changeRateChoice}`,
-        stockPopupOnHover, setStockPopupOnHover,
-        changeFilters: stockChangeSection,
+        stockChange,
         sectorTags, setSectorTags,
         sectorLinkIconEnabled, setSectorLinkIconEnabled,
         sectorLevel: settingsModalProps,

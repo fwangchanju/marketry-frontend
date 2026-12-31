@@ -53,6 +53,7 @@ export const MINE_COLOR_SETTING_KEYS: Readonly<Record<string, string>> = {
 // 나라와 상관없이 뜻이 같은 화면 설정. 모드(거래소·MARKETRY·내 기준)마다 값 하나를 네 나라가 같이 쓴다(2026-12-11 사용자 결정).
 // 시가총액 범위(돈 단위가 다름), 제외 그룹·태그(그룹이 다름)는 나라마다 따로 둔다.
 // 항목 → 한국이 쓰던 옛 이름. 공통 값이 아직 없으면 한국의 옛 저장값을 처음 값으로 쓴다.
+// 그룹 지표(activeDepthMetric)·박스 내 표기(stockLabel*)는 2027-01-01에 없앤 항목이라 화면은 읽지 않는다. 계정에 남은 옛 값의 이름을 맞추는 데만 쓴다.
 const SHARED_ITEMS: Readonly<Record<string, string>> = {
   maxDepth: 'selectedMaxDepth',
   decimalPlaces: 'decimalPlacesIndex',
@@ -76,10 +77,6 @@ export function storedSettingKey(key: string): string {
 // 내 기준 등락률 색상 구간의 저장 이름. 저장한 적이 없으면 예전 자리(/settings/scale)에 저장한 구간을 쓴다.
 export const COLOR_SCALE_SETTING_KEY = 'shared.mine.colorScale'
 
-// 나라·모드와 상관없이 하나인 값(공통 설정 탭의 종목 정보·종목 차트). 바꾸는 즉시 계정에 저장한다.
-export const STOCK_CHART_TRIGGER_KEY = 'common.stockChartTrigger'
-export const STOCK_POPUP_ON_HOVER_KEY = 'common.stockPopupOnHover'
-
 // CALENDAR에 적을 분류 단계. 네 국가가 같은 값을 쓴다(2026-12-30). 분류가 MARKETRY뿐이라 바꾸는 즉시 계정에 저장한다.
 // TREND도 이 값을 같이 쓴다(2026-12-30 사용자 결정).
 export const CALENDAR_DEPTH_KEY = 'shared.marketry.calendarDepth'
@@ -91,10 +88,9 @@ const GROUP_ITEMS = new Set(['sectorTags', 'excludedSectorKeys', 'excludedSector
 const TAG_MARKETS = new Set(['korea', 'japan', 'taiwan', 'usa'])
 
 // 회원의 설정은 모두 계정에 저장한다(2026-12-11 사용자 결정). 다른 것은 저장하는 때뿐이다.
-// - now: 바꾸는 즉시(거래소·MARKETRY의 값, 태그·제외 그룹, 종목 정보·종목 차트)
+// - now: 바꾸는 즉시(거래소·MARKETRY의 값, 태그·제외 그룹)
 // - onSave: 저장 버튼을 누를 때(내 기준의 화면 설정)
 export function settingSaveTiming(key: string): 'now' | 'onSave' {
-  if (key === STOCK_CHART_TRIGGER_KEY || key === STOCK_POPUP_ON_HOVER_KEY) return 'now'
   const match = PROFILE_KEY.exec(key)
   return match && (GROUP_ITEMS.has(match[3]) || match[2] !== 'mine') ? 'now' : 'onSave'
 }
@@ -109,30 +105,20 @@ export function isResettableSetting(key: string, profile: SettingsProfile): bool
 }
 
 // 계정 설정에서 저장한 값을 찾는다. account가 undefined면 아직 못 받은 것이다.
-const DEPTH_METRICS: readonly unknown[] = ['weightedAvgChangeRate', 'simpleAvgChangeRate', 'upDownCount', 'marketValue']
 export function readSavedSetting(key: string, account: Readonly<Record<string, unknown>> | undefined): { found: boolean; value: unknown } {
   const stored = storedSettingKey(key)
   if (account === undefined || !Object.hasOwn(account, stored)) return { found: false, value: undefined }
-  const value = account[stored]
-  // 한국의 옛 업종 지표 값(배열·null 등)은 다른 나라 화면이 모르는 모양이라 쓰지 않는다.
-  if (stored.endsWith('.activeDepthMetric') && !key.startsWith('korea.') && !DEPTH_METRICS.includes(value)) return { found: false, value: undefined }
-  return { found: true, value }
+  return { found: true, value: account[stored] }
 }
 
 // 관리 기본값(default_preference)에서 찾을 자리. 기본값은 국가가 아니라 MODE마다 하나다(2026-12-11 사용자 결정).
 // - 네 국가가 같이 쓰는 항목은 어느 국가에서 찾아도 같은 자리다.
 // - 국가별로 따로 두는 시가총액 범위는 한국이 앞머리 없는 이름(tierRangeMinValue), 다른 국가는 "국가.tierRangeMinValue"다(2026-12-12).
 // - 내 기준은 자기 기본값(mine)을 먼저 찾고, 없으면 MARKETRY 기본값을 따른다. 색상은 MARKETRY를 따르지 않는다.
-// - 종목 정보·종목 차트 여는 방식은 MODE와 상관없는 공통 기본값(common)이다. 그룹 제외는 기본값이 없다.
-export type DefaultProfileName = 'exchange' | 'marketry' | 'mine' | 'common'
+export type DefaultProfileName = 'exchange' | 'marketry' | 'mine'
 const OWN_DEFAULT_IN_MINE = new Set(['strongIndustryColor', 'colorCustomOn'])
 const MARKET_TIER_ITEMS = new Set(['tierRangeMinValue', 'tierRangeMaxValue'])
-export const COMMON_DEFAULT_ITEMS: Readonly<Record<string, string>> = {
-  [STOCK_CHART_TRIGGER_KEY]: 'stockChartTrigger',
-  [STOCK_POPUP_ON_HOVER_KEY]: 'stockPopupOnHover',
-}
 export function profileFromSettingKey(key: string): { profile: DefaultProfileName; key: string; fallback?: 'marketry' } | null {
-  if (Object.hasOwn(COMMON_DEFAULT_ITEMS, key)) return { profile: 'common', key: COMMON_DEFAULT_ITEMS[key] }
   const match = PROFILE_KEY.exec(key)
   if (!match) return null
   // 지도 태그는 나라별로 따로 두고(MARKETRY·거래소만) 기본값 이름은 "나라.sectorTags"다.

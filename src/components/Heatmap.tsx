@@ -1,4 +1,3 @@
-import type { StockChartTrigger } from '@/hooks/useStockChart'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { useDismissMapPopup } from '@/hooks/useDismissMapPopup'
@@ -9,8 +8,6 @@ import type { HeatmapFocus } from '@/utils/heatmapFocus'
 import Popup, { type PopupAnchorRect, type PopupContent, type PopupState, type PopupTitleRate } from './Popup'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { SECTOR_TAG_COLORS, changedSectorTag, sectorLinkColor } from '@/utils/sectorTags'
-import type { StockLabelMode } from '@/utils/heatmapTypes'
-import { useStockDrag, type StockDrop } from '@/hooks/useStockDrag'
 import type { CurrencyUnit } from '@/utils/currencyUnit'
 
 interface Props {
@@ -22,8 +19,8 @@ interface Props {
   onSelectSector: (sectorName: string) => void
   // 있으면 종목 우클릭 팝업에 차트 아이콘이 나온다. 넘기지 않으면(캡처·밀기 미리보기) 아이콘이 없다.
   onOpenStockChart?: (stock: { code: string; name: string }) => void
-  // 차트를 여는 방식(설정창 공통 설정 탭의 "종목 차트"). 우클릭은 팝업의 아이콘으로, 클릭·더블 클릭은 종목 박스에서 바로 연다. 종목 이동이 켜져 있으면 끌어 놓기와 겹쳐서 클릭·더블 클릭으로는 열지 않는다.
-  stockChartTrigger?: StockChartTrigger
+  // 종목 박스를 한 번 누르면 바로 차트를 연다(PC MAP, 2027-01-01 사용자 결정). MOBILE은 팝업의 차트 아이콘으로만 연다.
+  opensChartOnClick?: boolean
   heightClassName?: string
   // 셋 다 null = 전부 꺼짐. [min, max]면 그 뎁스 범위(현재 화면 기준 상대 뎁스)에서만 표시.
   marketValueDepthRange: [number, number] | null
@@ -41,10 +38,6 @@ interface Props {
   colorScale: ColorScaleConfig
   // 하위 StockBox까지 그대로 관통해서 전달 — 종목명/등락률 표시 여부를 가르는 넓이 비중(%) 기준.
   labelMinAreaPercent: number
-  // 하위 StockBox까지 그대로 관통해서 전달 — 종목명만/등락률만/둘 다 보여줄지.
-  stockLabelMode: StockLabelMode
-  // 종목 정보 팝업을 우클릭(false)/마우스 올리기(true) 중 뭘로 띄울지 — 업종 팝업은 항상 우클릭.
-  stockPopupOnHover: boolean
   // 하위 SectorBox/StockBox까지 그대로 관통해서 전달 — 등락률(%) 표시 소수점 자릿수.
   decimalPlaces: number
   topPickSectorKeys: Set<string>
@@ -52,9 +45,6 @@ interface Props {
   // 0이 아닌 뎁스가 오면 그 뎁스로 진입할 때 썼던 위치로 줄어드는 애니메이션을 재생한다.
   zoomOutRequestDepth: number | null
   onZoomOutComplete: (depth: number) => void
-  // 공통 설정 탭의 종목 이동 — 켜져 있으면 종목 박스를 끌어 다른 업종에 놓을 수 있고, 놓으면 onMoveStock을 부른다(저장은 부르는 쪽 몫이다).
-  stockMoveEnabled?: boolean
-  onMoveStock?: (drop: StockDrop) => void
   // 금액 단위 — 일본 지도는 엔으로 표시한다.
   currencyUnit?: CurrencyUnit
   captureRowMetric?: 'weightedAvgChangeRate' | 'simpleAvgChangeRate'
@@ -70,7 +60,7 @@ interface Props {
   groupView?: boolean
   // 넘기면 지도 자체 확대(휠·두 손가락)를 켠다. 값이 바뀌면(시장·경로 이동) 처음 크기로 돌아간다.
   zoomKey?: string
-  // 그룹·종목 우클릭 창을 화면이 직접 그린다(PC MAP의 하루 흐름 창). null을 돌려주면 기본 팝업을 띄운다. 마우스를 따라다니는 팝업에는 쓰지 않는다.
+  // 그룹·종목 우클릭 창을 화면이 직접 그린다(PC MAP의 하루 흐름 창). null을 돌려주면 기본 팝업을 띄운다.
   renderPopup?: (popup: PopupState, onClose: () => void, onEnterSector: (sectorName: string, anchorRect: PopupAnchorRect) => void) => ReactNode
   // 기본 우클릭 팝업의 이름 옆에 등락률을 적는다(PC MAP).
   popupTitleRate?: PopupTitleRate
@@ -130,7 +120,7 @@ export default function Heatmap({
   depth,
   onSelectSector,
   onOpenStockChart,
-  stockChartTrigger = 'rightClick',
+  opensChartOnClick = false,
   heightClassName = 'h-[70vh]',
   marketValueDepthRange,
   weightedAvgDepthRange,
@@ -141,15 +131,11 @@ export default function Heatmap({
   tile,
   colorScale,
   labelMinAreaPercent,
-  stockLabelMode,
-  stockPopupOnHover,
   decimalPlaces,
   topPickSectorKeys,
   strongIndustryColor,
   zoomOutRequestDepth,
   onZoomOutComplete,
-  stockMoveEnabled = false,
-  onMoveStock,
   currencyUnit = '원',
   captureRowMetric,
   mobilePopupEnlarged = false,
@@ -163,7 +149,6 @@ export default function Heatmap({
   popupTitleRate,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
-  useStockDrag(containerRef, stockMoveEnabled && onMoveStock !== undefined, drop => onMoveStock?.(drop))
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [popup, setPopup] = useState<PopupState | null>(null)
   // 실제(현재) 콘텐츠 wrapper에 거는 transform/opacity — 줌인일 때만 쓴다(작게 시작해서 꽉 차게 커짐).
@@ -267,11 +252,6 @@ export default function Heatmap({
     })
   }
 
-  // 커서 이동 방식 팝업을 닫는다 — 이미 다른 대상의 팝업으로 바뀌었으면(targetKey 불일치) 건드리지 않는다.
-  const handleClosePopup = (targetKey: string) => {
-    setPopup(prev => (prev?.targetKey === targetKey && prev.tooltip ? null : prev))
-  }
-
   // 팝업이 떠 있는 대상(섹터/종목)의 식별 키 — 그 박스에만 초록 하이라이트를 붙이는 데 쓴다.
   // popup 상태 자체가 곧 하이라이트 대상의 단일 출처라 별도 state 없이 파생시킨다.
   const highlightedKey = popup?.targetKey ?? null
@@ -279,7 +259,7 @@ export default function Heatmap({
   useDismissMapPopup(popup, setPopup, containerRef)
   const closePopup = useCallback(() => setPopup(null), [])
   // PC 우클릭 창은 지도를 확대·축소하거나 창 크기를 바꾸면 박스와 자리가 어긋나므로 닫는다. 따라 움직이게 하면 느려서 뺐다(2026-12-31 사용자 결정).
-  const closesOnMove = popup !== null && !popup.tooltip && !mobilePopupEnlarged
+  const closesOnMove = popup !== null && !mobilePopupEnlarged
   useEffect(() => {
     if (!closesOnMove) return
     window.addEventListener('resize', closePopup)
@@ -298,7 +278,7 @@ export default function Heatmap({
   }
   // 우클릭 창의 그룹 지도 아이콘도 박스를 누른 것과 같은 자리에서 확대해 들어간다.
   const enterFromPopup = (sectorName: string, { left, top, right, bottom }: PopupAnchorRect) => handleSelectSector(sectorName, new DOMRect(left, top, right - left, bottom - top))
-  const customPopup = popup && !popup.tooltip ? renderPopup?.(popup, closePopup, enterFromPopup) ?? null : null
+  const customPopup = popup ? renderPopup?.(popup, closePopup, enterFromPopup) ?? null : null
 
   useLayoutEffect(() => {
     const containerRect = containerRef.current?.getBoundingClientRect()
@@ -409,15 +389,15 @@ export default function Heatmap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zoomOutRequestDepth])
 
-  // 종목 박스를 누르거나 더블클릭해서 차트를 연다 — 설정한 방식과 같은 동작일 때만. 차트에는 약칭이 아니라 팝업과 같은 원래 이름을 보낸다.
-  const openStockChartFromBox = (target: EventTarget, action: StockChartTrigger) => {
-    if (stockChartTrigger !== action || !onOpenStockChart || stockMoveEnabled) return
+  // 종목 박스를 눌러 차트를 연다. 차트에는 약칭이 아니라 팝업과 같은 원래 이름을 보낸다.
+  const openStockChartFromBox = (target: EventTarget) => {
+    if (!opensChartOnClick || !onOpenStockChart) return
     const box = (target as HTMLElement).closest<HTMLElement>('[data-stock-code]')
     if (!box?.dataset.stockCode) return
     onOpenStockChart({ code: box.dataset.stockCode, name: box.dataset.stockFullName ?? box.dataset.stockCode })
   }
 
-  // 실제 종목 지도(MOBILE·PC)만 지도 자체 확대를 받는다. 캡처·미리보기·종목 이동 중에는 키를 넘기지 않아 그대로다.
+  // 실제 종목 지도(MOBILE·PC)만 지도 자체 확대를 받는다. 캡처·미리보기에는 키를 넘기지 않아 그대로다.
   // 지도 자체 확대를 쓰는 지도는 안쪽 판에 will-change를 두지 않는다 — 두면 브라우저가 처음 크기로 그린 그림을 그대로 늘려 확대한 글자가 흐려진다.
   // 업종 진입 애니메이션은 transition이 걸리는 동안 브라우저가 알아서 따로 그린다.
   const wrapZoom = (content: React.ReactNode) => zoomKey === undefined
@@ -447,8 +427,7 @@ export default function Heatmap({
         // 창은 지도 밖(body)에 그려지지만 React 이벤트는 여기까지 올라온다. 창 안의 목록을 굴리는 것은 뺀다.
         if (closesOnMove && event.currentTarget.contains(event.target as Node)) closePopup()
       }}
-      onClick={e => openStockChartFromBox(e.target, 'click')}
-      onDoubleClick={e => openStockChartFromBox(e.target, 'doubleClick')}
+      onClick={e => openStockChartFromBox(e.target)}
     >
       {ghost && (
         <div
@@ -468,8 +447,6 @@ export default function Heatmap({
               depthOffset={ghost.depth}
               onSelectSector={noop}
               onOpenPopup={noop}
-              onClosePopup={noop}
-              stockPopupOnHover={false}
               onHeaderPressStart={noop}
               highlightedKey={null}
               ancestorPath=""
@@ -479,7 +456,6 @@ export default function Heatmap({
               upDownCountDepthRange={upDownCountDepthRange}
               colorScale={colorScale}
               labelMinAreaPercent={labelMinAreaPercent}
-              stockLabelMode={stockLabelMode}
               decimalPlaces={decimalPlaces}
               currencyUnit={currencyUnit}
               topPickSectorKeys={topPickSectorKeys}
@@ -501,8 +477,6 @@ export default function Heatmap({
             // MOBILE 종목 지도는 그룹 이름 띠를 한 번 눌러도 들어가지 않는다 — 그룹 팝업의 › 아이콘으로만 들어간다(2026-12-09 사용자 결정). 그룹 보기에서는 SECTOR처럼 한 번 눌러 들어간다.
             onSelectSector={mobilePopupEnlarged && !groupView ? noop : handleSelectSector}
             onOpenPopup={handleOpenPopup}
-            onClosePopup={handleClosePopup}
-            stockPopupOnHover={stockPopupOnHover}
             onHeaderPressStart={() => setSuppressSectorHoverBorder(true)}
             highlightedKey={highlightedKey}
             ancestorPath=""
@@ -512,7 +486,6 @@ export default function Heatmap({
             upDownCountDepthRange={upDownCountDepthRange}
             colorScale={colorScale}
             labelMinAreaPercent={labelMinAreaPercent}
-            stockLabelMode={stockLabelMode}
             decimalPlaces={decimalPlaces}
             currencyUnit={currencyUnit}
             topPickSectorKeys={topPickSectorKeys}
@@ -528,7 +501,7 @@ export default function Heatmap({
       </div>,
       )}
       {/* MOBILE은 종목 박스 한 번 클릭으로 차트를 열지 않고, 우클릭·길게 누르기 팝업의 차트 아이콘으로만 연다.
-          PC는 여는 방식 설정과 상관없이 우클릭 팝업에 아이콘을 둔다(2026-12-30 사용자 결정). */}
+          PC는 한 번 클릭으로도 열고 우클릭 팝업에도 아이콘을 둔다. */}
       {customPopup}
       <Popup popup={customPopup ? null : popup} onOpenChart={onOpenStockChart} onEnterSector={enterFromPopup} onClose={closePopup} mobileEnlarged={mobilePopupEnlarged} titleRate={popupTitleRate} />
     </div>

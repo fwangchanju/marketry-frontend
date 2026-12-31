@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom'
 import { HINT_BUBBLE_CLASS } from '@/components/hintBubbleStyle'
 import { NotSavedIcon } from '@/components/icons/AppIcons'
 import type { SettingsProfile } from '@/utils/settingsSchema'
-import { type SettingsPanelSectionId, SECTION_DRAFT_KEYS } from '@/components/settings/settingsSections'
 import { useSettingDraftDot } from '@/components/settings/settingsContexts'
 import { DANGER_BG_CLASS, DANGER_HOVER_CLASS } from '@/utils/dangerColor'
 
@@ -120,8 +119,8 @@ export function SettingHelpBubble({ label, description }: { label: string; descr
 }
 
 // 탭 아이콘 우상단의 저장 안 한 변경 점. 어느 탭을 고쳤는지 찾을 수 있게 한다.
-export function SettingTabDot({ sectionId, profile, dotsEnabled, keyMap }: { sectionId: SettingsPanelSectionId; profile: SettingsProfile | null; dotsEnabled: boolean; keyMap: Readonly<Record<string, string>> | null }) {
-  const hasDraft = useSettingDraftDot(SECTION_DRAFT_KEYS[sectionId] ?? [], { profile, dotsEnabled, keyMap })
+export function SettingTabDot({ draftKeys, profile, dotsEnabled, keyMap }: { draftKeys: readonly string[]; profile: SettingsProfile | null; dotsEnabled: boolean; keyMap: Readonly<Record<string, string>> | null }) {
+  const hasDraft = useSettingDraftDot(draftKeys, { profile, dotsEnabled, keyMap })
   if (!hasDraft) return null
   return (
     <>

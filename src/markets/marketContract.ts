@@ -3,9 +3,9 @@ import type { TierRangeSlot } from '@/utils/tierRangeSlot'
 import type { ComponentProps, ReactNode } from 'react'
 import type ChangeRateBar from '@/components/ChangeRateBar'
 import type Heatmap from '@/components/Heatmap'
-import type { StockChangeSectionState } from '@/markets/stockChangeFilter'
+import type { StockChangeState } from '@/markets/stockChangeFilter'
 import type { SettingsColorSection, SettingsStrongIndustryColorSection } from '@/components/settings/CommonSections'
-import type { SettingsSectorLevelSection, SettingsTopPickSection } from '@/components/settings/SectorSections'
+import type { SectorLevelSettings, SettingsTopPickSection } from '@/components/settings/SectorSections'
 import type { CurrencyUnit } from '@/utils/currencyUnit'
 import type { FilteredHeatmapSectorNode } from '@/hooks/useFilteredHeatmap'
 import type { HeatmapSectorNode, MarketValueTierItem } from '@/types/api'
@@ -124,21 +124,19 @@ export interface MarketMap {
   maxDepth: number | null
   // 시장 전체를 볼 때의 전체 종목 수.
   totalStockCount: number
-  heatmap: Pick<HeatmapProps, 'marketValueDepthRange' | 'weightedAvgDepthRange' | 'simpleAvgDepthRange' | 'upDownCountDepthRange' | 'tile' | 'labelMinAreaPercent' | 'stockLabelMode' | 'decimalPlaces' | 'topPickSectorKeys'> & { stretch: HeatmapProps['stretch'] | null }
+  heatmap: Pick<HeatmapProps, 'marketValueDepthRange' | 'weightedAvgDepthRange' | 'simpleAvgDepthRange' | 'upDownCountDepthRange' | 'tile' | 'labelMinAreaPercent' | 'decimalPlaces' | 'topPickSectorKeys'> & { stretch: HeatmapProps['stretch'] | null }
   boxSizeRatio: number
   setBoxSizeRatio: (ratio: number) => void
   // 캡처를 찍기 전에 화면이 멈췄는지 보는 값. 툴바 시각처럼 움직이는 표시가 바뀌면 다시 기다린다.
   captureSettleKey: string
-  stockPopupOnHover: boolean
-  setStockPopupOnHover: (onHover: boolean) => void
-  changeFilters: StockChangeSectionState
+  stockChange: StockChangeState
   // 대분류에 붙인 태그와 바꾸기.
   sectorTags: SectorTags
   setSectorTags: (tags: SectorTags) => void
   // 그룹명 앞 링크 아이콘을 보일지(링크 팝업의 스위치).
   sectorLinkIconEnabled: boolean
   setSectorLinkIconEnabled: (enabled: boolean) => void
-  sectorLevel: ComponentProps<typeof SettingsSectorLevelSection>
+  sectorLevel: SectorLevelSettings
   topPick: ComponentProps<typeof SettingsTopPickSection>
   // 거래 정지로 지도 자료에서 빠진 종목. 종목 검색 창이 열려 있을 때만 받는다(setNeeded). 따로 빠지는 종목이 없는 시장은 null.
   suspended: { nodes: HeatmapSectorNode[]; setNeeded: (needed: boolean) => void } | null

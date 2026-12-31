@@ -5,7 +5,6 @@ import type { SnapshotMapPreferences } from './japanMapSettings.ts'
 // 설정 화면이 없는 값은 여기서 고정한다.
 export const USA_MAP_FIXED = {
   boxLabelMinAreaPercent: 0.01,
-  stockPopupOnHover: false,
   // 한국 지도 MARKETRY 모드의 강조 색상과 같은 값을 그대로 쓴다(청록). 일본 지도·그래프와 같다.
   strongIndustryColor: settingDefaultsFor(false, 'marketry').strongIndustryColor,
   colorScale: createDefaultColorScale(),
@@ -21,13 +20,9 @@ export const usaMapSettingKey = (name: keyof SnapshotMapPreferences) => `${USA_M
 export const USA_MAP_DRAFT_KEY_MAP: Readonly<Record<string, string>> = {
   'heatmap.sectorLevelEnabled': usaMapSettingKey('sectorLevelEnabled'),
   'heatmap.selectedMaxDepth': usaMapSettingKey('maxDepth'),
-  'heatmap.activeDepthMetric': usaMapSettingKey('activeDepthMetric'),
-  'heatmap.depthMetricEnabled': usaMapSettingKey('depthMetricEnabled'),
   'heatmap.depthMetricMinIndex': usaMapSettingKey('depthMetricMinIndex'),
   'heatmap.depthMetricMaxIndex': usaMapSettingKey('depthMetricMaxIndex'),
   'heatmap.boxSizeMarketCapRatio': usaMapSettingKey('boxSizeMarketCapRatio'),
-  'heatmap.stockLabelEnabled': usaMapSettingKey('stockLabelEnabled'),
-  'heatmap.stockLabelModeIndex': usaMapSettingKey('stockLabelModeIndex'),
   'heatmap.decimalPlacesIndex': usaMapSettingKey('decimalPlaces'),
   'heatmap.topPickEnabled': usaMapSettingKey('topPickEnabled'),
   'heatmap.topPickDepth': usaMapSettingKey('topPickDepth'),

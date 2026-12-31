@@ -372,7 +372,7 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
               <MobileMapHeatmapFrame
                 path={[]}
                 marketLabel={marketLabel}
-                heatmapProps={{ ...mapPreview, groups: isGroupView ? toGroupViewGroups(mapPreview.groups) : mapPreview.groups, groupView: isGroupView, selfSectorName: null, depth: 0, onSelectSector: () => {}, heightClassName: 'min-h-0 flex-1', boxSizeMarketCapRatio, stockPopupOnHover: false, zoomOutRequestDepth: null, onZoomOutComplete: () => {} }}
+                heatmapProps={{ ...mapPreview, groups: isGroupView ? toGroupViewGroups(mapPreview.groups) : mapPreview.groups, groupView: isGroupView, selfSectorName: null, depth: 0, onSelectSector: () => {}, heightClassName: 'min-h-0 flex-1', boxSizeMarketCapRatio, zoomOutRequestDepth: null, onZoomOutComplete: () => {} }}
               />
             </div>
           </div>

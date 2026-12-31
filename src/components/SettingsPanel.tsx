@@ -25,7 +25,7 @@ import { appAlert, appConfirm } from '@/utils/appDialogBus'
 import { isAdminSession } from '@/utils/adminAccess'
 import { exchangeNameOf } from '@/utils/markets'
 import { SETTINGS_TAB_PREFIX } from '@/utils/storageKeys'
-import { type SettingsPanelSectionId, SETTINGS_SECTIONS, ADMIN_ONLY_SECTIONS } from '@/components/settings/settingsSections'
+import { type SettingsPageTab, type SettingsPanelSectionId, SETTINGS_SECTIONS, ADMIN_ONLY_SECTIONS } from '@/components/settings/settingsSections'
 import { BlockedClickHint } from '@/components/settings/CursorHintBubble'
 import { SettingButton, SettingHelpBubble, SettingItem, SettingTabDot } from '@/components/settings/SettingItemParts'
 import { SettingsFeedbackContext, SettingsProfileContext, SettingsDraftDotsContext, SettingsDraftKeyMapContext } from '@/components/settings/settingsContexts'
@@ -181,6 +181,8 @@ interface Props {
   sheetTabLabel?: string
   // SECTOR·STOCK 화면 탭의 아이콘 — 상단 Sector·Stock 메뉴 아이콘과 같은 것을 준다(industry·stock-single).
   sheetTabIcon?: SettingsSectionIconName
+  // 탭 구성표(PAGE_TABS)를 쓰는 페이지. 나머지 페이지는 sectionOrder로 순서만 준다.
+  tabs?: readonly SettingsPageTab[]
   sectionOrder?: readonly SettingsPanelSectionId[]
   // 한국 설정 이름으로 적은 항목·분류 칸의 저장 안 한 변경 점을 이 이름들로 찾는다(일본 지도 설정).
   draftKeyMap?: Readonly<Record<string, string>>
@@ -231,7 +233,8 @@ export default function SettingsPanel({
   alsoTaxonomies,
   withoutMiddle,
   showPreferenceActions = true,
-  sectionOrder,
+  tabs,
+  sectionOrder = tabs?.map(tab => tab.id),
   sectionIconOverrides,
   sectionLabelOverrides,
   draftKeyMap,
@@ -341,7 +344,7 @@ export default function SettingsPanel({
     addSectionContent(node.props.section, node.props.children)
   }
 
-  // 기존 페이지에서 아직 group wrapper를 붙이지 않은 아이들은 종목 구성 탭에 넣어 이전 호출부도
+  // 기존 페이지에서 아직 group wrapper를 붙이지 않은 아이들은 종목 탭에 넣어 이전 호출부도
   // 계속 표시한다. 각 페이지 통합이 끝나면 모든 설정이 명시적인 group 아래에 놓인다.
   const ungroupedNodes = childNodes.filter(node => !isSettingsPanelGroup(node))
   if (ungroupedNodes.length > 0) addSectionContent('composition', ungroupedNodes)
@@ -462,7 +465,7 @@ export default function SettingsPanel({
                   className={`${SETTINGS_PANEL_TAB_ICON_CLASS} transition-colors ${icon === 'industry' ? 'scale-90' : icon === 'ad' ? 'scale-[1.2]' : ''} ${ADMIN_ONLY_SECTIONS.has(section.id) ? selected ? 'text-admin-only' : 'text-admin-only/50 group-hover:text-admin-only group-focus-visible:text-admin-only' : ''}`}
                   strokeWidth={icon === 'industry' ? 1.22 : icon === 'ad' ? 0.92 : 1.1}
                 /> : <span aria-hidden="true" className={`${SETTINGS_PANEL_TAB_ICON_CLASS} shrink-0`} />}
-                  <SettingTabDot sectionId={section.id} profile={settingsProfile} dotsEnabled={showPreferenceActions} keyMap={draftKeyMap ?? null} />
+                  <SettingTabDot draftKeys={tabs?.find(tab => tab.id === section.id)?.draftKeys ?? []} profile={settingsProfile} dotsEnabled={showPreferenceActions} keyMap={draftKeyMap ?? null} />
                 </span>
                 <span className="max-w-full truncate font-bold">{sectionLabelOverrides?.[section.id] ?? section.label}</span>
                 <span
@@ -492,7 +495,7 @@ export default function SettingsPanel({
             data-align-second-heading={taxonomyAtBottom || undefined}
             aria-busy={waitingForPreferences || undefined}
             inert={waitingForPreferences || undefined}
-            className={`${waitingForPreferences ? 'opacity-35 transition-opacity' : ''} settings-section-list settings-panel-tab-content px-[22px] text-sm ${selectedSection.id === 'graph' || selectedSection.id === 'sheet' || selectedSection.id === 'adminOps' || selectedSection.id === 'adminManage' || selectedSection.id === 'adminBanner' ? 'settings-plain-content pt-3' : ''} ${ADMIN_ONLY_SECTIONS.has(selectedSection.id) ? 'settings-admin-section' : ''} ${
+            className={`${waitingForPreferences ? 'opacity-35 transition-opacity' : ''} settings-section-list settings-panel-tab-content px-[22px] text-sm ${selectedSection.id === 'sheet' || selectedSection.id === 'adminOps' || selectedSection.id === 'adminManage' || selectedSection.id === 'adminBanner' ? 'settings-plain-content pt-3' : ''} ${ADMIN_ONLY_SECTIONS.has(selectedSection.id) ? 'settings-admin-section' : ''} ${
               taxonomyAtBottom ? 'pb-8 -mb-[41px]' : 'pb-8'
             }`}
           >

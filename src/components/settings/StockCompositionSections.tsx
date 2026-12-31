@@ -1,10 +1,7 @@
 import type { TierRangeSlot } from '@/utils/tierRangeSlot'
-import type { StockChangeChoice, StockChangeSectionState } from '@/markets/stockChangeFilter'
-import SettingsSegmentedControl from '@/components/SettingsSegmentedControl'
 import type { MarketValueTierItem } from '@/types/api'
-import { SettingPlainTitle, SettingTitle, SettingDescription, SettingNotSavedMark } from '@/components/settings/SettingItemParts'
+import { SettingTitle, SettingDescription } from '@/components/settings/SettingItemParts'
 import { RangeSlider } from '@/components/settings/SettingsSliders'
-import { ToggleSwitch } from '@/components/settings/ToggleSwitch'
 
 // 시가총액(원)을 "200조"·"5,000억"처럼 읽기 쉬운 단위로 적는다.
 function toWonLabel(won: number): string {
@@ -103,44 +100,3 @@ export function SettingsMarketValueSection({
     </div>
   )
 }
-
-// 종목 구성 탭의 "등락 방향" — 제목 오른쪽 스위치로 켜고 끈다(끄면 전체 종목). 켜면 상승·하락·아웃퍼폼·언더퍼폼 중 하나를 고른다(2026-12-25 사용자 결정).
-// 상승·하락은 0%와, 아웃퍼폼·언더퍼폼은 지수와 비교한다. 비교할 지수가 없으면 뒤의 두 버튼만 이유와 함께 막는다.
-// 고른 버튼과 켜기·끄기 모두 저장하지 않고 이 탭의 메모리에만 둔다(모드마다 따로, 2026-12-29 사용자 결정). 항목 높이 180px, 제목 번호는 탭의 번호를 이어서 매긴다.
-export function SettingsStockChangeSection({
-  enabled,
-  onToggle,
-  choice,
-  onChangeChoice,
-  indexUnavailableReason,
-}: StockChangeSectionState) {
-  const indexBlock = enabled && indexUnavailableReason !== null ? { disabled: true, hint: indexUnavailableReason } : undefined
-  return (
-    <div className="settings-third-stock-change settings-admin-item h-[180px] text-sm text-ui-white">
-      <div className="flex max-w-full items-center justify-between text-[15px] leading-[22px]">
-        <div className="flex items-center gap-1">
-          <SettingPlainTitle dimmed={!enabled}>등락 방향</SettingPlainTitle>
-          <SettingNotSavedMark />
-        </div>
-        <ToggleSwitch checked={enabled} onChange={onToggle} label="종목 등락 방향" hideLabel />
-      </div>
-      <SettingDescription dimmed={!enabled}>상승·하락 또는 지수 대비 상승·하락 종목</SettingDescription>
-      <div className="settings-button-area flex flex-col justify-center">
-        <SettingsSegmentedControl<StockChangeChoice>
-          label="종목 등락 방향 필터"
-          options={[
-            { value: 'rising', label: '상승' },
-            { value: 'falling', label: '하락' },
-            { value: 'outperform', label: '아웃퍼폼', ...indexBlock },
-            { value: 'underperform', label: '언더퍼폼', ...indexBlock },
-          ]}
-          value={choice}
-          onChange={onChangeChoice}
-          disabled={!enabled}
-          columns={2}
-        />
-      </div>
-    </div>
-  )
-}
-

@@ -1,8 +1,7 @@
-import { STOCK_CHART_TRIGGER_KEY, STOCK_POPUP_ON_HOVER_KEY } from './settingsSchema.ts'
 
 // 2026-12-11까지 이 브라우저에 저장하던 설정. 지금은 계정에 저장하고, 처음 로그인한 브라우저의 값을 한 번 계정으로 옮길 때만 읽는다(settingsSchema.ts의 MIGRATIONS[7]).
 const PREFIX = 'settings.browser.v1.'
-const RENAMED: Readonly<Record<string, string>> = { 'chart.trigger': STOCK_CHART_TRIGGER_KEY, 'chart.popupOnHover': STOCK_POPUP_ON_HOVER_KEY }
+const RENAMED: Readonly<Record<string, string>> = { 'chart.trigger': 'common.stockChartTrigger', 'chart.popupOnHover': 'common.stockPopupOnHover' }
 
 type StorageLike = Pick<Storage, 'getItem' | 'key' | 'length'>
 

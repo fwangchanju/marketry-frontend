@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { isResettableSetting, marketSettingKey, migratePreferences, readSavedSetting, settingSaveTiming, storedSettingKey, profileDefaultForSettingKey, profileFromSettingKey, profileSettingKey, renameSettingKey } from './settingsSchema.ts'
 
-test('기본값은 MODE마다 하나에서 찾는다(내 기준은 자기 값 → MARKETRY, 시가총액은 국가별, 공통 설정은 common)', () => {
+test('기본값은 MODE마다 하나에서 찾는다(내 기준은 자기 값 → MARKETRY, 시가총액은 국가별)', () => {
   assert.deepEqual(profileFromSettingKey(profileSettingKey('marketry', 'heatmap.boxSizeMarketCapRatio')), {
     profile: 'marketry', key: 'boxSizeMarketCapRatio',
   })
@@ -14,7 +14,6 @@ test('기본값은 MODE마다 하나에서 찾는다(내 기준은 자기 값 �
   assert.deepEqual(profileFromSettingKey('japan.marketry.tierRangeMinValue'), { profile: 'marketry', key: 'japan.tierRangeMinValue' })
   assert.deepEqual(profileFromSettingKey('taiwan.mine.tierRangeMaxValue'), { profile: 'mine', key: 'taiwan.tierRangeMaxValue', fallback: 'marketry' })
   assert.deepEqual(profileFromSettingKey('shared.mine.strongIndustryColor'), { profile: 'mine', key: 'strongIndustryColor' })
-  assert.deepEqual(profileFromSettingKey('common.stockChartTrigger'), { profile: 'common', key: 'stockChartTrigger' })
   // 지도 태그는 나라별로 찾고, 내 기준은 각자 만든 분류에 붙이므로 기본값이 없다.
   assert.deepEqual(profileFromSettingKey('korea.marketry.sectorTags'), { profile: 'marketry', key: 'korea.sectorTags' })
   assert.deepEqual(profileFromSettingKey('japan.exchange.sectorTags'), { profile: 'exchange', key: 'japan.sectorTags' })
@@ -117,17 +116,15 @@ test('5에서 6으로 옮길 때 이미 새 이름 값이 있으면 그 값을 �
 })
 
 test('저장하는 때는 값마다 정해져 있다', () => {
-  for (const key of ['korea.exchange.stockLabelEnabled', 'japan.marketry.topPickCount', 'korea.mine.sectorTags', 'korea.exchange.excludedSectorNames', 'common.stockChartTrigger']) assert.equal(settingSaveTiming(key), 'now', key)
+  for (const key of ['korea.exchange.stockLabelEnabled', 'japan.marketry.topPickCount', 'korea.mine.sectorTags', 'korea.exchange.excludedSectorNames']) assert.equal(settingSaveTiming(key), 'now', key)
   for (const key of ['japan.mine.topPickCount', 'shared.mine.strongIndustryColor']) assert.equal(settingSaveTiming(key), 'onSave', key)
 })
 
 test('뜻이 같은 화면 설정은 나라와 상관없이 모드마다 한 자리에 저장한다', () => {
   for (const key of ['korea.marketry.selectedMaxDepth', 'japan.marketry.maxDepth', 'taiwan.marketry.maxDepth']) assert.equal(storedSettingKey(key), 'shared.marketry.maxDepth')
   for (const key of ['korea.mine.tierRangeMinValue', 'usa.mine.sectorTags', 'japan.marketry.sectorFilterEnabled']) assert.equal(storedSettingKey(key), key)
-  const account = { 'shared.mine.maxDepth': 3, 'shared.mine.activeDepthMetric': [0, 1] }
+  const account = { 'shared.mine.maxDepth': 3 }
   assert.deepEqual(readSavedSetting('usa.mine.maxDepth', account), { found: true, value: 3 })
-  assert.equal(readSavedSetting('japan.mine.activeDepthMetric', account).found, false)
-  assert.equal(readSavedSetting('korea.mine.activeDepthMetric', account).found, true)
   assert.equal(readSavedSetting('usa.mine.maxDepth', undefined).found, false)
 })
 

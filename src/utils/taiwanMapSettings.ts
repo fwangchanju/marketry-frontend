@@ -5,7 +5,6 @@ import { JAPAN_MAP_DRAFT_KEY_MAP, JAPAN_MAP_SETTING_PREFIX } from './japanMapSet
 // 설정 화면이 없는 값. 강조 색상은 모드에 따라 useSnapshotColorSettings가 정한다.
 export const TAIWAN_MAP_FIXED = {
   boxLabelMinAreaPercent: 0.01,
-  stockPopupOnHover: false,
   strongIndustryColor: settingDefaultsFor(false, 'marketry').strongIndustryColor,
   colorScale: createDefaultColorScale(),
 } as const

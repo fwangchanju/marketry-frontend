@@ -3,7 +3,7 @@ import { GroupViewIcon } from '@/components/icons/AppIcons'
 import { useOffHoverMute } from '@/hooks/useOffHoverMute'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
 
-// MAP 툴바의 그룹 보기 켜기·끄기. 켜져 있는 동안 청록이다. 링크 아이콘 왼쪽에 둔다(2026-12-25 사용자 결정).
+// MAP 툴바의 그룹 보기 켜기·끄기. 켜져 있는 동안 청록이다. 등락 방향 아이콘 왼쪽에 둔다.
 export default function MapGroupViewButton({ isOn, onToggle }: { isOn: boolean; onToggle: () => void }) {
   const hoverMute = useOffHoverMute(isOn)
   return (

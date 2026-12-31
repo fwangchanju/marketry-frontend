@@ -2,19 +2,13 @@ import { createDefaultColorScale } from './heatmapColorScale.ts'
 import { settingDefaultsFor } from './settingDefaults.ts'
 import type { SettingsProfile } from './settingsSchema.ts'
 
-export type SnapshotDepthMetric = 'weightedAvgChangeRate' | 'simpleAvgChangeRate' | 'upDownCount' | 'marketValue'
-
 // 네 나라 지도가 같이 쓰는 표시 설정. 나라가 아니라 모드마다 기본값이 하나다(2026-12-11 사용자 결정).
 export type SnapshotMapPreferences = {
   sectorLevelEnabled: boolean
   maxDepth: number | null
-  depthMetricEnabled: boolean
-  activeDepthMetric: SnapshotDepthMetric
   depthMetricMinIndex: number
   depthMetricMaxIndex: number
   boxSizeMarketCapRatio: number
-  stockLabelEnabled: boolean
-  stockLabelModeIndex: number
   decimalPlaces: number
   topPickEnabled: boolean
   topPickDepth: number
@@ -26,13 +20,9 @@ export function snapshotMapDefaults(profile: SettingsProfile): SnapshotMapPrefer
   return {
     sectorLevelEnabled: defaults.sectorLevelEnabled,
     maxDepth: defaults.maxDepth,
-    depthMetricEnabled: true,
-    activeDepthMetric: defaults.depthMetric,
     depthMetricMinIndex: defaults.depthMetricMinIndex,
     depthMetricMaxIndex: defaults.depthMetricMaxIndex,
     boxSizeMarketCapRatio: defaults.boxSizeMarketCapRatio,
-    stockLabelEnabled: defaults.stockLabelModeIndex !== 0,
-    stockLabelModeIndex: defaults.stockLabelModeIndex,
     decimalPlaces: defaults.decimalPlacesIndex,
     topPickEnabled: defaults.topPickEnabled && defaults.topPickCount !== 0,
     topPickDepth: defaults.topPickDepth,
@@ -54,7 +44,6 @@ export function snapshotMapManagedDefaults(profiles: Record<string, Record<strin
 // 설정 화면이 없는 값은 여기서 고정한다.
 export const JAPAN_MAP_FIXED = {
   boxLabelMinAreaPercent: 0.01,
-  stockPopupOnHover: false,
   // 한국 지도 MARKETRY 모드의 강조 색상과 같은 값을 그대로 쓴다(청록). 일본 지도·그래프의 업종명과 상위 업종 강조가 같은 색이다.
   strongIndustryColor: settingDefaultsFor(false, 'marketry').strongIndustryColor,
   colorScale: createDefaultColorScale(),
@@ -70,13 +59,9 @@ export const japanMapSettingKey = (name: keyof SnapshotMapPreferences) => `${JAP
 export const JAPAN_MAP_DRAFT_KEY_MAP: Readonly<Record<string, string>> = {
   'heatmap.sectorLevelEnabled': japanMapSettingKey('sectorLevelEnabled'),
   'heatmap.selectedMaxDepth': japanMapSettingKey('maxDepth'),
-  'heatmap.activeDepthMetric': japanMapSettingKey('activeDepthMetric'),
-  'heatmap.depthMetricEnabled': japanMapSettingKey('depthMetricEnabled'),
   'heatmap.depthMetricMinIndex': japanMapSettingKey('depthMetricMinIndex'),
   'heatmap.depthMetricMaxIndex': japanMapSettingKey('depthMetricMaxIndex'),
   'heatmap.boxSizeMarketCapRatio': japanMapSettingKey('boxSizeMarketCapRatio'),
-  'heatmap.stockLabelEnabled': japanMapSettingKey('stockLabelEnabled'),
-  'heatmap.stockLabelModeIndex': japanMapSettingKey('stockLabelModeIndex'),
   'heatmap.decimalPlacesIndex': japanMapSettingKey('decimalPlaces'),
   'heatmap.topPickEnabled': japanMapSettingKey('topPickEnabled'),
   'heatmap.topPickDepth': japanMapSettingKey('topPickDepth'),

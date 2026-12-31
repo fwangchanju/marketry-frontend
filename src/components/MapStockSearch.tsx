@@ -1,7 +1,7 @@
 import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useOffHoverMute } from '@/hooks/useOffHoverMute'
-import { usePopupBelowTrigger } from '@/hooks/usePopupBelowTrigger'
+import { useMapPopupPlace } from '@/hooks/useMapPopupPlace'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { createPortal } from 'react-dom'
 import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_STROKE } from '@/components/toolbarIconButton'
@@ -44,13 +44,15 @@ export function MapStockSearchMobileButton({ isOpen, disabled, onToggle, buttonR
 
 const NO_HIDDEN_REASONS: ReadonlyMap<string, string> = new Map()
 
-// MAP·CHART 종목 검색 창(2026-12-16 사용자 결정) — PC는 돋보기 바로 아래(2026-12-25 사용자 결정), MOBILE은 글자판에 가리지 않게 상단 줄 바로 아래에 뜬다.
+// MAP·CHART 종목 검색 창(2026-12-16 사용자 결정) — PC MAP은 지도 한가운데(2027-01-01 사용자 결정), MOBILE은 글자판에 가리지 않게 상단 줄 바로 아래에 뜬다.
 // 고른 뒤의 일(MAP은 그 종목으로 확대, CHART는 그 종목 차트로 이동)은 화면이 정한다. MAP에서 시가총액 범위 등으로 지금 지도에 없는 종목은 흐리게 이유와 함께 보이고 고를 수 없다.
-export default function MapStockSearch({ nodes, hiddenReasons = NO_HIDDEN_REASONS, isMobile, onSelect, onClose, triggerRef }: {
+export default function MapStockSearch({ nodes, hiddenReasons = NO_HIDDEN_REASONS, isMobile, centered = false, onSelect, onClose, triggerRef }: {
   nodes: readonly HeatmapSectorNode[]
   // 지금 지도에 없는 종목의 이유(종목 코드별). MAP만 넘긴다.
   hiddenReasons?: ReadonlyMap<string, string>
   isMobile: boolean
+  // PC에서 지도 한가운데에 둔다(MAP만).
+  centered?: boolean
   onSelect: (row: StockSearchRow) => void
   onClose: () => void
   triggerRef: RefObject<HTMLButtonElement | null>
@@ -58,7 +60,7 @@ export default function MapStockSearch({ nodes, hiddenReasons = NO_HIDDEN_REASON
   const popupRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const areaRef = useRef<HTMLDivElement>(null)
-  const place = usePopupBelowTrigger({ areaRef, popupRef, triggerRef })
+  const place = useMapPopupPlace({ areaRef, popupRef, triggerRef, centered })
   const { query, setQuery, results, activeIndex, setActiveIndex, handleListKeyDown } = useStockSearch(nodes, listRef)
 
   // 누른 버튼이 든 상단 줄 바로 아래에 둔다(MOBILE 팝업 규칙 4번).
