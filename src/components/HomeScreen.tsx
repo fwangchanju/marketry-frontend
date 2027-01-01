@@ -13,6 +13,7 @@ import ToolbarModeText from '@/components/ToolbarModeText'
 import type { MarketColors, MarketDataState } from '@/markets/marketContract'
 import { FRAME_BADGE_CLASS } from '@/utils/frameBadge'
 import { resolveHeatmapExtremeColor } from '@/utils/heatmapColorScale'
+import { testMenu } from '@/utils/marketMenu'
 import {
   GROUP_ROW_COUNT, INDICATOR_GROUPS, changeFrom, chartLabelOf, formatPrice, isBeforeTrading, waitingMessage, kstDateTime, listPrice, nightChart, nightPosition, nightProgress, widestListPrice,
   type IndicatorChange, type IndicatorGroup, type IndicatorLabel, type ListPrice, type NightTimes, type OvernightIndicator,
@@ -40,8 +41,13 @@ const colorOf = (change: IndicatorChange, colors: DirectionColors) =>
 // 20시 대비 배지: 검정 바탕에 짙은 청록 외곽선, 글자는 등락 색(2026-12-29 사용자 결정). 목록과 그래프 아래 화살표가 같이 쓴다.
 const NIGHT_BADGE_CLASS = 'bg-ui-background inset-ring inset-ring-brand-surface'
 
-// PC HOME — 한국 장이 닫힌 뒤(20시~08시) 해외 지표가 얼마나 움직였는지 한눈에 보는 화면(2026-12-26 사용자 결정).
-export default function HomeScreen({ state, night, indicators, receivedAt, colors }: {
+// 첫 화면(HOME)과 TEST의 TONIGHT가 같은 화면을 쓴다. 새 HOME이 완성되면 TONIGHT만 남는다(2027-01-02 사용자 결정).
+export type HomePage = 'HOME' | 'TONIGHT'
+const SHEET_TABS = { HOME: { label: '홈', icon: 'home' }, TONIGHT: { label: '간밤', icon: 'test' } } as const
+
+// PC HOME·TONIGHT — 한국 장이 닫힌 뒤(20시~08시) 해외 지표가 얼마나 움직였는지 한눈에 보는 화면(2026-12-26 사용자 결정).
+export default function HomeScreen({ page, state, night, indicators, receivedAt, colors }: {
+  page: HomePage
   state: MarketDataState
   night: NightTimes | null
   indicators: readonly OvernightIndicator[]
@@ -55,7 +61,7 @@ export default function HomeScreen({ state, night, indicators, receivedAt, color
     <PcPageShell
       screenshot={{ captureReady: state.status === 'ready' }}
       panel={panelState => (
-        <SettingsPanel pageLabel="Home" sheetTabLabel="홈" sheetTabIcon="home" showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
+        <SettingsPanel pageLabel={page === 'HOME' ? 'Home' : 'Tonight'} sheetTabLabel={SHEET_TABS[page].label} sheetTabIcon={SHEET_TABS[page].icon} showPreferenceActions={false} sectionOrder={SECTION_ORDER} taxonomy="MARKETRY" strongIndustryColor={colors.strongIndustryColor} taxonomyAtBottom {...panelState}>
           <SettingsPanelGroup section="sheet">
             <div className="settings-empty-message"><span className="text-center">읽기 전용<br /><span className="text-ui-muted">한국 시장이 끝난 뒤 해외 시장의 움직임<br />(20:00 ~ 08:00)</span></span></div>
           </SettingsPanelGroup>
@@ -63,7 +69,7 @@ export default function HomeScreen({ state, night, indicators, receivedAt, color
       )}
     >
       <Toolbar>
-        <ToolbarModeText label="HOME" />
+        {page === 'HOME' ? <ToolbarModeText label="HOME" /> : <ToolbarModeText label={page} showChevron menu={testMenu(page)} />}
         {night && progress && <NightProgressBar night={night} progress={progress} />}
       </Toolbar>
       <div className="relative flex min-h-0 flex-1 flex-col">

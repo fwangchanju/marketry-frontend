@@ -30,6 +30,7 @@ import type { FlowSeries } from '@/utils/dayFlow'
 import { flowSlotAt, hideFlowCursor, placeFlowCursor } from '@/utils/flowCursor'
 import { resolveHeatmapExtremeColor, type ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { COMPARE_COUNTRY_NAMES, compareFlagOf } from '@/utils/compareCountry'
+import { testMenu } from '@/utils/marketMenu'
 import type { RateDirection } from '@/utils/leadingGroups'
 import { buildRankAxis, RANK_AXIS_BREAK_GAP_PX } from '@/utils/rankAxis'
 
@@ -148,7 +149,7 @@ export default function CompareScreen({ page, columns, lead, onToggleLead, state
     >
       <Toolbar>
         <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
-          <ToolbarModeText label={page} />
+          <ToolbarModeText label={page} showChevron menu={testMenu(page)} />
           <ToolbarChip bare tone={isPast ? 'text-[var(--brand)]' : 'text-ui-white'}>{picker}</ToolbarChip>
           {isPast && <ToolbarChip bare><ToolbarPinButton pinned onUnpin={onClearDate} /></ToolbarChip>}
         </div>
