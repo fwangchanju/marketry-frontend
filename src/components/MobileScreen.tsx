@@ -20,7 +20,6 @@ import { collectAtDepth } from '@/utils/groupDepth'
 import { collectItems, currentMarketValueOf, summarizeGroup, type GroupSummary } from '@/utils/groupAverage'
 import { indexGroupsByPath, groupPathKey } from '@/utils/groupPath'
 import { resolveMobileStockSelection } from '@/utils/mobileStockSelection'
-import { captureSwipeArrivalOverlay } from '@/utils/mobileSwipeArrivalOverlay'
 
 import MarketToolbar from '@/components/MarketToolbar'
 import Toolbar from '@/components/Toolbar'
@@ -137,8 +136,6 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
   const { tree: rootNodes, label: marketLabel, indexBars, state } = market
   const navigate = useNavigate()
   const frameScale = window.innerWidth / SUMMARY_CAPTURE_FRAME_WIDTH
-  // 종목 지도로 넘어갈 때 덮개로 남길 미리보기 판.
-  const swipePreviewCanvasRef = useRef<HTMLDivElement>(null)
   // 종목 차트 화면 등 다른 화면에 갔다가 뒤로가기로 돌아오면, 그 기록 칸에 적어 둔 단계(mobileMapView)로 다시 연다(2026-11-27).
   const [savedView] = useState(readSavedMobileView)
   const [majorSelection, setMajorSelection] = useState<{ scope: string; name: string } | null>(savedView?.majorSelection ?? null)
@@ -358,19 +355,13 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
   const referenceItems: MobileGraphItem[] = indexBars.flatMap(bar => bar.value === null ? [] : [{ key: bar.key, name: bar.name, value: bar.value, series: dayFlow.data?.indexFlows.get(bar.key), reference: true }])
   if (!major && !mid && viewMode === 'sector') graphItems.push(...referenceItems.map(item => onSelectIndex ? { ...item, onSelect: () => onSelectIndex(item.key) } : item))
 
-  // 오른쪽으로 밀면 MAP으로 간다.
   const frameStyle = { width: `${SUMMARY_CAPTURE_FRAME_WIDTH}px`, height: `${MAP_MOBILE_CAPTURE_FRAME_HEIGHT}px`, padding: '4px', boxSizing: 'border-box', transform: `scale(${frameScale})`, transformOrigin: 'top left' } as const
-  const mapSwipePreview = () => isLoading ? <div className="flex h-full items-center justify-center"><Spinner /></div>
-    : isError ? <div className="flex h-full items-center justify-center"><LoadErrorLogo onRetry={refetch} /></div>
-      : mapPreview.groups.length === 0 ? <p className="flex h-full items-center justify-center text-sm text-ui-muted">표시할 종목이 없습니다.</p>
-        : <MobileMapPreview canvasRef={swipePreviewCanvasRef} label={marketLabel} mapPreview={mapPreview} boxSizeRatio={boxSizeMarketCapRatio} />
 
   return (
       <>
       <MobileMapShell
         onSwipe={direction => navigate(direction === 'previous' ? routes.map : mobileCalendarPath(routeMarket))}
-        onBeforeSwipeNavigate={() => captureSwipeArrivalOverlay(swipePreviewCanvasRef.current)}
-        previousPreview={mapSwipePreview}
+        sidePreview={{ page: 'MAP', render: () => <MobileMapPreview label={marketLabel} state={state} isLoading={isLoading} mapPreview={mapPreview} boxSizeRatio={boxSizeMarketCapRatio} /> }}
         pageTitle="GRAPH"
         topAction={canShowFlow ? <GraphFlowMobileButton isOn={isFlowView} onToggle={() => setPrefersFlow(!isFlowView)} /> : null}
         boxSizeDisabled

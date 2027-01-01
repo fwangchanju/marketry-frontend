@@ -432,10 +432,6 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           : <p className="text-[28px] text-ui-muted">{isMineEmpty ? EMPTY_MINE_MESSAGE : totalItemCount === 0 ? EMPTY_DATA_MESSAGE : EMPTY_FILTER_MESSAGE}</p>}
     </div>
   )
-  // 종목 지도에서 그룹 등락률로 갈 때(왼쪽으로 밀기) 따라올 미리보기. 도착 화면과 같은 막대·경로 줄·지수를 그린다.
-  // GRAPH는 늘 전체 그룹에서 시작하므로, 그룹 안에 들어가 있어도 전체 그룹을 그린다.
-  const graphPreview = <MobileGraphPreview label={label} nodes={filteredRootNodes} indexBars={indexBars} isLoading={isLoading || map.isIndexPending} colors={colors} />
-
   if (isMobileMapFrame) {
     return (
       <>
@@ -446,7 +442,8 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           topAction={<><MapGroupViewMobileButton isOn={isGroupView} onToggle={() => setGroupView(!isGroupView)} /><MapStockSearchMobileButton {...searchButtonProps} /></>}
           frameHeight={MAP_MOBILE_CAPTURE_FRAME_HEIGHT * mobileFrameScale}
           frame={mobileFrameNode || mobileStatusFrame}
-          nextPreview={graphPreview}
+          // GRAPH는 늘 전체 그룹에서 시작하므로, 그룹 안에 들어가 있어도 전체 그룹을 그린다.
+          sidePreview={{ page: 'GRAPH', render: () => <MobileGraphPreview label={label} state={state} nodes={filteredRootNodes} indexBars={indexBars} isLoading={isLoading || map.isIndexPending} colors={colors} /> }}
           current={routeMarket}
           boxSize={mobileBoxSizeRatio}
           onChangeBoxSize={onChangeMobileBoxSizeRatio}

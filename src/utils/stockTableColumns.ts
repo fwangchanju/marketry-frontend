@@ -58,7 +58,6 @@ export type StockColumnWidths = Partial<Record<StockColumnKey, number>>
 // 규모·마켓(폭 82px씩)은 일본·미국 시가총액(KRW) 한 칸과 칸 경계를 맞추는 묶음이라 함께 숨고, 일본·미국의 시가총액(KRW)도 그때 같이 숨는다(중간에 폭이 줄어드는 단계는 없다).
 // 약칭이 숨으면 일본·미국은 종목명 (영어)가 숨고, 시가총액이 숨으면 현지 통화 시가총액이 같이 숨는다. 시가총액이 마지막인 것은 기본 정렬이 시가총액 큰 순이라 값이 안 보이면 순서를 알 수 없기 때문이다.
 export const STOCK_COLUMN_HIDE_STEPS: readonly (readonly StockColumnKey[])[] = [['stockCode'], ['alias'], ['sizeTier', 'market'], ['totalMarketValue']]
-export const STOCK_COLUMN_HIDE_ORDER: readonly StockColumnKey[] = STOCK_COLUMN_HIDE_STEPS.flat()
 
 // 숨기기 전에 견디는 여유 폭(px) — 칸 폭이 최소 폭에 닿은 뒤 이만큼까지는 표가 아주 조금(몇 px) 넘치는 것을 그대로 둔다.
 // 창 너비 1440(영역 1126px)에서 열이 숨지 않고 확정 폭 그대로 보이게 하는 값이다(2026-11-13).

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fitStockLabel, fitStockLabelForZoom, pickZoomedLabel } from './stockLabelFit.ts'
+import { fitStockLabelForZoom, pickZoomedLabel } from './stockLabelFit.ts'
 
+// 지도가 확대하지 않았을 때 쓰는 맞춤.
+const fitStockLabel = input => fitStockLabelForZoom(input, 1).base
 const BOX = { rateText: '+1.0%', width: 100, height: 100, baseFont: 20, wantName: true, wantRate: true }
 
 test('일본 종목명은 그룹·지역 이름 뒤와 업종 단어 앞에서 두 줄로 나눈다', () => {
