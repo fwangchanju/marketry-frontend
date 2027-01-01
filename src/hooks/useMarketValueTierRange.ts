@@ -12,7 +12,7 @@ import { SECOND_TIER_KOREA, SECOND_TIER_MAX_ITEM, SECOND_TIER_MIN_ITEM, TIER_RAN
 const MIN_INDEX_KEY = 'heatmap.tierRangeMinIndex'
 const MAX_INDEX_KEY = 'heatmap.tierRangeMaxIndex'
 
-// 시가총액 구간은 선택한 분류 프로필별로 저장하고, 같은 분류의 지도와 그룹 랭킹은 값을 공유한다.
+// 시가총액 구간은 세 모드가 한 벌을 같이 쓴다(2027-01-01 사용자 결정). 어느 모드의 이름으로 읽고 써도 settingsSchema.ts가 같은 자리로 모은다.
 // enabled=false면(예: 기본 분류 트리 모드) 필터 자체를 적용하지 않는다.
 export function useMarketValueTierRange(enabled: boolean, profile: SettingsProfile) {
   const isLoggedIn = useIsLoggedIn()

@@ -66,8 +66,22 @@ const SHARED_ITEMS: Readonly<Record<string, string>> = {
 const SHARED_ITEM_OF: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(SHARED_ITEMS).map(([item, koreaName]) => [koreaName, item]))
 const PROFILE_KEY = /^(korea|japan|usa|taiwan|shared)\.(exchange|marketry|mine)\.(.+)$/
 
-// 화면이 쓰는 이름(시장.모드.항목) → 실제로 저장하는 이름. 나라 공통 항목은 shared.모드.항목이다.
+// 시가총액 범위(1번·2번·켜진 번호)는 세 모드가 나라마다 한 벌을 같이 쓴다(2027-01-01 사용자 결정). 모드를 바꿔 비교할 때 종목이 같아야 해서다.
+// 저장 자리는 원래 MARKETRY 자리이고, 계정에 남은 거래소·내 기준의 옛 범위는 읽지 않는다.
+const isTierRangeItem = (item: string) => item.startsWith('tierRange')
+
+// 화면이 쓰는 이름(시장.모드.항목) → 실제로 저장하는 이름. 나라 공통 항목은 shared.모드.항목, 시가총액 범위는 시장.marketry.항목이다.
 export function storedSettingKey(key: string): string {
+  return marketSharedKey(storedTierRangeKey(key))
+}
+
+function storedTierRangeKey(key: string): string {
+  const match = PROFILE_KEY.exec(key)
+  return match && isTierRangeItem(match[3]) ? `${match[1]}.marketry.${match[3]}` : key
+}
+
+// 나라 공통 항목만 바꾼다. 옛 저장값을 옮기는 규칙(MIGRATIONS)은 그때의 이름을 그대로 써야 해서 이것을 쓴다.
+function marketSharedKey(key: string): string {
   const match = PROFILE_KEY.exec(key)
   if (!match || match[1] === 'shared') return key
   const item = SHARED_ITEM_OF[match[3]] ?? (Object.hasOwn(SHARED_ITEMS, match[3]) ? match[3] : null)
@@ -88,20 +102,21 @@ const GROUP_ITEMS = new Set(['sectorTags', 'excludedSectorKeys', 'excludedSector
 const TAG_MARKETS = new Set(['korea', 'japan', 'taiwan', 'usa'])
 
 // 회원의 설정은 모두 계정에 저장한다(2026-12-11 사용자 결정). 다른 것은 저장하는 때뿐이다.
-// - now: 바꾸는 즉시(거래소·MARKETRY의 값, 태그·제외 그룹)
+// - now: 바꾸는 즉시(거래소·MARKETRY의 값, 태그·제외 그룹, 시가총액 범위)
 // - onSave: 저장 버튼을 누를 때(내 기준의 화면 설정)
 export function settingSaveTiming(key: string): 'now' | 'onSave' {
   const match = PROFILE_KEY.exec(key)
-  return match && (GROUP_ITEMS.has(match[3]) || match[2] !== 'mine') ? 'now' : 'onSave'
+  return match && (GROUP_ITEMS.has(match[3]) || isTierRangeItem(match[3]) || match[2] !== 'mine') ? 'now' : 'onSave'
 }
 
 // 공통 설정의 "초기화"가 지우는 값인지 — 그 모드의 화면 설정.
 // 초기화는 태그만 남기고 제외 그룹·그룹 제외 스위치까지 지워 MARKETRY 기본값으로 돌린다(2026-12-19 사용자 결정).
 // 제외 그룹 옮김 표시(excludedSectorKeysMigrated)를 지우면 옛 자리의 제외 그룹을 다시 옮겨 와 되살아나므로 남긴다.
+// 시가총액 범위는 세 모드가 같이 쓰므로 어느 모드에서 초기화해도 지운다.
 const KEPT_ON_RESET = new Set(['sectorTags', 'excludedSectorKeysMigrated'])
 export function isResettableSetting(key: string, profile: SettingsProfile): boolean {
   const match = PROFILE_KEY.exec(key)
-  return match !== null && match[2] === profile && !KEPT_ON_RESET.has(match[3])
+  return match !== null && (match[2] === profile || isTierRangeItem(match[3])) && !KEPT_ON_RESET.has(match[3])
 }
 
 // 계정 설정에서 저장한 값을 찾는다. account가 undefined면 아직 못 받은 것이다.
@@ -113,13 +128,13 @@ export function readSavedSetting(key: string, account: Readonly<Record<string, u
 
 // 관리 기본값(default_preference)에서 찾을 자리. 기본값은 국가가 아니라 MODE마다 하나다(2026-12-11 사용자 결정).
 // - 네 국가가 같이 쓰는 항목은 어느 국가에서 찾아도 같은 자리다.
-// - 국가별로 따로 두는 시가총액 범위는 한국이 앞머리 없는 이름(tierRangeMinValue), 다른 국가는 "국가.tierRangeMinValue"다(2026-12-12).
+// - 시가총액 범위는 모드와 상관없이 MARKETRY 기본값을 쓴다(2027-01-01). 국가별로 따로 두며 한국이 앞머리 없는 이름(tierRangeMinValue), 다른 국가는 "국가.tierRangeMinValue"다(2026-12-12).
 // - 내 기준은 자기 기본값(mine)을 먼저 찾고, 없으면 MARKETRY 기본값을 따른다. 색상은 MARKETRY를 따르지 않는다.
 export type DefaultProfileName = 'exchange' | 'marketry' | 'mine'
 const OWN_DEFAULT_IN_MINE = new Set(['strongIndustryColor', 'colorCustomOn'])
 const MARKET_TIER_ITEMS = new Set(['tierRangeMinValue', 'tierRangeMaxValue'])
 export function profileFromSettingKey(key: string): { profile: DefaultProfileName; key: string; fallback?: 'marketry' } | null {
-  const match = PROFILE_KEY.exec(key)
+  const match = PROFILE_KEY.exec(storedTierRangeKey(key))
   if (!match) return null
   // 지도 태그는 나라별로 따로 두고(MARKETRY·거래소만) 기본값 이름은 "나라.sectorTags"다.
   // 예) korea.marketry.sectorTags → marketry의 korea.sectorTags, japan.exchange.sectorTags → exchange의 japan.sectorTags.
@@ -205,14 +220,14 @@ function mergeBrowserSettings(preferences: Preferences, browser: Preferences): P
   for (const [key, value] of Object.entries(browser)) {
     const match = PROFILE_KEY.exec(key)
     const isGroupItem = match !== null && GROUP_ITEMS.has(match[3])
-    const stored = storedSettingKey(key)
+    const stored = marketSharedKey(key)
     if (isGroupItem) {
       if (!Object.hasOwn(next, key)) next[key] = value
     } else if (stored === key) next[key] = value
     else if (key.startsWith('korea.') && match?.[2] !== 'mine') legacy[stored] = value
   }
   for (const [key, value] of Object.entries(preferences)) {
-    const stored = storedSettingKey(key)
+    const stored = marketSharedKey(key)
     if (stored === key) continue
     // 나라마다 따로 저장하던 옛 이름은 한국 값만 공통 값의 처음 값으로 쓰고 지운다.
     if (key.startsWith('korea.mine.')) legacy[stored] = value

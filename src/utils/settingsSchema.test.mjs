@@ -2,17 +2,17 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { isResettableSetting, marketSettingKey, migratePreferences, readSavedSetting, settingSaveTiming, storedSettingKey, profileDefaultForSettingKey, profileFromSettingKey, profileSettingKey, renameSettingKey } from './settingsSchema.ts'
 
-test('기본값은 MODE마다 하나에서 찾는다(내 기준은 자기 값 → MARKETRY, 시가총액은 국가별)', () => {
+test('기본값은 MODE마다 하나에서 찾는다(내 기준은 자기 값 → MARKETRY, 시가총액 범위는 늘 MARKETRY의 국가별 값)', () => {
   assert.deepEqual(profileFromSettingKey(profileSettingKey('marketry', 'heatmap.boxSizeMarketCapRatio')), {
     profile: 'marketry', key: 'boxSizeMarketCapRatio',
   })
   assert.deepEqual(profileFromSettingKey(profileSettingKey('exchange', 'heatmap.tierRangeMaxValue')), {
-    profile: 'exchange', key: 'tierRangeMaxValue',
+    profile: 'marketry', key: 'tierRangeMaxValue',
   })
   assert.deepEqual(profileFromSettingKey(profileSettingKey('mine', 'heatmap.boxSizeMarketCapRatio')), { profile: 'mine', key: 'boxSizeMarketCapRatio', fallback: 'marketry' })
   assert.deepEqual(profileFromSettingKey('taiwan.exchange.maxDepth'), { profile: 'exchange', key: 'selectedMaxDepth' })
   assert.deepEqual(profileFromSettingKey('japan.marketry.tierRangeMinValue'), { profile: 'marketry', key: 'japan.tierRangeMinValue' })
-  assert.deepEqual(profileFromSettingKey('taiwan.mine.tierRangeMaxValue'), { profile: 'mine', key: 'taiwan.tierRangeMaxValue', fallback: 'marketry' })
+  assert.deepEqual(profileFromSettingKey('taiwan.mine.tierRangeMaxValue'), { profile: 'marketry', key: 'taiwan.tierRangeMaxValue' })
   assert.deepEqual(profileFromSettingKey('shared.mine.strongIndustryColor'), { profile: 'mine', key: 'strongIndustryColor' })
   // 지도 태그는 나라별로 찾고, 내 기준은 각자 만든 분류에 붙이므로 기본값이 없다.
   assert.deepEqual(profileFromSettingKey('korea.marketry.sectorTags'), { profile: 'marketry', key: 'korea.sectorTags' })
@@ -122,7 +122,7 @@ test('저장하는 때는 값마다 정해져 있다', () => {
 
 test('뜻이 같은 화면 설정은 나라와 상관없이 모드마다 한 자리에 저장한다', () => {
   for (const key of ['korea.marketry.selectedMaxDepth', 'japan.marketry.maxDepth', 'taiwan.marketry.maxDepth']) assert.equal(storedSettingKey(key), 'shared.marketry.maxDepth')
-  for (const key of ['korea.mine.tierRangeMinValue', 'usa.mine.sectorTags', 'japan.marketry.sectorFilterEnabled']) assert.equal(storedSettingKey(key), key)
+  for (const key of ['korea.marketry.tierRangeMinValue', 'usa.mine.sectorTags', 'japan.marketry.sectorFilterEnabled']) assert.equal(storedSettingKey(key), key)
   const account = { 'shared.mine.maxDepth': 3 }
   assert.deepEqual(readSavedSetting('usa.mine.maxDepth', account), { found: true, value: 3 })
   assert.equal(readSavedSetting('usa.mine.maxDepth', undefined).found, false)
@@ -148,5 +148,7 @@ test('이 브라우저에 저장했던 값을 계정으로 한 번 옮긴다', (
 
 test('공통 설정의 초기화는 그 모드의 화면 설정과 제외 그룹을 지우고 태그는 남긴다', () => {
   for (const key of ['shared.mine.maxDepth', 'taiwan.mine.tierRangeMinValue', 'korea.mine.sectorFilterEnabled', 'japan.mine.excludedSectorKeys', 'korea.mine.excludedSectorIds', 'korea.mine.excludedSectorNames']) assert.equal(isResettableSetting(key, 'mine'), true, key)
+  // 시가총액 범위는 세 모드가 같이 써서 어느 모드에서 초기화해도 지운다.
+  assert.equal(isResettableSetting('korea.marketry.tierRangeMinValue', 'mine'), true)
   for (const key of ['shared.marketry.maxDepth', 'korea.mine.sectorTags', 'korea.mine.excludedSectorKeysMigrated', 'common.stockChartTrigger', 'settings.version']) assert.equal(isResettableSetting(key, 'mine'), false, key)
 })
