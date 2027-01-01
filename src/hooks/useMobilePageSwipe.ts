@@ -131,6 +131,19 @@ export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevi
     if (!verticalEnabled || !element) return
     let gesture: { id: number; x: number; y: number; vertical: boolean; scroller: HTMLElement | null } | null = null
     let lastDy = 0
+    // 손가락을 댄 요소가 미는 도중에 사라지면(로딩 안내가 목록으로 바뀔 때) 뒤의 터치 이벤트가 판까지 올라오지 않는다. 그래서 댄 요소에 직접 붙인다.
+    let release = () => {}
+    const follow = (target: EventTarget) => {
+      release()
+      target.addEventListener('touchmove', onTouchMove as EventListener, { passive: false })
+      target.addEventListener('touchend', onTouchEnd as EventListener)
+      target.addEventListener('touchcancel', onTouchEnd as EventListener)
+      release = () => {
+        target.removeEventListener('touchmove', onTouchMove as EventListener)
+        target.removeEventListener('touchend', onTouchEnd as EventListener)
+        target.removeEventListener('touchcancel', onTouchEnd as EventListener)
+      }
+    }
     const onTouchStart = (event: TouchEvent) => {
       gesture = null
       verticalTouchRef.current = false
@@ -141,6 +154,7 @@ export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevi
       const map = (event.target as HTMLElement).closest<HTMLElement>('[data-mobile-map-scale]')
       if (map && Number(map.dataset.mobileMapScale) > 1.05) return
       gesture = { id: touch.identifier, x: touch.clientX, y: touch.clientY, vertical: false, scroller: findVerticalScroller(event.target, element) }
+      if (event.target) follow(event.target)
     }
     const onTouchMove = (event: TouchEvent) => {
       const current = gesture
@@ -192,14 +206,9 @@ export function useMobilePageSwipe(enabled: boolean, onNext: () => void, onPrevi
       settleVertical(lastDy < 0 ? -height : height, () => latestRef.current.onVerticalSwipe?.(direction))
     }
     element.addEventListener('touchstart', onTouchStart, { passive: true })
-    element.addEventListener('touchmove', onTouchMove, { passive: false })
-    element.addEventListener('touchend', onTouchEnd)
-    element.addEventListener('touchcancel', onTouchEnd)
     return () => {
       element.removeEventListener('touchstart', onTouchStart)
-      element.removeEventListener('touchmove', onTouchMove)
-      element.removeEventListener('touchend', onTouchEnd)
-      element.removeEventListener('touchcancel', onTouchEnd)
+      release()
     }
   }, [allowPrevious, element, settleVertical, verticalEnabled])
   const onPointerDownCapture = (event: PointerEvent<HTMLElement>) => {

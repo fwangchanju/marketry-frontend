@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom'
-import { useLayoutEffect, useState, type ReactNode } from 'react'
+import { useIsFetching } from '@tanstack/react-query'
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { MobileToolbarContext } from '@/components/MobileToolbarContext'
 import MobileTopBar from '@/components/MobileTopBar'
 import MobileMapTopActions from '@/components/MobileMapTopActions'
@@ -10,7 +11,8 @@ import { useSession } from '@/hooks/useSession'
 import { isAdminSession } from '@/utils/adminAccess'
 import { adjacentMobileMarket, adjacentMobilePage, MOBILE_MARKET_BADGE, mobileMarketPath, type MobilePage, type RouteMarket } from '@/utils/mobileMarketRoutes'
 import MarketFlagIcon from '@/components/MarketFlagIcon'
-import { holdSwipeArrival } from '@/utils/mobileSwipeArrivalOverlay'
+import MobileSidePreviews from '@/markets/MobileSidePreviews'
+import { holdSwipeArrival, MAX_HOLD_MS } from '@/utils/mobileSwipeArrivalOverlay'
 
 // MOBILE 지도 공통 화면: 상단 줄(가운데 페이지 이름, 오른쪽 박스 크기·사용 방법) · 가운데 판 · 맨 아래 툴바 줄.
 // MAP·GRAPH·CALENDAR 화면이 같은 틀을 쓴다. 툴바는 판 밖에 두고, 화면 폭에 맞춰 판 가로폭까지 키운다.
@@ -49,15 +51,16 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
   const location = useLocation()
   const isAdmin = isAdminSession(useSession().data)
   const [swipeFrame, setSwipeFrame] = useState<HTMLDivElement | null>(null)
+  const [previewLayer, setPreviewLayer] = useState<HTMLDivElement | null>(null)
   const swipe = useMobilePageSwipe(
     Boolean(onSwipe),
     () => onSwipe?.('next'),
     () => onSwipe?.('previous'),
     direction => {
       if (direction === 'next' ? nextPreview : previousPreview) { onBeforeSwipeNavigate?.(direction); return }
-      // 이름 판은 도착할 화면이 다 그려질 때까지 국가 이동처럼 덮개로 남긴다.
+      // 따라온 미리보기는 도착할 화면이 다 그려질 때까지 국가 이동처럼 덮개로 남긴다.
       const page = adjacentMobilePage(pageTitle, direction)
-      holdSwipeArrival(swipeFrame?.parentElement ?? null, current, page, page === 'MAP', swipeFrame?.querySelector<HTMLElement>(`[data-page-pane="${page}"]`) ?? null)
+      holdSwipeArrival(previewLayer, current, page, page === 'MAP', previewLayer?.querySelector<HTMLElement>(`[data-page-preview="${page}"]`), MAX_HOLD_MS)
     },
     undefined,
     {
@@ -87,6 +90,12 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
   // 툴바 줄은 화면 맨 아래에 붙이고(엄지 쪽, 2026-11-27 사용자 결정), 판은 경로 줄 위 여백이 늘 같도록 위쪽에 둔다(남는 높이는 판 아래로).
   // 경로 줄은 페이지 내용 안에 있어 따로 빼지 않는다.
   const rowHeight = TOOLBAR_BASE_HEIGHT * scale
+  const toolbarBottom = `calc(${TOOLBAR_BOTTOM_GAP}px + env(safe-area-inset-bottom))`
+  // 조금 밀다 놓아 제자리로 돌아가는 동안(offset 0)에도 밀던 쪽 미리보기를 그대로 둔다.
+  const [swipeDirection, setSwipeDirection] = useState<'next' | 'previous'>('next')
+  const offsetDirection = swipe.offset === 0 ? swipeDirection : swipe.offset < 0 ? 'next' : 'previous'
+  if (offsetDirection !== swipeDirection) setSwipeDirection(offsetDirection)
+  const sidePage = swipe.active && !(swipeDirection === 'next' ? nextPreview : previousPreview) ? adjacentMobilePage(pageTitle, swipeDirection) : null
   const frameTop = mobileFrameTop()
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-ui-background">
@@ -112,15 +121,19 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
                 {renderPreview(previousPreview)}
               </div>
             )}
-            {swipe.active && !nextPreview && <PagePane page={adjacentMobilePage(pageTitle, 'next')} className="left-full" />}
-            {swipe.active && !previousPreview && <PagePane page={adjacentMobilePage(pageTitle, 'previous')} className="right-full" />}
             {/* 위로 미는 동안 따라오는 다음 국가 판 — 국기와 시장 이름만 보인다(2026-11-27 사용자 결정). */}
             {swipe.verticalOffset !== 0 && (
               <CountryPane market={adjacentMobileMarket(current, 'next', isAdmin)} visible={Math.min(Math.max(-swipe.verticalOffset, 0), fillsHeight ? window.innerHeight : frameHeight)} transition={swipe.style?.transition} />
             )}
           </div>
         </div>
-        <div data-mobile-toolbar-slot className="relative z-[70] w-full shrink-0" style={{ height: `${rowHeight}px`, marginTop: 'auto', marginBottom: `calc(${TOOLBAR_BOTTOM_GAP}px + env(safe-area-inset-bottom))` }}>
+        {/* CALENDAR는 판 높이가 MAP·GRAPH와 달라, 미리보기를 판 안이 아니라 상단 줄과 툴바 줄 사이 전체에 겹쳐 판과 같이 움직인다. */}
+        <div ref={setPreviewLayer} aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden" style={{ bottom: `calc(${rowHeight}px + ${toolbarBottom})` }}>
+          <div className={`absolute top-0 h-full w-full ${swipeDirection === 'next' ? 'left-full' : 'right-full'}`} style={{ transform: swipe.style?.transform, transition: swipe.style?.transition }}>
+            <SidePreviewLoader key={`${pageTitle}-${current}`} market={current} isNeeded={sidePage !== null}><MobileSidePreviews from={pageTitle} market={current} page={sidePage} boxSize={boxSize} /></SidePreviewLoader>
+          </div>
+        </div>
+        <div data-mobile-toolbar-slot className="relative z-[70] w-full shrink-0" style={{ height: `${rowHeight}px`, marginTop: 'auto', marginBottom: toolbarBottom }}>
           <div className="origin-top-left" style={{ transform: `translateX(${TOOLBAR_SIDE_GUTTER}px) scale(${scale})` }}>
             <MobileToolbarContext.Provider value={{ isMobile: true, scale }}>
               <div className="w-max">{toolbar}</div>
@@ -132,11 +145,23 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
   )
 }
 
-// 좌우로 밀 때 따라오는 판 — 갈 페이지의 이름만 보인다. CALENDAR는 한 달치 시세를 받아야 그릴 수 있어 미리 그려 두지 않는다.
-function PagePane({ page, className }: { page: MobilePage; className: string }) {
-  return (
-    <div aria-hidden="true" data-page-pane={page} className={`pointer-events-none absolute top-0 flex h-full w-full items-center justify-center bg-ui-background text-[22px] leading-none font-bold text-ui-muted ${className}`}>{page}</div>
-  )
+// 지금 화면의 자료를 다 받고 잠시 뒤에 옆 페이지의 자료를 받기 시작한다. 첫 화면이 느려지지 않고, 국가를 빠르게 넘길 때 지나가는 국가의 한 달치를 받지 않는다.
+const SIDE_PREVIEW_DELAY_MS = 800
+// 한 번 받기 시작한 국가는 페이지를 옮겨 와도 기다리지 않고 바로 이어서 쓴다.
+const startedMarkets = new Set<RouteMarket>()
+
+// 기다리는 중에 밀기 시작하면(isNeeded) 바로 붙여, MAP과 GRAPH 사이처럼 다음 화면이 처음부터 따라오게 한다.
+function SidePreviewLoader({ market, isNeeded, children }: { market: RouteMarket; isNeeded: boolean; children: ReactNode }) {
+  const isIdle = useIsFetching() === 0
+  const [isStarted, setIsStarted] = useState(startedMarkets.has(market))
+  if (isNeeded && !isStarted) setIsStarted(true)
+  useEffect(() => {
+    if (isStarted) { startedMarkets.add(market); return }
+    if (!isIdle) return
+    const timer = window.setTimeout(() => setIsStarted(true), SIDE_PREVIEW_DELAY_MS)
+    return () => window.clearTimeout(timer)
+  }, [isIdle, isStarted, market])
+  return isStarted ? children : null
 }
 
 // 국기와 시장 이름 묶음은 판에서 화면에 드러난 부분의 가운데에 둔다. 조금만 밀어도 둘이 같이 보이고, 다 올라오면 판 한가운데에 온다.
