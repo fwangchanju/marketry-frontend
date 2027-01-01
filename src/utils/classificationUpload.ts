@@ -1,5 +1,5 @@
 import * as XLSX from 'xlsx'
-import type { SectorItem } from '@/types/api'
+import type { GroupItem } from '@/types/api'
 
 // 엑셀 업로드로 내 기준을 한 번에 바꾸는 계산 — 화면과 무관한 순수 함수만 둔다.
 // 파일에서 읽는 열: 종목코드, 대분류, 중분류, 소분류(그 밖의 열은 무시). 종목은 가장 깊게 적힌 분류에 배정한다.
@@ -12,8 +12,8 @@ export interface UploadRow {
 
 const BLANK_VALUES = new Set(['', '-', '(없음)'])
 
-// 서버가 정지 종목을 자동으로 배정하는 업종 이름(protectedSector.ts의 거래 정지와 같은 값 — node 테스트에서 별칭 경로를 못 읽어 여기 둔다).
-const AUTO_ASSIGNED_SECTOR_NAME = '거래 정지'
+// 서버가 정지 종목을 자동으로 배정하는 업종 이름(protectedGroup.ts의 거래 정지와 같은 값 — node 테스트에서 별칭 경로를 못 읽어 여기 둔다).
+const AUTO_ASSIGNED_GROUP_NAME = '거래 정지'
 
 const normalizeName = (value: unknown) => String(value ?? '').trim()
 
@@ -45,7 +45,7 @@ export async function readClassificationFile(file: File, padsKoreanCode = true):
 
 export interface UploadPlan {
   // 새로 만들어야 하는 분류(부모 경로 포함, 위 단계부터 순서대로)
-  newSectors: string[][]
+  newGroups: string[][]
   // 분류 경로(키) → 그 경로로 바꿀 종목코드들
   assignments: { path: string[]; stockCodes: string[] }[]
   changedCount: number
@@ -83,9 +83,9 @@ export function buildConflictMessage(conflicts: readonly NameConflict[]): string
   return `같은 이름의 그룹이 서로 다른 경로에 있어 올릴 수 없습니다. (${conflicts.length}건)\n\n${blocks.join('\n\n')}${rest}\n\n${fix}`
 }
 
-export function buildUploadPlan(rows: UploadRow[], sectors: SectorItem[], currentSectorIdByCode: Map<string, number | null>): UploadPlan {
+export function buildUploadPlan(rows: UploadRow[], groups: GroupItem[], currentGroupIdByCode: Map<string, number | null>): UploadPlan {
   const idByPath = new Map<string, number>()
-  const nameById = new Map(sectors.map(sector => [sector.id, sector]))
+  const nameById = new Map(groups.map(group => [group.id, group]))
   const pathOf = (sectorId: number | null): string[] => {
     const names: string[] = []
     let current = sectorId == null ? undefined : nameById.get(sectorId)
@@ -95,11 +95,11 @@ export function buildUploadPlan(rows: UploadRow[], sectors: SectorItem[], curren
     }
     return names
   }
-  for (const sector of sectors) idByPath.set(pathKey(pathOf(sector.id)), sector.id)
+  for (const group of groups) idByPath.set(pathKey(pathOf(group.id)), group.id)
 
-  const newSectorKeys = new Set<string>()
-  const newSectors: string[][] = []
-  const groups = new Map<string, { path: string[]; stockCodes: string[] }>()
+  const newGroupKeys = new Set<string>()
+  const newGroups: string[][] = []
+  const assignmentByPath = new Map<string, { path: string[]; stockCodes: string[] }>()
   const plan = { changedCount: 0, unchangedCount: 0, blankCount: 0, invalidCount: 0, autoAssignedCount: 0 }
   const unknownCodes: string[] = []
   const seenCodes = new Set<string>()
@@ -107,7 +107,7 @@ export function buildUploadPlan(rows: UploadRow[], sectors: SectorItem[], curren
   for (const row of rows) {
     if (seenCodes.has(row.stockCode)) continue // 같은 종목이 여러 줄이면 첫 줄만 쓴다
     seenCodes.add(row.stockCode)
-    if (!currentSectorIdByCode.has(row.stockCode)) {
+    if (!currentGroupIdByCode.has(row.stockCode)) {
       unknownCodes.push(row.stockCode)
       continue
     }
@@ -120,13 +120,13 @@ export function buildUploadPlan(rows: UploadRow[], sectors: SectorItem[], curren
       continue
     }
     // 거래 정지 업종에는 서버가 연속 5거래일 정지 종목만 자동으로 넣는다 — 파일에 적혀 있어도(내려받은 엑셀에는 들어 있다) 건너뛴다.
-    if (row.path[0] === AUTO_ASSIGNED_SECTOR_NAME) {
+    if (row.path[0] === AUTO_ASSIGNED_GROUP_NAME) {
       plan.autoAssignedCount++
       continue
     }
     const key = pathKey(row.path)
     const existingId = idByPath.get(key)
-    if (existingId !== undefined && currentSectorIdByCode.get(row.stockCode) === existingId) {
+    if (existingId !== undefined && currentGroupIdByCode.get(row.stockCode) === existingId) {
       plan.unchangedCount++
       continue
     }
@@ -135,20 +135,20 @@ export function buildUploadPlan(rows: UploadRow[], sectors: SectorItem[], curren
     for (let depth = 1; depth <= row.path.length; depth++) {
       const partial = row.path.slice(0, depth)
       const partialKey = pathKey(partial)
-      if (!idByPath.has(partialKey) && !newSectorKeys.has(partialKey)) {
-        newSectorKeys.add(partialKey)
-        newSectors.push(partial)
+      if (!idByPath.has(partialKey) && !newGroupKeys.has(partialKey)) {
+        newGroupKeys.add(partialKey)
+        newGroups.push(partial)
       }
     }
-    const group = groups.get(key)
-    if (group) group.stockCodes.push(row.stockCode)
-    else groups.set(key, { path: row.path, stockCodes: [row.stockCode] })
+    const assignment = assignmentByPath.get(key)
+    if (assignment) assignment.stockCodes.push(row.stockCode)
+    else assignmentByPath.set(key, { path: row.path, stockCodes: [row.stockCode] })
   }
 
   // 서버는 부모가 달라도 같은 업종명을 허용하지 않는다. 변경 요청 전에 전체 계획을 검사하고, 충돌을 한 번에 모두 알려 준다.
-  const pathByName = new Map(sectors.map(sector => [sector.name, { path: pathOf(sector.id), fromFile: false }]))
+  const pathByName = new Map(groups.map(group => [group.name, { path: pathOf(group.id), fromFile: false }]))
   const conflicts: NameConflict[] = []
-  for (const path of newSectors) {
+  for (const path of newGroups) {
     const name = path[path.length - 1]
     const other = pathByName.get(name)
     if (other && pathKey(other.path) !== pathKey(path)) {
@@ -158,7 +158,7 @@ export function buildUploadPlan(rows: UploadRow[], sectors: SectorItem[], curren
     pathByName.set(name, { path, fromFile: true })
   }
   if (conflicts.length > 0) throw new ClassificationUploadError(buildConflictMessage(conflicts))
-  return { newSectors, assignments: [...groups.values()], unknownCodes, existingIdByPath: idByPath, ...plan }
+  return { newGroups, assignments: [...assignmentByPath.values()], unknownCodes, existingIdByPath: idByPath, ...plan }
 }
 
 export { pathKey }

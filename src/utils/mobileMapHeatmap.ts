@@ -1,7 +1,7 @@
-import type { FilteredHeatmapSectorNode } from '@/hooks/useFilteredHeatmap'
+import type { FilteredHeatmapGroupNode } from '@/hooks/useFilteredHeatmap'
 import type { DisplayGroup } from '@/hooks/useHeatmapLayout'
 
-export function toDisplayGroup(node: FilteredHeatmapSectorNode): DisplayGroup {
+export function toDisplayGroup(node: FilteredHeatmapGroupNode): DisplayGroup {
   return {
     sectorId: node.sectorId,
     sectorName: node.sectorName,

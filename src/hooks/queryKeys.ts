@@ -33,7 +33,7 @@ export const heatmapKeys = {
   nxtBlockedStocks: () => [...heatmapKeys.all, 'nxt-blocked-stocks'] as const,
   // GRAPH 페이지의 now·before 쌍 쿼리 키 — now.snapshotTime이 바뀌면(새 tick) 새 쌍을 받는다.
   // market·source·beforeMinutes가 바뀌면(사용자 조작) 직전 쌍을 placeholder로 쓰지 않는다.
-  sectorPair: (
+  groupPair: (
     market: MarketQuery,
     source: TaxonomySource,
     nxtOnly: boolean,
@@ -41,7 +41,7 @@ export const heatmapKeys = {
     nowSnapshotTime: string | null,
     basis: ChangeRateMode = 'daily',
     afterHoursStart?: string | null,
-  ) => [...heatmapKeys.all, 'sectorPair', market, source, nxtOnly, beforeMinutes, nowSnapshotTime, basis, afterHoursStart] as const,
+  ) => [...heatmapKeys.all, 'groupPair', market, source, nxtOnly, beforeMinutes, nowSnapshotTime, basis, afterHoursStart] as const,
 }
 
 export const authKeys = {
@@ -54,11 +54,11 @@ const marketKey = (market: ClassificationMarket) => (market === 'KOREA' ? [] : [
 export const mineKeys = {
   all: ['mine'] as const,
   // 한국 키는 시장을 붙이지 않아 지금 캐시와 같다. 일본·미국은 시장을 붙여 나눈다.
-  sectors: (market: ClassificationMarket) => [...mineKeys.all, 'sectors', ...marketKey(market)] as const,
-  sectorDeletePreview: (id: number) => [...mineKeys.all, 'sector-delete-preview', id] as const,
+  groups: (market: ClassificationMarket) => [...mineKeys.all, 'groups', ...marketKey(market)] as const,
+  groupDeletePreview: (id: number) => [...mineKeys.all, 'group-delete-preview', id] as const,
   snapshots: (market: ClassificationMarket) => [...mineKeys.all, 'snapshots', ...marketKey(market)] as const,
   currentSnapshot: (market: ClassificationMarket) => [...mineKeys.all, 'current-snapshot', ...marketKey(market)] as const,
-  stockSectors: () => [...mineKeys.all, 'stock-sectors'] as const,
+  stockGroups: () => [...mineKeys.all, 'stock-groups'] as const,
   stockAssignments: (market: ClassificationMarket) => [...mineKeys.all, 'stock-assignments', market] as const,
   scale: () => [...mineKeys.all, 'scale'] as const,
   valueTiers: () => [...mineKeys.all, 'value-tiers'] as const,

@@ -2,7 +2,7 @@ import type { MarketQuoteSnapshot } from '@/markets/useMarketQuotes'
 import type { MarketScreenData } from '@/markets/marketContract'
 import type { ReactNode } from 'react'
 import type { CurrencyUnit } from '@/utils/currencyUnit'
-import type { HeatmapSectorNode } from '@/types/api'
+import type { HeatmapGroupNode } from '@/types/api'
 import type { SnapshotMarket } from '@/utils/markets'
 import type { ChangeRateChoice } from '@/api/heatmap'
 import type { MapReplay } from '@/hooks/useMapReplay'
@@ -13,9 +13,9 @@ export interface SnapshotSource {
   market: SnapshotMarket
   // 툴바 배지 글자(시장 목록표의 배지 글자).
   label: string
-  tree: HeatmapSectorNode[]
+  tree: HeatmapGroupNode[]
   // 다른 시각의 시세로 같은 분류 트리를 만든다(N분 전 대비).
-  treeOf: (snapshot: MarketQuoteSnapshot | undefined) => HeatmapSectorNode[]
+  treeOf: (snapshot: MarketQuoteSnapshot | undefined) => HeatmapGroupNode[]
   snapshotTimes: string[] | undefined
   snapshotTime: string | null
   liveSnapshotTime: string | null

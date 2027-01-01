@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import type { HeatmapSectorNode } from '@/types/api'
+import type { HeatmapGroupNode } from '@/types/api'
 import { readMapHistory } from '@/utils/mapHistoryTrail'
 
-// 섹터 이름은 DB에서 전체 유일(uk_mine_sector_user_market_name)이 보장되므로, 트리 전체를 뒤져서
-// 루트부터 해당 이름까지의 전체 경로를 찾을 수 있다. "전체" 화면에서는 세부 섹터 헤더가 이미
+// 그룹 이름은 DB에서 전체 유일(uk_mine_sector_user_market_name)이 보장되므로, 트리 전체를 뒤져서
+// 루트부터 해당 이름까지의 전체 경로를 찾을 수 있다. "전체" 화면에서는 세부 그룹 헤더가 이미
 // 중첩 렌더링돼있어 부모를 거치지 않고 바로 클릭할 수 있는데, 그 경우에도 조상 이름이 빠지지 않게
 // 클릭한 이름 하나만 쌓는 대신 이 전체 경로로 교체해야 한다.
-function findPathToSector<T extends HeatmapSectorNode>(
+function findPathToGroup<T extends HeatmapGroupNode>(
   nodes: T[],
   targetName: string,
   ancestors: string[] = [],
@@ -14,7 +14,7 @@ function findPathToSector<T extends HeatmapSectorNode>(
   for (const node of nodes) {
     const path = [...ancestors, node.sectorName]
     if (node.sectorName === targetName) return path
-    const found = findPathToSector(node.children as T[], targetName, path)
+    const found = findPathToGroup(node.children as T[], targetName, path)
     if (found) return found
   }
   return null
@@ -25,7 +25,7 @@ function readHistoryHeatmapPath(): string[] {
   return readMapHistory(window.history.state).path
 }
 
-export function useHeatmapDrilldown<T extends HeatmapSectorNode>(rootNodes: T[]) {
+export function useHeatmapDrilldown<T extends HeatmapGroupNode>(rootNodes: T[]) {
   // 다른 화면(종목 차트 등)에 갔다가 뒤로가기로 돌아오면, 그 기록 칸에 적어 둔 업종 경로(heatmapPath)로 다시 연다(2026-11-27).
   // 처음 들어온 지도 칸에는 경로가 없어서 전체 화면으로 시작한다.
   const [path, setPath] = useState<string[]>(readHistoryHeatmapPath)
@@ -40,8 +40,8 @@ export function useHeatmapDrilldown<T extends HeatmapSectorNode>(rootNodes: T[])
   }
 
   // 업종을 찾아 들어가면 그 업종까지의 경로를, 트리에 없으면 그대로 두고 null을 돌려준다.
-  const enterSector = (sectorName: string): string[] | null => {
-    const fullPath = findPathToSector(rootNodes, sectorName)
+  const enterGroup = (sectorName: string): string[] | null => {
+    const fullPath = findPathToGroup(rootNodes, sectorName)
     if (!fullPath) return null
     setPath(fullPath)
     return fullPath
@@ -49,5 +49,5 @@ export function useHeatmapDrilldown<T extends HeatmapSectorNode>(rootNodes: T[])
   const goToDepth = (depth: number) => setPath(prev => prev.slice(0, depth))
   const reset = () => setPath([])
 
-  return { path, setPath, currentNode, currentSiblings, enterSector, goToDepth, reset }
+  return { path, setPath, currentNode, currentSiblings, enterGroup, goToDepth, reset }
 }

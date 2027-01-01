@@ -1,5 +1,5 @@
 import client from './client'
-import { withStableSectorIds } from '@/utils/stableSectorIds'
+import { withStableGroupIds } from '@/utils/stableGroupIds'
 import {
   HeatmapResponseSchema,
   HeatmapScaleResponseSchema,
@@ -53,7 +53,7 @@ export const getHeatmap = (
     })
     .then(r => {
       const response = HeatmapResponseSchema.parse(r.data)
-      return source === 'KRX' ? { ...response, items: withStableSectorIds(response.items) } : response
+      return source === 'KRX' ? { ...response, items: withStableGroupIds(response.items) } : response
     })
 
 // 기간 등락률의 기준가를 맞출 비율 — from 다음 날부터 to까지 분할·병합·감자가 있었던 종목만 온다.

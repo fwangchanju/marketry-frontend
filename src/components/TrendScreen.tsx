@@ -114,7 +114,7 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
             : lines.length === 0 ? <EmptyMessage message={EMPTY_DATA_MESSAGE} />
               : <TrendChart key={`${market}-${depth}-${shownMonth}`} lines={lines} dates={dates} markedSlot={markedIndex < 0 ? null : markedIndex + 1} rateInk={rateInk} pinnedNames={pinnedNames} onPin={setPickedNames} onOpenStocks={(name, anchor) => setOpened({ name, anchor })} />}
       </div>
-      {opened && openedLine && shownMonth !== null && <TrendStocksPopup name={opened.name} level={openedLine.path.length} value={openedLine.values[openedLine.values.length - 1]} useSimpleAverage={source.useSimpleAverage} month={shownMonth} stocks={openedStocks} anchor={opened.anchor} colorScale={colorScale} onOpenStock={stock => openStockChart(CHART_MARKET_OF[market], stock, { sectorPath: [...openedLine.path], marketLabel: label, isMarketryPath: true })} onClose={() => setOpened(null)} />}
+      {opened && openedLine && shownMonth !== null && <TrendStocksPopup name={opened.name} level={openedLine.path.length} value={openedLine.values[openedLine.values.length - 1]} useSimpleAverage={source.useSimpleAverage} month={shownMonth} stocks={openedStocks} anchor={opened.anchor} colorScale={colorScale} onOpenStock={stock => openStockChart(CHART_MARKET_OF[market], stock, { groupPath: [...openedLine.path], marketLabel: label, isMarketryPath: true })} onClose={() => setOpened(null)} />}
       <DisclaimerFooter rightContent={<ChangeRateBar swatches={colors.legendSwatches} />} />
     </PcPageShell>
   )

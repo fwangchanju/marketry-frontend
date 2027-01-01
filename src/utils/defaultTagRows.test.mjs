@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { sameSectorTags, tagEntriesOf, tagMapOf, TAG_MARKETS } from './defaultTagRows.ts'
+import { sameGroupTags, tagEntriesOf, tagMapOf, TAG_MARKETS } from './defaultTagRows.ts'
 
 test('태그 칸은 네 나라를 사이트 순서로 둔다', () => {
   assert.deepEqual(TAG_MARKETS, ['korea', 'japan', 'taiwan', 'usa'])
@@ -22,8 +22,8 @@ test('같은 색끼리 모으고, 색 안에서는 이름 순서로 보여 준�
 })
 
 test('태그 묶음은 저장 순서와 상관없이 비교한다', () => {
-  assert.equal(sameSectorTags({ a: 0, b: 2 }, { b: 2, a: 0 }), true)
-  assert.equal(sameSectorTags({ a: 0 }, { a: 1 }), false)
-  assert.equal(sameSectorTags({ a: 0 }, { a: 0, b: 3 }), false)
-  assert.equal(sameSectorTags({}, {}), true)
+  assert.equal(sameGroupTags({ a: 0, b: 2 }, { b: 2, a: 0 }), true)
+  assert.equal(sameGroupTags({ a: 0 }, { a: 1 }), false)
+  assert.equal(sameGroupTags({ a: 0 }, { a: 0, b: 3 }), false)
+  assert.equal(sameGroupTags({}, {}), true)
 })

@@ -23,9 +23,9 @@ const RETIRED = [
   'AdminPage',
   // '내 기준'과 설정을 함께 Custom으로 부르던 것. 분류는 Mine, 설정은 UserPreferences·Settings로 나눴다(2026-12-23)
   'useHeatmapCustom', 'customHeatmapKeys', 'useCustomPreferences', 'CustomPreferences', 'useCustomSectors', 'invalidateCustomTaxonomy', 'resetCustomClassification', 'getCustomScale', 'getCustomValueTiers', 'customMenu', 'overseasErrorMessages',
-  // 그룹을 Category로 부르던 것(지금은 Sector, 2026-12-24). 서버 주소 /categories와 브라우저 기록의 categoryName은 그대로다
+  // 그룹을 Category로 부르던 것(지금은 Group). 서버 주소 /categories와 브라우저 기록의 categoryName은 그대로다
   'TreeCategory', 'SnapshotCategory', 'categoryPath', 'categoryNamesOf', 'CategoryTable', 'stockCategoryName', 'publicCategories', 'mineCategories',
-  // 내용이 같은데 이름이 둘이던 것(2026-12-24). 지금은 SectorInfo, Classification, ExcludedSector, CloseDay, ChartStock
+  // 내용이 같은데 이름이 둘이던 것(2026-12-24). 지금은 GroupInfo, Classification, CloseDay, ChartStock
   'TreeSector', 'TreeStock', 'TreeQuote', 'TreeClassification', 'SnapshotSectorInfo', 'SnapshotClassification', 'GuideSector', 'NoticeSector', 'ExcludedSectorRow', 'SnapshotDayLike', 'PickedDay', 'ChartTreeStock',
 ]
 
@@ -50,6 +50,33 @@ test('정리하며 없앤 옛 코드 이름을 다시 쓰지 않는다', () => {
   }
   walk(join(dirname(fileURLToPath(import.meta.url)), '..'))
   assert.deepEqual(found, [])
+})
+
+// 그룹을 Sector로 부르던 것(2027-01-01). 아래 이름만 서버 응답·저장된 값·거래소(야후) 업종이라 남아 있다.
+const KEPT_SECTOR_NAMES = new Set([
+  // 서버와 주고받는 항목
+  'sectorId', 'sectorName', 'legacySectorId', 'parentSectorName', 'subSectorNames', 'deletableSectors', 'createdSectorCount', 'sectors', 'sector', 'excludedSectors',
+  'sectorSendMinute', 'sectorSendIntervalMinutes', 'defaultSectorSendMinute', 'defaultSectorSendIntervalMinutes',
+  // 저장된 설정과 브라우저 기록
+  'sectorLevelEnabled', 'excludedSectorKeys', 'excludedSectorNames', 'sectorTags', 'sectorPath',
+  // 거래소(야후)가 나눈 업종
+  'sectorTaxonomyOf', 'yahooSector', 'YAHOO_SECTOR_KO', 'SECTOR_NAMES', 'BUNDLED_SECTORS', 'bundledSectors',
+])
+
+test('그룹을 Sector로 부르는 새 이름을 만들지 않는다', () => {
+  const found = new Set()
+  const walk = dir => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name)
+      if (statSync(path).isDirectory()) walk(path)
+      else if (/\.tsx?$/.test(name)) {
+        const code = codeWithoutStringsAndComments(readFileSync(path, 'utf8')).replace(/\/mine\/(?:stock-)?sectors|\?sector=/g, '')
+        for (const word of code.match(/\w*sector\w*/gi) ?? []) if (!KEPT_SECTOR_NAMES.has(word)) found.add(`${path}: ${word}`)
+      }
+    }
+  }
+  walk(join(dirname(fileURLToPath(import.meta.url)), '..'))
+  assert.deepEqual([...found], [])
 })
 
 // 설명글과 화면 문구에 남은 옛 화면 이름은 그 화면이 아직 있는 것처럼 읽혀 잘못 고치게 한다(2026-12-23). 지금 이름은 docs/ui-areas.md에 있다.

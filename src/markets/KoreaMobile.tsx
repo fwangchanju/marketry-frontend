@@ -9,21 +9,21 @@ import { marketMenu } from '@/utils/marketMenu'
 import { marketRoute } from '@/utils/marketRoute'
 import { toDisplayGroup } from '@/utils/mobileMapHeatmap'
 import { mapStretchFor, mapTileMethod } from '@/utils/mapStretch'
-import { NO_SECTOR_TAGS, sectorTagsById, type SectorTags } from '@/utils/sectorTags'
+import { NO_GROUP_TAGS, groupTagsById, type GroupTags } from '@/utils/groupTags'
 import { usePageSetting } from '@/hooks/usePageSetting'
 import { profileSettingKey } from '@/utils/settingsSchema'
-import { isInDepthRange } from '@/utils/sectorDepth'
+import { isInDepthRange } from '@/utils/groupDepth'
 
 // 한국 MOBILE 그룹 등락률의 데이터를 공통 화면에 넘긴다.
 export default function KoreaMobile() {
   const navigate = useNavigate()
   const settings = useKoreaSettings({ allowChangeRateMode: true, allowReplay: true, defaultTaxonomy: 'MARKETRY', taxonomyStorageKey: 'mobile.modeSelection' })
-  const { market, taxonomy, isLoading, filteredRootNodes, maxDepth, excludedMarketValueTiers, colorScale, strongIndustryColor, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, topPickSectorKeys, boxLabelMinAreaPercent, decimalPlaces } = settings
+  const { market, taxonomy, isLoading, filteredRootNodes, maxDepth, excludedMarketValueTiers, colorScale, strongIndustryColor, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, topPickGroupKeys, boxLabelMinAreaPercent, decimalPlaces } = settings
   const index = useKoreaIndexBars(settings)
   // 종목 지도(/map)가 최상위에서 쓰는 것과 같은 트리·단계 제한을 쓴다.
   const groups = useMemo(() => (maxDepth != null && maxDepth > 0 ? limitDepth(filteredRootNodes, maxDepth) : filteredRootNodes).map(toDisplayGroup), [filteredRootNodes, maxDepth])
-  const [sectorTags] = usePageSetting<SectorTags>(profileSettingKey(settings.settingsProfile, 'heatmap.sectorTags'), NO_SECTOR_TAGS)
-  const tagById = useMemo(() => sectorTagsById(settings.rootNodes, sectorTags), [settings.rootNodes, sectorTags])
+  const [groupTags] = usePageSetting<GroupTags>(profileSettingKey(settings.settingsProfile, 'heatmap.sectorTags'), NO_GROUP_TAGS)
+  const tagById = useMemo(() => groupTagsById(settings.rootNodes, groupTags), [settings.rootNodes, groupTags])
   return (
     <MobileScreen
       data={{
@@ -37,7 +37,7 @@ export default function KoreaMobile() {
         isDailyBasis: settings.changeRateMode === 'daily',
         colors: { colorScale, strongIndustryColor },
         mapPreview: {
-          groups, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch: mapStretchFor(taxonomy), tile: mapTileMethod(), colorScale, labelMinAreaPercent: boxLabelMinAreaPercent, decimalPlaces, topPickSectorKeys, strongIndustryColor, sectorTags: tagById, showSectorLinkIcon: false,
+          groups, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch: mapStretchFor(taxonomy), tile: mapTileMethod(), colorScale, labelMinAreaPercent: boxLabelMinAreaPercent, decimalPlaces, topPickGroupKeys, strongIndustryColor, groupTags: tagById, showGroupLinkIcon: false,
           // 도착 화면(MapScreen)의 MOBILE과 같은 행 지표를 써야 전환 뒤 첫 행이 바뀌지 않는다.
           captureRowMetric: isInDepthRange(simpleAvgDepthRange, 0) && !isInDepthRange(weightedAvgDepthRange, 0) ? 'simpleAvgChangeRate' : 'weightedAvgChangeRate',
         },

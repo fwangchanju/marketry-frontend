@@ -33,7 +33,7 @@ export interface SettingDefaults {
   strongIndustryColor: string
   // 4-1 등락률 색상 범위 커스텀 사용 여부
   colorCustomOn: boolean
-  // 섹터 랭킹/그룹 화면의 평균 방식(true=동일 가중)
+  // GRAPH·GROUP 화면의 평균 방식(true=동일 가중)
   avgChangeRateUseSimple: boolean
   // 설정창: 핀 켜짐(고정 + 열린 채로 시작)
   sidebarPinned: boolean

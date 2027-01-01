@@ -5,13 +5,13 @@ import type ChangeRateBar from '@/components/ChangeRateBar'
 import type Heatmap from '@/components/Heatmap'
 import type { StockChangeState } from '@/markets/stockChangeFilter'
 import type { SettingsColorSection, SettingsStrongIndustryColorSection } from '@/components/settings/CommonSections'
-import type { SectorLevelSettings, SettingsTopPickSection } from '@/components/settings/SectorSections'
+import type { GroupLevelSettings, SettingsTopPickSection } from '@/components/settings/GroupSections'
 import type { CurrencyUnit } from '@/utils/currencyUnit'
-import type { FilteredHeatmapSectorNode } from '@/hooks/useFilteredHeatmap'
-import type { HeatmapSectorNode, MarketValueTierItem } from '@/types/api'
+import type { FilteredHeatmapGroupNode } from '@/hooks/useFilteredHeatmap'
+import type { HeatmapGroupNode, MarketValueTierItem } from '@/types/api'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import type { MarketValueExclusions } from '@/utils/marketValueTier'
-import type { SectorTags } from '@/utils/sectorTags'
+import type { GroupTags } from '@/utils/groupTags'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
 import type { MapReplay } from '@/hooks/useMapReplay'
 
@@ -66,7 +66,7 @@ export interface MarketScreenData {
   currencyUnit: CurrencyUnit
   // 장 상태(와 있으면 등락률 기준). 지난 날짜·기간에는 화면이 숨긴다.
   session: ReactNode
-  tree: HeatmapSectorNode[]
+  tree: HeatmapGroupNode[]
   // 빈 목록으로 빠져나가지 못하게 하나 이상을 요구한다.
   indexBars: [MarketIndexBar, ...MarketIndexBar[]]
   state: MarketDataState
@@ -107,7 +107,7 @@ export interface MarketGraph {
   // "N분 전 대비"를 보는 중인지와, 그때의 N분 전 자료·지수 차이.
   showDelta: boolean
   toggleDelta: () => void
-  beforeNodes: HeatmapSectorNode[]
+  beforeNodes: HeatmapGroupNode[]
   deltaIndexBars: MarketIndexBar[]
   // 화면의 등락률이 전일 종가 대비인지. 시간외처럼 기준이 다르면 하루 흐름 선과 숫자가 맞지 않아 선을 쓰지 않는다.
   isDailyBasis: boolean
@@ -119,27 +119,27 @@ type HeatmapProps = ComponentProps<typeof Heatmap>
 export interface MarketMap {
   // 바뀌면 들어간 업종을 처음으로 돌린다(코스피·코스닥 등).
   scope: string
-  filteredNodes: FilteredHeatmapSectorNode[]
+  filteredNodes: FilteredHeatmapGroupNode[]
   // 보여 줄 업종 단계. 0은 업종 박스 없이 종목만, null은 제한 없음.
   maxDepth: number | null
   // 시장 전체를 볼 때의 전체 종목 수.
   totalStockCount: number
-  heatmap: Pick<HeatmapProps, 'marketValueDepthRange' | 'weightedAvgDepthRange' | 'simpleAvgDepthRange' | 'upDownCountDepthRange' | 'tile' | 'labelMinAreaPercent' | 'decimalPlaces' | 'topPickSectorKeys'> & { stretch: HeatmapProps['stretch'] | null }
+  heatmap: Pick<HeatmapProps, 'marketValueDepthRange' | 'weightedAvgDepthRange' | 'simpleAvgDepthRange' | 'upDownCountDepthRange' | 'tile' | 'labelMinAreaPercent' | 'decimalPlaces' | 'topPickGroupKeys'> & { stretch: HeatmapProps['stretch'] | null }
   boxSizeRatio: number
   setBoxSizeRatio: (ratio: number) => void
   // 캡처를 찍기 전에 화면이 멈췄는지 보는 값. 툴바 시각처럼 움직이는 표시가 바뀌면 다시 기다린다.
   captureSettleKey: string
   stockChange: StockChangeState
   // 대분류에 붙인 태그와 바꾸기.
-  sectorTags: SectorTags
-  setSectorTags: (tags: SectorTags) => void
+  groupTags: GroupTags
+  setGroupTags: (tags: GroupTags) => void
   // 그룹명 앞 링크 아이콘을 보일지(링크 팝업의 스위치).
-  sectorLinkIconEnabled: boolean
-  setSectorLinkIconEnabled: (enabled: boolean) => void
-  sectorLevel: SectorLevelSettings
+  groupLinkIconEnabled: boolean
+  setGroupLinkIconEnabled: (enabled: boolean) => void
+  groupLevel: GroupLevelSettings
   topPick: ComponentProps<typeof SettingsTopPickSection>
   // 거래 정지로 지도 자료에서 빠진 종목. 종목 검색 창이 열려 있을 때만 받는다(setNeeded). 따로 빠지는 종목이 없는 시장은 null.
-  suspended: { nodes: HeatmapSectorNode[]; setNeeded: (needed: boolean) => void } | null
+  suspended: { nodes: HeatmapGroupNode[]; setNeeded: (needed: boolean) => void } | null
   // 화면의 등락률이 전일 종가 대비인지. 아니면 그룹 우클릭 창에 하루 흐름 선을 쓰지 않는다(MarketGraph와 같은 뜻).
   isDailyBasis: boolean
   // 지수를 받거나 다시 받는 중(그룹 등락률 미리보기가 기다린다).

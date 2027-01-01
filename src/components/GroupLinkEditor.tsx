@@ -5,13 +5,13 @@ import { DndContext, DragOverlay, PointerSensor, pointerWithin, useDraggable, us
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { useMapPopupPlace } from '@/hooks/useMapPopupPlace'
 import { CloseIcon, LinkIcon, UnlinkIcon } from '@/components/icons/AppIcons'
-import { SECTOR_TAG_COLORS } from '@/utils/sectorTags'
+import { GROUP_TAG_COLORS } from '@/utils/groupTags'
 
 // 지도 링크 편집(2026-12-23 사용자 결정) — 설정창 그룹 탭의 링크 편집 버튼으로 열고, 다섯 색과 "없음" 줄에 지금 붙은 그룹을 모두 보여 준다.
 // 그룹을 끌어서 색 줄에 놓으면 그 색으로 옮긴다(2026-12-24 사용자 결정). 키보드로도 옮길 수 있게, 그룹을 고른 뒤 색(링크 아이콘 + 이름)을 누르는 방식도 그대로 된다. 바꾸는 즉시 저장되고 팝업은 열린 채로 뒤 지도가 자리를 바꾼다.
 // 업종 우클릭 팝업 아래의 옛 링크 줄은 이 팝업으로 옮기며 뺐다.
 
-export interface SectorLinkGroup {
+export interface LinkGroup {
   id: number
   name: string
 }
@@ -21,7 +21,7 @@ const CHIP_CLASS = 'inline-flex h-6 items-center rounded-full border-[1.5px] px-
 const CHIP_PICKED_CLASS = 'border-ui-white bg-ui-popup-field font-bold'
 
 // 끌 수 있는 그룹 칸. 끄는 동안 제자리의 칸은 흐리게 남는다.
-function GroupChip({ group, isSelected, onSelect }: { group: SectorLinkGroup; isSelected: boolean; onSelect: () => void }) {
+function GroupChip({ group, isSelected, onSelect }: { group: LinkGroup; isSelected: boolean; onSelect: () => void }) {
   const { listeners, setNodeRef, isDragging } = useDraggable({ id: group.id })
   return (
     <button ref={setNodeRef} {...listeners} type="button" aria-pressed={isSelected} onClick={onSelect} className={`${CHIP_CLASS} cursor-grab touch-none ${isDragging ? 'opacity-35' : ''} ${isSelected ? CHIP_PICKED_CLASS : 'border-transparent bg-ui-white/[.07] hover:bg-ui-white/[.12]'}`}>
@@ -36,9 +36,9 @@ function ColorRow({ tag, canDrop, children }: { tag: number | null; canDrop: boo
   return <div ref={setNodeRef} className={`flex items-start gap-2 border-b border-ui-white/[.08] px-0.5 py-1.5 ${isOver && canDrop ? 'bg-ui-white/10' : ''}`}>{children}</div>
 }
 
-export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, onToggleIcon, onClose, triggerRef }: {
+export default function GroupLinkEditor({ groups, tagOf, onSetTag, showIcon, onToggleIcon, onClose, triggerRef }: {
   // 지도 첫 화면의 대분류(시가총액 큰 순).
-  groups: readonly SectorLinkGroup[]
+  groups: readonly LinkGroup[]
   tagOf: (id: number) => number | null
   onSetTag: (id: number, tag: number | null) => void
   // 그룹명 앞 링크 아이콘 켜기·끄기(2026-12-23 사용자 결정, 다른 지도 표시 설정처럼 저장한다).
@@ -97,7 +97,7 @@ export default function SectorLinkEditor({ groups, tagOf, onSetTag, showIcon, on
   }
   const selectedTag = selected === null ? undefined : tagOf(selected)
   const rows: { tag: number | null; name: string; color: string | null }[] = [
-    ...SECTOR_TAG_COLORS.map(({ name, color }, tag) => ({ tag, name, color })),
+    ...GROUP_TAG_COLORS.map(({ name, color }, tag) => ({ tag, name, color })),
     { tag: null, name: '없음', color: null },
   ]
 

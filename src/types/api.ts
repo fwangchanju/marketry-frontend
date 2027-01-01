@@ -86,7 +86,7 @@ const HeatmapItemSchema = z.object({
 })
 export type HeatmapItem = z.infer<typeof HeatmapItemSchema>
 
-export interface HeatmapSectorNode {
+export interface HeatmapGroupNode {
   sectorId: number
   stableKey?: string | null
   // 일본·미국 MARKETRY 업종의 옛 번호(새 자리로 옮기기 전 번호). 브라우저에 저장된 옛 제외 목록을 옮길 때만 쓴다.
@@ -94,18 +94,18 @@ export interface HeatmapSectorNode {
   sectorName: string
   totalMarketValue: number
   isExcluded: boolean
-  children: HeatmapSectorNode[]
+  children: HeatmapGroupNode[]
   items: HeatmapItem[]
 }
 
-const HeatmapSectorNodeSchema: z.ZodType<HeatmapSectorNode> = z.lazy(() =>
+const HeatmapGroupNodeSchema: z.ZodType<HeatmapGroupNode> = z.lazy(() =>
   z.object({
     sectorId: z.number(),
     stableKey: z.string().uuid().nullish(),
     sectorName: z.string(),
     totalMarketValue: z.number(),
     isExcluded: z.boolean(),
-    children: z.array(HeatmapSectorNodeSchema),
+    children: z.array(HeatmapGroupNodeSchema),
     items: z.array(HeatmapItemSchema),
   }),
 )
@@ -115,7 +115,7 @@ const HeatmapSectorNodeSchema: z.ZodType<HeatmapSectorNode> = z.lazy(() =>
 // 참고). market이 ALL_STOCK처럼 마켓 여럿을 합친 조회면 단일 지수값이 없어 null.
 export const HeatmapResponseSchema = z.object({
   snapshotTime: z.string().nullable(),
-  items: z.array(HeatmapSectorNodeSchema),
+  items: z.array(HeatmapGroupNodeSchema),
   marketOverview: MarketOverviewItemSchema.nullable(),
   // 선택한 분류의 갱신 시각: MARKETRY는 올린 업종 정보·종목 배정 수정, 거래소는 종목 정보 동기화.
   taxonomyUpdatedAt: z.string().nullish(),
@@ -125,12 +125,12 @@ export const HeatmapResponseSchema = z.object({
 })
 export type HeatmapResponse = z.infer<typeof HeatmapResponseSchema>
 
-export interface MonthCloseSector {
+export interface MonthCloseGroup {
   sectorId: number
   stableKey?: string | null
   sectorName: string
   isExcluded: boolean
-  children: MonthCloseSector[]
+  children: MonthCloseGroup[]
   stocks: {
     stockCode: string
     stockName: string
@@ -140,13 +140,13 @@ export interface MonthCloseSector {
   }[]
 }
 
-const MonthCloseSectorSchema: z.ZodType<MonthCloseSector> = z.lazy(() =>
+const MonthCloseGroupSchema: z.ZodType<MonthCloseGroup> = z.lazy(() =>
   z.object({
     sectorId: z.number(),
     stableKey: z.string().uuid().nullish(),
     sectorName: z.string(),
     isExcluded: z.boolean(),
-    children: z.array(MonthCloseSectorSchema),
+    children: z.array(MonthCloseGroupSchema),
     stocks: z.array(z.object({
       stockCode: z.string(),
       stockName: z.string(),
@@ -159,7 +159,7 @@ const MonthCloseSectorSchema: z.ZodType<MonthCloseSector> = z.lazy(() =>
 
 export const MonthClosesSchema = z.object({
   days: z.array(z.object({ date: z.string(), snapshotTime: z.string() })),
-  sectors: z.array(MonthCloseSectorSchema),
+  sectors: z.array(MonthCloseGroupSchema),
 })
 export type MonthCloses = z.infer<typeof MonthClosesSchema>
 
@@ -183,8 +183,8 @@ export const HeatmapScaleResponseSchema = z.object({
   thresholds: z.array(HeatmapScaleThresholdSchema),
 })
 
-// /api/mine/* 응답의 필드명은 sector* 이다. /api/map 응답도 같은 sectorId/sectorName을 쓰지만, 두 응답은 별개 계약이다.
-export const SectorItemSchema = z.object({
+// /api/mine/* 응답의 필드명은 sector* 이다(그룹). /api/map 응답도 같은 sectorId/sectorName을 쓰지만, 두 응답은 별개 계약이다.
+export const GroupItemSchema = z.object({
   id: z.number(),
   name: z.string(),
   parentId: z.number().nullable(),
@@ -192,10 +192,10 @@ export const SectorItemSchema = z.object({
   // 업종 제외 여부 — 일본·미국 내 기준 화면만 쓴다(한국은 지도 응답의 값을 쓴다).
   excluded: z.boolean().optional(),
 })
-export type SectorItem = z.infer<typeof SectorItemSchema>
+export type GroupItem = z.infer<typeof GroupItemSchema>
 
 // GET /mine/stock-sectors 응답 (백엔드 StockSectorListItem)
-export const StockSectorListItemSchema = z.object({
+export const StockGroupListItemSchema = z.object({
   stockCode: z.string(),
   market: MarketSchema,
   stockName: z.string(),
@@ -209,7 +209,7 @@ export const StockSectorListItemSchema = z.object({
   sectorName: z.string().nullable(),
   sectorId: z.number().nullable(),
 })
-export type StockSectorListItem = z.infer<typeof StockSectorListItemSchema>
+export type StockGroupListItem = z.infer<typeof StockGroupListItemSchema>
 
 // GET /map/stock-catalog 응답 (백엔드 StockCatalogItem) — 로그인 없이 읽는 종목 공통 정보. 회원별 분류·별칭은 없다.
 export const StockCatalogItemSchema = z.object({
@@ -235,16 +235,16 @@ export const BulkAssignResponseSchema = z.object({
 
 // delete-preview API의 blockingStocks 항목 (백엔드 StockSectorItem — 위 StockSectorListItem과는
 // 다른 타입이라 market/totalMarketValue/parentSectorName이 없음)
-export const StockSectorItemSchema = z.object({
+export const StockGroupItemSchema = z.object({
   stockCode: z.string(),
   stockName: z.string(),
   sectorName: z.string(),
 })
 
-export const SectorDeletePreviewSchema = z.object({
+export const GroupDeletePreviewSchema = z.object({
   sectorName: z.string(),
   deletable: z.boolean(),
-  blockingStocks: z.array(StockSectorItemSchema),
+  blockingStocks: z.array(StockGroupItemSchema),
   deletableSectors: z.array(z.string()),
   // 지우면 분류에서 빠질 종목 수(비활성·화면에 없는 종목 포함). 예전 서버 응답에는 없다.
   moveStockCount: z.number().default(0),
@@ -252,7 +252,7 @@ export const SectorDeletePreviewSchema = z.object({
   blockReason: z.enum(['PROTECTED', 'HAS_SUB_SECTORS']).nullish().transform(value => value ?? null),
   subSectorNames: z.array(z.string()).default([]),
 })
-export type SectorDeletePreview = z.infer<typeof SectorDeletePreviewSchema>
+export type GroupDeletePreview = z.infer<typeof GroupDeletePreviewSchema>
 
 // ─── Auth ──────────────────────────────────────────────────────────────────
 

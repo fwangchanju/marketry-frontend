@@ -19,7 +19,7 @@ import { useMarketQuotes, useMarketSnapshotTimes } from '@/markets/useMarketQuot
 import { useSnapshotMarketSummary, type SnapshotFixedDay } from '@/markets/useSnapshotMarketSummary'
 import { useSnapshotTierRange } from '@/markets/useSnapshotTierRange'
 import type { MapReplay } from '@/hooks/useMapReplay'
-import type { HeatmapSectorNode } from '@/types/api'
+import type { HeatmapGroupNode } from '@/types/api'
 import { isClosedOn } from '@/utils/compareClosed'
 import type { CompareCell } from '@/utils/compareRows'
 import { usaCompareDay, type UsaLead } from '@/utils/compareUsaDay'
@@ -29,8 +29,8 @@ import { MARKET_MAP_SNAPSHOT_PLACEHOLDER_ISO, toSnapshotDateLabel } from '@/util
 import { resolveHeatmapColor } from '@/utils/heatmapColorScale'
 import { isMarketValueExcluded, type MarketValueExclusions } from '@/utils/marketValueTier'
 import type { SnapshotMarket } from '@/utils/markets'
-import { collectItems, computeSectorAverage } from '@/utils/sectorAverage'
-import { collectAtDepth } from '@/utils/sectorDepth'
+import { collectItems, computeGroupAverage } from '@/utils/groupAverage'
+import { collectAtDepth } from '@/utils/groupDepth'
 import { previousMonthKey } from '@/utils/snapshotPick'
 
 const NO_CELLS: CompareCell[] = []
@@ -38,14 +38,14 @@ const NO_CELLS: CompareCell[] = []
 // 한 국가의 대분류 등락률과 하루 흐름. 시가총액 범위·평균 방식은 그 국가의 GRAPH와 같은 값을 쓴다.
 function useCompareCells({ id, tree, excludedTiers, useSimpleAverage, replay }: {
   id: MarketId
-  tree: HeatmapSectorNode[]
+  tree: HeatmapGroupNode[]
   excludedTiers: MarketValueExclusions
   useSimpleAverage: boolean
   replay: MapReplay | null
 }) {
   const { data, isLoading, isError, refetch } = useDayFlow(id, replay?.times ?? null, replay !== null)
   const cells = useMemo(() => collectAtDepth(tree, 1, excludedTiers).flatMap(({ node }): CompareCell[] => {
-    const average = computeSectorAverage(node, excludedTiers)
+    const average = computeGroupAverage(node, excludedTiers)
     const value = useSimpleAverage ? average.simpleAvg : average.weightedAvg
     if (value === null) return []
     const stocks = collectItems(node).filter(item => !isMarketValueExcluded(item, excludedTiers))

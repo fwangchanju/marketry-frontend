@@ -8,7 +8,7 @@ import { TOOLBAR_ICON_BUTTON_CLASS, TOOLBAR_ICON_CLASS, TOOLBAR_ICON_IDLE_CLASS,
 import { SearchIcon } from '@/components/icons/AppIcons'
 import StockSearchList, { STOCK_SEARCH_LIST_WIDTH_CLASS } from '@/components/StockSearchList'
 import { STOCK_SEARCH_QUERY_MAX_LENGTH, useStockSearch, type StockSearchRow } from '@/hooks/useStockSearch'
-import type { HeatmapSectorNode } from '@/types/api'
+import type { HeatmapGroupNode } from '@/types/api'
 import { MOBILE_POPUP_BACKDROP_CLASS, MOBILE_POPUP_Z_CLASS, mobilePopupTopBelowHeader } from '@/utils/mobilePopupScale'
 
 // PC 툴바의 돋보기 — 배지 바탕 없이 상단 영역 아이콘과 같은 규격이다(2026-12-19). 공유 이미지에는 담지 않는다.
@@ -47,7 +47,7 @@ const NO_HIDDEN_REASONS: ReadonlyMap<string, string> = new Map()
 // MAP·CHART 종목 검색 창(2026-12-16 사용자 결정) — PC MAP은 지도 한가운데(2027-01-01 사용자 결정), MOBILE은 글자판에 가리지 않게 상단 줄 바로 아래에 뜬다.
 // 고른 뒤의 일(MAP은 그 종목으로 확대, CHART는 그 종목 차트로 이동)은 화면이 정한다. MAP에서 시가총액 범위 등으로 지금 지도에 없는 종목은 흐리게 이유와 함께 보이고 고를 수 없다.
 export default function MapStockSearch({ nodes, hiddenReasons = NO_HIDDEN_REASONS, isMobile, centered = false, onSelect, onClose, triggerRef }: {
-  nodes: readonly HeatmapSectorNode[]
+  nodes: readonly HeatmapGroupNode[]
   // 지금 지도에 없는 종목의 이유(종목 코드별). MAP만 넘긴다.
   hiddenReasons?: ReadonlyMap<string, string>
   isMobile: boolean

@@ -9,14 +9,14 @@ const SHOW_ALL_LIMIT = EDGE_COUNT * 2
 // 지수 참조 막대는 개수에 세지 않고 값 순서 자리에 그대로 둔다. 줄인 구간 안에 들어가는 지수는 "외 N개" 칸 바로 뒤에 둔다.
 export function buildRankChart(entries: RankColumnItem[]): RankColumnsChart {
   const sorted = [...entries].sort((a, b) => b.value - a.value)
-  const sectors = sorted.filter(item => !item.isReference)
+  const groups = sorted.filter(item => !item.isReference)
   let rankedItems = sorted
 
-  if (sectors.length > SHOW_ALL_LIMIT) {
-    const top = sectors.slice(0, EDGE_COUNT)
-    const bottom = sectors.slice(-EDGE_COUNT)
-    const hiddenCount = sectors.length - top.length - bottom.length
-    const ellipsis: RankColumnItem = { key: 'hidden-sectors', sectorName: `외 ${hiddenCount}개`, value: 0, hiddenCount }
+  if (groups.length > SHOW_ALL_LIMIT) {
+    const top = groups.slice(0, EDGE_COUNT)
+    const bottom = groups.slice(-EDGE_COUNT)
+    const hiddenCount = groups.length - top.length - bottom.length
+    const ellipsis: RankColumnItem = { key: 'hidden-groups', sectorName: `외 ${hiddenCount}개`, value: 0, hiddenCount }
     const visible = sorted.filter(item => item.isReference || top.includes(item) || bottom.includes(item))
     const splitAt = visible.indexOf(top[top.length - 1]) + 1
     rankedItems = [...visible.slice(0, splitAt), ellipsis, ...visible.slice(splitAt)]

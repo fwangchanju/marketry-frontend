@@ -1,6 +1,6 @@
 // 로컬 mock 서버(MSW)용 가짜 데이터. 실제 화면 확인용이라 값 자체의 정확성은 중요하지 않음.
 
-import type { HeatmapSectorNode, HeatmapItem } from '@/types/api'
+import type { HeatmapGroupNode, HeatmapItem } from '@/types/api'
 
 const now = () => new Date().toISOString().slice(0, 19)
 
@@ -43,7 +43,7 @@ export const marketValueTiers = [
   { id: 4, label: 'Top 2', thresholdValue: 500_000_000_000_000, isExcludedByDefault: false },
 ]
 
-// 섹터 7~18처럼 종목 상세가 중요하지 않은 자리에 대표 종목 하나만 채울 때 쓴다.
+// 그룹 7~18처럼 종목 상세가 중요하지 않은 자리에 대표 종목 하나만 채울 때 쓴다.
 function soloItem(
   stockCode: string,
   stockName: string,
@@ -66,7 +66,7 @@ function soloItem(
   ]
 }
 
-export const heatmapData: HeatmapSectorNode[] = [
+export const heatmapData: HeatmapGroupNode[] = [
   {
     sectorId: 1,
     sectorName: '반도체',
@@ -130,8 +130,8 @@ export const heatmapData: HeatmapSectorNode[] = [
     children: [],
   },
   // GRAPH 페이지가 화면을 꽉 채운 모습을 확인하기 위한 추가 대분류 — 실제 WICS 대분류 개수(15개 안팎)에
-  // 맞춰 늘렸다. 대표 종목 하나씩만 채운다 — computeSectorAverage(결정 1)가 items로 평균을
-  // 계산하므로, items가 비면 평균이 null이 되어 섹터 그래프에서 사라진다.
+  // 맞춰 늘렸다. 대표 종목 하나씩만 채운다 — computeGroupAverage(결정 1)가 items로 평균을
+  // 계산하므로, items가 비면 평균이 null이 되어 그룹 그래프에서 사라진다.
   { sectorId: 7, sectorName: '자동차', totalMarketValue: 40_000_000_000_000, isExcluded: false, items: soloItem('900007', '자동차대표주', 40_000_000_000_000, '대형주', 0.85), children: [] },
   { sectorId: 8, sectorName: '철강', totalMarketValue: 18_000_000_000_000, isExcluded: false, items: soloItem('900008', '철강대표주', 18_000_000_000_000, '중형주', -0.65), children: [] },
   { sectorId: 9, sectorName: '제약', totalMarketValue: 22_000_000_000_000, isExcluded: false, items: soloItem('900009', '제약대표주', 22_000_000_000_000, '중형주', 2.1), children: [] },
@@ -146,15 +146,15 @@ export const heatmapData: HeatmapSectorNode[] = [
   { sectorId: 18, sectorName: '미디어/엔터', totalMarketValue: 7_000_000_000_000, isExcluded: false, items: soloItem('900018', '미디어대표주', 7_000_000_000_000, '중형주', -0.85), children: [] },
 ]
 
-// /api/map 목업(isCustom=false) 전용 — 실제 기본 모드는 어드민이 구성한 섹터를 아예 안 쓰고
-// stock_info 섹터 그대로 1뎁스로 묶어서, 노드 sectorId가 전부 0(NO_SECTOR_ID)으로 내려온다.
+// /api/map 목업(isCustom=false) 전용 — 실제 기본 모드는 어드민이 구성한 그룹을 아예 안 쓰고
+// stock_info 업종 그대로 1뎁스로 묶어서, 노드 sectorId가 전부 0(NO_GROUP_ID)으로 내려온다.
 // heatmapData를 그대로 쓰면 대·중·소분류 트리와 구분이 안 돼서, 결정 5의 "now/before를 sectorName으로
 // 짝짓는다" 로직이 기본 모드에서 sectorId로 잘못 짝지어도 목업에서는 안 드러난다.
-function toDefaultModeNode(node: HeatmapSectorNode): HeatmapSectorNode {
+function toDefaultModeNode(node: HeatmapGroupNode): HeatmapGroupNode {
   return { ...node, sectorId: 0, children: node.children.map(toDefaultModeNode) }
 }
 
-export function toDefaultModeTree(nodes: HeatmapSectorNode[]): HeatmapSectorNode[] {
+export function toDefaultModeTree(nodes: HeatmapGroupNode[]): HeatmapGroupNode[] {
   return nodes.map(toDefaultModeNode)
 }
 
@@ -167,7 +167,7 @@ function shiftItemChangeRate(item: HeatmapItem): HeatmapItem {
   return { ...item, changeRate: item.changeRate - MOCK_BEFORE_CHANGE_RATE_DELTA }
 }
 
-function shiftNodeChangeRates(node: HeatmapSectorNode): HeatmapSectorNode {
+function shiftNodeChangeRates(node: HeatmapGroupNode): HeatmapGroupNode {
   return {
     ...node,
     items: node.items.map(shiftItemChangeRate),
@@ -175,7 +175,7 @@ function shiftNodeChangeRates(node: HeatmapSectorNode): HeatmapSectorNode {
   }
 }
 
-export function shiftHeatmapChangeRates(nodes: HeatmapSectorNode[]): HeatmapSectorNode[] {
+export function shiftHeatmapChangeRates(nodes: HeatmapGroupNode[]): HeatmapGroupNode[] {
   return nodes.map(shiftNodeChangeRates)
 }
 
@@ -183,7 +183,7 @@ export const MOCK_BEFORE_INDEX_CHANGE_RATE_DELTA = 0.2
 
 
 // ── 내 기준 그룹·종목 배정(가입/로그인 전환 이후 /api/mine/*) ───────────
-export const mineSectors = [
+export const mineGroups = [
   { id: 1, name: '반도체', parentId: null, depth: 0 },
   { id: 2, name: '2차전지', parentId: null, depth: 0 },
   { id: 3, name: '인터넷/플랫폼', parentId: null, depth: 0 },
@@ -192,7 +192,7 @@ export const mineSectors = [
   { id: 6, name: '양극재', parentId: 2, depth: 1 },
 ]
 
-export const mineStockSectors: {
+export const mineStockGroups: {
   stockCode: string
   market: 'KOSPI' | 'KOSDAQ'
   stockName: string

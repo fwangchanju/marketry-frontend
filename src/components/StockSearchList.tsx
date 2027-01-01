@@ -52,7 +52,7 @@ export default function StockSearchList({ results, activeIndex, onActivate, onSe
             >
               <Columns rowPx={rowPx} name={row.name} nameClassName={selectable ? '' : 'opacity-50'}>
                 {selectable
-                  ? levels.map((label, level) => <span key={label} className="min-w-0 flex-1 truncate text-xs text-ui-text">{row.sectorPath[level] ?? ''}</span>)
+                  ? levels.map((label, level) => <span key={label} className="min-w-0 flex-1 truncate text-xs text-ui-text">{row.groupPath[level] ?? ''}</span>)
                   : <span className="min-w-0 flex-1 truncate text-xs text-ui-muted">{hiddenReason}</span>}
               </Columns>
             </button>

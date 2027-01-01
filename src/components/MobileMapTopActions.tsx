@@ -14,7 +14,7 @@ import PopupHeader, { PopupListDot } from '@/components/PopupHeader'
 import { popupBadgeClass } from '@/components/popupBadgeStyle'
 import { POPUP_ROW_IDLE_CLASS } from '@/components/popupHeaderStyle'
 import { useTouchSlideSelect } from '@/hooks/useTouchSlideSelect'
-import { MOBILE_BALANCED_BOX_SIZE_RATIO, normalizeMobileBoxSizeRatio } from '@/utils/sectorLayoutWeights'
+import { MOBILE_BALANCED_BOX_SIZE_RATIO, normalizeMobileBoxSizeRatio } from '@/utils/groupLayoutWeights'
 
 // MOBILE 지도 상단 줄 오른쪽 아이콘 하나 — 누르면 설정 판(SETTINGS)이 열리고, 그 안에 로그인·박스 크기·사용 방법을 둔다.
 // 2026-12-06 사용자 결정: 예전 두 아이콘(박스 크기·사용 방법)을 합치고, 폰에 없던 로그인을 넣는다. 로그인은 방식이 셋이라 판에서 로그인 창을 띄운다.

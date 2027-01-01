@@ -6,7 +6,7 @@ import { DEPTH_LABELS } from '@/components/settings/settingLabels'
 import { ToggleSwitch } from '@/components/settings/ToggleSwitch'
 import { BlockedClickHint } from '@/components/settings/CursorHintBubble'
 import { SingleValueSlider } from '@/components/settings/SettingsSliders'
-import { averageModeLabel } from '@/utils/sectorAverage'
+import { averageModeLabel } from '@/utils/groupAverage'
 
 // 그래프 페이지 "업종 분류 단계" — 막대 하나가 대분류인지 중분류인지 소분류인지 고른다. 맵 설정의 업종 분류 깊이와 같은 계단 모양이지만 켬/끔 스위치가 없고, 고른 단계 하나만 켜진다.
 // 분류 자체에 하위 단계가 없으면(거래소 분류 KRX·NXT) 대분류만 고를 수 있다. 저장된 값은 건드리지 않고 화면에서만 막는다.

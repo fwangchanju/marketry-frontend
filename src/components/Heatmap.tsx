@@ -1,22 +1,22 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { useDismissMapPopup } from '@/hooks/useDismissMapPopup'
-import { useHeatmapLayout, type DisplayGroup, type LaidOutSector } from '@/hooks/useHeatmapLayout'
-import SectorBox from './SectorBox'
+import { useHeatmapLayout, type DisplayGroup, type LaidOutGroup } from '@/hooks/useHeatmapLayout'
+import GroupFrame from './GroupFrame'
 import HeatmapZoom from './HeatmapZoom'
 import type { HeatmapFocus } from '@/utils/heatmapFocus'
 import Popup, { type PopupAnchorRect, type PopupContent, type PopupState, type PopupTitleRate } from './Popup'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
-import { SECTOR_TAG_COLORS, changedSectorTag, sectorLinkColor } from '@/utils/sectorTags'
+import { GROUP_TAG_COLORS, changedGroupTag, groupLinkColor } from '@/utils/groupTags'
 import type { CurrencyUnit } from '@/utils/currencyUnit'
 
 interface Props {
   groups: DisplayGroup[]
-  selfSectorName: string | null
+  selfGroupName: string | null
   // depth는 지금 드릴다운 깊이(path.length) — 줌 방향(들어가는지/나가는지) 판단과, 뎁스별 진입 지점을
   // 기억해뒀다가 나갈 때 그대로 되감기 위한 키로 쓴다.
   depth: number
-  onSelectSector: (sectorName: string) => void
+  onSelectGroup: (sectorName: string) => void
   // 있으면 종목 우클릭 팝업에 차트 아이콘이 나온다. 넘기지 않으면(캡처·밀기 미리보기) 아이콘이 없다.
   onOpenStockChart?: (stock: { code: string; name: string }) => void
   // 종목 박스를 한 번 누르면 바로 차트를 연다(PC MAP, 2027-01-01 사용자 결정). MOBILE은 팝업의 차트 아이콘으로만 연다.
@@ -38,9 +38,9 @@ interface Props {
   colorScale: ColorScaleConfig
   // 하위 StockBox까지 그대로 관통해서 전달 — 종목명/등락률 표시 여부를 가르는 넓이 비중(%) 기준.
   labelMinAreaPercent: number
-  // 하위 SectorBox/StockBox까지 그대로 관통해서 전달 — 등락률(%) 표시 소수점 자릿수.
+  // 하위 GroupFrame/StockBox까지 그대로 관통해서 전달 — 등락률(%) 표시 소수점 자릿수.
   decimalPlaces: number
-  topPickSectorKeys: Set<string>
+  topPickGroupKeys: Set<string>
   strongIndustryColor: string
   // 0이 아닌 뎁스가 오면 그 뎁스로 진입할 때 썼던 위치로 줄어드는 애니메이션을 재생한다.
   zoomOutRequestDepth: number | null
@@ -51,17 +51,17 @@ interface Props {
   // 실제 MOBILE 화면에서만 종목 팝업을 툴바 줄 팝업과 같은 배율로 키운다. PC·캡처·스와이프 미리보기는 기본값(false).
   mobilePopupEnlarged?: boolean
   // 지도 첫 화면 대분류의 링크(업종 번호 → 링크 번호). 같은 링크끼리 옆에 모은다. 링크는 툴바의 링크 팝업에서 바꾼다(2026-12-23).
-  sectorTags?: ReadonlyMap<number, number>
+  groupTags?: ReadonlyMap<number, number>
   // 링크 팝업이 열려 있는 동안만 true — 이때 바뀐 링크만 이동·테두리로 보여 준다.
   animateTagChange?: boolean
   // 그룹명 앞에 링크 색 아이콘을 그린다(링크 팝업의 스위치, 지도 첫 화면 대분류만).
-  showSectorLinkIcon?: boolean
+  showGroupLinkIcon?: boolean
   // MAP 그룹 보기 — 종목 대신 맨 안쪽 그룹을 한 칸씩 그린다. 배치는 종목 지도와 같다.
   groupView?: boolean
   // 넘기면 지도 자체 확대(휠·두 손가락)를 켠다. 값이 바뀌면(시장·경로 이동) 처음 크기로 돌아간다.
   zoomKey?: string
   // 그룹·종목 우클릭 창을 화면이 직접 그린다(PC MAP의 하루 흐름 창). null을 돌려주면 기본 팝업을 띄운다.
-  renderPopup?: (popup: PopupState, onClose: () => void, onEnterSector: (sectorName: string, anchorRect: PopupAnchorRect) => void) => ReactNode
+  renderPopup?: (popup: PopupState, onClose: () => void, onEnterGroup: (sectorName: string, anchorRect: PopupAnchorRect) => void) => ReactNode
   // 기본 우클릭 팝업의 이름 옆에 등락률을 적는다(PC MAP).
   popupTitleRate?: PopupTitleRate
   // 종목 검색에서 고른 종목 — 지도 자체 확대가 켜진 지도에서만 그 종목을 가운데로 확대한다.
@@ -77,7 +77,7 @@ interface RelativeRect {
 }
 
 interface GhostOverlay {
-  sectors: LaidOutSector[]
+  groups: LaidOutGroup[]
   depth: number
   direction: 'in' | 'out'
   style: React.CSSProperties
@@ -116,9 +116,9 @@ function toShrinkTransform(rect: RelativeRect, containerRect: DOMRect): string {
 
 export default function Heatmap({
   groups,
-  selfSectorName,
+  selfGroupName,
   depth,
-  onSelectSector,
+  onSelectGroup,
   onOpenStockChart,
   opensChartOnClick = false,
   heightClassName = 'h-[70vh]',
@@ -132,16 +132,16 @@ export default function Heatmap({
   colorScale,
   labelMinAreaPercent,
   decimalPlaces,
-  topPickSectorKeys,
+  topPickGroupKeys,
   strongIndustryColor,
   zoomOutRequestDepth,
   onZoomOutComplete,
   currencyUnit = '원',
   captureRowMetric,
   mobilePopupEnlarged = false,
-  sectorTags,
+  groupTags,
   animateTagChange = false,
-  showSectorLinkIcon = false,
+  showGroupLinkIcon = false,
   groupView = false,
   zoomKey,
   focus,
@@ -154,24 +154,24 @@ export default function Heatmap({
   // 실제(현재) 콘텐츠 wrapper에 거는 transform/opacity — 줌인일 때만 쓴다(작게 시작해서 꽉 차게 커짐).
   const [zoomStyle, setZoomStyle] = useState<React.CSSProperties | undefined>(undefined)
   const [ghost, setGhost] = useState<GhostOverlay | null>(null)
-  // 사라지는 옛 화면을 실제 콘텐츠 위/아래에 겹쳐 그리는 고스트 — 형제 섹터들이 순간 사라지지 않고
+  // 사라지는 옛 화면을 실제 콘텐츠 위/아래에 겹쳐 그리는 고스트 — 형제 그룹들이 순간 사라지지 않고
   // 서서히 페이드아웃(줌인)/줄어들며 사라지도록(줌아웃) 보여준다.
   // 주변을 어둡게 덮는 막 — zIndex 0은 실제 콘텐츠 아래(진입: 커지는 박스는 덮지 않고 고스트만 어둡게),
   // 5는 실제 콘텐츠 위·복귀 고스트(10) 아래(복귀: 위쪽 화면이 덮여 있다가 걷힌다).
   const [dim, setDim] = useState<{ zIndex: number; style: React.CSSProperties } | null>(null)
   // 좌클릭으로 줌인이 시작될 때 헤더 hover 테두리가 잠깐 반짝이지 않게 끈다 — onHeaderPressStart
-  // (헤더 pointerdown, 왼쪽 버튼만)로 눌리는 즉시 켜고, handleSelectSector(click, 줌인 시작)에서도
+  // (헤더 pointerdown, 왼쪽 버튼만)로 눌리는 즉시 켜고, handleSelectGroup(click, 줌인 시작)에서도
   // 다시 켠다(중복이지만 무해). 줌 애니메이션이 끝나고 사용자가 다시 마우스를 움직이면(아래
   // onPointerMove) 꺼진다. CSS :active는 버튼을 구분 못 해서
   // 우클릭(팝업) 프레스 중에도 같이 켜지므로, 이 "누르는 순간"은 JS로 처리한다.
-  const [suppressSectorHoverBorder, setSuppressSectorHoverBorder] = useState(false)
+  const [suppressGroupHoverBorder, setSuppressGroupHoverBorder] = useState(false)
   const entryRectsRef = useRef<Map<number, RelativeRect>>(new Map())
-  // 섹터 진입(클릭) 시점에 스크린샷으로 찍은 "그 박스가 화면에서 차지하던 위치" — 뎁스별로 기억해뒀다가
+  // 그룹 진입(클릭) 시점에 스크린샷으로 찍은 "그 박스가 화면에서 차지하던 위치" — 뎁스별로 기억해뒀다가
   // 다시 나갈 때 정확히 그 자리로 줄어드는 반대 애니메이션에 재사용한다.
   // 클릭~실제 path 반영(재렌더) 사이에 잠깐 들고 있는 값들 — 클릭 시점엔 아직 depth/groups가 안 바뀌어
   // 있어서, 새 depth로 렌더된 뒤(useLayoutEffect)에야 확정해서 쓴다.
   const pendingEnterRectRef = useRef<RelativeRect | null>(null)
-  const outgoingSnapshotRef = useRef<{ sectors: LaidOutSector[]; depth: number } | null>(null)
+  const outgoingSnapshotRef = useRef<{ groups: LaidOutGroup[]; depth: number } | null>(null)
   const prevDepthRef = useRef(depth)
 
   useEffect(() => {
@@ -193,19 +193,19 @@ export default function Heatmap({
   }, [])
 
   // 시가총액 차이를 거듭제곱으로 압축하는 비율을 레이아웃 계산에 전달한다.
-  const sectors = useHeatmapLayout(groups, selfSectorName, size.width, size.height, boxSizeMarketCapRatio, stretch, tile, depth === 0 ? sectorTags : undefined)
+  const laidOutGroups = useHeatmapLayout(groups, selfGroupName, size.width, size.height, boxSizeMarketCapRatio, stretch, tile, depth === 0 ? groupTags : undefined)
 
   // 링크 팝업에서 링크를 바꾸면 대분류들이 옛 자리에서 새 자리로 미끄러지고, 모인 자리를 링크 색 테두리로 잠깐 보여 준다.
   // 바뀐 링크는 받은 값을 앞 값과 비교해 찾는다(그리는 중에 상태를 맞추는 방식). 모드·나라를 바꿔 링크가 달라진 것은 편집이 아니라서 보여 주지 않는다. 자리는 그린 뒤마다 적어 두고, 링크가 바뀐 그림에서만 옛 자리부터 움직인다.
   const contentRef = useRef<HTMLDivElement>(null)
   const lastPositionsRef = useRef<Map<string, { left: number; top: number }>>(new Map())
   const animatedTagMoveRef = useRef(0)
-  const [seenSectorTags, setSeenSectorTags] = useState(sectorTags)
+  const [seenGroupTags, setSeenGroupTags] = useState(groupTags)
   const [tagMove, setTagMove] = useState(0)
   const [flashTag, setFlashTag] = useState<number | null>(null)
-  if (seenSectorTags !== sectorTags) {
-    setSeenSectorTags(sectorTags)
-    const changed = depth === 0 && animateTagChange ? changedSectorTag(seenSectorTags, sectorTags) : undefined
+  if (seenGroupTags !== groupTags) {
+    setSeenGroupTags(groupTags)
+    const changed = depth === 0 && animateTagChange ? changedGroupTag(seenGroupTags, groupTags) : undefined
     if (changed !== undefined) {
       setFlashTag(changed)
       setTagMove(count => count + 1)
@@ -213,30 +213,30 @@ export default function Heatmap({
       setFlashTag(null)
     }
   }
-  const topBoxes = useCallback(() => [...(contentRef.current?.children ?? [])].filter((el): el is HTMLElement => el instanceof HTMLElement && el.dataset.sectorId !== undefined), [])
+  const topBoxes = useCallback(() => [...(contentRef.current?.children ?? [])].filter((el): el is HTMLElement => el instanceof HTMLElement && el.dataset.groupId !== undefined), [])
   useLayoutEffect(() => {
     const boxes = topBoxes()
     const from = lastPositionsRef.current
-    lastPositionsRef.current = new Map(boxes.map(el => [el.dataset.sectorId!, { left: el.offsetLeft, top: el.offsetTop }]))
+    lastPositionsRef.current = new Map(boxes.map(el => [el.dataset.groupId!, { left: el.offsetLeft, top: el.offsetTop }]))
     if (animatedTagMoveRef.current === tagMove) return
     animatedTagMoveRef.current = tagMove
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     for (const el of boxes) {
-      const old = from.get(el.dataset.sectorId!)
+      const old = from.get(el.dataset.groupId!)
       if (!old || (old.left === el.offsetLeft && old.top === el.offsetTop)) continue
       el.animate([{ transform: `translate(${old.left - el.offsetLeft}px, ${old.top - el.offsetTop}px)` }, { transform: 'none' }], { duration: TAG_MOVE_DURATION, easing: ZOOM_EASE })
     }
-  }, [sectors, tagMove, topBoxes])
+  }, [laidOutGroups, tagMove, topBoxes])
   const flashRect = useMemo(() => {
     if (flashTag === null || depth !== 0) return null
-    const members = sectors.filter(sector => sectorTags?.get(sector.sectorId) === flashTag)
+    const members = laidOutGroups.filter(group => groupTags?.get(group.sectorId) === flashTag)
     if (members.length < 2) return null
-    const left = Math.min(...members.map(sector => sector.x))
-    const top = Math.min(...members.map(sector => sector.y))
-    return { left, top, width: Math.max(...members.map(sector => sector.x + sector.width)) - left, height: Math.max(...members.map(sector => sector.y + sector.height)) - top }
-  }, [flashTag, depth, sectors, sectorTags])
+    const left = Math.min(...members.map(group => group.x))
+    const top = Math.min(...members.map(group => group.y))
+    return { left, top, width: Math.max(...members.map(group => group.x + group.width)) - left, height: Math.max(...members.map(group => group.y + group.height)) - top }
+  }, [flashTag, depth, laidOutGroups, groupTags])
 
-  // 팝업을 마우스 좌표가 아니라 우클릭한 박스(섹터 전체 박스, 혹은 종목 박스)의 화면상 위치에 붙인다.
+  // 팝업을 마우스 좌표가 아니라 우클릭한 박스(그룹 전체 박스, 혹은 종목 박스)의 화면상 위치에 붙인다.
   // 여기서는 그 박스의 뷰포트 기준 rect만 그대로 popup 상태에 실어두고, 그 rect의 어느 가장자리에
   // 어느 쪽으로 붙일지(오른쪽/왼쪽, 위/아래 뒤집기)는 실제 팝업 크기를 알아야 정확히 판단할 수 있어서
   // Popup 쪽에서 렌더 후 측정해서 계산한다(Popup.tsx 참고).
@@ -252,7 +252,7 @@ export default function Heatmap({
     })
   }
 
-  // 팝업이 떠 있는 대상(섹터/종목)의 식별 키 — 그 박스에만 초록 하이라이트를 붙이는 데 쓴다.
+  // 팝업이 떠 있는 대상(그룹/종목)의 식별 키 — 그 박스에만 초록 하이라이트를 붙이는 데 쓴다.
   // popup 상태 자체가 곧 하이라이트 대상의 단일 출처라 별도 state 없이 파생시킨다.
   const highlightedKey = popup?.targetKey ?? null
 
@@ -265,19 +265,19 @@ export default function Heatmap({
     window.addEventListener('resize', closePopup)
     return () => window.removeEventListener('resize', closePopup)
   }, [closesOnMove, closePopup])
-  // 섹터 클릭 시점의 박스 위치를 잡아두고 실제 이동을 요청한다. 새 뎁스로 리렌더된 뒤
+  // 그룹 클릭 시점의 박스 위치를 잡아두고 실제 이동을 요청한다. 새 뎁스로 리렌더된 뒤
   // 아래 useLayoutEffect가 그 자리에서 새 화면을 확대한다.
-  const handleSelectSector = (sectorName: string, rect: DOMRect) => {
-    setSuppressSectorHoverBorder(true)
+  const handleSelectGroup = (sectorName: string, rect: DOMRect) => {
+    setSuppressGroupHoverBorder(true)
     const containerRect = containerRef.current?.getBoundingClientRect()
     if (containerRect && containerRect.width > 0 && containerRect.height > 0) {
       pendingEnterRectRef.current = toRelativeRect(rect, containerRect)
     }
-    outgoingSnapshotRef.current = { sectors, depth }
-    onSelectSector(sectorName)
+    outgoingSnapshotRef.current = { groups: laidOutGroups, depth }
+    onSelectGroup(sectorName)
   }
   // 우클릭 창의 그룹 지도 아이콘도 박스를 누른 것과 같은 자리에서 확대해 들어간다.
-  const enterFromPopup = (sectorName: string, { left, top, right, bottom }: PopupAnchorRect) => handleSelectSector(sectorName, new DOMRect(left, top, right - left, bottom - top))
+  const enterFromPopup = (sectorName: string, { left, top, right, bottom }: PopupAnchorRect) => handleSelectGroup(sectorName, new DOMRect(left, top, right - left, bottom - top))
   const customPopup = popup ? renderPopup?.(popup, closePopup, enterFromPopup) ?? null : null
 
   useLayoutEffect(() => {
@@ -285,7 +285,7 @@ export default function Heatmap({
 
     if (depth > prevDepthRef.current) {
       // 줌인: 이번 뎁스 진입에 쓰인 rect를 건너뛴 구간 전부에 저장해두고(나중에 되감기용 — "전체" 화면에서는
-      // 세부 섹터를 바로 클릭해서 여러 뎁스를 한 번에 건너뛸 수 있다), 방금 새로 그려진(꽉 찬 크기)
+      // 세부 그룹을 바로 클릭해서 여러 뎁스를 한 번에 건너뛸 수 있다), 방금 새로 그려진(꽉 찬 크기)
       // 실제 콘텐츠를 그 rect 자리/크기로 순간 이동시켰다가 다음 프레임에 원래 크기로 트랜지션한다 —
       // FLIP(First-Last-Invert-Play) 기법. 이전 화면을 복제하지 않고 새 화면만 선택 카드 자리에서
       // 전체 크기로 확장한다.
@@ -304,7 +304,7 @@ export default function Heatmap({
         // 새 화면의 선택 위치 확대와 이후 단계 전환·복귀 애니메이션은 유지한다.
         const skipEntryGhost = prevDepthRef.current === 0 && depth > 0
         setGhost(snapshot && !skipEntryGhost ? {
-          sectors: snapshot.sectors,
+          groups: snapshot.groups,
           depth: snapshot.depth,
           direction: 'in',
           style: { opacity: 1, transform: 'none', transformOrigin: ghostOrigin, transition: 'none' },
@@ -352,7 +352,7 @@ export default function Heatmap({
       if (rect && containerRect && snapshot) {
         setZoomStyle({ opacity: 0, transition: 'none' })
         setGhost({
-          sectors: snapshot.sectors,
+          groups: snapshot.groups,
           depth: snapshot.depth,
           direction: 'out',
           style: { transform: 'none', opacity: 1, transition: 'none' },
@@ -384,7 +384,7 @@ export default function Heatmap({
   // breadcrumb 클릭 전에 현재 하위 화면을 스냅샷으로 기억해 복귀 애니메이션에 쓴다.
   useEffect(() => {
     if (zoomOutRequestDepth == null) return
-    outgoingSnapshotRef.current = { sectors, depth }
+    outgoingSnapshotRef.current = { groups: laidOutGroups, depth }
     onZoomOutComplete(zoomOutRequestDepth)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zoomOutRequestDepth])
@@ -418,11 +418,11 @@ export default function Heatmap({
           ? 'true'
           : 'false'
       }
-      className={`relative isolate w-full overflow-hidden bg-ui-background ${heightClassName} ${suppressSectorHoverBorder ? 'heatmap-suppress-sector-border' : ''}`}
+      className={`relative isolate w-full overflow-hidden bg-ui-background ${heightClassName} ${suppressGroupHoverBorder ? 'heatmap-suppress-group-border' : ''}`}
       onPointerMove={() => {
-        if (suppressSectorHoverBorder && !ghost) setSuppressSectorHoverBorder(false)
+        if (suppressGroupHoverBorder && !ghost) setSuppressGroupHoverBorder(false)
       }}
-      onPointerLeave={() => setSuppressSectorHoverBorder(false)}
+      onPointerLeave={() => setSuppressGroupHoverBorder(false)}
       onWheel={event => {
         // 창은 지도 밖(body)에 그려지지만 React 이벤트는 여기까지 올라온다. 창 안의 목록을 굴리는 것은 뺀다.
         if (closesOnMove && event.currentTarget.contains(event.target as Node)) closePopup()
@@ -440,12 +440,12 @@ export default function Heatmap({
             ...ghost.style,
           }}
         >
-          {ghost.sectors.map(sector => (
-            <SectorBox
-              key={sector.sectorName}
-              sector={sector}
+          {ghost.groups.map(group => (
+            <GroupFrame
+              key={group.sectorName}
+              group={group}
               depthOffset={ghost.depth}
-              onSelectSector={noop}
+              onSelectGroup={noop}
               onOpenPopup={noop}
               onHeaderPressStart={noop}
               highlightedKey={null}
@@ -458,7 +458,7 @@ export default function Heatmap({
               labelMinAreaPercent={labelMinAreaPercent}
               decimalPlaces={decimalPlaces}
               currencyUnit={currencyUnit}
-              topPickSectorKeys={topPickSectorKeys}
+              topPickGroupKeys={topPickGroupKeys}
               strongIndustryColor={strongIndustryColor}
               captureRowMetric={undefined}
               groupView={groupView}
@@ -469,15 +469,15 @@ export default function Heatmap({
       {dim && <div className="pointer-events-none absolute inset-0 bg-ui-background" style={{ zIndex: dim.zIndex, willChange: 'opacity', ...dim.style }} />}
       {wrapZoom(
       <div ref={contentRef} className="absolute inset-0" style={{ transformOrigin: '0 0', willChange: zoomKey === undefined ? 'transform, opacity' : undefined, ...zoomStyle }}>
-        {sectors.map(sector => (
-          <SectorBox
-            key={sector.sectorName}
-            sector={sector}
+        {laidOutGroups.map(group => (
+          <GroupFrame
+            key={group.sectorName}
+            group={group}
             depthOffset={depth}
             // MOBILE 종목 지도는 그룹 이름 띠를 한 번 눌러도 들어가지 않는다 — 그룹 팝업의 › 아이콘으로만 들어간다(2026-12-09 사용자 결정). 그룹 보기에서는 GROUP처럼 한 번 눌러 들어간다.
-            onSelectSector={mobilePopupEnlarged && !groupView ? noop : handleSelectSector}
+            onSelectGroup={mobilePopupEnlarged && !groupView ? noop : handleSelectGroup}
             onOpenPopup={handleOpenPopup}
-            onHeaderPressStart={() => setSuppressSectorHoverBorder(true)}
+            onHeaderPressStart={() => setSuppressGroupHoverBorder(true)}
             highlightedKey={highlightedKey}
             ancestorPath=""
             marketValueDepthRange={marketValueDepthRange}
@@ -488,22 +488,22 @@ export default function Heatmap({
             labelMinAreaPercent={labelMinAreaPercent}
             decimalPlaces={decimalPlaces}
             currencyUnit={currencyUnit}
-            topPickSectorKeys={topPickSectorKeys}
+            topPickGroupKeys={topPickGroupKeys}
             strongIndustryColor={strongIndustryColor}
             captureRowMetric={depth === 0 ? captureRowMetric : undefined}
             groupView={groupView}
-            linkColor={depth === 0 && showSectorLinkIcon ? sectorLinkColor(sectorTags, sector.sectorId) : undefined}
+            linkColor={depth === 0 && showGroupLinkIcon ? groupLinkColor(groupTags, group.sectorId) : undefined}
           />
         ))}
         {flashRect && flashTag !== null && (
-          <div aria-hidden="true" className="map-tag-flash pointer-events-none absolute z-40 box-border border-[3px]" style={{ ...flashRect, borderColor: SECTOR_TAG_COLORS[flashTag].color }} onAnimationEnd={() => setFlashTag(null)} />
+          <div aria-hidden="true" className="map-tag-flash pointer-events-none absolute z-40 box-border border-[3px]" style={{ ...flashRect, borderColor: GROUP_TAG_COLORS[flashTag].color }} onAnimationEnd={() => setFlashTag(null)} />
         )}
       </div>,
       )}
       {/* MOBILE은 종목 박스 한 번 클릭으로 차트를 열지 않고, 우클릭·길게 누르기 팝업의 차트 아이콘으로만 연다.
           PC는 한 번 클릭으로도 열고 우클릭 팝업에도 아이콘을 둔다. */}
       {customPopup}
-      <Popup popup={customPopup ? null : popup} onOpenChart={onOpenStockChart} onEnterSector={enterFromPopup} onClose={closePopup} mobileEnlarged={mobilePopupEnlarged} titleRate={popupTitleRate} />
+      <Popup popup={customPopup ? null : popup} onOpenChart={onOpenStockChart} onEnterGroup={enterFromPopup} onClose={closePopup} mobileEnlarged={mobilePopupEnlarged} titleRate={popupTitleRate} />
     </div>
   )
 }

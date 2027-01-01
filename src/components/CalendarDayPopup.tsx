@@ -14,7 +14,7 @@ import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { koreaRegularHours } from '@/utils/koreaLateOpen'
 import type { GroupRate } from '@/utils/leadingGroups'
 import type { SnapshotMarket } from '@/utils/markets'
-import { averageModeLabel } from '@/utils/sectorAverage'
+import { averageModeLabel } from '@/utils/groupAverage'
 import { koreaReplayTimes, regularSessionTimes, snapshotReplaySlotCount, snapshotReplayTimes } from '@/utils/replayTimes'
 
 const GAP = 2

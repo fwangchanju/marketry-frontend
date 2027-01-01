@@ -11,21 +11,21 @@ import SelectionHintBubble from '@/components/SelectionHintBubble'
 import type { SheetSlots } from '@/components/SheetScreen'
 import { FilterResetButton, SheetHead, SheetHeadCell, SheetSelectAllCell, SheetSelectCell, SheetTable } from '@/components/SheetTable'
 import Spinner from '@/components/Spinner'
-import { BulkAssignButton, StockSectorCell } from '@/components/StockSectorCells'
-import { buildSectorOptions, resolveSectorChain, type SectorOption } from '@/utils/sectorOptions'
+import { BulkAssignButton, StockGroupCell } from '@/components/StockGroupCells'
+import { buildGroupOptions, resolveGroupChain, type GroupOption } from '@/utils/groupOptions'
 import StockSortHeader from '@/components/StockSortHeader'
 import StockTableColGroup from '@/components/StockTableColGroup'
 import { useReportCountLabel } from '@/hooks/useReportCountLabel'
 import { useRowRangeSelection } from '@/hooks/useRowRangeSelection'
 import { useStockColumnFilters, type StockFilterKey } from '@/hooks/useStockColumnFilters'
 import { useStockColumnWidths } from '@/hooks/useStockColumnWidths'
-import type { SectorItem } from '@/types/api'
+import type { GroupItem } from '@/types/api'
 import { appAlert } from '@/utils/appDialogBus'
 import { toSnapshotDateLabel, toSnapshotTimeOnlyLabel } from '@/utils/format'
 import { compareKoreanText } from '@/utils/koreanSort'
-import { SUSPENDED_STOCK_HINT, isProtectedSectorName, isSuspendedSectorName, placeProtectedSectorsLast } from '@/utils/protectedSector'
-import { buildSectorParentHints } from '@/utils/sectorFilterHints'
-import { sectorNamesByDepth, sortByMarketValue, type SectorStats } from '@/utils/sectorOrder'
+import { SUSPENDED_STOCK_HINT, isProtectedGroupName, isSuspendedGroupName, placeProtectedGroupsLast } from '@/utils/protectedGroup'
+import { buildGroupParentHints } from '@/utils/groupFilterHints'
+import { groupNamesByDepth, sortByMarketValue, type GroupStats } from '@/utils/groupOrder'
 import { readSettingStorage, writeSettingStorage } from '@/utils/settingsStorageGate'
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
 import { withAdrLabel } from '@/utils/adrLabel'
@@ -71,8 +71,8 @@ export interface StockColumn {
 
 // 분류를 고치는 동작. 저장하는 곳만 시장마다 다르다.
 export interface StockTableEditor {
-  sectors: readonly SectorItem[]
-  sectorStats: SectorStats
+  groups: readonly GroupItem[]
+  groupStats: GroupStats
   // sectorId가 null이면 분류에서 뺀다(대분류 "(없음)").
   assign: (code: string, sectorId: number | null) => Promise<void>
   assignMany: (codes: string[], sectorId: number | null) => Promise<{ failed: readonly string[] }>
@@ -93,23 +93,23 @@ const HISTORY_LIMIT = 9
 const NONE_LABEL = '(없음)'
 // 대분류 "(없음)"의 자리표시 번호. 실제 업종 번호는 양수라 겹치지 않는다. 고르면 null(분류에서 빼기)로 바꿔 보낸다.
 const NONE_ROOT_ID = -1
-const toSectorId = (id: number): number | null => (id === NONE_ROOT_ID ? null : id)
+const toGroupId = (id: number): number | null => (id === NONE_ROOT_ID ? null : id)
 // parentId 아래 목록 맨 위에 "(없음)"을 붙인다. 중·소분류의 "(없음)"은 위 업종 번호를 그대로 쓴다(그 업종에 담기).
-const withNoneOption = (options: SectorOption[], parentId: number | null): SectorOption[] =>
+const withNoneOption = (options: GroupOption[], parentId: number | null): GroupOption[] =>
   [{ id: parentId ?? NONE_ROOT_ID, parentId: options[0]?.parentId ?? parentId, name: NONE_LABEL, label: NONE_LABEL }, ...options]
 const NO_EXCLUDED: ReadonlySet<string> = new Set()
 const LEVELS = [
-  { key: 'parentSector', header: '대분류' },
-  { key: 'midSector', header: '중분류' },
-  { key: 'subSector', header: '소분류' },
+  { key: 'parentGroup', header: '대분류' },
+  { key: 'midGroup', header: '중분류' },
+  { key: 'subGroup', header: '소분류' },
 ] as const
 const ORDER_STORAGE = 'marketry:sector-filter-order'
-const isClassificationFilter = (key: StockFilterKey) => key === 'parentSector' || key === 'midSector' || key === 'subSector'
+const isClassificationFilter = (key: StockFilterKey) => key === 'parentGroup' || key === 'midGroup' || key === 'subGroup'
 const ALIGN_CLASS = { center: 'text-center', left: 'truncate text-left !pl-2', right: 'text-right !pr-3' } as const
 const identity = (widths: StockColumnWidths) => widths
 
 // 모든 시장·모드의 STOCK 표. editor가 null이면 읽기 전용이라 체크·편집이 잠긴다.
-export default function StockTable({ rows, columns, editor, slots, arrangeWidths = identity, marketValueTime, rootProtected = isProtectedSectorName, extras }: {
+export default function StockTable({ rows, columns, editor, slots, arrangeWidths = identity, marketValueTime, rootProtected = isProtectedGroupName, extras }: {
   rows: readonly StockRow[]
   columns: readonly StockColumn[]
   editor: StockTableEditor | null
@@ -139,10 +139,10 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
     setOrderMode(value)
   }, [])
   const orderControl = { value: orderMode, onChange: changeOrderMode }
-  const sectors = editor?.sectors
-  const sectorStats = editor?.sectorStats
-  const sectorOptions = useMemo(() => buildSectorOptions(sectors ?? []), [sectors])
-  const sectorById = useMemo(() => new Map(sectorOptions.map(option => [option.id, option])), [sectorOptions])
+  const groups = editor?.groups
+  const groupStats = editor?.groupStats
+  const groupOptions = useMemo(() => buildGroupOptions(groups ?? []), [groups])
+  const groupById = useMemo(() => new Map(groupOptions.map(option => [option.id, option])), [groupOptions])
 
   // 검색 — 이름·코드·둘째 이름·분류명을 대소문자·공백 무시와 초성으로 찾는다.
   const trimmed = query.trim()
@@ -206,7 +206,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
 
   // 분류 필터의 시가총액 순 보기.
   const filterOrder = useMemo(() => {
-    const keys: StockFilterKey[] = ['parentSector', 'midSector', 'subSector']
+    const keys: StockFilterKey[] = ['parentGroup', 'midGroup', 'subGroup']
     const totals = new Map(keys.map(key => [key, new Map<string, number>()]))
     for (const row of rows) for (const key of keys) {
       const name = filterValueOf(row, key)
@@ -214,12 +214,12 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
     }
     const order = new Map<StockFilterKey, readonly string[]>([...totals].map(([key, byName]) => [key, [...byName].sort(([nameA, a], [nameB, b]) => b - a || compareKoreanText(nameA, nameB)).map(([name]) => name)]))
     // 업종 트리를 알면 상위 업종 순서를 따라 펼친다.
-    if (sectors && sectorStats) sectorNamesByDepth([...sectors], sectorStats).forEach((names, level) => order.set(LEVELS[level].key, names))
+    if (groups && groupStats) groupNamesByDepth([...groups], groupStats).forEach((names, level) => order.set(LEVELS[level].key, names))
     return order
-  }, [rows, filterValueOf, sectors, sectorStats])
-  const parentHints = useMemo(() => buildSectorParentHints(sectors
-    ? sectorOptions.map(option => { const chain = resolveSectorChain(sectorById, option.id); return [chain.rootName, chain.midName, chain.leafName].filter((name): name is string => name !== null) })
-    : rows.map(row => row.path.filter(name => name !== '-'))), [sectors, sectorOptions, sectorById, rows])
+  }, [rows, filterValueOf, groups, groupStats])
+  const parentHints = useMemo(() => buildGroupParentHints(groups
+    ? groupOptions.map(option => { const chain = resolveGroupChain(groupById, option.id); return [chain.rootName, chain.midName, chain.leafName].filter((name): name is string => name !== null) })
+    : rows.map(row => row.path.filter(name => name !== '-'))), [groups, groupOptions, groupById, rows])
   const filterButton = (key: StockFilterKey, label: string, order?: readonly string[], isProtected?: (value: string) => boolean) => (
     <ColumnFilterButton
       label={label}
@@ -230,7 +230,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
       onSelectAll={() => filters.selectAll(key)}
       onSelectNone={values => filters.selectNone(key, values)}
       selectOnlyOnSearch={isClassificationFilter(key)}
-      hintOf={key === 'midSector' || key === 'subSector' ? value => parentHints[key].get(value) : undefined}
+      hintOf={key === 'midGroup' || key === 'subGroup' ? value => parentHints[key].get(value) : undefined}
       optionOrder={order ?? filterOrder.get(key)}
       orderMode={isClassificationFilter(key) ? orderControl : undefined}
     />
@@ -248,10 +248,10 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
   // 엑셀로 바꾼 많은 종목도 한 번에 되돌리게, 같은 그룹으로 갈 종목끼리 모아 보낸다.
   const restoreEntries = async (entries: readonly { code: string; sectorId: number | null }[]) => {
     if (!editor) return false
-    const codesBySector = new Map<number | null, string[]>()
-    for (const entry of entries) codesBySector.set(entry.sectorId, [...(codesBySector.get(entry.sectorId) ?? []), entry.code])
+    const codesByGroup = new Map<number | null, string[]>()
+    for (const entry of entries) codesByGroup.set(entry.sectorId, [...(codesByGroup.get(entry.sectorId) ?? []), entry.code])
     try {
-      for (const [sectorId, codes] of codesBySector) await editor.assignMany(codes, sectorId)
+      for (const [sectorId, codes] of codesByGroup) await editor.assignMany(codes, sectorId)
       return true
     } catch {
       return false
@@ -290,22 +290,22 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
-  const sectorLabel = (id: number | null) => (id === null ? NONE_LABEL : sectorById.get(id)?.name ?? '(알 수 없음)')
+  const groupLabel = (id: number | null) => (id === null ? NONE_LABEL : groupById.get(id)?.name ?? '(알 수 없음)')
   const describe = (action: StockHistoryAction) => action.entries.length === 1
-    ? `${rows.find(row => row.code === action.entries[0].code)?.name ?? action.entries[0].code}\n[${sectorLabel(action.entries[0].before)}] → [${action.afterLabel}]`
+    ? `${rows.find(row => row.code === action.entries[0].code)?.name ?? action.entries[0].code}\n[${groupLabel(action.entries[0].before)}] → [${action.afterLabel}]`
     : `${action.entries.length}개 종목\n→ [${action.afterLabel}]`
   // 분류가 없던 종목은 null로 남겨, 되돌리면 다시 (없음)이 되게 한다.
   const beforeOf = (row: StockRow | undefined) => row?.sectorId ?? null
 
   const assignOne = (row: StockRow, optionId: number) => {
     if (!editor) return
-    const sectorId = toSectorId(optionId)
+    const sectorId = toGroupId(optionId)
     const before = beforeOf(row)
-    const chain = resolveSectorChain(sectorById, sectorId)
+    const chain = resolveGroupChain(groupById, sectorId)
     const names = [chain.rootName, chain.midName ?? '-', chain.leafName ?? '-']
     const leavesFilter = LEVELS.some((level, index) => filters.excluded[level.key]?.has(names[index]))
     void editor.assign(row.code, sectorId).then(() => {
-      if ((before !== null || sectorId !== null) && before !== sectorId) pushHistory({ after: sectorId, afterLabel: sectorLabel(sectorId), entries: [{ code: row.code, before }] })
+      if ((before !== null || sectorId !== null) && before !== sectorId) pushHistory({ after: sectorId, afterLabel: groupLabel(sectorId), entries: [{ code: row.code, before }] })
       if (!leavesFilter || before === sectorId) return
       if (selected.has(row.code)) setPinnedCodes(previous => new Set([...previous, row.code]))
       else {
@@ -319,14 +319,14 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
   }
   const assignSelected = (optionId: number, onDone?: () => void) => {
     if (!editor) return
-    const sectorId = toSectorId(optionId)
+    const sectorId = toGroupId(optionId)
     const codes = [...selected]
     // 필터에서 빠지더라도 표에 남겨 둔다. 분류가 바뀌기 전에 표시해야 필터 갱신 때 선택이 풀리지 않는다.
     setPinnedCodes(previous => new Set([...previous, ...codes]))
     const beforeByCode = new Map(codes.map(code => [code, beforeOf(rows.find(row => row.code === code))]))
     void editor.assignMany(codes, sectorId).then(({ failed }) => {
       onDone?.()
-      const name = sectorId === null ? NONE_LABEL : sectorById.get(sectorId)?.name ?? ''
+      const name = sectorId === null ? NONE_LABEL : groupById.get(sectorId)?.name ?? ''
       const entries = codes.flatMap(code => { const before = beforeByCode.get(code) ?? null; return failed.includes(code) || (before === null && sectorId === null) || before === sectorId ? [] : [{ code, before }] })
       if (entries.length > 0) pushHistory({ after: sectorId, afterLabel: name, entries })
       if (failed.length === 0) void appAlert(`[${name}]\n일괄 적용 완료되었습니다.`, { title: '일괄 변경 완료' })
@@ -335,16 +335,16 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
   }
   // 선택한 종목의 대분류(중분류)가 모두 같으면 그 아래를 바로 일괄 변경한다. 다르면 위 단계를 먼저 일괄 적용한 값을 쓴다.
   const commonChain = useMemo(() => {
-    const chains = rows.filter(row => selected.has(row.code)).map(row => ({ ...resolveSectorChain(sectorById, row.sectorId), sectorId: row.sectorId }))
+    const chains = rows.filter(row => selected.has(row.code)).map(row => ({ ...resolveGroupChain(groupById, row.sectorId), sectorId: row.sectorId }))
     const common = (key: 'rootId' | 'midId' | 'sectorId') => (chains.length > 0 && chains.every(chain => chain[key] === chains[0][key]) ? chains[0][key] : null)
     return { rootId: common('rootId'), midId: common('midId'), leafId: common('sectorId') }
-  }, [rows, selected, sectorById])
+  }, [rows, selected, groupById])
   const parentId = commonChain.rootId ?? bulkParentId
   const midId = commonChain.midId ?? bulkMidId
-  const arrange = (options: SectorOption[]) => (orderMode === 'alpha' || !sectorStats ? options : sortByMarketValue(options, sectorStats))
-  const childrenOf = (id: number | null) => arrange(sectorOptions.filter(option => option.parentId === id)).map(option => ({ ...option, label: option.name }))
+  const arrange = (options: GroupOption[]) => (orderMode === 'alpha' || !groupStats ? options : sortByMarketValue(options, groupStats))
+  const childrenOf = (id: number | null) => arrange(groupOptions.filter(option => option.parentId === id)).map(option => ({ ...option, label: option.name }))
   // 거래 정지 업종은 서버만 종목을 넣으므로 뺀다. 보호 업종은 늘 맨 아래에 둔다.
-  const rootOptions = placeProtectedSectorsLast(childrenOf(null).filter(option => !isSuspendedSectorName(option.name)), option => option.name)
+  const rootOptions = placeProtectedGroupsLast(childrenOf(null).filter(option => !isSuspendedGroupName(option.name)), option => option.name)
 
   const isAllSelected = sorted.length > 0 && sorted.every(row => selected.has(row.code))
   const toggleAll = () => setSelected(previous => {
@@ -375,7 +375,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
   const sortHeader = (key: StockColumnKey, header: string, filter?: ReactNode) => <StockSortHeader label={header} state={sortKey === key ? direction : null} onSort={() => toggleSort(key)} filter={filter} />
   const spacer = (height: number) => height > 0 && <tr><td colSpan={tableColSpan} style={{ height, padding: 0, border: 'none' }} /></tr>
   const bulkButtons = [
-    { label: '대분류', options: withNoneOption(rootOptions, null), current: commonChain.rootId, disabled: false, hint: undefined, onAssign: (id: number) => assignSelected(id, () => { setBulkParentId(toSectorId(id)); setBulkMidId(null) }) },
+    { label: '대분류', options: withNoneOption(rootOptions, null), current: commonChain.rootId, disabled: false, hint: undefined, onAssign: (id: number) => assignSelected(id, () => { setBulkParentId(toGroupId(id)); setBulkMidId(null) }) },
     { label: '중분류', options: parentId === null ? [] : withNoneOption(childrenOf(parentId), parentId), current: commonChain.midId, disabled: parentId === null, hint: '선택한 종목의 대분류가 같아야 합니다.\n다르면 대분류를 먼저 일괄적용해 주세요', onAssign: (id: number) => assignSelected(id, () => setBulkMidId(id === parentId ? null : id)) },
     { label: '소분류', options: midId === null ? [] : withNoneOption(childrenOf(midId), midId), current: commonChain.leafId, disabled: midId === null, hint: '선택한 종목의 중분류가 같아야 합니다.\n다르면 중분류를 먼저 일괄적용해 주세요', onAssign: (id: number) => assignSelected(id) },
   ]
@@ -405,7 +405,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
       {editor && slots.bulk && createPortal(
         <SettingItemBody title="일괄 변경" description={selected.size > 0 ? `선택한 종목 ${selected.size}개의 분류를 한 번에 바꿉니다` : '표에서 종목을 먼저 선택해 주세요'}>
           <div className="grid max-w-full settings-control-inset grid-cols-3 gap-[6px]">
-            {bulkButtons.map(button => <BulkAssignButton key={button.label} count={selected.size} options={button.options} onAssign={button.onAssign} label={button.label} title="일괄 변경" orderMode={orderControl} currentSectorId={button.current} disabled={button.disabled} disabledHint={button.hint} />)}
+            {bulkButtons.map(button => <BulkAssignButton key={button.label} count={selected.size} options={button.options} onAssign={button.onAssign} label={button.label} title="일괄 변경" orderMode={orderControl} currentGroupId={button.current} disabled={button.disabled} disabledHint={button.hint} />)}
           </div>
         </SettingItemBody>,
         slots.bulk,
@@ -424,7 +424,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
                     {sortHeader(column.key, column.header, column.filter ? filterButton(column.filter.key, column.header, column.filter.order, column.filter.isProtected) : undefined)}
                   </SheetHeadCell>
                 ))}
-                {LEVELS.map(level => <SheetHeadCell key={level.key} data-column-key={level.key}>{sortHeader(level.key, level.header, filterButton(level.key, level.header, undefined, level.key === 'parentSector' ? rootProtected : undefined))}</SheetHeadCell>)}
+                {LEVELS.map(level => <SheetHeadCell key={level.key} data-column-key={level.key}>{sortHeader(level.key, level.header, filterButton(level.key, level.header, undefined, level.key === 'parentGroup' ? rootProtected : undefined))}</SheetHeadCell>)}
             </SheetHead>
             <tbody>
               {isPending ? (
@@ -434,7 +434,7 @@ export default function StockTable({ rows, columns, editor, slots, arrangeWidths
                   {spacer(paddingTop)}
                   {virtualRows.map(virtualRow => {
                     const row = sorted[virtualRow.index]
-                    return <StockTableRow key={row.code} row={row} columns={shownColumns} colSpanOf={colSpanOf} isSelected={selected.has(row.code)} rowProps={editor ? rowProps(virtualRow.index) : null} editor={editor} chain={resolveSectorChain(sectorById, row.sectorId)} rootOptions={rootOptions} childrenOf={childrenOf} orderMode={orderControl} onAssign={id => assignOne(row, id)} />
+                    return <StockTableRow key={row.code} row={row} columns={shownColumns} colSpanOf={colSpanOf} isSelected={selected.has(row.code)} rowProps={editor ? rowProps(virtualRow.index) : null} editor={editor} chain={resolveGroupChain(groupById, row.sectorId)} rootOptions={rootOptions} childrenOf={childrenOf} orderMode={orderControl} onAssign={id => assignOne(row, id)} />
                   })}
                   {spacer(paddingBottom)}
                 </>
@@ -456,9 +456,9 @@ function StockTableRow({ row, columns, colSpanOf, isSelected, rowProps, editor, 
   isSelected: boolean
   rowProps: ReturnType<ReturnType<typeof useRowRangeSelection>['rowProps']> | null
   editor: StockTableEditor | null
-  chain: ReturnType<typeof resolveSectorChain>
-  rootOptions: SectorOption[]
-  childrenOf: (id: number | null) => SectorOption[]
+  chain: ReturnType<typeof resolveGroupChain>
+  rootOptions: GroupOption[]
+  childrenOf: (id: number | null) => GroupOption[]
   orderMode: { value: 'alpha' | 'cap'; onChange: (value: 'alpha' | 'cap') => void }
   onAssign: (sectorId: number) => void
 }) {
@@ -475,7 +475,7 @@ function StockTableRow({ row, columns, colSpanOf, isSelected, rowProps, editor, 
   const selectedClass = isRowHovered ? 'bg-[var(--brand)]/35 border-ui-white/20!' : 'bg-[var(--brand)]/20 border-ui-white/20!'
   const plainClass = isSelected ? selectedClass : isActive ? 'bg-[var(--brand)]/10 border-ui-white/20!' : ''
   const editableClass = isSelected ? selectedClass : isActive ? 'bg-[var(--brand)]/20 border-ui-white/20!' : ''
-  const isSuspended = isSuspendedSectorName(chain.rootName)
+  const isSuspended = isSuspendedGroupName(chain.rootName)
   const cellProps = (key: string) => ({
     isHighlighted: hoveredCell === key,
     rowHoverClass: editableClass,
@@ -485,9 +485,9 @@ function StockTableRow({ row, columns, colSpanOf, isSelected, rowProps, editor, 
   })
   const levels = [
     // 체크는 지금 값이 "(없음)"이면 "(없음)"에 붙는다(대분류는 자리표시 번호, 중분류는 대분류 번호, 소분류는 중분류 번호).
-    { key: 'sector1', current: chain.rootId ?? NONE_ROOT_ID, options: withNoneOption(rootOptions, null), context: '대분류 전체 목록', disabled: isSuspended },
-    { key: 'sector2', current: chain.midId ?? chain.rootId, options: chain.rootId === null ? [] : withNoneOption(childrenOf(chain.rootId), chain.rootId), context: `[${chain.rootName}] 하위 목록`, disabled: isSuspended },
-    { key: 'sector3', current: row.sectorId, options: chain.midId === null ? [] : withNoneOption(childrenOf(chain.midId), chain.midId), context: chain.midName ? `[${chain.midName}] 하위 목록` : undefined, disabled: chain.midId === null || isSuspended },
+    { key: 'group1', current: chain.rootId ?? NONE_ROOT_ID, options: withNoneOption(rootOptions, null), context: '대분류 전체 목록', disabled: isSuspended },
+    { key: 'group2', current: chain.midId ?? chain.rootId, options: chain.rootId === null ? [] : withNoneOption(childrenOf(chain.rootId), chain.rootId), context: `[${chain.rootName}] 하위 목록`, disabled: isSuspended },
+    { key: 'group3', current: row.sectorId, options: chain.midId === null ? [] : withNoneOption(childrenOf(chain.midId), chain.midId), context: chain.midName ? `[${chain.midName}] 하위 목록` : undefined, disabled: chain.midId === null || isSuspended },
   ]
   return (
     <tr {...rowProps} className={rowProps ? 'cursor-pointer' : undefined} onMouseEnter={() => setIsRowHovered(true)} onMouseLeave={() => setIsRowHovered(false)}>
@@ -498,7 +498,7 @@ function StockTableRow({ row, columns, colSpanOf, isSelected, rowProps, editor, 
         <td key={column.key} colSpan={colSpanOf(column)} className={`${ALIGN_CLASS[column.align]} ${column.accent && row.accent ? 'text-[var(--brand)]' : 'text-ui-muted'} ${plainClass}`}>{column.text(row)}</td>
       ))}
       {levels.map((level, index) => editor ? (
-        <StockSectorCell key={level.key} value={row.path[index]} currentSectorId={level.current} options={level.options} onAssign={onAssign} {...cellProps(level.key)} rowHoverClass={level.disabled && index === 2 ? plainClass : editableClass} contextLabel={level.context} disabled={level.disabled} disabledHint={isSuspended ? SUSPENDED_STOCK_HINT : '중분류를 먼저 지정해 주세요'} title="개별 변경" orderMode={orderMode} />
+        <StockGroupCell key={level.key} value={row.path[index]} currentGroupId={level.current} options={level.options} onAssign={onAssign} {...cellProps(level.key)} rowHoverClass={level.disabled && index === 2 ? plainClass : editableClass} contextLabel={level.context} disabled={level.disabled} disabledHint={isSuspended ? SUSPENDED_STOCK_HINT : '중분류를 먼저 지정해 주세요'} title="개별 변경" orderMode={orderMode} />
       ) : <td key={level.key} className={`${ALIGN_CLASS.left} text-ui-muted ${plainClass}`}>{row.path[index]}</td>)}
     </tr>
   )

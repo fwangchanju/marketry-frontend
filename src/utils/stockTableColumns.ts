@@ -11,9 +11,9 @@ export type StockColumnKey =
   | 'totalMarketValueKrw'
   | 'sizeTier'
   | 'market'
-  | 'parentSector'
-  | 'midSector'
-  | 'subSector'
+  | 'parentGroup'
+  | 'midGroup'
+  | 'subGroup'
 
 // 맨 왼쪽 체크박스 칸 폭(px).
 export const STOCK_CHECKBOX_COLUMN_PX = 30
@@ -46,11 +46,11 @@ export const STOCK_ROW_PX = 30
 const FLEX_WEIGHTS: Partial<Record<StockColumnKey, number>> = {
   stockName: 130,
   alias: 120,
-  parentSector: 130,
-  midSector: 130,
-  subSector: 130,
+  parentGroup: 130,
+  midGroup: 130,
+  subGroup: 130,
 }
-const KOREAN_COLUMN_ORDER: readonly StockColumnKey[] = ['stockCode', 'stockName', 'alias', 'totalMarketValue', 'sizeTier', 'market', 'parentSector', 'midSector', 'subSector']
+const KOREAN_COLUMN_ORDER: readonly StockColumnKey[] = ['stockCode', 'stockName', 'alias', 'totalMarketValue', 'sizeTier', 'market', 'parentGroup', 'midGroup', 'subGroup']
 
 export type StockColumnWidths = Partial<Record<StockColumnKey, number>>
 
@@ -122,9 +122,9 @@ export const stockColumnWidthsTotal = (widths: StockColumnWidths): number =>
 export function stockColumnWidthsWithoutTiers(korean: StockColumnWidths): StockColumnWidths {
   const group = (korean.sizeTier ?? 0) + (korean.market ?? 0)
   const widths: StockColumnWidths = {
-    parentSector: korean.parentSector,
-    midSector: korean.midSector,
-    subSector: korean.subSector,
+    parentGroup: korean.parentGroup,
+    midGroup: korean.midGroup,
+    subGroup: korean.subGroup,
   }
   if (korean.stockCode !== undefined) widths.stockCode = korean.stockCode
   // 한국가 시가총액을 숨기면(맨 마지막) 일본·미국 시가총액도 같은 칸이라 함께 숨는다.

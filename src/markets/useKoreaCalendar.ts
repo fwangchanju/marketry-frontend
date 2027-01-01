@@ -4,7 +4,7 @@ import { getHeatmap, getMonthCloses } from '@/api/heatmap'
 import { getMarketIndexHistory } from '@/api/marketSummary'
 import { MARKET_DATA_CACHE } from '@/hooks/cacheConfig'
 import { heatmapKeys } from '@/hooks/queryKeys'
-import type { HeatmapSectorNode } from '@/types/api'
+import type { HeatmapGroupNode } from '@/types/api'
 import { useHeatmap, useSnapshotDays } from '@/hooks/useHeatmap'
 import { useMarketSummary } from '@/hooks/useMarketSummary'
 import { useTradingSession } from '@/hooks/useTradingSession'
@@ -13,14 +13,14 @@ import { useKoreaSettings } from '@/markets/useKoreaSettings'
 import { groupRatesByDepth, ratesOnlyTree } from '@/utils/leadingGroups'
 import { monthCloseTrees } from '@/utils/monthCloseTrees'
 import { queued } from '@/utils/requestQueue'
-import { collectItems } from '@/utils/sectorAverage'
-import { countVisibleItems } from '@/utils/sectorAverage'
+import { collectItems } from '@/utils/groupAverage'
+import { countVisibleItems } from '@/utils/groupAverage'
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
 import { getKstDate } from '@/utils/tradingWindow'
 
 const INDEXES = [{ market: 'KOSPI', name: '코스피' }, { market: 'KOSDAQ', name: '코스닥' }] as const
 
-const combineTrees = (results: UseQueryResult<HeatmapSectorNode[]>[]) => ({
+const combineTrees = (results: UseQueryResult<HeatmapGroupNode[]>[]) => ({
   trees: results.map(result => result.data),
   isError: results.some(result => result.isError),
   isSuccess: results.every(result => result.isSuccess),

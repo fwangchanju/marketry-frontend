@@ -12,7 +12,7 @@ export default function MapStockChart({
   market,
   closeChart,
   onGoToRoot,
-  onEnterSector,
+  onEnterGroup,
   renderPath,
   highlightedDepth,
 }: {
@@ -23,7 +23,7 @@ export default function MapStockChart({
   closeChart: (afterClose?: () => void) => void
   // 전체 지도로 이동 / 분류 이름의 지도로 이동 — 페이지마다 줌아웃·분류 진입 방식이 달라 받는다.
   onGoToRoot: () => void
-  onEnterSector: (sectorName: string) => void
+  onEnterGroup: (sectorName: string) => void
   // 경로 줄을 직접 그린다(MOBILE 전용).
   renderPath?: (crumbs: PathCrumb[]) => ReactNode
   // 경로 줄에서 청록 칸을 켜 둘 분류 단계(0 = 대분류).
@@ -32,9 +32,9 @@ export default function MapStockChart({
   return (
     <StockChartView
       marketLabel={marketLabel}
-      sectors={chartStock.sectorPath}
+      groups={chartStock.groupPath}
       onClose={() => closeChart()}
-      onGoToSector={name => closeChart(name === null ? onGoToRoot : () => { onEnterSector(name) })}
+      onGoToGroup={name => closeChart(name === null ? onGoToRoot : () => { onEnterGroup(name) })}
       renderPath={renderPath}
       highlightedDepth={highlightedDepth}
     >

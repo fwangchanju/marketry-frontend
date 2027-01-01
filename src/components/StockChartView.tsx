@@ -5,13 +5,13 @@ interface Props {
   // 지도 경로 줄 맨 앞과 같은 시장 이름(KOREA·USA 등).
   marketLabel: string
   // 종목이 속한 분류(대분류부터) — 지도에서 어느 단계에 있든 전부 보여 준다. 비어 있으면 분류를 못 찾은 것이다.
-  sectors: string[]
+  groups: string[]
   // 차트 본체(우리 일봉 차트).
   children: ReactNode
   // 차트를 닫고 지도로 돌아간다.
   onClose: () => void
   // 차트를 닫고 그 분류(null = 전체)의 지도로 이동한다.
-  onGoToSector: (sectorName: string | null) => void
+  onGoToGroup: (sectorName: string | null) => void
   // 경로 줄을 직접 그린다 — MOBILE은 그룹 지도·그래프와 같은 MOBILE 경로 줄을 쓴다. 없으면 PC 경로 줄.
   renderPath?: (crumbs: PathCrumb[]) => ReactNode
   // 경로 줄에서 청록 칸을 켜 둘 분류 단계(0 = 대분류). 없으면 켜지 않는다.
@@ -20,7 +20,7 @@ interface Props {
 
 // 지도를 그리는 영역 자리에 띄우는 종목 차트 — 위쪽 경로 줄(시장 › 대분류 › 중분류 … 를 지도 경로 줄 모양 그대로 ; 종목명은 아래 차트 첫 줄에 있어 경로 줄에는 쓰지 않는다)과 종목 일봉 차트.
 // 이름을 누르면 차트를 닫고 그 분류의 지도로 이동하고, Esc나 뒤로가기는 지금 보던 지도로 돌아간다.
-export default function StockChartView({ marketLabel, sectors, children, onClose, onGoToSector, renderPath, highlightedDepth }: Props) {
+export default function StockChartView({ marketLabel, groups, children, onClose, onGoToGroup, renderPath, highlightedDepth }: Props) {
   // 차트만 전체화면으로 보는 아이콘은 PC·MOBILE 모두 뺐다(2026-12-09 사용자 결정). 화면 전체 전체화면(PC 오른쪽 위 아이콘)은 그대로다.
   useEffect(() => {
     // 화면 전체 전체화면 중에는 Esc가 전체화면부터 끝내야 하므로 차트를 닫지 않는다.
@@ -29,8 +29,8 @@ export default function StockChartView({ marketLabel, sectors, children, onClose
     return () => document.removeEventListener('keydown', closeOnEscape)
   }, [onClose])
   const crumbs: PathCrumb[] = [
-    { key: 'market', label: marketLabel, onClick: () => onGoToSector(null) },
-    ...sectors.map((name, index) => ({ key: `${name}-${index}`, label: name, onClick: () => onGoToSector(name), highlighted: index === highlightedDepth })),
+    { key: 'market', label: marketLabel, onClick: () => onGoToGroup(null) },
+    ...groups.map((name, index) => ({ key: `${name}-${index}`, label: name, onClick: () => onGoToGroup(name), highlighted: index === highlightedDepth })),
   ]
   return (
     <>

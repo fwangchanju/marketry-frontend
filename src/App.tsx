@@ -32,7 +32,7 @@ const Calendar = lazy(() => loadPage(() => import('./markets/Calendar')))
 const Trend = lazy(() => loadPage(() => import('./markets/Trend')))
 const KoreaSheet = lazy(() => loadPage(() => import('./markets/KoreaSheet')))
 const SnapshotStock = lazy(() => loadPage(() => import('./markets/SnapshotStock')))
-const SnapshotSector = lazy(() => loadPage(() => import('./markets/SnapshotSector')))
+const SnapshotGroup = lazy(() => loadPage(() => import('./markets/SnapshotGroup')))
 const PrivacyPolicyPage = lazy(() => loadPage(() => import('./pages/PrivacyPolicyPage')))
 const TermsPage = lazy(() => loadPage(() => import('./pages/TermsPage')))
 const SourcePage = lazy(() => loadPage(() => import('./pages/SourcePage')))
@@ -235,7 +235,7 @@ export default function App() {
           {/* 일본·미국 화면은 2026-11-16 공개로 바꿨다(사용자 결정). 로그인 여부와 무관하게 누구나 볼 수 있다. */}
           <Route>
             {/* 시장 목록표(markets.ts)에서 만드는 화면들. */}
-            {SNAPSHOT_MARKET_LIST.map(market => <Route key={`sector-${market.id}`} path={snapshotRoute('/group', market.id)} element={<SnapshotSector key={market.id} market={market.id} />} />)}
+            {SNAPSHOT_MARKET_LIST.map(market => <Route key={`group-${market.id}`} path={snapshotRoute('/group', market.id)} element={<SnapshotGroup key={market.id} market={market.id} />} />)}
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={`stock-${market.id}`} path={snapshotRoute('/stock', market.id)} element={<SnapshotStock key={market.id} market={market.id} />} />)}
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={`map-${market.id}`} path={snapshotRoute('/map', market.id)} element={<SnapshotMap key={market.id} market={market.id} />} />)}
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={`graph-${market.id}`} path={snapshotRoute('/graph', market.id)} element={<ResponsiveSnapshotGraph market={market.id} />} />)}

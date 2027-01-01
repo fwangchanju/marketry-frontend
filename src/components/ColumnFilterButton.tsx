@@ -4,9 +4,9 @@ import { BRAND_HOVER_CLASS } from '@/components/toolbarIconButton'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { createPortal } from 'react-dom'
 import { compareKoreanText } from '@/utils/koreanSort'
-import { SEARCH_MAX_LENGTH } from '@/utils/sectorSearch'
+import { SEARCH_MAX_LENGTH } from '@/utils/groupSearch'
 import { DROPDOWN_GAP_PX, DROPDOWN_PANEL_CLASS, DROPDOWN_SNAP_ITEM_CLASS, dropdownListMaxHeight } from '@/components/dropdownStyle'
-import { PROTECTED_SECTOR_TEXT_CLASS, protectedSectorOrder } from '@/utils/protectedSector'
+import { PROTECTED_GROUP_TEXT_CLASS, protectedGroupOrder } from '@/utils/protectedGroup'
 
 // 필터 목록의 한 줄 높이(h-7)와 한 번에 보이는 줄 수. 높이는 이 값의 곱으로 맞춰야 스크롤 끝에서 항목이 잘리지 않는다.
 const FILTER_ROW_PX = 28
@@ -25,7 +25,7 @@ export function FilterIcon({ className }: { className?: string }) {
 }
 
 // "가나다 순 / 시가총액 순" 두 칸 — 대·중·소분류 필터와 일괄 변경 팝업이 같이 쓴다.
-export function SectorOrderToggle({ label, value, onChange, compact = false }: { label: string; value: 'alpha' | 'cap'; onChange: (value: 'alpha' | 'cap') => void; compact?: boolean }) {
+export function GroupOrderToggle({ label, value, onChange, compact = false }: { label: string; value: 'alpha' | 'cap'; onChange: (value: 'alpha' | 'cap') => void; compact?: boolean }) {
   return (
     <div className={compact ? 'flex gap-3' : 'flex w-max gap-1 px-3 pb-2'} role="radiogroup" aria-label={`${label} 보기 순서`}>
       {([['alpha', '가나다 순'], ['cap', '시가총액 순']] as const).map(([option, text]) => (
@@ -88,7 +88,7 @@ export default function ColumnFilterButton({ label, getOptions, optionOrder, lab
     return [...options].sort((a, b) => {
       const aProtected = isProtected?.(a) ?? false
       const bProtected = isProtected?.(b) ?? false
-      if (aProtected && bProtected) return protectedSectorOrder(a) - protectedSectorOrder(b)
+      if (aProtected && bProtected) return protectedGroupOrder(a) - protectedGroupOrder(b)
       if (aProtected !== bProtected) return aProtected ? 1 : -1
       const ia = order.get(a)
       const ib = order.get(b)
@@ -182,7 +182,7 @@ export default function ColumnFilterButton({ label, getOptions, optionOrder, lab
         >
           <div className="flex items-center justify-between px-3 pb-2 text-xs text-ui-muted">
             <span className="shrink-0 rounded bg-[var(--brand-surface)] px-1.5 py-[3px] text-[11px] font-semibold leading-none text-ui-white">{label}</span>
-            {orderMode && <SectorOrderToggle label={label} value={orderMode.value} onChange={orderMode.onChange} compact />}
+            {orderMode && <GroupOrderToggle label={label} value={orderMode.value} onChange={orderMode.onChange} compact />}
           </div>
           {sortedOptions.length >= SEARCH_MIN_OPTIONS && (
             <div className="px-3 pb-2">
@@ -218,7 +218,7 @@ export default function ColumnFilterButton({ label, getOptions, optionOrder, lab
               <li key={value} className={DROPDOWN_SNAP_ITEM_CLASS}>
                 <label data-hint={hintOf?.(value)} className="flex h-7 cursor-pointer items-center gap-2 px-3 hover:bg-[var(--ui-popup-row-hover)]">
                   <input type="checkbox" className="thin-check shrink-0" checked={!excluded.has(value)} onChange={() => toggleOption(value)} />
-                  <span className={`min-w-0 truncate ${isProtected?.(value) ? PROTECTED_SECTOR_TEXT_CLASS : ''}`}>{labelOf(value)}</span>
+                  <span className={`min-w-0 truncate ${isProtected?.(value) ? PROTECTED_GROUP_TEXT_CLASS : ''}`}>{labelOf(value)}</span>
                 </label>
               </li>
             ))}

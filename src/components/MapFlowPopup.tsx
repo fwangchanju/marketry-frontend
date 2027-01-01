@@ -4,14 +4,14 @@ import type { PopupState } from '@/components/Popup'
 import type { PopupSession } from '@/components/PopupParts'
 import type { MarketId } from '@/markets/marketContract'
 import { useDayFlow } from '@/markets/useDayFlow'
-import type { HeatmapItem, HeatmapSectorNode } from '@/types/api'
+import type { HeatmapItem, HeatmapGroupNode } from '@/types/api'
 import { groupFlow } from '@/utils/dayFlow'
 import type { CurrencyUnit } from '@/utils/currencyUnit'
 import type { FlowRange } from '@/utils/flowRange'
 import { toPctSignedGrouped } from '@/utils/format'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { isMarketValueExcluded, type MarketValueExclusions } from '@/utils/marketValueTier'
-import { collectItems, computeSectorAverage, visibleItems } from '@/utils/sectorAverage'
+import { collectItems, computeGroupAverage, visibleItems } from '@/utils/groupAverage'
 
 const GAP = 2
 const MARGIN = 8
@@ -23,7 +23,7 @@ const stockValueOf = (item: HeatmapItem) => item.changeRate
 export default function MapFlowPopup({ popup, node, market, currencyUnit, range, listSession, excludedTiers, useSimpleAverage, decimalPlaces, colorScale, onEnterGroup, onOpenStock, onClose }: {
   popup: PopupState
   // 지도 이름표의 평균을 만든 그룹. 평소에는 필터를 거치지 않은 원본이고, 등락 방향을 켠 동안에는 걸러진 그룹이다. 종목 창이면 null이다.
-  node: HeatmapSectorNode | null
+  node: HeatmapGroupNode | null
   market: MarketId
   currencyUnit: CurrencyUnit
   // 목록만 보이는 세션이면 null이다.
@@ -41,7 +41,7 @@ export default function MapFlowPopup({ popup, node, market, currencyUnit, range,
 }) {
   const dayFlow = useDayFlow(market, range?.times ?? null, range !== null)
   const flow = dayFlow.data?.flow ?? null
-  const { enterSector, chartStock } = popup
+  const { enterGroup, chartStock } = popup
   const stockCode = chartStock?.code
   const series = useMemo(() => {
     if (!flow) return undefined
@@ -60,10 +60,10 @@ export default function MapFlowPopup({ popup, node, market, currencyUnit, range,
     const left = box.left - GAP - maxWidth
     const fitsRight = box.right + GAP + maxWidth <= map.right - MARGIN
     const fitsLeft = left >= map.left + MARGIN
-    const average = node && computeSectorAverage(node, excludedTiers)
+    const average = node && computeGroupAverage(node, excludedTiers)
     return {
       name: popup.title,
-      level: node ? (popup.sectorLevel ?? -1) + 1 : 'stock',
+      level: node ? (popup.groupLevel ?? -1) + 1 : 'stock',
       value: (average ? (useSimpleAverage ? average.simpleAvg : average.weightedAvg) : popup.changeRate) ?? 0,
       items: node ? visibleItems(node, excludedTiers) : [],
       point: { x: range && !fitsRight && fitsLeft ? left : box.right + GAP, y: box.top },
@@ -90,7 +90,7 @@ export default function MapFlowPopup({ popup, node, market, currencyUnit, range,
       date={listSession?.date}
       session={listSession ?? undefined}
       currencyUnit={currencyUnit}
-      onEnterGroup={enterSector === undefined ? undefined : () => onEnterGroup(enterSector, popup.anchorRect)}
+      onEnterGroup={enterGroup === undefined ? undefined : () => onEnterGroup(enterGroup, popup.anchorRect)}
       onOpenChart={chartStock && (() => onOpenStock(chartStock))}
       onOpenStock={item => onOpenStock({ code: item.stockCode, name: item.stockName })}
       onClose={onClose}

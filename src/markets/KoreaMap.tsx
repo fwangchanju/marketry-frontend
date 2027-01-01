@@ -8,8 +8,8 @@ import { useKoreaIndexBars } from '@/markets/useKoreaIndexBars'
 import { mapStretchFor, mapTileMethod } from '@/utils/mapStretch'
 import { marketMenu } from '@/utils/marketMenu'
 import { marketRoute } from '@/utils/marketRoute'
-import { collectItems } from '@/utils/sectorAverage'
-import { NO_SECTOR_TAGS, type SectorTags } from '@/utils/sectorTags'
+import { collectItems } from '@/utils/groupAverage'
+import { NO_GROUP_TAGS, type GroupTags } from '@/utils/groupTags'
 import { useHeatmap } from '@/hooks/useHeatmap'
 import { collectSuspendedNodes } from '@/utils/hiddenStockReason'
 import { usePageSetting } from '@/hooks/usePageSetting'
@@ -23,10 +23,10 @@ export default function KoreaMap() {
   // 지수는 MOBILE의 그룹 등락률 미리보기에만 쓰므로 그때만 받는다. 하루 재생은 PC 화면에서만 연다.
   const isMobile = useIsNarrowScreen() && searchParams.get('capture') !== 'mobile'
   const settings = useKoreaSettings({ allowChangeRateMode: true, allowReplay: !isMobile && searchParams.get('capture') !== 'mobile' })
-  const [sectorTags, setSectorTags] = usePageSetting<SectorTags>(profileSettingKey(settings.settingsProfile, 'heatmap.sectorTags'), NO_SECTOR_TAGS)
+  const [groupTags, setGroupTags] = usePageSetting<GroupTags>(profileSettingKey(settings.settingsProfile, 'heatmap.sectorTags'), NO_GROUP_TAGS)
   // 그룹명 앞 링크 아이콘 — 링크를 고를 때 느낌만 보는 스위치라 계정에 저장하지 않고 이 브라우저에만 둔다(하루·기간처럼, 처음은 끔). 네 나라·모드가 같이 쓴다(2026-12-23 사용자 결정).
-  const [sectorLinkIconEnabled, setSectorLinkIconEnabled] = useLocalPersistedState('map.sectorLinkIconEnabled', false)
-  const { settingsModalProps, market, taxonomy, changeRateChoice, data, isLoading, rootNodes, filteredRootNodes, maxDepth, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, boxSizeMarketCapRatio, onChangeBoxSizeMarketCapRatio, topPickSectorKeys, boxLabelMinAreaPercent, decimalPlaces, excludedMarketValueTiers, stockChange } = settings
+  const [groupLinkIconEnabled, setGroupLinkIconEnabled] = useLocalPersistedState('map.sectorLinkIconEnabled', false)
+  const { settingsModalProps, market, taxonomy, changeRateChoice, data, isLoading, rootNodes, filteredRootNodes, maxDepth, marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, boxSizeMarketCapRatio, onChangeBoxSizeMarketCapRatio, topPickGroupKeys, boxLabelMinAreaPercent, decimalPlaces, excludedMarketValueTiers, stockChange } = settings
   const index = useKoreaIndexBars(settings, isMobile)
   const suspendedStockCount = data?.suspendedStockCount ?? 0
   const [isSuspendedNeeded, setIsSuspendedNeeded] = useState(false)
@@ -41,14 +41,14 @@ export default function KoreaMap() {
         maxDepth: maxDepth ?? null,
         // 정지로 지도에서 뺀 종목도 더해 전체 종목 수와 맞춘다.
         totalStockCount: rootNodes.reduce((sum, node) => sum + collectItems(node).length, 0) + suspendedStockCount,
-        heatmap: { marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch: mapStretchFor(taxonomy), tile: mapTileMethod(), labelMinAreaPercent: boxLabelMinAreaPercent, decimalPlaces, topPickSectorKeys },
+        heatmap: { marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch: mapStretchFor(taxonomy), tile: mapTileMethod(), labelMinAreaPercent: boxLabelMinAreaPercent, decimalPlaces, topPickGroupKeys },
         boxSizeRatio: boxSizeMarketCapRatio,
         setBoxSizeRatio: onChangeBoxSizeMarketCapRatio,
         captureSettleKey: `${data?.snapshotTime}|${changeRateChoice}`,
         stockChange,
-        sectorTags, setSectorTags,
-        sectorLinkIconEnabled, setSectorLinkIconEnabled,
-        sectorLevel: settingsModalProps,
+        groupTags, setGroupTags,
+        groupLinkIconEnabled, setGroupLinkIconEnabled,
+        groupLevel: settingsModalProps,
         topPick: settingsModalProps,
         suspended: { nodes: suspendedNodes, setNeeded: setIsSuspendedNeeded },
         isDailyBasis: settings.changeRateMode === 'daily',

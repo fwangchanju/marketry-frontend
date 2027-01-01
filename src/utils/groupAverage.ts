@@ -1,8 +1,8 @@
-import type { HeatmapSectorNode, HeatmapItem } from '@/types/api'
+import type { HeatmapGroupNode, HeatmapItem } from '@/types/api'
 import { isMarketValueExcluded } from './marketValueTier.ts'
 import { changeDirectionOf } from './changeDirection.ts'
 
-export interface SectorAverage {
+export interface GroupAverage {
   weightedAvg: number | null
   simpleAvg: number | null
 }
@@ -29,7 +29,7 @@ export function collectItems(node: ItemNode): HeatmapItem[] {
 export const averageModeLabel = (useSimpleAverage: boolean) => (useSimpleAverage ? '동일 가중' : '시총 가중')
 
 // 종목 모음의 시총 가중·동일 가중 등락률. 계산할 종목이 없으면 null이다.
-export function averageOfItems(items: readonly HeatmapItem[]): SectorAverage {
+export function averageOfItems(items: readonly HeatmapItem[]): GroupAverage {
   let weightedSum = 0
   let totalValue = 0
   let simpleSum = 0
@@ -45,28 +45,28 @@ export function averageOfItems(items: readonly HeatmapItem[]): SectorAverage {
 }
 
 // 시가총액 구간을 뺀, 화면에 보이는 종목.
-export function visibleItems(node: HeatmapSectorNode, excludedTiers: Set<string>): HeatmapItem[] {
+export function visibleItems(node: HeatmapGroupNode, excludedTiers: Set<string>): HeatmapItem[] {
   return collectItems(node).filter(item => !isMarketValueExcluded(item, excludedTiers))
 }
 
 // 시가총액 범위를 거친 뒤 화면에 남는 종목 수(설정창의 "n/m종목"에 쓴다).
-export function countVisibleItems(nodes: HeatmapSectorNode[], excludedTiers: Set<string>): number {
+export function countVisibleItems(nodes: HeatmapGroupNode[], excludedTiers: Set<string>): number {
   return nodes.reduce((sum, node) => sum + visibleItems(node, excludedTiers).filter(item => item.totalMarketValue > 0).length, 0)
 }
 
-// 섹터(하위 전체 포함)의 등락률 평균 — 백엔드 집계(SectorTierAggregationService.collectItems)와 같은 규칙으로
+// 그룹(하위 전체 포함)의 등락률 평균 — 백엔드 집계(SectorTierAggregationService.collectItems)와 같은 규칙으로
 // 계산한다. 거르는 건 marketValueTier가 excludedTierLabels에 있는
-// 것 하나뿐이다 — 시가총액 0인 종목도 전부 더한다. 지도 헤더·업종 톱픽·섹터
+// 것 하나뿐이다 — 시가총액 0인 종목도 전부 더한다. 지도 헤더·업종 톱픽·그룹
 // 그래프·텔레그램 캡션이 전부 이 값을 봐야 화면 숫자가 일치한다. 반드시 필터 전 원본 노드에 적용해야
 // 한다 — 필터로 거른 뒤의 items/children으로 새로 만든 노드에 적용하면 이 규칙이 깨진다.
-export function computeSectorAverage(
-  node: HeatmapSectorNode,
+export function computeGroupAverage(
+  node: HeatmapGroupNode,
   excludedTierLabels: Set<string>,
-): SectorAverage {
+): GroupAverage {
   return averageOfItems(collectItems(node).filter(item => !isMarketValueExcluded(item, excludedTierLabels)))
 }
 
-export interface SectorSummary {
+export interface GroupSummary {
   weightedAvg: number
   simpleAvg: number | null
   // 업종 시가총액·오른/내린/보합 종목 수 — 등락률 평균과 같은 종목 모음(원본 노드, 시총 구간 제외만 반영)이다.
@@ -81,9 +81,9 @@ export interface SectorSummary {
 }
 
 // MOBILE 그룹 지도와 그래프가 같은 숫자를 보이도록 업종 하나의 값을 한 곳에서 만든다.
-// computeSectorAverage와 같은 규칙이라 반드시 필터 전 원본 노드를 넘긴다. 시총 구간에 해당하는 종목이 하나도 없으면 null이다.
-export function summarizeSector(node: HeatmapSectorNode, excludedTierLabels: Set<string>): SectorSummary | null {
-  const average = computeSectorAverage(node, excludedTierLabels)
+// computeGroupAverage와 같은 규칙이라 반드시 필터 전 원본 노드를 넘긴다. 시총 구간에 해당하는 종목이 하나도 없으면 null이다.
+export function summarizeGroup(node: HeatmapGroupNode, excludedTierLabels: Set<string>): GroupSummary | null {
+  const average = computeGroupAverage(node, excludedTierLabels)
   if (average.weightedAvg === null) return null
   const items = collectItems(node).filter(item => !isMarketValueExcluded(item, excludedTierLabels))
   const advancers = items.filter(item => changeDirectionOf(item.changeRate) === 'up').length

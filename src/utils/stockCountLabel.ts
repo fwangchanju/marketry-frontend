@@ -1,5 +1,5 @@
 import { toCount } from './format.ts'
-import { SUSPENDED_SECTOR_NAME } from './protectedSector.ts'
+import { SUSPENDED_GROUP_NAME } from './protectedGroup.ts'
 import type { MarketId } from '@/markets/marketContract'
 
 // 설정창 상단의 "n/m종목" 양식. 화면·시장과 관계없이 두 값 모두 같은 쉼표 표기를 쓴다.
@@ -15,5 +15,5 @@ const STOCK_COUNT_HINTS: Partial<Record<MarketId, string>> = {
 
 // 한국은 연속 5거래일 이상 거래가 정지돼 지도·평균에서 늘 빠지는 종목 수를 적는다(그룹 제외 목록에 있던 것, 2027-01-01 사용자 결정).
 export function stockCountHintOf(market: MarketId, suspendedStockCount: number | null): string | undefined {
-  return STOCK_COUNT_HINTS[market] ?? (suspendedStockCount ? `${SUSPENDED_SECTOR_NAME} ${toCount(suspendedStockCount)}종목 제외` : undefined)
+  return STOCK_COUNT_HINTS[market] ?? (suspendedStockCount ? `${SUSPENDED_GROUP_NAME} ${toCount(suspendedStockCount)}종목 제외` : undefined)
 }

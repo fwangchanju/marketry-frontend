@@ -5,7 +5,7 @@ import { MarketSessionGroup } from '@/components/ToolbarControls'
 
 import { listOnlySessionOf } from '@/utils/listOnlySession'
 import { usaSessionAt } from '@/utils/usaMarketSession'
-import { collectItems } from '@/utils/sectorAverage'
+import { collectItems } from '@/utils/groupAverage'
 import { snapshotRoute } from '@/utils/markets'
 import type { SnapshotSource } from '@/markets/snapshotSource'
 

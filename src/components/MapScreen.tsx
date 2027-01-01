@@ -9,16 +9,16 @@ import { useCarriedBoxSize } from '@/hooks/useCarriedBoxSize'
 import { useMobileGroupView } from '@/hooks/useMobileGroupView'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { useTransientSetting } from '@/hooks/useTransientSetting'
-import { normalizeMobileBoxSizeRatio } from '@/utils/sectorLayoutWeights'
+import { normalizeMobileBoxSizeRatio } from '@/utils/groupLayoutWeights'
 import MobileGraphBars, { type MobileGraphItem } from '@/components/MobileGraphBars'
 import { MOBILE_PATH_CANVAS_ZOOM, mobilePathBarLeftShift } from '@/utils/mobilePathBar'
 import PathBar, { type PathCrumb } from '@/components/PathBar'
-import { collectItems } from '@/utils/sectorAverage'
+import { collectItems } from '@/utils/groupAverage'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import PcPageShell from '@/components/PcPageShell'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import { SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
-import { SettingsDecimalPlacesSection, SettingsDepthLevelSection, SettingsDepthMetricSection, SettingsDepthRangeSection, SettingsSectorLinkSection, SettingsTopPickSection } from '@/components/settings/SectorSections'
+import { SettingsDecimalPlacesSection, SettingsDepthLevelSection, SettingsDepthMetricSection, SettingsDepthRangeSection, SettingsGroupLinkSection, SettingsTopPickSection } from '@/components/settings/GroupSections'
 import { SettingsColorSection, SettingsStrongIndustryColorSection } from '@/components/settings/CommonSections'
 import { SettingsStockSizeSelector } from '@/components/settings/StockBoxSections'
 import { PAGE_TABS } from '@/components/settings/settingsSections'
@@ -32,8 +32,8 @@ import { MARKET_SESSIONS } from '@/markets/marketSessions'
 import { graphFlowRange } from '@/utils/flowRange'
 import MobileMapHeatmapFrame from '@/components/MobileMapHeatmapFrame'
 import { toDisplayGroup } from '@/utils/mobileMapHeatmap'
-import { sectorTagKey, sectorTagsById, withSectorTag } from '@/utils/sectorTags'
-import { isInDepthRange } from '@/utils/sectorDepth'
+import { groupTagKey, groupTagsById, withGroupTag } from '@/utils/groupTags'
+import { isInDepthRange } from '@/utils/groupDepth'
 import ChangeRateBar from '@/components/ChangeRateBar'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import EmptyMessage, { MineSetupBadgeLink, EmptyLogoMessage, EMPTY_DATA_MESSAGE, EMPTY_FILTER_MESSAGE, EMPTY_MINE_MESSAGE } from '@/components/EmptyMessage'
@@ -52,12 +52,12 @@ import MapStockSearch, { MapStockSearchChip, MapStockSearchMobileButton } from '
 import CalendarDirectionButton from '@/components/CalendarDirectionButton'
 import MapGroupViewButton, { MapGroupViewMobileButton } from '@/components/MapGroupViewButton'
 import { toGroupViewGroups } from '@/utils/mapGroupView'
-import SectorLinkEditor from '@/components/SectorLinkEditor'
+import GroupLinkEditor from '@/components/GroupLinkEditor'
 import type { HeatmapFocus } from '@/utils/heatmapFocus'
 import TaxonomyBadge from '@/components/TaxonomyBadge'
-import { useMapDrilldownHistory, useMapSectorEntry } from '@/hooks/useMapDrilldownHistory'
+import { useMapDrilldownHistory, useMapGroupEntry } from '@/hooks/useMapDrilldownHistory'
 import { limitDepth, flattenAllItems } from '@/hooks/useFilteredHeatmap'
-import type { HeatmapSectorNode, HeatmapItem } from '@/types/api'
+import type { HeatmapGroupNode, HeatmapItem } from '@/types/api'
 import MarketToolbar from '@/components/MarketToolbar'
 import Toolbar from '@/components/Toolbar'
 import type { RouteMarket } from '@/utils/mobileMarketRoutes'
@@ -71,14 +71,14 @@ declare global {
     marketryCaptureMap?: () => Promise<string>
   }
 }
-// "업종 단계" 슬라이더가 "끄기"(뎁스 0)일 때만 쓰는 합성 섹터 — 실제 섹터가 아니므로
+// "업종 단계" 슬라이더가 "끄기"(뎁스 0)일 때만 쓰는 합성 그룹 — 실제 그룹이 아니므로
 // sectorId는 실제 값과 겹치지 않는 sentinel을 쓰고, isSelf로 매칭해 헤더 자체를 안 그리게 한다
-// (드릴다운으로 들어온 섹터의 헤더를 breadcrumb과 중복되지 않게 숨기는 것과 동일한 메커니즘).
-const FLAT_GROUP_SECTOR_ID = -1
+// (드릴다운으로 들어온 그룹의 헤더를 breadcrumb과 중복되지 않게 숨기는 것과 동일한 메커니즘).
+const FLAT_GROUP_ID = -1
 const FLAT_GROUP_NAME = '__flat__'
 function toFlatDisplayGroup(items: HeatmapItem[]): DisplayGroup {
   return {
-    sectorId: FLAT_GROUP_SECTOR_ID,
+    sectorId: FLAT_GROUP_ID,
     sectorName: FLAT_GROUP_NAME,
     totalMarketValue: items.reduce((sum, item) => sum + item.totalMarketValue, 0),
     weightedAvgChangeRate: null,
@@ -88,8 +88,8 @@ function toFlatDisplayGroup(items: HeatmapItem[]): DisplayGroup {
   }
 }
 const NO_HIDDEN_REASONS: ReadonlyMap<string, string> = new Map()
-function findRawNodeByPath(nodes: HeatmapSectorNode[], path: string[]): HeatmapSectorNode | null {
-  let node: HeatmapSectorNode | null = null
+function findRawNodeByPath(nodes: HeatmapGroupNode[], path: string[]): HeatmapGroupNode | null {
+  let node: HeatmapGroupNode | null = null
   let siblings = nodes
   for (const name of path) {
     const found = siblings.find(n => n.sectorName === name)
@@ -100,7 +100,7 @@ function findRawNodeByPath(nodes: HeatmapSectorNode[], path: string[]): HeatmapS
   return node
 }
 
-function findNodeById(nodes: readonly HeatmapSectorNode[], sectorId: number): HeatmapSectorNode | null {
+function findNodeById(nodes: readonly HeatmapGroupNode[], sectorId: number): HeatmapGroupNode | null {
   for (const node of nodes) {
     const found = node.sectorId === sectorId ? node : findNodeById(node.children, sectorId)
     if (found) return found
@@ -132,7 +132,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const isDirectionFiltered = direction !== null
   const stockDirection = direction === null ? null : direction === 'rising' ? 'up' : 'down'
   const { colorScale, strongIndustryColor, legendSwatches } = colors
-  const { marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch, tile, labelMinAreaPercent, decimalPlaces, topPickSectorKeys } = heatmap
+  const { marketValueDepthRange, weightedAvgDepthRange, simpleAvgDepthRange, upDownCountDepthRange, stretch, tile, labelMinAreaPercent, decimalPlaces, topPickGroupKeys } = heatmap
   // 그룹·종목 우클릭 창의 하루 흐름. 선은 전일 종가 대비 하루 보기에서만 맞으므로 GRAPH와 같은 조건에서만 쓰고, 나머지(기간·재생 중)는 기본 팝업을 띄운다.
   const { replay } = market.period
   const flowRange = useMemo(
@@ -147,7 +147,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const retry = state.status === 'error' ? state.retry : undefined
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const openStockChart = useMapStockChart({ sectorNodes: filteredRootNodes, market: routeMarket, marketLabel: label })
+  const openStockChart = useMapStockChart({ groupNodes: filteredRootNodes, market: routeMarket, marketLabel: label })
   const [isMobileScreenshotSelected, setIsMobileScreenshotSelected] = useState(false)
   // 텔레그램 렌더러가 이 함수를 호출해 화면 캡처와 같은 글꼴·여백·배율로 저장한다.
   const isMobileCaptureMode = searchParams.get('capture') === 'mobile'
@@ -176,7 +176,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const shell = usePcPageShell()
   const { mainRef } = shell
   const isShareOpen = shell.share.isOpen
-  const { path, setPath, currentNode, currentSiblings, enterSector, goToDepth, reset } = useHeatmapDrilldown(filteredRootNodes)
+  const { path, setPath, currentNode, currentSiblings, enterGroup, goToDepth, reset } = useHeatmapDrilldown(filteredRootNodes)
   // "업종 단계" 뎁스 제한은 진짜 루트(대분류) 기준 절대값이다 — 설정이 중분류까지면 어디로 드릴다운해도 중분류까지만 보인다.
   // 드릴다운해서 대분류 하나로 들어가면(path.length = 1) 이미 한 단계를 내려온 것이라, 그 안에서는 남은 단계(설정값 - path.length)만 보인다.
   // 다만 들어간 업종의 바로 아래 한 단계는 항상 보여야 하므로 최소 1단계다. 드릴다운 상태에서는 헤더를 그리지 않는 자기 자신은
@@ -186,7 +186,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const effectiveMaxDepth = isGroupView && limitedMaxDepth === 0 ? 1 : limitedMaxDepth
   // 뎁스 0("끄기")은 limitDepth로 표현할 수 없다(그 함수는 항상 최소 1뎁스 = 대분류 박스 하나는
   // 남긴다) — 완전 평탄화는 별도로 처리한다: 지금 보이는 위치 아래 종목을 전부 하나로 모아
-  // isSelf 처리되는 합성 섹터 하나로 만들어서, 대분류 헤더까지 포함해 아무 섹터 박스도
+  // isSelf 처리되는 합성 그룹 하나로 만들어서, 대분류 헤더까지 포함해 아무 그룹 박스도
   // 안 보이게 한다.
   const isFullyFlattened = effectiveMaxDepth === 0
   const displaySiblings =
@@ -203,10 +203,10 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const visibleItems = groups.flatMap(collectItems)
   // 그룹 보기에서 맨 안쪽 그룹에 들어가면 나눌 그룹이 없어 그 그룹의 종목을 그대로 보여 준다.
   const shownGroups = isGroupView ? toGroupViewGroups(groups) : groups
-  const tagById = useMemo(() => sectorTagsById(rootNodes, map.sectorTags), [rootNodes, map.sectorTags])
-  const handleChangeSectorTag = (sectorId: number, tag: number | null) => {
-    const sector = rootNodes.find(node => node.sectorId === sectorId)
-    if (sector) map.setSectorTags(withSectorTag(map.sectorTags, sectorTagKey(sector), tag))
+  const tagById = useMemo(() => groupTagsById(rootNodes, map.groupTags), [rootNodes, map.groupTags])
+  const handleChangeGroupTag = (sectorId: number, tag: number | null) => {
+    const group = rootNodes.find(node => node.sectorId === sectorId)
+    if (group) map.setGroupTags(withGroupTag(map.groupTags, groupTagKey(group), tag))
   }
   // 링크 팝업(설정창 그룹 탭의 링크 편집 버튼, 2027-01-01). 지금 지도에 보이는 첫 화면 대분류를 시가총액 큰 순으로 보여 준다(빈 그룹은 빼고).
   const [isLinkOpen, setIsLinkOpen] = useState(false)
@@ -237,7 +237,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   // 분류를 한 단계씩 들어가고 나오는 것의 브라우저 기록(뒤로가기·앞으로가기)·백스페이스와, 그래프에서 업종을 눌러 온 주소(?sector=) 처리는
   // 일본·미국 지도와 같은 부품(useMapDrilldownHistory)이 한다.
   const { markEntryFromOtherPage } = useMapDrilldownHistory({ path, setPath, zoomOutRequestDepth, handleGoToDepth, isShareOpen })
-  useMapSectorEntry({ filteredRootNodes, enterSector, pathLength: path.length, markEntryFromOtherPage })
+  useMapGroupEntry({ filteredRootNodes, enterGroup, pathLength: path.length, markEntryFromOtherPage })
   // 종목 검색 — 고른 종목을 지도 가운데로 확대한다. 지금 들어가 있는 분류 안에 없는 종목이면 전체 지도로 나온 뒤 확대한다.
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [searchFocus, setSearchFocus] = useState<HeatmapFocus | null>(null)
@@ -271,7 +271,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     setSearchFocus({ stockCode })
   }
   const searchButtonProps = { isOpen: canSearch, disabled: isSearchDisabled, onToggle: () => setIsSearchOpen(open => !open), buttonRef: searchButtonRef }
-  const renderPopup = (popup: PopupState, onClose: () => void, onEnterSector: (sectorName: string, anchorRect: PopupState['anchorRect']) => void) => {
+  const renderPopup = (popup: PopupState, onClose: () => void, onEnterGroup: (sectorName: string, anchorRect: PopupState['anchorRect']) => void) => {
     if (!flowRange && !listSession) return null
     // 등락 방향을 켠 동안에는 지도의 그룹 평균도 화면에 남은 종목으로 계산하므로 창도 걸러진 그룹을 쓴다.
     const node = popup.sectorId === undefined ? null : findNodeById(isDirectionFiltered ? filteredRootNodes : rootNodes, popup.sectorId)
@@ -289,19 +289,19 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
         useSimpleAverage={captureRowMetric === 'simpleAvgChangeRate'}
         decimalPlaces={decimalPlaces}
         colorScale={colorScale}
-        onEnterGroup={onEnterSector}
+        onEnterGroup={onEnterGroup}
         onOpenStock={openStockChart}
         onClose={onClose}
       />
     )
   }
   const linkEditorNode = isLinkOpen && !isMobileCaptureMode && (
-    <SectorLinkEditor
+    <GroupLinkEditor
       groups={linkGroups}
       tagOf={id => tagById.get(id) ?? null}
-      onSetTag={handleChangeSectorTag}
-      showIcon={map.sectorLinkIconEnabled}
-      onToggleIcon={() => map.setSectorLinkIconEnabled(!map.sectorLinkIconEnabled)}
+      onSetTag={handleChangeGroupTag}
+      showIcon={map.groupLinkIconEnabled}
+      onToggleIcon={() => map.setGroupLinkIconEnabled(!map.groupLinkIconEnabled)}
       onClose={closeLink}
       triggerRef={linkButtonRef}
     />
@@ -384,10 +384,10 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                 heatmapProps={{
                   groups: shownGroups,
                   groupView: isGroupView,
-                  selfSectorName: isFullyFlattened ? FLAT_GROUP_NAME : (currentNode?.sectorName ?? null),
+                  selfGroupName: isFullyFlattened ? FLAT_GROUP_NAME : (currentNode?.sectorName ?? null),
                   depth: path.length,
                   // 실제 MOBILE 화면은 그룹 팝업의 › 아이콘으로 그룹에 들어가고, 경로 줄 이름·뒤로가기로 올라온다(2026-12-09 사용자 결정). 캡처는 그대로 움직이지 않는다.
-                  onSelectSector: isMobileMapFrame ? enterSector : () => {},
+                  onSelectGroup: isMobileMapFrame ? enterGroup : () => {},
                   heightClassName: 'min-h-0 flex-1',
                   marketValueDepthRange,
                   weightedAvgDepthRange,
@@ -410,11 +410,11 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                   focus: isMobileMapFrame ? searchFocus : undefined,
                   zoomKey: isMobileMapFrame ? `${routeMarket}|${path.join('/')}` : undefined,
                   decimalPlaces,
-                  topPickSectorKeys,
+                  topPickGroupKeys,
                   strongIndustryColor,
-                  sectorTags: tagById,
+                  groupTags: tagById,
                   // MOBILE에서는 링크 버튼도 그룹명 앞 아이콘도 쓰지 않는다(2026-12-23 사용자 결정). 색끼리 모인 자리는 그대로다.
-                  showSectorLinkIcon: false,
+                  showGroupLinkIcon: false,
                   zoomOutRequestDepth: isMobileMapFrame ? zoomOutRequestDepth : null,
                   onZoomOutComplete: isMobileMapFrame ? handleZoomOutComplete : () => {},
                   captureRowMetric,
@@ -506,13 +506,13 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           <SettingsPanelGroup section="composition">
             <SettingsMarketValueSection tiers={valueRange.tiers} tierRangeMinIndex={valueRange.minIndex} tierRangeMaxIndex={valueRange.maxIndex} onChangeTierRange={valueRange.setRange} slot={valueRange.slot} onChangeSlot={valueRange.setSlot} countLabel={valueRange.countLabel} showDivider={false} />
             <SettingsStockSizeSelector marketCapRatio={boxSizeRatio} onChangeMarketCapRatio={map.setBoxSizeRatio} />
-            <SettingsDecimalPlacesSection {...map.sectorLevel} />
+            <SettingsDecimalPlacesSection {...map.groupLevel} />
           </SettingsPanelGroup>
           <SettingsPanelGroup section="industry">
-            <SettingsDepthLevelSection {...map.sectorLevel} />
-            <SettingsDepthRangeSection {...map.sectorLevel} />
+            <SettingsDepthLevelSection {...map.groupLevel} />
+            <SettingsDepthRangeSection {...map.groupLevel} />
             <SettingsTopPickSection {...map.topPick} />
-            <SettingsSectorLinkSection isOpen={isLinkOpen} onToggle={() => setIsLinkOpen(open => !open)} buttonRef={linkButtonRef} />
+            <SettingsGroupLinkSection isOpen={isLinkOpen} onToggle={() => setIsLinkOpen(open => !open)} buttonRef={linkButtonRef} />
           </SettingsPanelGroup>
           {/* 공통 설정 = 네 국가가 같이 쓰는 값(2026-12-09 사용자 결정). 이 탭은 MAP에만 있다(2026-12-26 사용자 결정). */}
           <SettingsPanelGroup section="special">
@@ -521,7 +521,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           </SettingsPanelGroup>
           {/* 관리자 세션이 아니면 SettingsPanel이 그리지 않는다. */}
           <SettingsPanelGroup section="adminOps">
-            <SettingsDepthMetricSection {...map.sectorLevel} />
+            <SettingsDepthMetricSection {...map.groupLevel} />
           </SettingsPanelGroup>
         </SettingsPanel>
       )}
@@ -570,9 +570,9 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
             <Heatmap
               groups={shownGroups}
               groupView={isGroupView}
-              selfSectorName={isFullyFlattened ? FLAT_GROUP_NAME : (currentNode?.sectorName ?? null)}
+              selfGroupName={isFullyFlattened ? FLAT_GROUP_NAME : (currentNode?.sectorName ?? null)}
               depth={path.length}
-              onSelectSector={enterSector}
+              onSelectGroup={enterGroup}
               renderPopup={renderPopup}
               popupTitleRate={popupTitleRate}
               opensChartOnClick
@@ -589,11 +589,11 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
               colorScale={colorScale}
               labelMinAreaPercent={labelMinAreaPercent}
               decimalPlaces={decimalPlaces}
-              topPickSectorKeys={topPickSectorKeys}
+              topPickGroupKeys={topPickGroupKeys}
               strongIndustryColor={strongIndustryColor}
-              sectorTags={tagById}
+              groupTags={tagById}
               animateTagChange={isLinkOpen}
-              showSectorLinkIcon={map.sectorLinkIconEnabled}
+              showGroupLinkIcon={map.groupLinkIconEnabled}
               zoomOutRequestDepth={zoomOutRequestDepth}
               onZoomOutComplete={handleZoomOutComplete}
               // PC도 휠로 지도 자체를 확대한다(2026-12-06 사용자 결정, MOBILE과 같은 부품).

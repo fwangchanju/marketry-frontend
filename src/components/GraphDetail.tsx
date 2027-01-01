@@ -6,7 +6,7 @@ import { GRAPH_NAME_CELL_CLASS, GRAPH_NAME_TEXT_CLASS } from '@/components/graph
 import GraphPickDot from '@/components/GraphPickDot'
 import ScrollArea from '@/components/ScrollArea'
 import { useElementSize } from '@/hooks/useElementSize'
-import type { HeatmapItem, HeatmapSectorNode } from '@/types/api'
+import type { HeatmapItem, HeatmapGroupNode } from '@/types/api'
 import type { FlowSeries } from '@/utils/dayFlow'
 import { fillRows, type FlowSlotStore } from '@/utils/flowCompare'
 import { FRAME_BADGE_CLASS, type frameBadgeStyle } from '@/utils/frameBadge'
@@ -29,7 +29,7 @@ interface DetailRow {
 // PC GRAPH 선 그래프의 화면 — 왼쪽에 고른 그룹의 큰 선 그래프를 두고, 오른쪽 위아래에 그룹 흐름과 그룹 내 종목 목록을 반씩 둔다(2026-12-25 사용자 결정, 모든 그룹은 막대 화면에서 한눈에 본다).
 // 그룹·종목·지수의 선을 늘 겹쳐 보인다. 비교하는 선은 눌러서 고른 줄이고, 고르기 전에는 종목 맨 윗줄이다. 마우스를 올리는 것만으로는 바뀌지 않는다.
 export default function GraphDetail({ root, renderGroups, rowCount, badge, indexes, slotCount, slotLabels, slots, colorScale, order, action, groupValueOf, groupSeriesOf, itemsOf, stockValueOf, stockSeriesOf, onOpenStock }: {
-  root: HeatmapSectorNode
+  root: HeatmapGroupNode
   // 오른쪽 위의 그룹 목록. 줄 높이와 목록 높이는 이 화면이 정한다.
   renderGroups: (rowHeight: number, listHeight: number) => ReactNode
   // 그룹 줄 수. 그룹이 많으면 줄을 낮춘다.
@@ -44,9 +44,9 @@ export default function GraphDetail({ root, renderGroups, rowCount, badge, index
   // 종목을 늘어놓는 순서와 그것을 고르는 버튼(그룹 내 종목 제목 줄).
   order: 'up' | 'down' | 'cap'
   action: ReactNode
-  groupValueOf: (node: HeatmapSectorNode) => number | null
-  groupSeriesOf: (node: HeatmapSectorNode) => FlowSeries
-  itemsOf: (node: HeatmapSectorNode) => HeatmapItem[]
+  groupValueOf: (node: HeatmapGroupNode) => number | null
+  groupSeriesOf: (node: HeatmapGroupNode) => FlowSeries
+  itemsOf: (node: HeatmapGroupNode) => HeatmapItem[]
   stockValueOf: (item: HeatmapItem) => number | null
   stockSeriesOf: (item: HeatmapItem) => FlowSeries | undefined
   onOpenStock: (item: HeatmapItem) => void

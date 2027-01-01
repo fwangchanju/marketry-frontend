@@ -1,5 +1,5 @@
 // 같은 이름의 업종이 여러 부모 아래 있으면 상위 경로를 모두 보여준다.
-export function buildSectorParentHints(paths: readonly (readonly string[])[]) {
+export function buildGroupParentHints(paths: readonly (readonly string[])[]) {
   const parents = [new Map<string, Set<string>>(), new Map<string, Set<string>>()]
   for (const path of paths) {
     for (const depth of [1, 2]) {
@@ -15,5 +15,5 @@ export function buildSectorParentHints(paths: readonly (readonly string[])[]) {
   const hints = parents.map(entries => new Map(
     [...entries].map(([name, paths]) => [name, [...paths].map(path => `상위 그룹: ${path}`).join('\n')]),
   ))
-  return { midSector: hints[0], subSector: hints[1] }
+  return { midGroup: hints[0], subGroup: hints[1] }
 }

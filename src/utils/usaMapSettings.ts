@@ -38,7 +38,7 @@ export const USA_MAP_DRAFT_KEY_MAP: Readonly<Record<string, string>> = {
 // 설정창이 고른 탭을 기억하는 이름. 한국·일본 화면과 겹치지 않게 미국 화면마다 따로 둔다.
 // 지도 탭은 한국 지도(pageLabel 'Map')와 같은 이름을 써서 한·미·일 지도를 옮겨도 고른 탭이 유지된다.
 // 기억 이름은 한국 화면과 같이 맞춘다(지도 Map, 그래프 Graph, 종목 Stock, 섹터 Sector).
-export const USA_SETTINGS_TAB_STORAGE = { map: 'Map', graph: 'Graph', stock: 'Stock', sector: 'Sector' } as const
+export const USA_SETTINGS_TAB_STORAGE = { map: 'Map', graph: 'Graph', stock: 'Stock', group: 'Sector' } as const
 
 // 텔레그램 렌더러가 미국 지도를 찍는 주소(/map/usa?capture=mobile). 이때는 개인 저장값 없이 관리자 기본값만 쓴다.
 export function isUsaMapCapture() {

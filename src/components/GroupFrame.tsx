@@ -3,28 +3,28 @@ import GroupBox from './GroupBox'
 import StockBox from './StockBox'
 import { LinkIcon } from '@/components/icons/AppIcons'
 import type { PopupContent } from './Popup'
-import { sectorHeaderFontSize, sectorHeaderHeight, PADDING, type LaidOutSector } from '@/hooks/useHeatmapLayout'
+import { groupHeaderFontSize, groupHeaderHeight, PADDING, type LaidOutGroup } from '@/hooks/useHeatmapLayout'
 import { TAB_GAP, toJoEokDecimal, toPctSignedGrouped } from '@/utils/format'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
-import { isInDepthRange } from '@/utils/sectorDepth'
+import { isInDepthRange } from '@/utils/groupDepth'
 import { REST_GROUP_ID } from '@/utils/mapGroupView'
 import { currencySuffix, type CurrencyUnit } from '@/utils/currencyUnit'
 
 interface Props {
-  sector: LaidOutSector
-  // rect는 이 섹터 박스 전체의 화면상 위치 — 줌인 애니메이션이 어디서부터 확대되는지 계산하는 데 쓴다.
-  onSelectSector: (sectorName: string, rect: DOMRect) => void
+  group: LaidOutGroup
+  // rect는 이 그룹 박스 전체의 화면상 위치 — 줌인 애니메이션이 어디서부터 확대되는지 계산하는 데 쓴다.
+  onSelectGroup: (sectorName: string, rect: DOMRect) => void
   onOpenPopup: (content: PopupContent, target: HTMLElement) => void
   // 헤더를 좌클릭(주 버튼)으로 누르는 "순간"(pointerdown) 알림 — Heatmap이 이걸로
-  // suppressSectorHoverBorder를 곧장 켜서, 줌인 애니메이션 시작 전에 hover 테두리가 잠깐
+  // suppressGroupHoverBorder를 곧장 켜서, 줌인 애니메이션 시작 전에 hover 테두리가 잠깐
   // 반짝였다가 사라지는 걸 막는다. 우클릭(팝업)은 이 콜백을 아예 안 부른다.
   onHeaderPressStart: () => void
-  // 지금 팝업이 떠 있는 섹터/종목의 식별 키(sectorPath/stockPath 기반) — 이 섹터의 키와 일치하면
-  // 호버 오버레이를 "고정(pinned)"으로 계속 보여준다(index.css의 .is-pinned). 아래 sectorPath 계산 참고.
+  // 지금 팝업이 떠 있는 그룹/종목의 식별 키(groupPath/stockPath 기반) — 이 그룹의 키와 일치하면
+  // 호버 오버레이를 "고정(pinned)"으로 계속 보여준다(index.css의 .is-pinned). 아래 groupPath 계산 참고.
   highlightedKey: string | null
-  // 루트부터 이 섹터의 부모까지 이어붙인 경로(각 마디는 '\u0000'로 구분) — 하이라이트 키를 sectorId나
+  // 루트부터 이 그룹의 부모까지 이어붙인 경로(각 마디는 '\u0000'로 구분) — 하이라이트 키를 sectorId나
   // 이름 하나만으로 만들면 충돌한다: 거래소 분류에서는 모든 노드의 sectorId가 0으로 오고,
-  // 드릴다운으로 들어간 섹터는 자기 자신과 같은 이름의 "self" 합성 노드로 다시 감싸일 수 있어(isSelf)
+  // 드릴다운으로 들어간 그룹은 자기 자신과 같은 이름의 "self" 합성 노드로 다시 감싸일 수 있어(isSelf)
   // 이름만으로도 조상/자손이 겹칠 수 있다. 루트에서부터의 전체 경로는 항상 유일하다.
   ancestorPath: string
   // 셋 다 null = 전부 꺼짐. [min, max]면 그 뎁스 범위(현재 화면 기준 상대 뎁스)에서만 표시.
@@ -39,7 +39,7 @@ interface Props {
   // 하위 StockBox까지 그대로 관통해서 전달 — 등락률(%) 표시 소수점 자릿수.
   decimalPlaces: number
   currencyUnit?: CurrencyUnit
-  topPickSectorKeys: Set<string>
+  topPickGroupKeys: Set<string>
   strongIndustryColor: string
   // 현재 화면의 상대 depth 0이 트리에서 몇 번째 단계인지 나타내는 절대 depth 오프셋.
   depthOffset?: number
@@ -52,20 +52,20 @@ interface Props {
 }
 
 // 절대 depth(트리 기준 실제 단계) → 배경/글자색. 배열 끝을 넘으면 마지막 값을 반복한다.
-const SECTOR_HEADER_STYLES = [
+const GROUP_HEADER_STYLES = [
   { background: 'bg-ui-background', baseColor: 'var(--ui-background)', text: 'text-[var(--accent)]', border: 'border-0' },
   { background: 'bg-ui-panel', baseColor: 'var(--ui-panel)', text: 'text-ui-white', border: 'border-0' },
   { background: 'bg-ui-control', baseColor: 'var(--ui-control)', text: 'text-ui-white', border: 'border-0' },
   { background: 'bg-ui-control-hover', baseColor: 'var(--ui-control-hover)', text: 'text-ui-white', border: 'border-0' },
 ]
 
-function sectorHeaderStyle(depth: number) {
-  return SECTOR_HEADER_STYLES[Math.min(depth, SECTOR_HEADER_STYLES.length - 1)]
+function groupHeaderStyle(depth: number) {
+  return GROUP_HEADER_STYLES[Math.min(depth, GROUP_HEADER_STYLES.length - 1)]
 }
 
-function SectorBox({
-  sector,
-  onSelectSector,
+function GroupFrame({
+  group,
+  onSelectGroup,
   onOpenPopup,
   onHeaderPressStart,
   highlightedKey,
@@ -78,7 +78,7 @@ function SectorBox({
   labelMinAreaPercent,
   decimalPlaces,
   currencyUnit = '원',
-  topPickSectorKeys,
+  topPickGroupKeys,
   strongIndustryColor,
   depthOffset = 0,
   depth = 0,
@@ -87,48 +87,48 @@ function SectorBox({
   groupView = false,
 }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
-  // 이 섹터까지의 전체 경로(루트부터) — 하이라이트 키와 하위로 넘길 ancestorPath에 그대로 쓴다.
-  const sectorPath = `${ancestorPath}\u0000${sector.sectorName}`
-  const sectorKey = `sector:${sectorPath}`
-  const isRestGroup = sector.sectorId === REST_GROUP_ID
+  // 이 그룹까지의 전체 경로(루트부터) — 하이라이트 키와 하위로 넘길 ancestorPath에 그대로 쓴다.
+  const groupPath = `${ancestorPath}\u0000${group.sectorName}`
+  const groupKey = `group:${groupPath}`
+  const isRestGroup = group.sectorId === REST_GROUP_ID
   // 그룹 보기의 한 칸. 맨 안쪽 그룹으로 들어가면(isSelf) 더 나눌 그룹이 없어 종목을 보여 준다.
-  const isGroupBox = groupView && !sector.isSelf && sector.subSectors.length === 0
-  // 팝업이 이 섹터를 대상으로 떠 있는 동안 호버 오버레이를 고정해서 보여준다(index.css의 .is-pinned).
-  const isPinned = highlightedKey === sectorKey
+  const isGroupBox = groupView && !group.isSelf && group.subGroups.length === 0
+  // 팝업이 이 그룹을 대상으로 떠 있는 동안 호버 오버레이를 고정해서 보여준다(index.css의 .is-pinned).
+  const isPinned = highlightedKey === groupKey
   // 업종 정보는 우클릭으로만 연다.
-  const openSectorPopup = (target: HTMLElement) => {
+  const openGroupPopup = (target: HTMLElement) => {
     onOpenPopup({
-      title: sector.sectorName,
+      title: group.sectorName,
       rows: [
-        `시총 가중: ${sector.weightedAvgChangeRate === null ? '-' : toPctSignedGrouped(sector.weightedAvgChangeRate, decimalPlaces)}`,
-        `동일 가중: ${sector.simpleAvgChangeRate === null ? '-' : toPctSignedGrouped(sector.simpleAvgChangeRate, decimalPlaces)}`,
+        `시총 가중: ${group.weightedAvgChangeRate === null ? '-' : toPctSignedGrouped(group.weightedAvgChangeRate, decimalPlaces)}`,
+        `동일 가중: ${group.simpleAvgChangeRate === null ? '-' : toPctSignedGrouped(group.simpleAvgChangeRate, decimalPlaces)}`,
         `등락 종목: ▲${advancerCount} ▼${declinerCount} ■${unchangedCount}`,
-        `그룹 시총: ${toJoEokDecimal(sector.currentMarketValue / 100_000_000)}${currencySuffix(currencyUnit)}`,
+        `그룹 시총: ${toJoEokDecimal(group.currentMarketValue / 100_000_000)}${currencySuffix(currencyUnit)}`,
       ],
-      averageRates: { weighted: sector.weightedAvgChangeRate, simple: sector.simpleAvgChangeRate },
+      averageRates: { weighted: group.weightedAvgChangeRate, simple: group.simpleAvgChangeRate },
       // 등락률은 지도 그룹명 옆 숫자와 같은 값이다(시가총액 구간만 뺀다. 등락 방향을 켜면 남은 종목만). 안내 줄은 2026-12-09 사용자 요청으로 뺐다.
       // 드릴다운으로 들어온 자기 자신(isSelf)은 이미 들어와 있으니 들어가기 아이콘을 두지 않는다.
-      enterSector: sector.isSelf || isRestGroup ? undefined : sector.sectorName,
-      sectorId: isRestGroup ? undefined : sector.sectorId,
+      enterGroup: group.isSelf || isRestGroup ? undefined : group.sectorName,
+      sectorId: isRestGroup ? undefined : group.sectorId,
       // 드릴다운으로 들어온 자기 자신은 한 단계 위다.
-      sectorLevel: sector.isSelf ? absoluteDepth - 1 : absoluteDepth,
-      targetKey: sectorKey,
+      groupLevel: group.isSelf ? absoluteDepth - 1 : absoluteDepth,
+      targetKey: groupKey,
     }, target)
   }
-  const isTopPick = topPickSectorKeys.has(JSON.stringify([sector.sectorId, sector.sectorName])) && !sector.isSelf
-  const { advancerCount, declinerCount, unchangedCount } = sector
+  const isTopPick = topPickGroupKeys.has(JSON.stringify([group.sectorId, group.sectorName])) && !group.isSelf
+  const { advancerCount, declinerCount, unchangedCount } = group
   // 선택한 한 항목의 값만 이름 없이 표시한다.
   const headerParts = [
-    isInDepthRange(weightedAvgDepthRange, depth) && sector.weightedAvgChangeRate !== null
-      ? toPctSignedGrouped(sector.weightedAvgChangeRate, decimalPlaces)
+    isInDepthRange(weightedAvgDepthRange, depth) && group.weightedAvgChangeRate !== null
+      ? toPctSignedGrouped(group.weightedAvgChangeRate, decimalPlaces)
       : null,
-    isInDepthRange(simpleAvgDepthRange, depth) && sector.simpleAvgChangeRate !== null
-      ? toPctSignedGrouped(sector.simpleAvgChangeRate, decimalPlaces)
+    isInDepthRange(simpleAvgDepthRange, depth) && group.simpleAvgChangeRate !== null
+      ? toPctSignedGrouped(group.simpleAvgChangeRate, decimalPlaces)
       : null,
     isInDepthRange(upDownCountDepthRange, depth)
       ? `▲${advancerCount} ▼${declinerCount} ■${unchangedCount}`
       : null,
-    isInDepthRange(marketValueDepthRange, depth) ? `${toJoEokDecimal(sector.currentMarketValue / 100_000_000)}${currencySuffix(currencyUnit)}` : null,
+    isInDepthRange(marketValueDepthRange, depth) ? `${toJoEokDecimal(group.currentMarketValue / 100_000_000)}${currencySuffix(currencyUnit)}` : null,
   ].filter((part): part is string => part !== null)
   const headerSuffix = headerParts.length > 0 ? `${TAB_GAP}${headerParts.join(TAB_GAP)}` : ''
   const absoluteDepth = depthOffset + depth
@@ -146,29 +146,29 @@ function SectorBox({
         text: 'text-black',
         border: 'border-0 border-transparent',
       }
-    : sectorHeaderStyle(absoluteDepth)
+    : groupHeaderStyle(absoluteDepth)
 
   return (
     <div
       ref={boxRef}
       style={{
         position: 'absolute',
-        left: sector.x,
-        top: sector.y,
-        width: sector.width,
-        height: sector.height,
+        left: group.x,
+        top: group.y,
+        width: group.width,
+        height: group.height,
         zIndex: isTopPick ? 20 : undefined,
-        // 헤더뿐 아니라 아래 hover 오버레이(heatmap-sector-hover-overlay)도 이 값을 그대로
+        // 헤더뿐 아니라 아래 hover 오버레이(heatmap-group-hover-overlay)도 이 값을 그대로
         // 상속해서 쓴다 — 오버레이는 헤더의 형제라 헤더에 걸면 안 내려온다(CSS 변수는 자손에게만
         // 상속), 그래서 둘의 공통 조상인 여기(box-content)에 한 번만 건다.
         '--heatmap-base-color': isTopPick ? strongIndustryColor : headerStyle.baseColor,
       } as CSSProperties}
-      data-sector-id={sector.sectorId}
-      data-sector-name={sector.sectorName}
-      data-capture-row={captureRowMetric && sector[captureRowMetric] !== null
-        ? JSON.stringify({ name: sector.sectorName, value: toPctSignedGrouped(sector[captureRowMetric]!, decimalPlaces).replace('%', '') })
+      data-group-id={group.sectorId}
+      data-group-name={group.sectorName}
+      data-capture-row={captureRowMetric && group[captureRowMetric] !== null
+        ? JSON.stringify({ name: group.sectorName, value: toPctSignedGrouped(group[captureRowMetric]!, decimalPlaces).replace('%', '') })
         : undefined}
-      className={`heatmap-sector-box box-content ${isPinned ? 'is-pinned' : ''}`}
+      className={`heatmap-group-box box-content ${isPinned ? 'is-pinned' : ''}`}
     >
       {/* 강조 테두리 — border(박스를 4px 키워서 지도 맨 아래·오른쪽 끝에서 잘렸다)가 아니라 박스 안쪽 가장자리에 덮어 그리는 층이다.
           박스 크기는 다른 업종과 같고, 테두리는 항상 박스 안에 들어가며 안쪽 종목 박스 위에 보인다. */}
@@ -181,35 +181,35 @@ function SectorBox({
       )}
       {/* isSelf(드릴다운으로 들어온 자기 자신)는 헤더 태그를 안 그린다 — breadcrumb에 이미
           "KOSPI > 반도체"처럼 같은 이름이 떠 있어서 중복이기 때문(useHeatmapLayout의 paddingTop도
-          이 섹터 몫의 헤더 공간을 아예 안 비워둔다). 그 대신 실제 하위 섹터들이 이 자리를 이어받아
-          맨 위(depth 0) 취급을 받는다(아래 subSectors map의 depth 전달 참고). isSelf는 헤더가 아예
+          이 그룹 몫의 헤더 공간을 아예 안 비워둔다). 그 대신 실제 하위 그룹들이 이 자리를 이어받아
+          맨 위(depth 0) 취급을 받는다(아래 subGroups map의 depth 전달 참고). isSelf는 헤더가 아예
           없어 우클릭도 못 받으므로(팝업 대상이 될 수 없음) hover 오버레이도 같이 생략한다. */}
       {isGroupBox && (
         <GroupBox
-          name={sector.sectorName}
+          name={group.sectorName}
           // 그룹명 옆에 동일 가중만 보이는 단계는 동일 가중, 그 밖에는 시총 가중 등락률을 쓴다(텔레그램 지도 문구와 같은 기준).
-          changeRate={isInDepthRange(simpleAvgDepthRange, depth) && !isInDepthRange(weightedAvgDepthRange, depth) ? sector.simpleAvgChangeRate : sector.weightedAvgChangeRate}
-          width={sector.width}
-          height={sector.height}
+          changeRate={isInDepthRange(simpleAvgDepthRange, depth) && !isInDepthRange(weightedAvgDepthRange, depth) ? group.simpleAvgChangeRate : group.weightedAvgChangeRate}
+          width={group.width}
+          height={group.height}
           decimalPlaces={decimalPlaces}
           colorScale={colorScale}
           isPinned={isPinned}
           linkColor={linkColor}
-          onSelect={isRestGroup ? undefined : () => { if (boxRef.current) onSelectSector(sector.sectorName, boxRef.current.getBoundingClientRect()) }}
-          onOpenPopup={() => { if (boxRef.current) openSectorPopup(boxRef.current) }}
+          onSelect={isRestGroup ? undefined : () => { if (boxRef.current) onSelectGroup(group.sectorName, boxRef.current.getBoundingClientRect()) }}
+          onOpenPopup={() => { if (boxRef.current) openGroupPopup(boxRef.current) }}
         />
       )}
-      {!isGroupBox && !sector.isSelf && sector.height >= sectorHeaderHeight(depth) && (
+      {!isGroupBox && !group.isSelf && group.height >= groupHeaderHeight(depth) && (
         <>
-          {/* 헤더를 hover(또는 팝업이 뜬 채 고정)했을 때 섹터 박스 전체를 옅게 덮는 오버레이. 표시
+          {/* 헤더를 hover(또는 팝업이 뜬 채 고정)했을 때 그룹 박스 전체를 옅게 덮는 오버레이. 표시
               여부는 순수 CSS(:has())로 판정한다(index.css) — 헤더 :hover/:focus-visible 자체를
-              트리거로 쓰고, 팝업이 뜬 상태는 위 is-pinned 클래스로 같은 규칙에 얹는다. 하위 섹터의
+              트리거로 쓰고, 팝업이 뜬 상태는 위 is-pinned 클래스로 같은 규칙에 얹는다. 하위 그룹의
               헤더를 hover해도 :has(> ...)의 '>'가 직계 자식만 보므로 이 오버레이는 안 뜨고, 그
-              하위 섹터 자신의 오버레이만 뜬다. z-index:30은 하위 강세 업종 박스(z-index:20)와
-              하위 헤더보다 높다. 선택한 섹터 자신의 헤더는 활성 상태에서 CSS가 31로 올려 기존
+              하위 그룹 자신의 오버레이만 뜬다. z-index:30은 하위 강세 업종 박스(z-index:20)와
+              하위 헤더보다 높다. 선택한 그룹 자신의 헤더는 활성 상태에서 CSS가 31로 올려 기존
               헤더 hover 표기를 유지한다. */}
-          <div className="heatmap-sector-hover-overlay absolute inset-0 z-[30] pointer-events-none" aria-hidden="true" />
-          {/* 업종 헤더(SectorHeader) — 업종 박스 맨 위 제목. 업종명과 등락률 같은 수치를 한 줄로 보여 준다.
+          <div className="heatmap-group-hover-overlay absolute inset-0 z-[30] pointer-events-none" aria-hidden="true" />
+          {/* 업종 헤더(GroupHeader) — 업종 박스 맨 위 제목. 업종명과 등락률 같은 수치를 한 줄로 보여 준다.
               강조 헤더는 z-30 강조 테두리보다 위에 둔다. 얇은 하위 헤더에서는 테두리 2px이 글자 윗부분을 덮기 때문이다. */}
           <button
             type="button"
@@ -232,28 +232,28 @@ function SectorBox({
             }}
             onClick={e => {
               const rect = boxRef.current?.getBoundingClientRect()
-              onSelectSector(sector.sectorName, rect ?? e.currentTarget.getBoundingClientRect())
+              onSelectGroup(group.sectorName, rect ?? e.currentTarget.getBoundingClientRect())
               // 클릭 후에도 이 버튼에 포커스가 남아서 브라우저 기본 포커스 링이 계속 보이는 걸 방지.
               e.currentTarget.blur()
             }}
             onContextMenu={e => {
               e.preventDefault()
               e.stopPropagation()
-              // 팝업 위치/하이라이트는 헤더가 아니라 섹터 박스 전체(boxRef) 기준이어야 한다.
-              openSectorPopup(boxRef.current ?? e.currentTarget)
+              // 팝업 위치/하이라이트는 헤더가 아니라 그룹 박스 전체(boxRef) 기준이어야 한다.
+              openGroupPopup(boxRef.current ?? e.currentTarget)
               // 위 onMouseDown이 오른쪽 버튼의 포커스 이동 자체를 막아주지만, 혹시를 대비한 안전망으로
               // 여기서도 한 번 더 blur — 이미 포커스가 없으면 아무 효과 없는 no-op이라 안전하다.
               e.currentTarget.blur()
             }}
             style={{
-              height: sectorHeaderHeight(depth),
-              fontSize: sectorHeaderFontSize(depth),
-              lineHeight: `${sectorHeaderHeight(depth)}px`,
+              height: groupHeaderHeight(depth),
+              fontSize: groupHeaderFontSize(depth),
+              lineHeight: `${groupHeaderHeight(depth)}px`,
               left: PADDING,
               width: `calc(100% - ${PADDING * 2}px)`,
               ...(isTopPick ? { backgroundColor: strongIndustryColor, color: 'var(--ui-surface)' } : absoluteDepth === 0 ? { color: strongIndustryColor } : {}),
             } as CSSProperties}
-            className={`heatmap-sector-header ${isTopPick ? 'heatmap-top-pick-header z-[31]' : 'z-[2]'} absolute top-0 flex items-center overflow-hidden whitespace-nowrap ${isTopPick ? 'px-1' : 'px-0'} text-left font-bold ${headerStyle.border} ${headerStyle.text ?? ''} ${headerStyle.background}`}
+            className={`heatmap-group-header ${isTopPick ? 'heatmap-top-pick-header z-[31]' : 'z-[2]'} absolute top-0 flex items-center overflow-hidden whitespace-nowrap ${isTopPick ? 'px-1' : 'px-0'} text-left font-bold ${headerStyle.border} ${headerStyle.text ?? ''} ${headerStyle.background}`}
           >
             {/* 글줄 높이는 레이아웃이 확보한 헤더 높이와 같아야 한다.
                 지표는 작은 글꼴의 기준선만 공유하고 별도 줄 높이를 더하지 않는다. */}
@@ -261,23 +261,23 @@ function SectorBox({
               className={`flex h-full min-w-0 items-center ${isTopPick ? '' : 'rounded-[3px] px-1'}`}
             >
               <span className="overflow-hidden whitespace-nowrap">
-                {linkColor && !sector.isSelf && <LinkIcon data-capture-ignore aria-hidden="true" strokeWidth={2.4} className="mr-[3px] inline-block h-[0.95em] w-[0.95em] align-[-0.1em]" style={{ color: linkColor }} />}
-                {depthMark}{sector.sectorName}
+                {linkColor && !group.isSelf && <LinkIcon data-capture-ignore aria-hidden="true" strokeWidth={2.4} className="mr-[3px] inline-block h-[0.95em] w-[0.95em] align-[-0.1em]" style={{ color: linkColor }} />}
+                {depthMark}{group.sectorName}
                 {headerSuffix && <span className="text-[0.9em] font-normal tabular-nums" style={{ lineHeight: 0 }}>{headerSuffix}</span>}
               </span>
             </span>
           </button>
         </>
       )}
-      {sector.subSectors.map(sub => (
-        <MemoizedSectorBox
+      {group.subGroups.map(sub => (
+        <MemoizedGroupFrame
           key={sub.sectorName}
-          sector={sub}
-          onSelectSector={onSelectSector}
+          group={sub}
+          onSelectGroup={onSelectGroup}
           onOpenPopup={onOpenPopup}
           onHeaderPressStart={onHeaderPressStart}
           highlightedKey={highlightedKey}
-          ancestorPath={sectorPath}
+          ancestorPath={groupPath}
           marketValueDepthRange={marketValueDepthRange}
           weightedAvgDepthRange={weightedAvgDepthRange}
           simpleAvgDepthRange={simpleAvgDepthRange}
@@ -286,14 +286,14 @@ function SectorBox({
           labelMinAreaPercent={labelMinAreaPercent}
           decimalPlaces={decimalPlaces}
           currencyUnit={currencyUnit}
-          topPickSectorKeys={topPickSectorKeys}
+          topPickGroupKeys={topPickGroupKeys}
           strongIndustryColor={strongIndustryColor}
           depthOffset={depthOffset}
-          depth={sector.isSelf ? depth : depth + 1}
+          depth={group.isSelf ? depth : depth + 1}
           groupView={groupView}
         />
       ))}
-      {!isGroupBox && sector.boxes.map(box => (
+      {!isGroupBox && group.boxes.map(box => (
         <StockBox
           key={box.item.stockCode}
           item={box.item}
@@ -308,7 +308,7 @@ function SectorBox({
           colorScale={colorScale}
           onOpenPopup={onOpenPopup}
           highlightedKey={highlightedKey}
-          ancestorPath={sectorPath}
+          ancestorPath={groupPath}
         />
       ))}
     </div>
@@ -317,6 +317,6 @@ function SectorBox({
 
 // 고스트 지도는 전환 중 opacity·transform만 바뀐다. 그 상태 변경마다 중첩된 업종·종목 박스 전체를
 // 다시 계산하지 않도록, 동일 props의 하위 트리는 그대로 재사용한다.
-const MemoizedSectorBox = memo(SectorBox)
+const MemoizedGroupFrame = memo(GroupFrame)
 
-export default MemoizedSectorBox
+export default MemoizedGroupFrame

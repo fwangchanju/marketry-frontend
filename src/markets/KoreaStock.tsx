@@ -1,27 +1,27 @@
 import { useMemo } from 'react'
 import type { SheetSlots } from '@/components/SheetScreen'
-import { resolveSectorChain, buildSectorOptions } from '@/utils/sectorOptions'
+import { resolveGroupChain, buildGroupOptions } from '@/utils/groupOptions'
 import StockTable, { type StockColumn, type StockRow, type StockTableEditor } from '@/components/StockTable'
-import { useAssignStockSector, useBulkAssignStockSector, useUpdateStockAlias } from '@/hooks/useMineClassification'
+import { useAssignStockGroup, useBulkAssignStockGroup, useUpdateStockAlias } from '@/hooks/useMineClassification'
 import { useKoreaClockTime } from '@/hooks/useKoreaClockTime'
 import { useMarketValueTiers } from '@/hooks/useMarketValueTiers'
 import { useSession } from '@/hooks/useSession'
 import StockFiles from '@/markets/StockFiles'
 import { koreaExportLine } from '@/markets/stockFileLines'
-import type { HeatmapResponse, SectorItem, StockSectorListItem } from '@/types/api'
+import type { HeatmapResponse, GroupItem, StockGroupListItem } from '@/types/api'
 import { isAdminSession } from '@/utils/adminAccess'
 import { findAliasConflict } from '@/utils/aliasConflict'
 import { appAlert } from '@/utils/appDialogBus'
 import { toJoEokDecimal } from '@/utils/format'
-import { KRX_PROTECTED_SECTOR_NAMES } from '@/utils/protectedSector'
-import type { SectorStats } from '@/utils/sectorOrder'
+import { KRX_PROTECTED_GROUP_NAMES } from '@/utils/protectedGroup'
+import type { GroupStats } from '@/utils/groupOrder'
 
 type Market = 'KOSPI' | 'KOSDAQ'
 const MARKET_LABEL: Record<Market, string> = { KOSPI: '코스피', KOSDAQ: '코스닥' }
 // 약칭 최대 글자 수 — 분류 이름(대·중·소분류)과 같다.
 const ALIAS_MAX_LENGTH = 12
 const cell = (key: 'sizeTier' | 'market') => (row: StockRow) => row.cells[key] || '-'
-const isExchangeProtected = (value: string) => KRX_PROTECTED_SECTOR_NAMES.includes(value)
+const isExchangeProtected = (value: string) => KRX_PROTECTED_GROUP_NAMES.includes(value)
 
 // 한국 종목 표의 열. 약칭을 보이지 않는 사용자는 종목명이 그 자리까지 차지해 나머지 열 위치가 같다.
 function useKoreaColumns(showAlias: boolean): StockColumn[] {
@@ -77,33 +77,33 @@ export function KoreaReadOnlyStock({ data, isExchange, markets, slots }: {
 }
 
 // 내 기준 종목 표 — 분류를 고친다. 약칭은 관리자만 보고 고친다.
-export function KoreaMineStock({ items, sectors, sectorStats, snapshotTime, slots }: {
-  items: readonly StockSectorListItem[]
-  sectors: SectorItem[]
-  sectorStats: SectorStats
+export function KoreaMineStock({ items, groups, groupStats, snapshotTime, slots }: {
+  items: readonly StockGroupListItem[]
+  groups: GroupItem[]
+  groupStats: GroupStats
   snapshotTime: string | null
   slots: SheetSlots
 }) {
   const isAdmin = isAdminSession(useSession().data)
   const clockTimeOf = useKoreaClockTime()
-  const assignStock = useAssignStockSector('KOREA')
-  const assignStocks = useBulkAssignStockSector({ market: 'KOREA' })
+  const assignStock = useAssignStockGroup('KOREA')
+  const assignStocks = useBulkAssignStockGroup({ market: 'KOREA' })
   const updateAlias = useUpdateStockAlias()
   const rows = useMemo(() => {
-    const byId = new Map(buildSectorOptions(sectors).map(option => [option.id, option]))
+    const byId = new Map(buildGroupOptions(groups).map(option => [option.id, option]))
     return items.map((item): StockRow => {
-      const chain = resolveSectorChain(byId, item.sectorId)
+      const chain = resolveGroupChain(byId, item.sectorId)
       return {
         code: item.stockCode, name: item.stockName, alias: isAdmin ? item.alias : null, marketValue: item.totalMarketValue, sectorId: item.sectorId,
         path: [chain.rootName, chain.midName ?? '-', chain.leafName ?? '-'], accent: item.market === 'KOSDAQ',
         cells: { sizeTier: item.marketValueTier ?? '', market: MARKET_LABEL[item.market] },
       }
     })
-  }, [items, sectors, isAdmin])
-  const sectorIdByCode = useMemo(() => new Map(items.map(item => [item.stockCode, item.sectorId])), [items])
+  }, [items, groups, isAdmin])
+  const groupIdByCode = useMemo(() => new Map(items.map(item => [item.stockCode, item.sectorId])), [items])
   const editor: StockTableEditor = {
-    sectors,
-    sectorStats,
+    groups,
+    groupStats,
     assign: async (stockCode, sectorId) => { await assignStock.mutateAsync({ stockCode, sectorId }) },
     assignMany: async (stockCodes, sectorId) => ({ failed: (await assignStocks.mutateAsync({ stockCodes, sectorId })).failedStockCodes }),
     nameEdit: isAdmin ? {
@@ -124,7 +124,7 @@ export function KoreaMineStock({ items, sectors, sectorStats, snapshotTime, slot
       editor={editor}
       slots={slots}
       marketValueTime={snapshotTime === null ? null : clockTimeOf(snapshotTime)}
-      extras={context => <StockFiles market="KOREA" sectorIdByCode={sectorIdByCode} exportLine={koreaExportLine} sectors={sectors} excelContainer={slots.excel} resetContainer={slots.reset} {...context} />}
+      extras={context => <StockFiles market="KOREA" groupIdByCode={groupIdByCode} exportLine={koreaExportLine} groups={groups} excelContainer={slots.excel} resetContainer={slots.reset} {...context} />}
     />
   )
 }

@@ -85,7 +85,7 @@
   1. 뜻과 내용이 같으면 이름도 하나다. 새로 만들기 전에 있는 것을 찾아 쓴다.
   2. 세 단어를 넘기지 않는다(`use`·`is` 같은 앞말은 세지 않는다). 다른 이름과 겹칠 때만 네 단어까지 쓴다.
   3. 파일이나 앞뒤 코드로 알 수 있는 말은 이름에 다시 넣지 않는다.
-  4. 화면에서 쓰는 말을 먼저 쓴다. 그룹은 `Sector`, 종목은 `Stock`, 내 기준은 `Mine`이다.
+  4. 화면에서 쓰는 말을 먼저 쓴다. 그룹은 `Group`, 종목은 `Stock`, 내 기준은 `Mine`이다.
   5. 옛 이름을 바꿀 때 단어만 갈아 끼우지 않는다. 줄일 수 있는지, 이미 있는 이름과 합칠 수 있는지 먼저 본다.
   6. 저장 이름·서버 주소·DB 이름은 이 규칙으로 바꾸지 않는다. 이미 있는 긴 이름은 그 코드를 고칠 때 줄인다.
 - **주소의 Mode 값**: `?mode=MINE`·`MARKETRY`·`KRX`(2026-12-07부터, 화면 이름 Mode에 맞춤). 옛 `?sheet=` 주소도 계속 열린다(`modeParam.ts`). 같은 자리의 옛 `?mode=stock`(한국 GROUP을 종목 표로 열기)은 분류 값이 아니라 Mode로 읽지 않는다.
@@ -99,7 +99,7 @@
 | MARKETRY / 거래소 / 내 기준 선택(한국·일본·미국 모두) | `Taxonomy` (`TaxonomyKey`, `useTaxonomySelection`, `SettingsTaxonomySelector`, 일본·미국은 `SnapshotTaxonomy`·`useSnapshotTaxonomy`) | **Mode** (설정창 제목) |
 | 분류 값 | `MARKETRY` · `KRX` · `MINE` · `NXT` | MARKETRY · 거래소 · 내 기준 |
 | 분류 내용(업종 목록과 종목 배정) | `Classification` (서버도 같은 이름) | 분류 |
-| 업종·그룹 한 칸 | `Sector` (그룹 한 칸의 내용은 `SectorInfo`) | 업종 · 그룹 |
+| 업종·그룹 한 칸 | `Group` (그룹 한 칸의 내용은 `GroupInfo`) | 업종 · 그룹 |
 | GROUP·STOCK 표 화면 | `Sheet` (`SheetScreen`, 한국 `KoreaSheet`) | GROUP · STOCK |
 | 네 시장 공통 화면 | `MapScreen` · `GraphScreen` · `SheetScreen` · `MobileScreen` | MAP · GRAPH · GROUP·STOCK · MOBILE |
 | 시장 연결(화면에 자료를 넘기는 쪽) | 한국 `Korea…`(`KoreaMap` 등), 일본·미국 `Snapshot…`(`SnapshotMap` 등, 대만도 여기) | - |
@@ -124,8 +124,11 @@
 | 서버 로그 `[홈리포트]` | 텔레그램 지도 발송 | 로그 이름 |
 | 설정 항목 `heatmap.…` | MAP·GRAPH·SUMMARY 공통 설정 | 저장 이름으로 바꾸는 규칙(`settingsSchema.ts`)이 읽는다 |
 | 서버 `Overseas…`, DB `overseas_…` | 일본·대만·미국 | DB 이름. 서버의 `Snapshot`은 시세 기록이라는 다른 뜻이다 |
-| 서버 `OverseasClassificationCategory`, DB `overseas_classification_category`, 서버 주소 `/categories`, 화면 코드의 `categoryName` | 그룹 | DB 표와 서버 주소 이름이고, `categoryName`은 MOBILE이 브라우저 기록에 저장하는 값이다. 화면 코드의 나머지는 `Sector`로 쓴다(2026-12-24) |
-| 화면 코드·서버의 `Sector…`, 서버 주소 `/api/mine/sectors`·`/api/mine/stock-sectors`, DB `mine_sector`·`mine_stock_sector` | 그룹(대·중·소분류) | 회원 분류가 담긴 DB와 묶여 있고 MAP·GRAPH·STOCK이 같이 쓴다. 바꿔도 화면은 같아서 그대로 두기로 했다(2027-01-01 사용자 결정) |
+| 서버 `OverseasClassificationCategory`, DB `overseas_classification_category`, 서버 주소 `/categories`, 화면 코드의 `categoryName` | 그룹 | DB 표와 서버 주소 이름이고, `categoryName`은 MOBILE이 브라우저 기록에 저장하는 값이다. 화면 코드의 나머지는 `Group`으로 쓴다(2027-01-01) |
+| 서버의 `Sector…`, 서버 주소 `/api/mine/sectors`·`/api/mine/stock-sectors`, 서버 응답 항목 `sectorId`·`sectorName` 등, DB `mine_sector`·`mine_stock_sector` | 그룹(대·중·소분류) | 서버와 DB에 묶여 있다. 화면 코드는 2027-01-01에 `Group`으로 바꿨고, 남긴 이름은 `codeNames.test.mjs`에 적어 두고 새로 늘지 않게 막는다 |
+| 설정 항목 `sectorTags`·`excludedSector…`·`sectorLevelEnabled`·`sectorFilterEnabled`, 브라우저 저장 이름 `map.sectorLinkIconEnabled`·`marketry:sector-filter-order` | 링크·제외 그룹·그룹 분류 깊이·링크 아이콘·필터 순서 | 저장된 설정 이름 |
+| 지도 주소의 `?sector=`, 브라우저 기록의 `sectorPath`, MOBILE 보기 값 `sector` | 그룹 | 주소와 브라우저 기록에 남는 값 |
+| `yahooSector`, 종목 파일의 `sector`, 종목별 분류의 `sector` | 거래소 업종 대분류 | 야후·거래소가 나눈 업종이라 그룹이 아니다. 종목별 분류(`Classification`)는 서버 응답 이름이다 |
 | 설정창 탭 기억 이름 `Sector` | GROUP 설정창 탭 | 브라우저에 저장된 값 |
 | 설정 항목 `strongIndustryColor` | 공통 설정 "강조 색상" | 저장된 설정 이름 |
 
@@ -135,10 +138,10 @@
 - 화면의 **Mode**(설정창 맨 아래)는 코드에서 `Taxonomy`(분류 선택)다. 코드의 `basis`는 이것이 아니라 일간/시간외 등락률 기준이며, 서버에 보내는 요청 항목 이름(`basis=afterHours`)으로만 남아 있고 코드 안에서는 `ChangeRateMode`라고 부른다.
 - **히트맵**: 사각형으로 쪼갠 지도 그림은 화면·검색 문구·코드 모두 `히트맵`/`Heatmap` 하나로 쓴다(2026-10-28 통일). 구글·네이버 검색에서 "히트맵"이 압도적이라 처음 쓰던 "트리맵"/`Treemap`을 바꿨다. 예외는 외부 라이브러리 `d3-hierarchy`가 제공하는 함수 이름(`treemap`, `treemapSquarify`, `treemapBinary`)뿐이다. 새 코드·문서·화면에 "트리맵"/`Treemap`을 다시 쓰지 않는다.
 - "콤보박스"라는 말은 화면과 코드에서 쓰지 않는다. 드롭다운이라고 부른다.
-- **업종과 그룹(서비스의 핵심 개념)**: `업종`은 거래소가 기존에 나눈 분류이고, 그 기준이 마음에 들지 않으면 사용자가 새로 `그룹`을 지어 보라는 것이 서비스의 핵심이다. MARKETRY 분류의 삼성 그룹·SK 그룹·S7 같은 묶음과 사용자가 직접 만드는 내 기준도 이렇게 새로 지은 그룹이다. 화면의 한글은 `그룹`으로 쓰고, `업종`은 거래소나 자료 출처가 나눈 분류를 말할 때만 쓴다(2026-12-24 사용자 결정). 메뉴와 주소도 `GROUP`·`/group/…`이다(2027-01-01 사용자 결정). 코드 `Sector`는 그대로 둔다. 2026-12-24에 화면 문구를 모두 확인했고, 남은 `업종`은 전부 거래소 분류를 말하는 곳이다.
+- **업종과 그룹(서비스의 핵심 개념)**: `업종`은 거래소가 기존에 나눈 분류이고, 그 기준이 마음에 들지 않으면 사용자가 새로 `그룹`을 지어 보라는 것이 서비스의 핵심이다. MARKETRY 분류의 삼성 그룹·SK 그룹·S7 같은 묶음과 사용자가 직접 만드는 내 기준도 이렇게 새로 지은 그룹이다. 화면의 한글은 `그룹`으로 쓰고, `업종`은 거래소나 자료 출처가 나눈 분류를 말할 때만 쓴다(2026-12-24 사용자 결정). 메뉴와 주소도 `GROUP`·`/group/…`이다(2027-01-01 사용자 결정). 화면 코드도 `Group`이고, 남은 `Sector`는 위 "코드에만 남은 옛 이름" 표에 있다. 2026-12-24에 화면 문구를 모두 확인했고, 남은 `업종`은 전부 거래소 분류를 말하는 곳이다.
   - 정한 것: SUMMARY `그룹 등락률`·박스 `그룹 시총`은 그대로 둔다. 가이드와 검색 설명에서는 `업종 그룹`이라고 쓰지 않고 새로 지은 묶음을 `그룹`이라고 쓴다.
   - 쓰지 않는 것: `업종 그룹`(두 말이 섞임). "그룹 페이지"는 대·중·소분류를 고치는 GROUP 페이지다. 2026년 문서의 옛 "그룹 페이지"는 지금 GRAPH 페이지이고, 옛 "섹터 페이지"는 지금 GROUP 페이지다.
-- **업종 / 거래소 분류**: 화면의 "업종"은 우리 분류의 한 덩어리(대·중·소분류 어느 단계든, 화면 영어 `GROUP`)이고, 거래소 모드의 대분류는 거래소(키움 `upName`)가 정한 업종이다. 코드 이름은 `Sector`만 쓰고 `Industry`는 쓰지 않는다. GROUP·STOCK 페이지 주소는 `/group/korea`와 `/stock/korea`이다(국가별로 뒤가 바뀐다. 2027-01-01 사용자 결정으로 SECTOR·`/sector/…`에서 바꿨고 옛 주소는 이동 없이 없앴다. 옛 `/custom` 주소는 이리로 옮겨 간다).
+- **업종 / 거래소 분류**: 화면의 "업종"은 우리 분류의 한 덩어리(대·중·소분류 어느 단계든, 화면 영어 `GROUP`)이고, 거래소 모드의 대분류는 거래소(키움 `upName`)가 정한 업종이다. 코드 이름은 `Group`만 쓰고 `Industry`는 쓰지 않는다. GROUP·STOCK 페이지 주소는 `/group/korea`와 `/stock/korea`이다(국가별로 뒤가 바뀐다. 2027-01-01 사용자 결정으로 SECTOR·`/sector/…`에서 바꿨고 옛 주소는 이동 없이 없앴다. 옛 `/custom` 주소는 이리로 옮겨 간다).
 - 분류 갱신 시각 필드는 `taxonomyUpdatedAt`이다. 서버는 한동안 옛 이름 `classificationUpdatedAt`도 같이 보내며, 화면 전환이 끝난 뒤 서버에서 옛 이름을 지운다.
 
 ## 영역별 화면 요소
@@ -155,8 +158,8 @@
 | 메인 | 거래 세션 | `TradingSessionIndicator` |
 | 메인 | 애프터 버튼 (애프터 토글) | `ChangeRateModeToggle` |
 | 메인 | 분류 배지 (오른쪽 위 청록 글자) | `MapScreen` |
-| 메인 | 업종 박스 (업종 하나를 감싼 큰 사각형) | `SectorBox` |
-| 메인 | 업종 헤더 (업종 박스 맨 위 제목) | `SectorBox` 안(주석에 `SectorHeader`로 표시) |
+| 메인 | 업종 박스 (업종 하나를 감싼 큰 사각형) | `GroupFrame` (맨 안쪽 그룹 한 칸은 `GroupBox`) |
+| 메인 | 업종 헤더 (업종 박스 맨 위 제목) | `GroupFrame` 안(주석에 `GroupHeader`로 표시) |
 | 메인 | 종목 박스 | `StockBox` |
 | 메인 | 커서 툴팁 (박스에 마우스를 올리면 마우스를 따라다니는 설명창) | `Popup`의 `tooltip` 모드 |
 | 메인 | 우클릭 메뉴 (박스를 우클릭하면 박스 옆에 붙는 창, 업종 제외 같은 동작 포함) | `Popup` |
@@ -561,4 +564,4 @@ GROUP·STOCK 표의 칸 정렬은 값의 성격으로 정한다. 머리글은 �
 - **모바일 데이터 대기 원은 화면 240px 공통이다**(2026-11-22 사용자 결정). 모바일 810px 판이 화면 폭의 390/810으로 줄어드므로, `Spinner`의 `MOBILE_LOADING_SIZE_CLASS`(판 안 499px = 화면 240px)를 한국 업종·그룹과 해외 SUMMARY·그룹 데이터 대기 원에 공통으로 쓴다. 이전에는 한국이 화면 176px, 해외가 113px로 시장마다 달라 해외가 너무 작았다. 앱 루트 글자 크기가 12.8px이므로 rem 대신 px로 지정한다. PC 로딩 원은 기본 크기(320px)를 유지하고, 스와이프 미리보기·버튼의 작은 링도 그대로다.
 - 상단 로고 버튼(`NavBar`)은 기존 가로형 로고를 유지한다. MOBILE·좁은 브라우저 창(768px 이하)에서 열 수 없는 화면(GROUP·STOCK 등)은 주소를 그대로 둔 채 MOBILE 첫 화면(`MobileSummaryPage`)을 보여 준다. 어드민 메인은 공통 로고를 정적으로 표시하며, 로고 아래 공통 상태 칸에 빨간 ⚠ 아이콘을 둔다.
 
-- **그룹 페이지에는 설정창 상단 `n/n업종` 개수 표시를 두지 않는다**(2026-11-15 사용자 결정). 메인 영역에 이미 적혀 있고 설정창 상단 표시는 대표성이 없다. 나중에 그룹 페이지에 거래소·내 기준 모드를 만들어도 이 표시를 되살리지 않는다(`sectorPageCountLabel.test.mjs`가 막는다). 종목 페이지의 `n/n종목`은 그대로 둔다.
+- **그룹 페이지에는 설정창 상단 `n/n업종` 개수 표시를 두지 않는다**(2026-11-15 사용자 결정). 메인 영역에 이미 적혀 있고 설정창 상단 표시는 대표성이 없다. 나중에 그룹 페이지에 거래소·내 기준 모드를 만들어도 이 표시를 되살리지 않는다(`groupPageCountLabel.test.mjs`가 막는다). 종목 페이지의 `n/n종목`은 그대로 둔다.

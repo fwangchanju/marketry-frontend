@@ -1,4 +1,4 @@
-import type { HeatmapSectorNode } from '@/types/api'
+import type { HeatmapGroupNode } from '@/types/api'
 import type { ChartStock } from '@/utils/chartTreeLookup'
 import { compareKoreanText } from './koreanSort.ts'
 
@@ -8,14 +8,14 @@ export type GroupSortKey = 'name' | 'marketValue' | 'changeRate'
 export type GroupSort = { key: GroupSortKey; direction: 'asc' | 'desc' }
 
 // 경로(대분류부터)가 가리키는 분류와 그 아래 분류의 종목 전부. 경로가 없으면 빈 목록이다.
-export function groupStocks(nodes: readonly HeatmapSectorNode[], path: readonly string[]): GroupStock[] {
+export function groupStocks(nodes: readonly HeatmapGroupNode[], path: readonly string[]): GroupStock[] {
   const stocks: GroupStock[] = []
-  const collect = (node: HeatmapSectorNode, sectorPath: string[]) => {
-    for (const item of node.items) stocks.push({ code: item.stockCode, name: item.stockName, sectorPath, marketValue: item.currentMarketValue ?? item.totalMarketValue, changeRate: item.changeRate })
-    for (const child of node.children) collect(child, [...sectorPath, child.sectorName])
+  const collect = (node: HeatmapGroupNode, groupPath: string[]) => {
+    for (const item of node.items) stocks.push({ code: item.stockCode, name: item.stockName, groupPath, marketValue: item.currentMarketValue ?? item.totalMarketValue, changeRate: item.changeRate })
+    for (const child of node.children) collect(child, [...groupPath, child.sectorName])
   }
   let level = nodes
-  let target: HeatmapSectorNode | undefined
+  let target: HeatmapGroupNode | undefined
   for (const name of path) {
     target = level.find(node => node.sectorName === name)
     if (!target) return []

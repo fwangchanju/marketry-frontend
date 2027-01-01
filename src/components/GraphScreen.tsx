@@ -20,7 +20,7 @@ import Toolbar from '@/components/Toolbar'
 import { useElementSize } from '@/hooks/useElementSize'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { useDayFlow } from '@/markets/useDayFlow'
-import type { HeatmapItem, HeatmapSectorNode } from '@/types/api'
+import type { HeatmapItem, HeatmapGroupNode } from '@/types/api'
 import { CHART_MARKET_OF, useOpenStockChart } from '@/utils/chartRoute'
 import { groupFlow } from '@/utils/dayFlow'
 import { createFlowSlotStore, graphBaseRows, type FlowSlotStore } from '@/utils/flowCompare'
@@ -34,8 +34,8 @@ import { settingsPanelPropsOf } from '@/markets/marketPanel'
 import { CAPTURE_ID } from '@/utils/captureIds'
 import type { marketMenu } from '@/utils/marketMenu'
 import { buildRankChart } from '@/utils/rankChart'
-import { collectItems, computeSectorAverage, visibleItems } from '@/utils/sectorAverage'
-import { collectAtDepth } from '@/utils/sectorDepth'
+import { collectItems, computeGroupAverage, visibleItems } from '@/utils/groupAverage'
+import { collectAtDepth } from '@/utils/groupDepth'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
 import { stockCountHintOf } from '@/utils/stockCountLabel'
 
@@ -102,12 +102,12 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   )
   const dayFlow = useDayFlow(market.id, flowRange?.times ?? null, isFlowView)
 
-  const valueOf = useCallback((node: HeatmapSectorNode) => {
-    const average = computeSectorAverage(node, excludedTiers)
+  const valueOf = useCallback((node: HeatmapGroupNode) => {
+    const average = computeGroupAverage(node, excludedTiers)
     return useSimpleAverage ? average.simpleAvg : average.weightedAvg
   }, [excludedTiers, useSimpleAverage])
   const { chart, nodeByKey } = useMemo(() => {
-    const nodeByKey = new Map<string, HeatmapSectorNode>()
+    const nodeByKey = new Map<string, HeatmapGroupNode>()
     // 가장 깊은 단계가 아니면, 하위 분류가 없는 업종도 그 자리에 남긴다.
     const keepShallower = depth < selectableDepth
     const beforeByPath = new Map(showDelta ? collectAtDepth(beforeNodes, depth, new Set<string>(), keepShallower).map(({ node, pathKey }) => [pathKey, node]) : [])
@@ -116,14 +116,14 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
       const now = valueOf(node)
       // 종목이 하나도 없는 업종은 평균이 null이라 뺀다.
       if (now === null) continue
-      nodeByKey.set(`sector:${pathKey}`, node)
+      nodeByKey.set(`group:${pathKey}`, node)
       if (!showDelta) {
-        entries.push({ key: `sector:${pathKey}`, sectorName: node.sectorName, value: now })
+        entries.push({ key: `group:${pathKey}`, sectorName: node.sectorName, value: now })
         continue
       }
       const beforeNode = beforeByPath.get(pathKey)
       const before = beforeNode ? valueOf(beforeNode) : null
-      if (before !== null) entries.push({ key: `sector:${pathKey}`, sectorName: node.sectorName, value: now - before })
+      if (before !== null) entries.push({ key: `group:${pathKey}`, sectorName: node.sectorName, value: now - before })
     }
     const bars: readonly MarketIndexBar[] = showDelta ? deltaIndexBars : indexBars
     for (const bar of bars) if (bar.value !== null) entries.push({ key: bar.key, sectorName: bar.name, value: bar.value, isReference: true })
@@ -159,9 +159,9 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
     return leads
   }, [itemsByKey, stockValueOf, leadPick])
   const flow = dayFlow.data?.flow ?? null
-  // 그룹 평균은 막대와 같은 규칙이라 시가총액 구간만 뺀다(computeSectorAverage).
+  // 그룹 평균은 막대와 같은 규칙이라 시가총액 구간만 뺀다(computeGroupAverage).
   const seriesOf = useCallback(
-    (node: HeatmapSectorNode) => (flow ? groupFlow(collectItems(node).filter(item => !isMarketValueExcluded(item, excludedTiers)), flow, useSimpleAverage) : []),
+    (node: HeatmapGroupNode) => (flow ? groupFlow(collectItems(node).filter(item => !isMarketValueExcluded(item, excludedTiers)), flow, useSimpleAverage) : []),
     [flow, excludedTiers, useSimpleAverage],
   )
   const flowByKey = useMemo(() => {
@@ -177,11 +177,11 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
   const hasDetail = isFlowView && flow !== null && areaWidth >= DETAIL_MIN_WIDTH && shownGroupKeys.length > 0
   const pickedKey = !hasDetail ? null : detailPick && shownGroupKeys.includes(detailPick) ? detailPick : shownGroupKeys[0]
   const pickedNode = pickedKey === null ? undefined : nodeByKey.get(pickedKey)
-  const itemsOf = useCallback((node: HeatmapSectorNode) => visibleItems(node, excludedTiers), [excludedTiers])
+  const itemsOf = useCallback((node: HeatmapGroupNode) => visibleItems(node, excludedTiers), [excludedTiers])
   const stockSeriesOf = useCallback((item: HeatmapItem) => flow?.changeRates[item.stockCode], [flow])
   const openDetailStock = useCallback((item: HeatmapItem) => {
     // 줄 값은 분류 경로 전체다.
-    openStockChart(CHART_MARKET_OF[market.id], { code: item.stockCode, name: item.stockName }, { sectorPath: (pickedKey ?? '').replace(/^sector:/, '').split('>'), marketLabel: market.label })
+    openStockChart(CHART_MARKET_OF[market.id], { code: item.stockCode, name: item.stockName }, { groupPath: (pickedKey ?? '').replace(/^group:/, '').split('>'), marketLabel: market.label })
   }, [pickedKey, openStockChart, market.id, market.label])
   // 한국은 코스피와 코스닥을 모두 그린다(2026-12-25 사용자 결정). 색이 같아서 두 번째 지수는 끊은 선으로 구분한다.
   const indexLines = useMemo(
@@ -213,7 +213,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
       item: { key, sectorName: lead.item.stockName, value: lead.value },
       series: flow?.changeRates[lead.item.stockCode],
       // 그룹이 지도로 이어지듯 종목은 차트로 이어진다(2026-12-24 사용자 결정). 줄 값의 앞부분이 분류 경로다.
-      onSelect: () => openStockChart(CHART_MARKET_OF[market.id], { code: lead.item.stockCode, name: lead.item.stockName }, { sectorPath: key.replace(/^sector:/, '').split('>'), marketLabel: market.label }),
+      onSelect: () => openStockChart(CHART_MARKET_OF[market.id], { code: lead.item.stockCode, name: lead.item.stockName }, { groupPath: key.replace(/^group:/, '').split('>'), marketLabel: market.label }),
     }
   })
   const slotCount = flowRange?.slotCount ?? 0
@@ -227,7 +227,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
 
   return (
     <PcPageShell
-      capture={{ id: CAPTURE_ID.SECTOR, isReady: isCaptureReady }}
+      capture={{ id: CAPTURE_ID.GRAPH, isReady: isCaptureReady }}
       screenshot={{ captureReady: isCaptureReady, emptyPreview: isMineEmpty && state.status === 'ready' ? mineGuide : undefined }}
       panel={panelState => (
         <SettingsPanel {...settingsPanelPropsOf(panel)} stockCountLabel={stockCountLabel} stockCountHint={stockCountHintOf(market.id, suspendedStockCount)} taxonomy={taxonomy} strongIndustryColor={strongIndustryColor} pageLabel="Graph" tabs={PAGE_TABS.graph} taxonomyAtBottom {...panelState}>

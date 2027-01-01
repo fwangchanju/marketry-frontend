@@ -2,7 +2,7 @@ import { snapshotCountRange, snapshotCountRangeLabel } from '@/utils/snapshotMar
 import { Fragment, type CSSProperties } from 'react'
 import { InfoSection } from '@/components/InfoDocument'
 import { EXCHANGE_ACCENT_HEX } from '@/utils/settingDefaults'
-import { SECTOR_TAG_COLORS } from '@/utils/sectorTags'
+import { GROUP_TAG_COLORS } from '@/utils/groupTags'
 import type { DefaultTagEntry, DefaultTagRow } from '@/utils/defaultTagRows'
 import type { TelegramImageValues } from '@/hooks/useTelegramImageSetting'
 import { ACCENT_PALETTE } from '@/utils/accentPalette'
@@ -144,7 +144,7 @@ function TagChips({ entries, state }: { entries: DefaultTagEntry[]; state: Defau
   if (entries.length === 0) return <span className="text-ui-muted">없음</span>
   return <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
     {entries.map(entry => <span key={entry.key} className="inline-flex items-center gap-1 whitespace-nowrap">
-      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: SECTOR_TAG_COLORS[entry.tag].color }} />
+      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: GROUP_TAG_COLORS[entry.tag].color }} />
       {entry.name}
     </span>)}
   </span>

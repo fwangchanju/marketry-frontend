@@ -11,7 +11,7 @@ export interface PopupPosition {
 }
 
 // 트리거 기준 위치 계산과 바깥 클릭/스크롤 처리를 공유하는 팝업 훅이다.
-// 섹터 검색·필터 드롭다운은 스크롤 시 닫고, 배너 날짜·시각 선택창은 별도로 바깥 스크롤을 처리한다.
+// 그룹 검색·필터 드롭다운은 스크롤 시 닫고, 배너 날짜·시각 선택창은 별도로 바깥 스크롤을 처리한다.
 export function usePopupPosition(
   isOpen: boolean,
   setIsOpen: (open: boolean) => void,
@@ -19,7 +19,7 @@ export function usePopupPosition(
   popupRef: React.RefObject<HTMLElement | null>,
   onOpen?: () => void,
   // 팝업이 아래로 열렸을 때 화면 밖으로 잘리지 않게, 트리거가 화면 세로 기준 몇 % 아래부터 위로 뒤집을지.
-  // 팝업이 클수록(예: 섹터 검색 목록) 더 일찍(작은 값) 뒤집어야 한다.
+  // 팝업이 클수록(예: 그룹 검색 목록) 더 일찍(작은 값) 뒤집어야 한다.
   flipThreshold = 0.8,
   // 트리거가 화면 우측 끝에 붙어있으면(예: 일괄 변경 버튼) 왼쪽으로 열어야 화면 밖으로 안 잘린다.
   alignRight = false,
