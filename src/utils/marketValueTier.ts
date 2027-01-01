@@ -15,11 +15,11 @@ export function isMarketValueExcluded(
     : exclusions.has(item.marketValueTier)
 }
 
-// 한국 막대: 전체 · 1천억 · 3천억 · 5천억 · 1조 · 5조 · 500조(2026-12-11 사용자 결정).
+// 한국 막대: 전체 · 1천억 · 2천억 · 5천억 · 1조 · 5조 · 500조(2027-01-01 사용자 결정).
 // 이름이 있는 칸(5천억·5조·500조)은 서버의 등급 정의를 그대로 쓰고, 여기서는 이름 없는 칸만 더한다.
 export function marketValueSliderSteps(tiers: MarketValueTierItem[]): MarketValueTierItem[] {
   if (tiers.length === 0) return []
-  const extra = [100_000_000_000, 300_000_000_000, 1_000_000_000_000]
+  const extra = [100_000_000_000, 200_000_000_000, 1_000_000_000_000]
     .filter(value => value > tiers[0].thresholdValue && !tiers.some(tier => tier.thresholdValue === value))
     .map((thresholdValue, index) => ({ id: -index - 1, label: '', thresholdValue, isExcludedByDefault: false }))
   return [...tiers, ...extra].sort((a, b) => a.thresholdValue - b.thresholdValue)
