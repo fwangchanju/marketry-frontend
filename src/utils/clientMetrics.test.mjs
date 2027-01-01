@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { metricPageFromPath } from './clientMetrics.ts'
 
-test('SECTOR와 STOCK 화면은 따로 센다', () => {
-  assert.equal(metricPageFromPath('/sector/korea'), 'SECTOR')
-  assert.equal(metricPageFromPath('/sector/usa'), 'SECTOR')
+test('GROUP과 STOCK 화면은 따로 센다', () => {
+  assert.equal(metricPageFromPath('/group/korea'), 'GROUP')
+  assert.equal(metricPageFromPath('/group/usa'), 'GROUP')
   assert.equal(metricPageFromPath('/stock/japan'), 'STOCK')
   // 옛 주소는 새 주소로 옮겨진 뒤에 센다.
   assert.equal(metricPageFromPath('/custom/sector'), null)

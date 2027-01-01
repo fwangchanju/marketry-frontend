@@ -17,10 +17,10 @@ export function marketMenu(basePath: '/map' | '/graph', current: MarketQuery | S
   ]
 }
 
-// 섹터·종목 화면의 목록. KOREA는 /sector/korea·/stock/korea이고, 일본·미국은 같은 종류의 주소를 쓴다.
+// 그룹·종목 화면의 목록. KOREA는 /group/korea·/stock/korea이고, 일본·미국은 같은 종류의 주소를 쓴다.
 // includeSnapshotMarkets이면 일본·대만·미국을 더한다.
 // 내 기준 모드(?mode=MINE)에서 다른 시장으로 옮겨도 내 기준이 유지되도록, isMine이면 모든 항목 주소에 ?mode=MINE을 붙인다.
-export function sheetMenu(kind: 'sector' | 'stock', current: 'KOREA' | SnapshotMarket, includeSnapshotMarkets: boolean, isMine = false) {
+export function sheetMenu(kind: 'group' | 'stock', current: 'KOREA' | SnapshotMarket, includeSnapshotMarkets: boolean, isMine = false) {
   const withMode = (path: string) => (isMine ? withMineMode(path) : path)
   const items = [{ label: 'KOREA', to: withMode(`/${kind}/korea`), active: current === 'KOREA', indent: false, special: false }]
   if (!includeSnapshotMarkets) return items

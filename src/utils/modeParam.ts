@@ -1,5 +1,5 @@
 // 주소의 Mode 값(?mode=MINE·MARKETRY·KRX). 화면 이름(Mode)에 맞춰 2026-12-07부터 mode로 만들고, 옛 주소의 ?sheet=도 계속 읽는다
-// (북마크, 로그인 도중에 들고 있던 주소). mode 자리에는 옛 ?mode=stock(한국 SECTOR를 종목 표로 열기)도 있어서 분류 값일 때만 Mode로 본다.
+// (북마크, 로그인 도중에 들고 있던 주소). mode 자리에는 옛 ?mode=stock(한국 GROUP을 종목 표로 열기)도 있어서 분류 값일 때만 Mode로 본다.
 const MODE_VALUES = new Set(['KRX', 'NXT', 'MARKETRY', 'MINE', 'MYMAP'])
 
 // 주소에 적힌 Mode 값(대문자). 없으면 null. 대소문자를 가리지 않는다(예전 소문자 주소도 열린다).

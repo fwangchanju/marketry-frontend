@@ -577,7 +577,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 .animate-row-blink { animation: row-blink 1s ease-in-out infinite; }
 
 /* 업종이 하나도 없는 회원에게 업종 추가 자리로 시선을 끄는 효과 — 청록 테두리와 번지는 빛이 천천히 숨 쉬듯 켜졌다 꺼지고, 누르면(:focus) 멈춘다.
-   설정창의 '업종 추가' 입력칸을 없앤 뒤로는 섹터 표 대분류 머리글의 + 버튼에 쓴다. */
+   설정창의 '업종 추가' 입력칸을 없앤 뒤로는 그룹 표 대분류 머리글의 + 버튼에 쓴다. */
 @keyframes input-attention {
   0%, 100% { border-color: color-mix(in srgb, var(--brand) 35%, transparent); box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 0%, transparent); }
   50% { border-color: var(--brand); box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 35%, transparent); }
@@ -600,7 +600,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   .animate-history-attention:not(:focus-within) { animation: none; box-shadow: 0 0 0 1px var(--mine-accent, var(--brand)), 0 0 0 4px color-mix(in srgb, var(--mine-accent, var(--brand)) 35%, transparent); }
 }
 
-/* 설정창이 닫힌 채 해야 할 일이 있을 때 설정 아이콘으로 시선을 끄는 효과는 2026-11-16에 없앴다 — 그 시선은 섹터 표 대분류 머리글의 + 버튼이 받는다(공통 입력칸 강조 효과 .animate-input-attention). */
+/* 설정창이 닫힌 채 해야 할 일이 있을 때 설정 아이콘으로 시선을 끄는 효과는 2026-11-16에 없앴다 — 그 시선은 그룹 표 대분류 머리글의 + 버튼이 받는다(공통 입력칸 강조 효과 .animate-input-attention). */
 
 /* ── Input (같은 이유로 border-image 대신 solid border) ──────────────────────── */
 .nes-input {
@@ -812,7 +812,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   display: none;
 }
 
-/* SECTOR·STOCK 설정의 조작부도 제목·설명을 제외한 공간의 세로 중간에 둔다. */
+/* GROUP·STOCK 설정의 조작부도 제목·설명을 제외한 공간의 세로 중간에 둔다. */
 /* 다음 항목 제목 12px 위의 구분선까지가 실제 버튼 영역의 아래 끝이다. */
 .settings-form-control {
   display: flex;
@@ -821,7 +821,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   min-height: 0;
   flex-direction: column;
 }
-/* SECTOR·STOCK 설정 조작부의 글자는 버튼·입력칸 높이의 세로 중간에 둔다. */
+/* GROUP·STOCK 설정 조작부의 글자는 버튼·입력칸 높이의 세로 중간에 둔다. */
 .settings-form-control :is(button, input[type="text"]) {
   padding-top: 0;
   padding-bottom: 0;
@@ -995,7 +995,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   border-top: 1px solid color-mix(in srgb, var(--ui-white) 10%, transparent);
 }
 
-/* 탭 없이 항목만 쌓는 설정 본문(GRAPH·SECTOR·STOCK)의 항목 이름 앞에는 지도 설정창처럼 1) 2) 3) 번호를 붙인다. 번호는 화면에 보이는 순서대로 자동으로 매겨진다.
+/* 탭 없이 항목만 쌓는 설정 본문(GRAPH·GROUP·STOCK)의 항목 이름 앞에는 지도 설정창처럼 1) 2) 3) 번호를 붙인다. 번호는 화면에 보이는 순서대로 자동으로 매겨진다.
    번호 칸 폭은 설명 문구 들여쓰기(19px)와 같다. 항목이 하나뿐인 설정창도 1)을 붙인다. */
 .settings-plain-content {
   counter-reset: settings-plain;
@@ -1120,7 +1120,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 
 @layer utilities {
   /* PC 설정창은 왼쪽 메뉴처럼 외곽선을 보이지 않는다(2026-12-19 사용자 시험). 선 굵기는 투명하게 남겨
-     안쪽 가로선 위치(헤더 아래·탭 아래, 섹터 표 머리 선과 맞춤)는 바뀌지 않는다. */
+     안쪽 가로선 위치(헤더 아래·탭 아래, 그룹 표 머리 선과 맞춤)는 바뀌지 않는다. */
   .main-settings-row :is([data-settings-panel-shell], [data-settings-panel-leaving]) > :is([data-settings-panel], aside) {
     border-color: transparent;
   }

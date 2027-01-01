@@ -61,7 +61,7 @@ function SettingsTaxonomySelector({
   snapshotTime?: string | null
   // 이 분류만 고를 수 있는 화면 — 나머지 칸은 보이되 눌리지 않고, 한국 설정의 저장 안 한 변경 표시를 쓰지 않으며, 업데이트 시각 줄은 자리만 잡고 숨긴다.
   onlyTaxonomy?: TaxonomyKey
-  // onlyTaxonomy 화면에서 추가로 고를 수 있는 분류(일본·미국 종목·섹터의 내 기준처럼 관리자에게만 여는 모드).
+  // onlyTaxonomy 화면에서 추가로 고를 수 있는 분류(일본·미국 종목·그룹의 내 기준처럼 관리자에게만 여는 모드).
   alsoTaxonomies?: readonly TaxonomyKey[]
   // 가운데(거래소) 칸이 없는 화면에서 켠다(2026-12-11부터 일본·미국도 가운데 칸이 있다).
   withoutMiddle?: boolean
@@ -177,9 +177,9 @@ interface Props {
   withoutMiddle?: boolean
   // 설정 저장·초기화 기능을 제공하는 페이지에서만 헤더 버튼을 표시한다.
   showPreferenceActions?: boolean
-  // SECTOR·STOCK 화면 탭(id: custom)의 이름을 화면마다 따로 줄 때 쓴다(SECTOR는 '섹터', STOCK은 '종목'). 탭의 기억 이름표는 그대로 id를 쓴다.
+  // GROUP·STOCK 화면 탭(id: custom)의 이름을 화면마다 따로 줄 때 쓴다(GROUP은 '그룹', STOCK은 '종목'). 탭의 기억 이름표는 그대로 id를 쓴다.
   sheetTabLabel?: string
-  // SECTOR·STOCK 화면 탭의 아이콘 — 상단 Sector·Stock 메뉴 아이콘과 같은 것을 준다(industry·stock-single).
+  // GROUP·STOCK 화면 탭의 아이콘 — 상단 Sector·Stock 메뉴 아이콘과 같은 것을 준다(industry·stock-single).
   sheetTabIcon?: SettingsSectionIconName
   // 탭 구성표(PAGE_TABS)를 쓰는 페이지. 나머지 페이지는 sectionOrder로 순서만 준다.
   tabs?: readonly SettingsPageTab[]

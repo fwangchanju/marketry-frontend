@@ -140,12 +140,12 @@ export function SettingChangeDot({ draftKeys }: { draftKeys: readonly string[] }
   )
 }
 
-// 관리자·SECTOR·STOCK·GRAPH·공통 설정 탭 항목의 제목. 번호는 CSS(settings-plain-title)가 붙인다. dimmed: 제목 줄의 스위치가 꺼져 있을 때.
+// 관리자·GROUP·STOCK·GRAPH·공통 설정 탭 항목의 제목. 번호는 CSS(settings-plain-title)가 붙인다. dimmed: 제목 줄의 스위치가 꺼져 있을 때.
 export function SettingPlainTitle({ children, dimmed = false, draftKeys }: { children: string; dimmed?: boolean; draftKeys?: readonly string[] }) {
   return <h2 className={`settings-plain-title m-0 text-[15px] font-medium leading-[22px] ${dimmed ? 'text-ui-muted' : 'text-ui-white'}`}>{children}{draftKeys && <SettingChangeDot draftKeys={draftKeys} />}</h2>
 }
 
-// 항목 하나의 180px 자리. 내용을 표가 넣어 주는 화면(STOCK·SECTOR·MEMBER)은 이 자리만 먼저 만들고 SettingItemBody를 옮겨 그린다.
+// 항목 하나의 180px 자리. 내용을 표가 넣어 주는 화면(STOCK·GROUP·MEMBER)은 이 자리만 먼저 만들고 SettingItemBody를 옮겨 그린다.
 export function SettingItemFrame({ ref, children }: { ref?: Ref<HTMLDivElement>; children?: ReactNode }) {
   return <div ref={ref} className="settings-ops-item text-sm">{children}</div>
 }

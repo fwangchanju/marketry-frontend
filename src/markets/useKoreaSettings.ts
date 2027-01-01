@@ -52,7 +52,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // 설정 기본값은 utils/settingDefaults.ts에 모아 두었다(비로그인과 회원이 다르다). 사용자가 값을 바꾸면 저장값이 우선한다.
   const { isLoaded: preferencesLoaded, isError: isPreferencesError } = useUserPreferences()
   const defaultPreferences = useDefaultPreferences()
-  // 트리 조회 마켓은 경로를 따른다 — /map, /sector 둘 다 경로 세그먼트가 곧 마켓이라 여기서 바로
+  // 트리 조회 마켓은 경로를 따른다 — /map, /group 둘 다 경로 세그먼트가 곧 마켓이라 여기서 바로
   // 우선순위(쿼리 > 경로 > 저장값 > 기본값)를 적용하면, 이 훅을 그대로 쓰는 지도 페이지는 물론
   // 트리 조회만 공유하는 GRAPH 페이지도 같은 마켓으로 트리를 받는다(docs/instructions-route-market-first-render.md 결정 2).
   const [routeMarket] = useRouteAwareMarket('heatmap.market', 'ALL_STOCK')

@@ -21,7 +21,7 @@ export function useRouteAwareMarket(
   const parts = pathname.split('/')
   const market = marketFromRouteSegment(parts[2] === 'korea' && parts[3] ? parts[3] : parts[2]) ?? storedMarket
 
-  // 경로로 정해진 마켓을 저장해둬야, 마켓 세그먼트가 없는 다음 방문(/sector, /map)에서 폴백으로 쓸 수 있다.
+  // 경로로 정해진 마켓을 저장해둬야, 마켓 세그먼트가 없는 다음 방문(/group, /map)에서 폴백으로 쓸 수 있다.
   useEffect(() => {
     if (market !== storedMarket) setStoredMarket(market)
   }, [market, storedMarket, setStoredMarket])

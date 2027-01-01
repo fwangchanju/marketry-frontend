@@ -35,17 +35,17 @@ export const PAGE_TABS = {
 } as const satisfies Record<string, readonly SettingsPageTab[]>
 
 export const SETTINGS_SECTIONS: { id: SettingsPanelSectionId; label: string; icon: SettingsSectionIconName }[] = [
-  // 아이콘은 왼쪽 메뉴의 STOCK·SECTOR와 같다(2027-01-01 사용자 결정). 탭 번호는 이 순서에서 만들어지므로 순서를 바꾸면 안내 말풍선의 번호도 따라간다.
+  // 아이콘은 왼쪽 메뉴의 STOCK·GROUP과 같다(2027-01-01 사용자 결정). 탭 번호는 이 순서에서 만들어지므로 순서를 바꾸면 안내 말풍선의 번호도 따라간다.
   { id: 'composition', label: '종목', icon: 'stock-menu' },
   { id: 'industry', label: '그룹', icon: 'industry' },
   // 공통 설정 탭 — 네 국가가 같이 쓰는 값(등락률 색상·강조 색상·초기화).
   { id: 'special', label: '공통 설정', icon: 'experiment' },
   // 관리자 전용 탭 — 번호 참조가 있는 기존 설정은 순서를 유지한다.
-  // SECTOR·STOCK 페이지의 MARKETRY 분류 업데이트·롤백 탭과 MAP의 그룹 지표 탭. 화면 이름은 어드민 페이지의 탭과 같은 "관리자"지만 서로 다른 페이지에 있어 한 설정창에 같이 뜨지 않는다.
+  // GROUP·STOCK 페이지의 MARKETRY 분류 업데이트·롤백 탭과 MAP의 그룹 지표 탭. 화면 이름은 어드민 페이지의 탭과 같은 "관리자"지만 서로 다른 페이지에 있어 한 설정창에 같이 뜨지 않는다.
   { id: 'adminOps', label: '관리자', icon: 'member' },
   { id: 'adminManage', label: '관리자', icon: 'member' },
-  // SECTOR·STOCK 화면의 탭. 화면에 보이는 이름은 SheetScreen이 sheetTabLabel로 준다(SECTOR는 '섹터', STOCK은 '종목'). id를 바꾸면 브라우저에 저장된 탭도 storageKeys.ts에서 옮긴다.
-  { id: 'sheet', label: '섹터·종목', icon: 'group-edit' },
+  // GROUP·STOCK 화면의 탭. 화면에 보이는 이름은 SheetScreen이 sheetTabLabel로 준다(GROUP은 '그룹', STOCK은 '종목'). id를 바꾸면 브라우저에 저장된 탭도 storageKeys.ts에서 옮긴다.
+  { id: 'sheet', label: '그룹·종목', icon: 'group-edit' },
   // 배너 관리 전용 탭 — 기존 탭 번호를 바꾸지 않도록 뒤에 둔다.
   { id: 'adminBanner', label: '배너', icon: 'ad' },
 ]

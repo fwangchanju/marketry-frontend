@@ -40,7 +40,7 @@ export function snapshotMarketData(source: SnapshotSource, taxonomy: SnapshotTax
       picker: <MarketDatePicker market={market} snapshotTime={snapshotTime} liveTime={liveSnapshotTime} rangeStart={rangeStart} holidayColor={holidayColor} onSelect={select} onSelectRange={selectRange} />,
     },
     isMineEmpty: taxonomy === 'MINE' && tree.every(node => collectItems(node).length === 0),
-    mineSetupPath: snapshotRoute('/sector', market),
+    mineSetupPath: snapshotRoute('/group', market),
     features: { subMarkets: null, afterHours: false, timeWindowNotice: null, exchangeTaxonomy: taxonomy === 'KRX' },
   }
 }

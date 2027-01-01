@@ -74,7 +74,7 @@ export interface MarketScreenData {
   refresh: { run: () => void; isRunning: boolean; help: string }
   period: MarketPeriod
   isMineEmpty: boolean
-  // 내 기준을 만들러 가는 주소(그 시장의 SECTOR).
+  // 내 기준을 만들러 가는 주소(그 시장의 GROUP).
   mineSetupPath: string
   features: MarketFeatures
 }

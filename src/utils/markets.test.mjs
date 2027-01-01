@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { SNAPSHOT_MARKET_LIST, SNAPSHOT_SEGMENT_PATTERN, snapshotMarketBySegment, snapshotMarketInfo, snapshotRoute } from './markets.ts'
-import { SECTOR_JAPAN, SECTOR_USA, STOCK_JAPAN, STOCK_USA } from './sheetRoutes.ts'
+import { GROUP_JAPAN, GROUP_USA, STOCK_JAPAN, STOCK_USA } from './sheetRoutes.ts'
 
 test('해외 시장 목록: 주소 조각·배지 글자·목록 이름', () => {
   assert.deepEqual(SNAPSHOT_MARKET_LIST.map(market => [market.id, market.routeSegment, market.badgeLabel, market.menuLabel]), [
@@ -24,10 +24,10 @@ test('해외 시장 주소는 화면 이름 뒤에 시장 조각이 붙는다', 
   assert.equal(snapshotRoute('/map', 'JAPAN'), '/map/japan')
   assert.equal(snapshotRoute('/graph', 'USA'), '/graph/usa')
   assert.equal(snapshotRoute('/graph', 'JAPAN'), '/graph/japan')
-  assert.equal(snapshotRoute('/sector', 'USA'), '/sector/usa')
+  assert.equal(snapshotRoute('/group', 'USA'), '/group/usa')
   assert.equal(snapshotRoute('/stock', 'JAPAN'), '/stock/japan')
 })
 
-test('섹터·주식 주소 상수는 예전 값과 같다', () => {
-  assert.deepEqual([SECTOR_JAPAN, STOCK_JAPAN, SECTOR_USA, STOCK_USA], ['/sector/japan', '/stock/japan', '/sector/usa', '/stock/usa'])
+test('그룹·종목 주소 상수는 정한 주소와 같다', () => {
+  assert.deepEqual([GROUP_JAPAN, STOCK_JAPAN, GROUP_USA, STOCK_USA], ['/group/japan', '/stock/japan', '/group/usa', '/stock/usa'])
 })

@@ -32,7 +32,7 @@ test('Mode 값을 지우면 다른 주소 값은 남는다', () => {
   assert.equal(withoutMode('?mode=MINE'), '')
   assert.equal(withoutMode('?sheet=MINE'), '')
   assert.equal(withoutMode('?market=KOSPI&mode=MINE'), '?market=KOSPI')
-  assert.equal(withMineMode('/sector/japan'), '/sector/japan?mode=MINE')
+  assert.equal(withMineMode('/group/japan'), '/group/japan?mode=MINE')
 })
 
 test('주소의 Mode 값은 로그인 확인이 끝난 뒤에 처리하고, 네 시장이 같은 훅을 쓴다', async () => {

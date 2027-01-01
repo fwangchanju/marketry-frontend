@@ -11,7 +11,7 @@ import HoverHintLayer from './components/HoverHintLayer'
 import SearchMetadata from './components/SearchMetadata'
 import { marketRoute } from '@/utils/marketRoute'
 import { SNAPSHOT_MARKET_LIST, isAdminOnlyMarketPath, snapshotRoute, type SnapshotMarket } from '@/utils/markets'
-import { SECTOR_KOREA, STOCK_KOREA, isSheetPagePath, legacyCustomTarget } from '@/utils/sheetRoutes'
+import { GROUP_KOREA, STOCK_KOREA, isSheetPagePath, legacyCustomTarget } from '@/utils/sheetRoutes'
 import { useIsNarrowScreen } from './hooks/useIsNarrowScreen'
 import { useSession } from './hooks/useSession'
 import { isAdminSession } from './utils/adminAccess'
@@ -101,10 +101,10 @@ function LegacyMarketRedirect({ basePath }: { basePath: '/map' | '/graph' }) {
   return <Navigate to={`${marketRoute(basePath, market ?? 'ALL_STOCK')}${rest ? `?${rest}` : ''}${hash}`} replace />
 }
 
-// 예전 /custom 아래 한국 주소(/custom, /custom/sector, /custom/stock)를 새 주소(/sector/korea, /stock/korea)로 옮긴다. 쿼리(?mode=MINE)와 해시는 그대로 둔다.
+// 예전 /custom 아래 한국 주소(/custom, /custom/sector, /custom/stock)를 새 주소(/group/korea, /stock/korea)로 옮긴다. 쿼리(?mode=MINE)와 해시는 그대로 둔다.
 function LegacyCustomRedirect() {
   const { pathname, search, hash } = useLocation()
-  return <Navigate to={`${legacyCustomTarget(pathname) ?? SECTOR_KOREA}${search}${hash}`} replace />
+  return <Navigate to={`${legacyCustomTarget(pathname) ?? GROUP_KOREA}${search}${hash}`} replace />
 }
 
 function AdminRouteGuard() {
@@ -228,14 +228,14 @@ export default function App() {
           <Route path="/trend" element={<Navigate to="/trend/korea" replace />} />
           <Route path="/trend/korea" element={<Trend market="KOREA" />} />
           {SNAPSHOT_MARKET_LIST.map(market => <Route key={`trend-${market.id}`} path={snapshotRoute('/trend', market.id)} element={<Trend market={market.id} />} />)}
-          {/* SECTOR·STOCK 화면의 주소. 구글에 등록돼 있던 옛 주소 /custom/sector만 새 주소로 이동시킨다(뒤의 ?mode=MINE 같은 값도 유지). 일본은 비공개 화면이라 옛 주소가 없다. */}
-          <Route path={SECTOR_KOREA} element={<KoreaSheet />} />
+          {/* GROUP·STOCK 화면의 주소. 구글에 등록돼 있던 옛 주소 /custom/sector만 새 주소로 이동시킨다(뒤의 ?mode=MINE 같은 값도 유지). 일본은 비공개 화면이라 옛 주소가 없다. */}
+          <Route path={GROUP_KOREA} element={<KoreaSheet />} />
           <Route path={STOCK_KOREA} element={<KoreaSheet />} />
           <Route path="/custom/sector" element={<LegacyCustomRedirect />} />
           {/* 일본·미국 화면은 2026-11-16 공개로 바꿨다(사용자 결정). 로그인 여부와 무관하게 누구나 볼 수 있다. */}
           <Route>
             {/* 시장 목록표(markets.ts)에서 만드는 화면들. */}
-            {SNAPSHOT_MARKET_LIST.map(market => <Route key={`sector-${market.id}`} path={snapshotRoute('/sector', market.id)} element={<SnapshotSector key={market.id} market={market.id} />} />)}
+            {SNAPSHOT_MARKET_LIST.map(market => <Route key={`sector-${market.id}`} path={snapshotRoute('/group', market.id)} element={<SnapshotSector key={market.id} market={market.id} />} />)}
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={`stock-${market.id}`} path={snapshotRoute('/stock', market.id)} element={<SnapshotStock key={market.id} market={market.id} />} />)}
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={`map-${market.id}`} path={snapshotRoute('/map', market.id)} element={<SnapshotMap key={market.id} market={market.id} />} />)}
             {SNAPSHOT_MARKET_LIST.map(market => <Route key={`graph-${market.id}`} path={snapshotRoute('/graph', market.id)} element={<ResponsiveSnapshotGraph market={market.id} />} />)}

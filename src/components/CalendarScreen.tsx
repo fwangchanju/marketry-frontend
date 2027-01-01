@@ -153,7 +153,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
       </Toolbar>
       <div className="flex min-h-0 flex-1 flex-col">
         {state.status === 'loading' ? <MainLoading /> : state.status === 'error' ? <MainLoadError onRetry={state.retry} /> : (
-          // 테두리와 안쪽 선의 자리·색은 SECTOR·STOCK 표와 같다(2026-12-30 사용자 지시).
+          // 테두리와 안쪽 선의 자리·색은 GROUP·STOCK 표와 같다(2026-12-30 사용자 지시).
           <div ref={bodyRef} className="flex min-h-0 min-w-0 flex-1 gap-1">
             {totalsProps && hasSideRanking && <CalendarMonthRanking {...totalsProps} rateInk={value => rateColor(value, colorScale)} isLoading={!isComplete} weekHeight={weekHeight(rows.length)} />}
             <div data-calendar-frame className="flex min-h-0 min-w-0 flex-1 flex-col border border-ui-border">

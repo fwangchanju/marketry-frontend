@@ -1,5 +1,5 @@
 import type { MarketScreenData } from '@/markets/marketContract'
-import { SECTOR_KOREA } from '@/utils/sheetRoutes'
+import { GROUP_KOREA } from '@/utils/sheetRoutes'
 import { SNAPSHOT_REFRESH_HELP } from '@/components/NavBarPageActions'
 import NxtOnlyNotice from '@/components/NxtOnlyNotice'
 import DatePicker from '@/components/DatePicker'
@@ -59,7 +59,7 @@ export function koreaMarketData(settings: KoreaSettings, indexBars: MarketScreen
       ),
     },
     isMineEmpty: settingsModalProps.taxonomy === 'MINE' && rootNodes.every(node => collectItems(node).length === 0),
-    mineSetupPath: SECTOR_KOREA,
+    mineSetupPath: GROUP_KOREA,
     features: {
       subMarkets: [{ id: 'KOSPI', label: '코스피' }, { id: 'KOSDAQ', label: '코스닥' }],
       afterHours: true,

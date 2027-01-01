@@ -55,7 +55,7 @@ export interface CompareColumn {
   slotLabels: readonly string[]
 }
 
-// 바꿀 수 있는 설정이 없어 SECTOR·STOCK의 읽기 전용 양식으로 비워 둔다(2026-12-26 사용자 결정, 채울 내용은 정하는 중).
+// 바꿀 수 있는 설정이 없어 GROUP·STOCK의 읽기 전용 양식으로 비워 둔다(2026-12-26 사용자 결정, 채울 내용은 정하는 중).
 const SECTION_ORDER: SettingsPanelSectionId[] = ['sheet']
 const BRAND = 'var(--brand)'
 const SHEET_TABS = { COMPARE: { label: '비교', icon: 'compare' }, COUNTRY: { label: '국가', icon: 'country' } } as const

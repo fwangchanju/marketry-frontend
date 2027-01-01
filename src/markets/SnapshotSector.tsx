@@ -22,7 +22,7 @@ import { snapshotRoute, type SnapshotMarket } from '@/utils/markets'
 
 // 일본·미국에는 거래 정지·재개가 없어 미분류 안내는 분류 없음과의 차이만 적는다(2026-12-06). 신규 편입은 공통 안내를 쓴다.
 const protectedHint = (name: string) => (name === UNCLASSIFIED_SECTOR_NAME ? '미분류와 분류 없음의 차이는 지도 표시 여부입니다.' : getProtectedSectorHint(name))
-// 스냅샷 시장의 SECTOR 데이터와 편집 동작을 공통 화면에 넘긴다.
+// 스냅샷 시장의 GROUP 데이터와 편집 동작을 공통 화면에 넘긴다.
 export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
   const { currencyUnit } = SNAPSHOT_MARKETS[market]
   const { data: session } = useSession()
@@ -50,9 +50,9 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
   const retry = () => { void sectorInfos.refetch(); void classifications.refetch(); void quotes.refetch(); void stocks.refetch() }
   return (
     <SheetScreen
-      page="SECTOR"
+      page="GROUP"
       label={snapshotMarketInfo(market).badgeLabel}
-      menu={sheetMenu('sector', market, true, taxonomy === 'MINE')}
+      menu={sheetMenu('group', market, true, taxonomy === 'MINE')}
       taxonomy={taxonomy}
       state={isLoading ? { status: 'loading' } : isError ? { status: 'error', retry } : { status: 'ready' }}
       canEdit={canEdit}
@@ -61,7 +61,7 @@ export default function SnapshotSector({ market }: { market: SnapshotMarket }) {
       publishControls={isAdminSession(session) && taxonomy === 'MINE' ? <SnapshotPublishControls market={market} /> : null}
       isCaptureReady={!isLoading}
       isMineEmpty={taxonomy === 'MINE' && !isLoading && !isError && sectors.length === 0}
-      mineSetupPath={snapshotRoute('/sector', market)}
+      mineSetupPath={snapshotRoute('/group', market)}
       panel={{ onlyTaxonomy: modeLimit.only, snapshotTime: publishedAt, alsoTaxonomies: modeLimit.also, withoutMiddle: modeLimit.withoutMiddle, onSelectTaxonomy: next => selectTaxonomy(next === 'NXT' ? 'KRX' : next) }}
     >
       {slots => (

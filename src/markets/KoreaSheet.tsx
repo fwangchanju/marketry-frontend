@@ -20,18 +20,18 @@ import { buildSectorStats } from '@/utils/sectorOrder'
 import SheetScreen from '@/components/SheetScreen'
 import { useCreateSector, useRenameSector, useReparentSector } from '@/hooks/useMineClassification'
 import { useSectorDeleteFlow } from '@/hooks/useSectorDeleteFlow'
-import { SECTOR_KOREA } from '@/utils/sheetRoutes'
+import { GROUP_KOREA } from '@/utils/sheetRoutes'
 import { getProtectedSectorHint } from '@/utils/protectedSector'
 
-// 한국 SECTOR·STOCK의 데이터와 편집 동작을 공통 화면에 넘긴다. 누구든 로그인하면 자신의 분류를 고칠 수 있고,
+// 한국 GROUP·STOCK의 데이터와 편집 동작을 공통 화면에 넘긴다. 누구든 로그인하면 자신의 분류를 고칠 수 있고,
 // 비로그인도 MARKETRY·거래소 분류는 읽을 수 있다. 내 기준을 누르면 로그인 팝업이 뜬다.
 const KOREA_MODES = ['MARKETRY', 'KRX', 'MINE'] as const
 
 export default function KoreaSheet() {
   const { pathname, search } = useLocation()
   const [searchParams] = useSearchParams()
-  // /sector/korea는 SECTOR 화면이고, /stock/korea는 종목 화면이다.
-  const mode = pathname === STOCK_KOREA || searchParams.get('mode') === 'stock' ? 'stock' : 'sector'
+  // /group/korea는 GROUP 화면이고, /stock/korea는 종목 화면이다.
+  const mode = pathname === STOCK_KOREA || searchParams.get('mode') === 'stock' ? 'stock' : 'group'
   // 분류 시트 — 내 기준(mine)만 편집할 수 있다. ?mode=krx는 읽기 전용 KRX 시트, ?mode=marketry는 올린
   // MARKETRY를 읽기 전용으로 보여준다(MARKETRY는 내 기준에서 올려서 바꾼다).
   // 예전 주소(?mode=nxt·?sheet=nxt)는 KRX 시트로 연다.
@@ -114,20 +114,20 @@ export default function KoreaSheet() {
   }
   return (
     <SheetScreen
-      page={mode === 'stock' ? 'STOCK' : 'SECTOR'}
+      page={mode === 'stock' ? 'STOCK' : 'GROUP'}
       label={MARKET_LABEL.ALL_STOCK}
-      menu={sheetMenu(mode === 'stock' ? 'stock' : 'sector', 'KOREA', true, taxonomy === 'MINE')}
+      menu={sheetMenu(mode === 'stock' ? 'stock' : 'group', 'KOREA', true, taxonomy === 'MINE')}
       taxonomy={taxonomy}
       // 내 기준의 업종 목록을 받지 못하면 표를 그리지 않는다 — 비어 있다고 오해하거나 분류 선택지 없이 반쪽 표에서 고치지 않게 한다.
       state={isPageLoading || isSheetLoading ? { status: 'loading' } : isSheetError ? { status: 'error', retry: retrySheet } : { status: 'ready' }}
       canEdit={!isReadOnlyTaxonomy}
       editItems={mode === 'stock' ? ['bulk', 'excel', 'reset'] : []}
       readOnlyNote={null}
-      // MARKETRY 분류 업데이트·롤백(관리자 탭)은 섹터·종목 화면에 모두 둔다(2026-12-24 사용자 결정).
+      // MARKETRY 분류 업데이트·롤백(관리자 탭)은 그룹·종목 화면에 모두 둔다(2026-12-24 사용자 결정).
       publishControls={isAdmin && taxonomy === 'MINE' ? <MarketryPublishControls market="KOREA" /> : null}
       isCaptureReady={!isPageLoading && (mode !== 'stock' || !isStockSectorsLoading)}
       isMineEmpty={!isReadOnlyTaxonomy && isLoggedIn && !isSectorsLoading && !isSectorsError && !isStockSectorsLoading && !isStockSectorsError && (stockSectors?.items ?? []).every(item => item.sectorId == null)}
-      mineSetupPath={SECTOR_KOREA}
+      mineSetupPath={GROUP_KOREA}
       panel={{ onRequestLogin: () => requireLogin(pathname), snapshotTime: taxonomyMap?.taxonomyUpdatedAt, onSelectTaxonomy: next => handleSelectTaxonomy(next === 'KRX' || next === 'NXT' ? 'KRX' : next) }}
     >
       {slots => mode === 'stock' ? (isReadOnlyTaxonomy
