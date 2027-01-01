@@ -68,15 +68,15 @@ function soloItem(
 
 export const heatmapData: HeatmapGroupNode[] = [
   {
-    sectorId: 1,
-    sectorName: '반도체',
+    groupId: 1,
+    groupName: '반도체',
     totalMarketValue: 550_000_000_000_000,
     isExcluded: false,
     items: [],
     children: [
       {
-        sectorId: 4,
-        sectorName: '메모리',
+        groupId: 4,
+        groupName: '메모리',
         totalMarketValue: 420_000_000_000_000,
         isExcluded: false,
         items: [
@@ -86,8 +86,8 @@ export const heatmapData: HeatmapGroupNode[] = [
         children: [],
       },
       {
-        sectorId: 5,
-        sectorName: '파운드리',
+        groupId: 5,
+        groupName: '파운드리',
         totalMarketValue: 130_000_000_000_000,
         isExcluded: false,
         items: [
@@ -98,8 +98,8 @@ export const heatmapData: HeatmapGroupNode[] = [
     ],
   },
   {
-    sectorId: 2,
-    sectorName: '2차전지',
+    groupId: 2,
+    groupName: '2차전지',
     totalMarketValue: 122_000_000_000_000,
     isExcluded: false,
     items: [
@@ -107,8 +107,8 @@ export const heatmapData: HeatmapGroupNode[] = [
     ],
     children: [
       {
-        sectorId: 6,
-        sectorName: '양극재',
+        groupId: 6,
+        groupName: '양극재',
         totalMarketValue: 29_000_000_000_000,
         isExcluded: false,
         items: [
@@ -119,8 +119,8 @@ export const heatmapData: HeatmapGroupNode[] = [
     ],
   },
   {
-    sectorId: 3,
-    sectorName: '인터넷/플랫폼',
+    groupId: 3,
+    groupName: '인터넷/플랫폼',
     totalMarketValue: 50_000_000_000_000,
     isExcluded: false,
     items: [
@@ -132,26 +132,26 @@ export const heatmapData: HeatmapGroupNode[] = [
   // GRAPH 페이지가 화면을 꽉 채운 모습을 확인하기 위한 추가 대분류 — 실제 WICS 대분류 개수(15개 안팎)에
   // 맞춰 늘렸다. 대표 종목 하나씩만 채운다 — computeGroupAverage(결정 1)가 items로 평균을
   // 계산하므로, items가 비면 평균이 null이 되어 그룹 그래프에서 사라진다.
-  { sectorId: 7, sectorName: '자동차', totalMarketValue: 40_000_000_000_000, isExcluded: false, items: soloItem('900007', '자동차대표주', 40_000_000_000_000, '대형주', 0.85), children: [] },
-  { sectorId: 8, sectorName: '철강', totalMarketValue: 18_000_000_000_000, isExcluded: false, items: soloItem('900008', '철강대표주', 18_000_000_000_000, '중형주', -0.65), children: [] },
-  { sectorId: 9, sectorName: '제약', totalMarketValue: 22_000_000_000_000, isExcluded: false, items: soloItem('900009', '제약대표주', 22_000_000_000_000, '중형주', 2.1), children: [] },
-  { sectorId: 10, sectorName: '금융', totalMarketValue: 60_000_000_000_000, isExcluded: false, items: soloItem('900010', '금융대표주', 60_000_000_000_000, '초대형주', 0.15), children: [] },
-  { sectorId: 11, sectorName: '통신', totalMarketValue: 15_000_000_000_000, isExcluded: false, items: soloItem('900011', '통신대표주', 15_000_000_000_000, '대형주', -0.3), children: [] },
-  { sectorId: 12, sectorName: '조선', totalMarketValue: 12_000_000_000_000, isExcluded: false, items: soloItem('900012', '조선대표주', 12_000_000_000_000, '중형주', 1.4), children: [] },
-  { sectorId: 13, sectorName: '건설', totalMarketValue: 9_000_000_000_000, isExcluded: false, items: soloItem('900013', '건설대표주', 9_000_000_000_000, '중형주', -1.1), children: [] },
-  { sectorId: 14, sectorName: '유통', totalMarketValue: 11_000_000_000_000, isExcluded: false, items: soloItem('900014', '유통대표주', 11_000_000_000_000, '중형주', 0.55), children: [] },
-  { sectorId: 15, sectorName: '보험', totalMarketValue: 14_000_000_000_000, isExcluded: false, items: soloItem('900015', '보험대표주', 14_000_000_000_000, '중형주', 0.95), children: [] },
-  { sectorId: 16, sectorName: '은행', totalMarketValue: 25_000_000_000_000, isExcluded: false, items: soloItem('900016', '은행대표주', 25_000_000_000_000, '대형주', -0.25), children: [] },
-  { sectorId: 17, sectorName: '운송', totalMarketValue: 10_000_000_000_000, isExcluded: false, items: soloItem('900017', '운송대표주', 10_000_000_000_000, '중형주', 1.75), children: [] },
-  { sectorId: 18, sectorName: '미디어/엔터', totalMarketValue: 7_000_000_000_000, isExcluded: false, items: soloItem('900018', '미디어대표주', 7_000_000_000_000, '중형주', -0.85), children: [] },
+  { groupId: 7, groupName: '자동차', totalMarketValue: 40_000_000_000_000, isExcluded: false, items: soloItem('900007', '자동차대표주', 40_000_000_000_000, '대형주', 0.85), children: [] },
+  { groupId: 8, groupName: '철강', totalMarketValue: 18_000_000_000_000, isExcluded: false, items: soloItem('900008', '철강대표주', 18_000_000_000_000, '중형주', -0.65), children: [] },
+  { groupId: 9, groupName: '제약', totalMarketValue: 22_000_000_000_000, isExcluded: false, items: soloItem('900009', '제약대표주', 22_000_000_000_000, '중형주', 2.1), children: [] },
+  { groupId: 10, groupName: '금융', totalMarketValue: 60_000_000_000_000, isExcluded: false, items: soloItem('900010', '금융대표주', 60_000_000_000_000, '초대형주', 0.15), children: [] },
+  { groupId: 11, groupName: '통신', totalMarketValue: 15_000_000_000_000, isExcluded: false, items: soloItem('900011', '통신대표주', 15_000_000_000_000, '대형주', -0.3), children: [] },
+  { groupId: 12, groupName: '조선', totalMarketValue: 12_000_000_000_000, isExcluded: false, items: soloItem('900012', '조선대표주', 12_000_000_000_000, '중형주', 1.4), children: [] },
+  { groupId: 13, groupName: '건설', totalMarketValue: 9_000_000_000_000, isExcluded: false, items: soloItem('900013', '건설대표주', 9_000_000_000_000, '중형주', -1.1), children: [] },
+  { groupId: 14, groupName: '유통', totalMarketValue: 11_000_000_000_000, isExcluded: false, items: soloItem('900014', '유통대표주', 11_000_000_000_000, '중형주', 0.55), children: [] },
+  { groupId: 15, groupName: '보험', totalMarketValue: 14_000_000_000_000, isExcluded: false, items: soloItem('900015', '보험대표주', 14_000_000_000_000, '중형주', 0.95), children: [] },
+  { groupId: 16, groupName: '은행', totalMarketValue: 25_000_000_000_000, isExcluded: false, items: soloItem('900016', '은행대표주', 25_000_000_000_000, '대형주', -0.25), children: [] },
+  { groupId: 17, groupName: '운송', totalMarketValue: 10_000_000_000_000, isExcluded: false, items: soloItem('900017', '운송대표주', 10_000_000_000_000, '중형주', 1.75), children: [] },
+  { groupId: 18, groupName: '미디어/엔터', totalMarketValue: 7_000_000_000_000, isExcluded: false, items: soloItem('900018', '미디어대표주', 7_000_000_000_000, '중형주', -0.85), children: [] },
 ]
 
 // /api/map 목업(isCustom=false) 전용 — 실제 기본 모드는 어드민이 구성한 그룹을 아예 안 쓰고
-// stock_info 업종 그대로 1뎁스로 묶어서, 노드 sectorId가 전부 0(NO_GROUP_ID)으로 내려온다.
-// heatmapData를 그대로 쓰면 대·중·소분류 트리와 구분이 안 돼서, 결정 5의 "now/before를 sectorName으로
-// 짝짓는다" 로직이 기본 모드에서 sectorId로 잘못 짝지어도 목업에서는 안 드러난다.
+// stock_info 업종 그대로 1뎁스로 묶어서, 노드 groupId가 전부 0(NO_GROUP_ID)으로 내려온다.
+// heatmapData를 그대로 쓰면 대·중·소분류 트리와 구분이 안 돼서, 결정 5의 "now/before를 groupName으로
+// 짝짓는다" 로직이 기본 모드에서 groupId로 잘못 짝지어도 목업에서는 안 드러난다.
 function toDefaultModeNode(node: HeatmapGroupNode): HeatmapGroupNode {
-  return { ...node, sectorId: 0, children: node.children.map(toDefaultModeNode) }
+  return { ...node, groupId: 0, children: node.children.map(toDefaultModeNode) }
 }
 
 export function toDefaultModeTree(nodes: HeatmapGroupNode[]): HeatmapGroupNode[] {
@@ -201,9 +201,9 @@ export const mineStockGroups: {
   totalMarketValue: number | null
   marketValueTier: string | null
   industryName: string | null
-  parentSectorName: string | null
-  sectorName: string
-  sectorId: number
+  parentGroupName: string | null
+  groupName: string
+  groupId: number
 }[] = [
   {
     stockCode: '005930',
@@ -214,9 +214,9 @@ export const mineStockGroups: {
     totalMarketValue: 420_000_000_000_000,
     marketValueTier: 'Top 2',
     industryName: '반도체와반도체장비',
-    parentSectorName: '반도체',
-    sectorName: '메모리',
-    sectorId: 4,
+    parentGroupName: '반도체',
+    groupName: '메모리',
+    groupId: 4,
   },
   {
     stockCode: '000660',
@@ -227,9 +227,9 @@ export const mineStockGroups: {
     totalMarketValue: 130_000_000_000_000,
     marketValueTier: 'Top 2',
     industryName: '반도체와반도체장비',
-    parentSectorName: '반도체',
-    sectorName: '파운드리',
-    sectorId: 5,
+    parentGroupName: '반도체',
+    groupName: '파운드리',
+    groupId: 5,
   },
   {
     stockCode: '051910',
@@ -240,9 +240,9 @@ export const mineStockGroups: {
     totalMarketValue: 29_000_000_000_000,
     marketValueTier: '대형주',
     industryName: '화학',
-    parentSectorName: '2차전지',
-    sectorName: '양극재',
-    sectorId: 6,
+    parentGroupName: '2차전지',
+    groupName: '양극재',
+    groupId: 6,
   },
   {
     stockCode: '373220',
@@ -253,9 +253,9 @@ export const mineStockGroups: {
     totalMarketValue: 93_000_000_000_000,
     marketValueTier: '대형주',
     industryName: '전기장비',
-    parentSectorName: null,
-    sectorName: '2차전지',
-    sectorId: 2,
+    parentGroupName: null,
+    groupName: '2차전지',
+    groupId: 2,
   },
   {
     stockCode: '035420',
@@ -266,9 +266,9 @@ export const mineStockGroups: {
     totalMarketValue: 32_000_000_000_000,
     marketValueTier: '대형주',
     industryName: '소프트웨어',
-    parentSectorName: null,
-    sectorName: '인터넷/플랫폼',
-    sectorId: 3,
+    parentGroupName: null,
+    groupName: '인터넷/플랫폼',
+    groupId: 3,
   },
   {
     stockCode: '035720',
@@ -279,9 +279,9 @@ export const mineStockGroups: {
     totalMarketValue: 18_000_000_000_000,
     marketValueTier: '중형주',
     industryName: '소프트웨어',
-    parentSectorName: null,
-    sectorName: '인터넷/플랫폼',
-    sectorId: 3,
+    parentGroupName: null,
+    groupName: '인터넷/플랫폼',
+    groupId: 3,
   },
 ]
 

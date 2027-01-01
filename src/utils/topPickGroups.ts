@@ -8,11 +8,11 @@ export function topPickAverage(node: FilteredHeatmapGroupNode, metric: DepthMetr
 
 // 고른 단계의 업종 후보 중 등락률이 높은 순(같으면 시가총액, 그래도 같으면 원래 순서)으로 count개의 키를 돌려준다.
 // 한국 지도와 일본 지도가 같은 순위 규칙을 쓰도록 한 곳에 둔다.
-// KRX 업종은 모두 sectorId=0이므로 이름까지 포함해 구별한다.
+// KRX 업종은 모두 groupId=0이므로 이름까지 포함해 구별한다.
 export function pickTopGroupKeys(candidates: FilteredHeatmapGroupNode[], count: number, metric: DepthMetric): Set<string> {
   const ranked = candidates
     .map((node, index) => ({ node, index, average: topPickAverage(node, metric) }))
     .filter((candidate): candidate is { node: FilteredHeatmapGroupNode; index: number; average: number } => candidate.average !== null)
     .sort((a, b) => b.average - a.average || b.node.totalMarketValue - a.node.totalMarketValue || a.index - b.index)
-  return new Set(ranked.slice(0, count).map(candidate => JSON.stringify([candidate.node.sectorId, candidate.node.sectorName])))
+  return new Set(ranked.slice(0, count).map(candidate => JSON.stringify([candidate.node.groupId, candidate.node.groupName])))
 }

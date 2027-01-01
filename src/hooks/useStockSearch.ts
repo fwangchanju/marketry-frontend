@@ -13,7 +13,7 @@ export type StockSearchRow = ChartStock & { alias: string | null; marketValue: n
 
 function collectRows(nodes: readonly HeatmapGroupNode[], parents: string[] = [], rows: StockSearchRow[] = []): StockSearchRow[] {
   for (const node of nodes) {
-    const path = [...parents, node.sectorName]
+    const path = [...parents, node.groupName]
     for (const item of node.items) rows.push({ code: item.stockCode, name: item.stockName, alias: item.alias, groupPath: path, marketValue: item.totalMarketValue, isAdr: item.isAdr })
     collectRows(node.children, path, rows)
   }

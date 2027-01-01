@@ -122,8 +122,8 @@ type Row =
 
 // 업종 화면 변경 내역 — 이동·이름 바꾸기를 되돌리고 다시 적용한다(추가·삭제는 아직 기록하지 않는다).
 type GroupHistoryAction =
-  | { id: string; type: 'reparent'; sectorId: number; name: string; fromParentId: number | null; toParentId: number | null }
-  | { id: string; type: 'rename'; sectorId: number; before: string; after: string }
+  | { id: string; type: 'reparent'; groupId: number; name: string; fromParentId: number | null; toParentId: number | null }
+  | { id: string; type: 'rename'; groupId: number; before: string; after: string }
 type GroupHistoryInput = GroupHistoryAction extends infer A ? (A extends { id: string } ? Omit<A, 'id'> : never) : never
 const GROUP_HISTORY_LIMIT = 9
 const DRAG_CONTROL_CLASS = 'cursor-grab touch-none rounded-sm border-0 bg-brand-surface text-ui-white transition-colors hover:bg-brand-surface-hover focus-visible:bg-brand-surface-hover focus-visible:outline-none'
@@ -141,10 +141,10 @@ const DROP_BADGE_CLASS = {
 } as const
 
 // dropState — 다른 업종을 끄는 동안 번호 대신 아이콘을 보여 준다: 놓을 수 있는 줄은 하위로 넣는 아이콘(over는 그 위에 올라간 줄), 놓을 수 없는 줄은 ✕이다.
-function DraggableNumberBadge({ sectorId, parentId, children, dropState = null, locked = false }: { sectorId: number; parentId: number | null; children: React.ReactNode; dropState?: 'target' | 'over' | 'blocked' | null; locked?: boolean }) {
+function DraggableNumberBadge({ groupId, parentId, children, dropState = null, locked = false }: { groupId: number; parentId: number | null; children: React.ReactNode; dropState?: 'target' | 'over' | 'blocked' | null; locked?: boolean }) {
   const { attributes, listeners, setNodeRef } = useDraggable({
-    id: `group-move-${sectorId}`,
-    data: { sectorId, parentId },
+    id: `group-move-${groupId}`,
+    data: { groupId, parentId },
     disabled: locked,
   })
   // 보호 업종은 옮길 수 없으니 끌 수 있는 버튼이 아니라 번호만 보여 준다(다른 업종을 끄는 동안에는 ✕/아이콘 배지가 그대로 뜬다).
@@ -178,24 +178,24 @@ function ColumnDropHeader({ depth, className, children, style }: { depth: number
 
 // 다른 그룹이 이 그룹 위로 드롭되면 그 자식으로 재배정되는 드롭존. 행 전체를 감싼다.
 function DroppableGroupRow({
-  sectorId,
+  groupId,
   className,
   onClick,
   style,
   children,
 }: {
-  sectorId: number
+  groupId: number
   className: string
   onClick?: React.MouseEventHandler<HTMLTableRowElement>
   style?: React.CSSProperties
   children: React.ReactNode
 }) {
   const { setNodeRef } = useDroppable({
-    id: `group-drop-${sectorId}`,
-    data: { sectorId },
+    id: `group-drop-${groupId}`,
+    data: { groupId },
   })
   return (
-    <tr ref={setNodeRef} data-group-row={sectorId} className={className} onClick={onClick} style={style}>
+    <tr ref={setNodeRef} data-group-row={groupId} className={className} onClick={onClick} style={style}>
       {children}
     </tr>
   )
@@ -336,9 +336,9 @@ export default function GroupTable({ groups, settingsActionsTarget, toolbarConta
   }
   const applyHistoryAction = (action: GroupHistoryAction, direction: 'before' | 'after') => {
     if (action.type === 'reparent') {
-      actions?.reparent({ id: action.sectorId, parentId: direction === 'before' ? action.fromParentId : action.toParentId }, { onSuccess: () => triggerHighlight(action.sectorId) })
+      actions?.reparent({ id: action.groupId, parentId: direction === 'before' ? action.fromParentId : action.toParentId }, { onSuccess: () => triggerHighlight(action.groupId) })
     } else {
-      actions?.rename({ id: action.sectorId, name: direction === 'before' ? action.before : action.after }, { onSuccess: () => triggerHighlight(action.sectorId) })
+      actions?.rename({ id: action.groupId, name: direction === 'before' ? action.before : action.after }, { onSuccess: () => triggerHighlight(action.groupId) })
     }
   }
   // 맨 위(다음 차례)부터 고른 항목까지 순서대로 처리한다 — 한 단계만 하려면 인덱스가 맨 끝이다.
@@ -440,7 +440,7 @@ export default function GroupTable({ groups, settingsActionsTarget, toolbarConta
     actions?.rename({ id: group.id, name: trimmed }, {
       onSuccess: () => {
         triggerHighlight(group.id)
-        pushHistory({ type: 'rename', sectorId: group.id, before: group.name, after: trimmed })
+        pushHistory({ type: 'rename', groupId: group.id, before: group.name, after: trimmed })
       },
       // 실패하면 이름 입력칸을 입력했던 이름 그대로 다시 열어 고쳐서 다시 저장하게 한다.
       onError: () => {
@@ -573,10 +573,10 @@ export default function GroupTable({ groups, settingsActionsTarget, toolbarConta
   const isHeaderDropTarget = (dragged: GroupItem | null, depth: number) => getHeaderDropParent(dragged, depth) !== undefined
   // 끄는 중 지금 놓으면 들어갈 줄(또는 열 머리글)을 표시한다. 대상 줄이 그대로여도 마우스가 줄 안에서 움직이면 다시 계산해야 해서 onDragOver와 onDragMove 둘 다 쓴다.
   const updateDragTarget = (event: DragOverEvent | DragMoveEvent) => {
-    const draggedData = event.active.data.current as { sectorId: number; parentId: number | null } | undefined
-    const targetData = event.over?.data.current as { sectorId: number } | undefined
-    const draggedItem = draggedData && groups.find(item => item.id === draggedData.sectorId)
-    const targetItem = targetData && groups.find(item => item.id === targetData.sectorId)
+    const draggedData = event.active.data.current as { groupId: number; parentId: number | null } | undefined
+    const targetData = event.over?.data.current as { groupId: number } | undefined
+    const draggedItem = draggedData && groups.find(item => item.id === draggedData.groupId)
+    const targetItem = targetData && groups.find(item => item.id === targetData.groupId)
     setMoveOverId(draggedItem && targetItem && isMoveDropTarget(draggedItem, targetItem) ? targetItem.id : null)
     const headerDepth = (event.over?.data.current as { headerDepth?: number } | undefined)?.headerDepth
     setMoveOverHeader(headerDepth !== undefined && isHeaderDropTarget(draggedItem ?? null, headerDepth) ? headerDepth : null)
@@ -594,7 +594,7 @@ export default function GroupTable({ groups, settingsActionsTarget, toolbarConta
         setSelectedGroupId(target ? target.id : dragged.id)
         markRecentChange(dragged.id, '이동')
         triggerHighlight(dragged.id)
-        pushHistory({ type: 'reparent', sectorId: dragged.id, name: dragged.name, fromParentId: dragged.parentId, toParentId: target ? target.id : null })
+        pushHistory({ type: 'reparent', groupId: dragged.id, name: dragged.name, fromParentId: dragged.parentId, toParentId: target ? target.id : null })
       },
     })
   }
@@ -689,7 +689,7 @@ export default function GroupTable({ groups, settingsActionsTarget, toolbarConta
     return (
       <DroppableGroupRow
         key={group.id}
-        sectorId={group.id}
+        groupId={group.id}
         className={`group ${isRenaming ? '' : 'cursor-pointer'} ${draggedGroup?.id === group.id ? 'opacity-35' : ''} ${highlightedId === group.id ? 'animate-row-blink' : ''}`}
         onClick={event => {
           if (isRenaming || (event.target as HTMLElement).closest('[data-no-row-select]')) return
@@ -702,7 +702,7 @@ export default function GroupTable({ groups, settingsActionsTarget, toolbarConta
               {isRenaming ? (
                 <>
                   {/* 번호 배지는 그대로 두고(끌 수 없다) 그 뒤에 입력칸을 놓는다. 입력 글자의 시작선을 업종명과 맞추려고 입력 내부 여백(8px)만큼 칸이 왼쪽에서 시작하고, 오른쪽은 시가총액 합 칸과의 세로선을 넘지 않게 8px 띄운다. */}
-                  <DraggableNumberBadge sectorId={group.id} parentId={group.parentId} locked>{itemNumber}</DraggableNumberBadge>
+                  <DraggableNumberBadge groupId={group.id} parentId={group.parentId} locked>{itemNumber}</DraggableNumberBadge>
                   <GroupNameInput
                     wrapperClassName="-ml-2 mr-2 flex min-w-0 flex-1"
                     autoFocus
@@ -721,7 +721,7 @@ export default function GroupTable({ groups, settingsActionsTarget, toolbarConta
               ) : (
                 <>
                   <DraggableNumberBadge
-                    sectorId={group.id}
+                    groupId={group.id}
                     parentId={group.parentId}
                     dropState={isMoveDrag && draggedGroup?.id !== group.id ? (isMoveDropTarget(draggedGroup, group) ? (moveOverId === group.id ? 'over' : 'target') : 'blocked') : null}
                     locked={readOnly || isProtectedGroup(group)}
@@ -790,8 +790,8 @@ export default function GroupTable({ groups, settingsActionsTarget, toolbarConta
         setRecentlyChangedGroupId(null)
         setMoveOverId(null)
         setMoveOverHeader(null)
-        const dragData = event.active.data.current as { sectorId: number } | undefined
-        setDraggedGroup(dragData ? (groups.find(c => c.id === dragData.sectorId) ?? null) : null)
+        const dragData = event.active.data.current as { groupId: number } | undefined
+        setDraggedGroup(dragData ? (groups.find(c => c.id === dragData.groupId) ?? null) : null)
         const grabbed = event.activatorEvent.target as HTMLElement | null
         const badgeRect = grabbed?.closest('button')?.getBoundingClientRect()
         const rowRect = grabbed?.closest('tr')?.getBoundingClientRect()
@@ -800,10 +800,10 @@ export default function GroupTable({ groups, settingsActionsTarget, toolbarConta
       onDragEnd={event => {
         setDraggedGroup(null)
         setDraggedRow(null)
-        const draggedData = event.active.data.current as { sectorId: number; parentId: number | null } | undefined
-        const targetData = event.over?.data.current as { sectorId: number } | undefined
-        const draggedItem = draggedData && groups.find(item => item.id === draggedData.sectorId)
-        const targetItem = targetData && groups.find(item => item.id === targetData.sectorId)
+        const draggedData = event.active.data.current as { groupId: number; parentId: number | null } | undefined
+        const targetData = event.over?.data.current as { groupId: number } | undefined
+        const draggedItem = draggedData && groups.find(item => item.id === draggedData.groupId)
+        const targetItem = targetData && groups.find(item => item.id === targetData.groupId)
         setMoveOverId(null)
         const droppedHeaderDepth = (event.over?.data.current as { headerDepth?: number } | undefined)?.headerDepth
         setMoveOverHeader(null)

@@ -28,7 +28,7 @@ export default function MobileMapStockChart({
   market: 'korea' | 'japan' | 'usa' | 'taiwan'
   closeChart: (afterClose?: () => void) => void
   onGoToRoot: () => void
-  onEnterGroup: (sectorName: string) => void
+  onEnterGroup: (groupName: string) => void
 }) {
   return (
     <div role="region" aria-label="종목 차트" data-mobile-stock-chart className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-ui-background">

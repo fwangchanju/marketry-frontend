@@ -16,7 +16,7 @@ export function buildGroupStats(nodes: readonly HeatmapGroupNode[] | undefined):
   const stats = new Map<number, GroupStat>()
   const walk = (node: HeatmapGroupNode) => {
     const items = collectItems(node)
-    stats.set(node.sectorId, { marketValue: items.reduce((sum, item) => sum + item.totalMarketValue, 0), stockCount: items.length })
+    stats.set(node.groupId, { marketValue: items.reduce((sum, item) => sum + item.totalMarketValue, 0), stockCount: items.length })
     node.children.forEach(walk)
   }
   nodes?.forEach(walk)

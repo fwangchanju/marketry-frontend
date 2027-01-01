@@ -22,7 +22,7 @@ export function useSnapshotPublishedAt(market: SnapshotMarket, taxonomy: Snapsho
   const query = useQuery({
     queryKey: ['edited-time', market, isMine ? 'mine' : 'marketry'],
     queryFn: async () => (isMine
-      ? (await client.get<{ editedAt: string | null }>('/mine/sectors/edited-at', { params: marketParams(market) })).data.editedAt
+      ? (await client.get<{ editedAt: string | null }>('/mine/groups/edited-at', { params: marketParams(market) })).data.editedAt
       : (await client.get<{ publishedAt: string | null }>(`/${routeSegment}/classification-published-at`)).data.publishedAt),
     enabled: taxonomy !== 'KRX',
     ...INFREQUENT_DATA_CACHE,

@@ -14,13 +14,13 @@ export const GROUP_TAG_COLORS = [
 ] as const
 
 interface TaggableGroup {
-  sectorId: number
+  groupId: number
   stableKey?: string | null
 }
 
 // MARKETRY를 다시 공개하면 업종 번호가 바뀌므로 고정 이름표를 먼저 쓰고, 없는 분류(내 기준·거래소)만 번호를 쓴다.
 export function groupTagKey(group: TaggableGroup): string {
-  return group.stableKey ?? `id:${group.sectorId}`
+  return group.stableKey ?? `id:${group.groupId}`
 }
 
 // 저장값 → 업종 번호별 태그. 지금 없는 업종과 모르는 번호는 무시한다.
@@ -28,7 +28,7 @@ export function groupTagsById(groups: readonly TaggableGroup[], tags: GroupTags)
   const result = new Map<number, number>()
   for (const group of groups) {
     const tag = tags[groupTagKey(group)]
-    if (Number.isInteger(tag) && tag >= 0 && tag < GROUP_TAG_COLORS.length) result.set(group.sectorId, tag)
+    if (Number.isInteger(tag) && tag >= 0 && tag < GROUP_TAG_COLORS.length) result.set(group.groupId, tag)
   }
   return result
 }
@@ -42,11 +42,11 @@ export function withGroupTag(tags: GroupTags, key: string, tag: number | null): 
 }
 
 // 같은 태그가 둘 이상이면 하나로 모은다. 혼자인 태그와 태그 없는 업종은 그대로 한 칸이다.
-export function groupByTag<T extends { sectorId: number }>(groups: readonly T[], tagById: ReadonlyMap<number, number> | undefined): T[][] {
+export function groupByTag<T extends { groupId: number }>(groups: readonly T[], tagById: ReadonlyMap<number, number> | undefined): T[][] {
   const result: T[][] = []
   const byTag = new Map<number, T[]>()
   for (const group of groups) {
-    const tag = tagById?.get(group.sectorId)
+    const tag = tagById?.get(group.groupId)
     const cluster = tag === undefined ? undefined : byTag.get(tag)
     if (cluster) {
       cluster.push(group)
@@ -68,7 +68,7 @@ export function changedGroupTag(previous: ReadonlyMap<number, number> | undefine
 }
 
 // 그룹명 앞 링크 아이콘의 색. 링크가 없으면 undefined.
-export function groupLinkColor(tags: ReadonlyMap<number, number> | undefined, sectorId: number): string | undefined {
-  const tag = tags?.get(sectorId)
+export function groupLinkColor(tags: ReadonlyMap<number, number> | undefined, groupId: number): string | undefined {
+  const tag = tags?.get(groupId)
   return tag === undefined ? undefined : GROUP_TAG_COLORS[tag]?.color
 }

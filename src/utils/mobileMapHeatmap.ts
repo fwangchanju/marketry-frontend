@@ -3,8 +3,8 @@ import type { DisplayGroup } from '@/hooks/useHeatmapLayout'
 
 export function toDisplayGroup(node: FilteredHeatmapGroupNode): DisplayGroup {
   return {
-    sectorId: node.sectorId,
-    sectorName: node.sectorName,
+    groupId: node.groupId,
+    groupName: node.groupName,
     totalMarketValue: node.totalMarketValue,
     weightedAvgChangeRate: node.weightedAvgChangeRate,
     simpleAvgChangeRate: node.simpleAvgChangeRate,

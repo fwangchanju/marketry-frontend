@@ -10,7 +10,7 @@ import type { HeatmapResponse } from '@/types/api'
 export type SortDirection = 'asc' | 'desc'
 
 interface GroupRow {
-  sectorName: string
+  groupName: string
   groupPath?: string[]
   stocks: HeatmapResponse['items'][number]['items']
 }
@@ -18,9 +18,9 @@ interface GroupRow {
 // 종목 표는 대·중·소분류에 직접 배정된 종목을 모두 읽되, 각 종목의 배정 업종명을 유지한다.
 function collectGroupRows(nodes: HeatmapResponse['items'], parentPath: string[] = []): GroupRow[] {
   return nodes.flatMap(node => {
-    const groupPath = [...parentPath, node.sectorName]
+    const groupPath = [...parentPath, node.groupName]
     return [
-      { sectorName: node.sectorName, groupPath, stocks: node.items },
+      { groupName: node.groupName, groupPath, stocks: node.items },
       ...collectGroupRows(node.children, groupPath),
     ]
   })
@@ -91,7 +91,7 @@ function buildReadOnlyGroupTree(groups: GroupRow[]): { items: GroupItem[]; stats
   const items: GroupItem[] = []
   const stats = new Map<number, { marketValue: number; stockCount: number }>()
   for (const group of groups) {
-    const path = group.groupPath && group.groupPath.length > 0 ? group.groupPath : [group.sectorName]
+    const path = group.groupPath && group.groupPath.length > 0 ? group.groupPath : [group.groupName]
     let parentId: number | null = null
     for (let depth = 0; depth < path.length; depth++) {
       const key = path.slice(0, depth + 1).join('>')
@@ -106,7 +106,7 @@ function buildReadOnlyGroupTree(groups: GroupRow[]): { items: GroupItem[]; stats
   }
   // 자기 종목과 하위 업종 종목을 모두 각 상위 업종에 더한다.
   for (const group of groups) {
-    const path = group.groupPath && group.groupPath.length > 0 ? group.groupPath : [group.sectorName]
+    const path = group.groupPath && group.groupPath.length > 0 ? group.groupPath : [group.groupName]
     const marketValue = group.stocks.reduce((sum, stock) => sum + stock.totalMarketValue, 0)
     for (let depth = 0; depth < path.length; depth++) {
       const id = idByPath.get(path.slice(0, depth + 1).join('>'))

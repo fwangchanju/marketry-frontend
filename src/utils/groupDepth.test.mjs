@@ -6,17 +6,17 @@ const stock = { stockCode: 'A', marketValueTier: 'LARGE', totalMarketValue: 100 
 
 const tree = [
   {
-    sectorId: 1,
-    sectorName: '대분류',
+    groupId: 1,
+    groupName: '대분류',
     items: [],
     children: [
       {
-        sectorId: 2,
-        sectorName: '소분류 있음',
+        groupId: 2,
+        groupName: '소분류 있음',
         items: [],
-        children: [{ sectorId: 3, sectorName: '실제 소분류', items: [stock], children: [] }],
+        children: [{ groupId: 3, groupName: '실제 소분류', items: [stock], children: [] }],
       },
-      { sectorId: 4, sectorName: '소분류 없음', items: [stock], children: [] },
+      { groupId: 4, groupName: '소분류 없음', items: [stock], children: [] },
     ],
   },
 ]

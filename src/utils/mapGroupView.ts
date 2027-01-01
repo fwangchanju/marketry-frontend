@@ -15,8 +15,8 @@ export function toGroupViewGroups(groups: DisplayGroup[]): DisplayGroup[] {
     if (group.items.length === 0) return { ...group, children }
     const { weightedAvg, simpleAvg } = computeGroupAverage({ ...group, isExcluded: false, children: [] }, NO_EXCLUSIONS)
     const rest: DisplayGroup = {
-      sectorId: REST_GROUP_ID,
-      sectorName: REST_GROUP_NAME,
+      groupId: REST_GROUP_ID,
+      groupName: REST_GROUP_NAME,
       totalMarketValue: group.items.reduce((sum, item) => sum + item.totalMarketValue, 0),
       weightedAvgChangeRate: weightedAvg,
       simpleAvgChangeRate: simpleAvg,

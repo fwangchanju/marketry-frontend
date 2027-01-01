@@ -24,8 +24,8 @@ function toClassifications(groups: readonly GroupItem[], assignments: Readonly<R
     for (let current = byId.get(id); current; current = current.parentId === null ? undefined : byId.get(current.parentId)) names.unshift(current.name)
     return names
   }
-  return Object.fromEntries(Object.entries(assignments).map(([code, sectorId]) => {
-    const path = pathOf(sectorId)
+  return Object.fromEntries(Object.entries(assignments).map(([code, groupId]) => {
+    const path = pathOf(groupId)
     return [code, { sector: path[0] ?? null, industry: path[1] ?? null, subIndustry: path[2] ?? null }]
   }))
 }

@@ -22,14 +22,14 @@ export const RANK_AXIS_BREAK_GAP_PX = RANK_AXIS_BREAK_CUT_PX * 2 + RANK_AXIS_BRE
 const RANK_AXIS_BREAK_MIN = 2
 
 interface RankAxisItem {
-  sectorName: string
+  groupName: string
   value: number
   // 추려서 보여줄 때 들어가는 "외 N개" 칸 — 막대가 없어 축 계산에서 뺀다.
   hiddenCount?: number
 }
 
 function rankAxisBreakAt(items: readonly RankAxisItem[]): number {
-  const othersMax = Math.max(0, ...items.filter(item => item.hiddenCount === undefined && item.sectorName !== NEW_LISTING_GROUP_NAME).map(item => Math.abs(item.value)))
+  const othersMax = Math.max(0, ...items.filter(item => item.hiddenCount === undefined && item.groupName !== NEW_LISTING_GROUP_NAME).map(item => Math.abs(item.value)))
   return othersMax > 0 ? Math.max(othersMax, RANK_AXIS_BREAK_MIN) * RANK_AXIS_BREAK_START_RATIO : 0
 }
 
@@ -42,7 +42,7 @@ export function buildRankAxis(items: readonly RankAxisItem[], applyBreak: boolea
   const breakAt = applyBreak ? rankAxisBreakAt(items) : 0
   const measure = (item: RankAxisItem) => {
     const magnitude = Math.abs(item.value)
-    const hasBreak = breakAt > 0 && item.sectorName === NEW_LISTING_GROUP_NAME && magnitude > breakAt
+    const hasBreak = breakAt > 0 && item.groupName === NEW_LISTING_GROUP_NAME && magnitude > breakAt
     return { hasBreak, primary: hasBreak ? breakAt : magnitude, total: hasBreak ? breakAt + compressTail(magnitude, breakAt) : magnitude }
   }
   const bars = items.filter(item => item.hiddenCount === undefined).map(measure)

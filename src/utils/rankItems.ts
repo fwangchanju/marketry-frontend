@@ -1,6 +1,6 @@
 export interface RankColumnItem {
   key: string
-  sectorName: string
+  groupName: string
   value: number
   isReference?: boolean
   // 추려서 보여줄 때 상위·하위 사이에 들어가는 생략 칸(⋮, 읽어 주는 이름은 "외 N개") — 막대와 숫자가 없고 누를 수 없다.

@@ -26,7 +26,7 @@ export function collectAtDepth(
   const entries: DepthEntry[] = []
   for (const node of nodes) {
     if (!hasVisibleStocks(node, excludedTiers)) continue
-    const pathKey = parentKey ? `${parentKey}>${node.sectorName}` : node.sectorName
+    const pathKey = parentKey ? `${parentKey}>${node.groupName}` : node.groupName
     if (level >= depth || (includeShallowerLeaves && node.children.length === 0)) entries.push({ node, pathKey })
     else entries.push(...collectAtDepth(node.children, depth, excludedTiers, includeShallowerLeaves, pathKey, level + 1))
   }

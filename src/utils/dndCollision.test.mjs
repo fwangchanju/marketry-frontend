@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { groupCollisionDetection } from './dndCollision.ts'
 
 const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height })
-const target = { id: 'group-drop-2', data: { current: { sectorId: 2 } } }
+const target = { id: 'group-drop-2', data: { current: { groupId: 2 } } }
 const args = (mode, pointerCoordinates, collisionRect, containers = [target]) => ({
   active: { id: 'group-move-1', data: { current: { mode } } },
   pointerCoordinates,

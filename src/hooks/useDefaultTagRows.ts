@@ -17,11 +17,11 @@ export type DefaultTagProfile = 'marketry' | 'exchange'
 // MARKETRY는 나라별 공개 분류(한국은 지도), 거래소는 한국 지도·대만 분류·일본/미국 고정 11개 업종을 쓴다.
 function groupNamesOf(groups: readonly GroupInfo[] | undefined) {
   if (!groups) return undefined
-  return new Map(groups.map(group => [groupTagKey({ sectorId: group.id, stableKey: group.stableKey }), group.name]))
+  return new Map(groups.map(group => [groupTagKey({ groupId: group.id, stableKey: group.stableKey }), group.name]))
 }
 
 // 일본·미국 거래소 칸(야후파이낸스)은 종목 파일과 상관없이 11개 업종과 미분류로 정해져 있다.
-const YAHOO_EXCHANGE_NAMES = new Map(sectorTaxonomyOf([]).groups.map(group => [groupTagKey({ sectorId: group.id }), group.name]))
+const YAHOO_EXCHANGE_NAMES = new Map(sectorTaxonomyOf([]).groups.map(group => [groupTagKey({ groupId: group.id }), group.name]))
 
 // DEFAULT 페이지 태그 칸의 나라별 설정값(이 MODE의 default)과 현재값(계정 태그 → 공개 기본값)을 읽고,
 // 저장된 태그가 있는 나라만 분류 목록을 받아 이름을 붙인다.
@@ -75,7 +75,7 @@ export function useDefaultTagRows(profile: DefaultTagProfile, defaults: Record<s
     ...INFREQUENT_DATA_CACHE,
   })
 
-  const koreaNames = useMemo(() => (korea.data ? new Map(korea.data.items.map(node => [groupTagKey(node), node.sectorName])) : undefined), [korea.data])
+  const koreaNames = useMemo(() => (korea.data ? new Map(korea.data.items.map(node => [groupTagKey(node), node.groupName])) : undefined), [korea.data])
   const names: Record<string, ReadonlyMap<string, string> | undefined> = {
     korea: koreaNames,
     japan: profile === 'exchange' ? YAHOO_EXCHANGE_NAMES : groupNamesOf(japan.data),

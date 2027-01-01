@@ -34,7 +34,7 @@ export default function MapFlowPopup({ popup, node, market, currencyUnit, range,
   useSimpleAverage: boolean
   decimalPlaces: number
   colorScale: ColorScaleConfig
-  onEnterGroup: (sectorName: string, anchorRect: PopupState['anchorRect']) => void
+  onEnterGroup: (groupName: string, anchorRect: PopupState['anchorRect']) => void
   // 종목 창의 차트 아이콘이나 그룹 창의 종목명을 눌렀을 때.
   onOpenStock: (stock: { code: string; name: string }) => void
   onClose: () => void

@@ -4,9 +4,9 @@ import type { HeatmapGroupNode } from '@/types/api'
 // 지도에서 어느 업종 안으로 들어가 있든 같은 결과를 주도록 전체 트리에서 찾는다.
 export function findStockGroupPath(nodes: readonly HeatmapGroupNode[], stockCode: string): string[] | null {
   for (const node of nodes) {
-    if (node.items.some(item => item.stockCode === stockCode)) return [node.sectorName]
+    if (node.items.some(item => item.stockCode === stockCode)) return [node.groupName]
     const deeper = findStockGroupPath(node.children, stockCode)
-    if (deeper) return [node.sectorName, ...deeper]
+    if (deeper) return [node.groupName, ...deeper]
   }
   return null
 }

@@ -12,8 +12,8 @@ function findPathToGroup<T extends HeatmapGroupNode>(
   ancestors: string[] = [],
 ): string[] | null {
   for (const node of nodes) {
-    const path = [...ancestors, node.sectorName]
-    if (node.sectorName === targetName) return path
+    const path = [...ancestors, node.groupName]
+    if (node.groupName === targetName) return path
     const found = findPathToGroup(node.children as T[], targetName, path)
     if (found) return found
   }
@@ -33,15 +33,15 @@ export function useHeatmapDrilldown<T extends HeatmapGroupNode>(rootNodes: T[]) 
   let currentNode: T | null = null
   let currentSiblings = rootNodes
   for (const name of path) {
-    const found = currentSiblings.find(n => n.sectorName === name)
+    const found = currentSiblings.find(n => n.groupName === name)
     if (!found) break
     currentNode = found
     currentSiblings = found.children as T[]
   }
 
   // 업종을 찾아 들어가면 그 업종까지의 경로를, 트리에 없으면 그대로 두고 null을 돌려준다.
-  const enterGroup = (sectorName: string): string[] | null => {
-    const fullPath = findPathToGroup(rootNodes, sectorName)
+  const enterGroup = (groupName: string): string[] | null => {
+    const fullPath = findPathToGroup(rootNodes, groupName)
     if (!fullPath) return null
     setPath(fullPath)
     return fullPath

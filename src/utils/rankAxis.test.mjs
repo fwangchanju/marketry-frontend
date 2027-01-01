@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { buildRankAxis } from './rankAxis.ts'
 
-const item = (sectorName, value, hiddenCount) => ({ sectorName, value, hiddenCount })
+const item = (groupName, value, hiddenCount) => ({ groupName, value, hiddenCount })
 
 test('축 끝은 가장 긴 막대를 0.5 단위로 올림하고 1보다 작아지지 않는다', () => {
   assert.equal(buildRankAxis([item('금융', 2.1), item('반도체', -1)], true).barOf(item('금융', 2.5)).totalRatio, 1)

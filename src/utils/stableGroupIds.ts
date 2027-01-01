@@ -1,4 +1,4 @@
-// 거래소 분류(KRX) 트리는 모든 업종의 sectorId가 0이라 id로 업종을 구별하는 제외 기능이 한 업종만 제외해도 전부 사라진다.
+// 거래소 분류(KRX) 트리는 모든 업종의 groupId가 0이라 id로 업종을 구별하는 제외 기능이 한 업종만 제외해도 전부 사라진다.
 // 거래소 지도를 받을 때(api/heatmap.ts) 업종명 경로로 만든 고유 음수 id를 붙여 구별한다. 같은 이름이면 항상 같은 id다.
 import type { HeatmapGroupNode } from '../types/api.ts'
 
@@ -10,10 +10,10 @@ function hashPath(path: string): number {
 
 export function withStableGroupIds(nodes: HeatmapGroupNode[], parentPath = ''): HeatmapGroupNode[] {
   return nodes.map(node => {
-    const path = `${parentPath}>${node.sectorName}`
+    const path = `${parentPath}>${node.groupName}`
     return {
       ...node,
-      sectorId: node.sectorId === 0 ? -(hashPath(path) + 1) : node.sectorId,
+      groupId: node.groupId === 0 ? -(hashPath(path) + 1) : node.groupId,
       children: withStableGroupIds(node.children, path),
     }
   })

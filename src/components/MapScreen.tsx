@@ -72,14 +72,14 @@ declare global {
   }
 }
 // "업종 단계" 슬라이더가 "끄기"(뎁스 0)일 때만 쓰는 합성 그룹 — 실제 그룹이 아니므로
-// sectorId는 실제 값과 겹치지 않는 sentinel을 쓰고, isSelf로 매칭해 헤더 자체를 안 그리게 한다
+// groupId는 실제 값과 겹치지 않는 sentinel을 쓰고, isSelf로 매칭해 헤더 자체를 안 그리게 한다
 // (드릴다운으로 들어온 그룹의 헤더를 breadcrumb과 중복되지 않게 숨기는 것과 동일한 메커니즘).
 const FLAT_GROUP_ID = -1
 const FLAT_GROUP_NAME = '__flat__'
 function toFlatDisplayGroup(items: HeatmapItem[]): DisplayGroup {
   return {
-    sectorId: FLAT_GROUP_ID,
-    sectorName: FLAT_GROUP_NAME,
+    groupId: FLAT_GROUP_ID,
+    groupName: FLAT_GROUP_NAME,
     totalMarketValue: items.reduce((sum, item) => sum + item.totalMarketValue, 0),
     weightedAvgChangeRate: null,
     simpleAvgChangeRate: null,
@@ -92,7 +92,7 @@ function findRawNodeByPath(nodes: HeatmapGroupNode[], path: string[]): HeatmapGr
   let node: HeatmapGroupNode | null = null
   let siblings = nodes
   for (const name of path) {
-    const found = siblings.find(n => n.sectorName === name)
+    const found = siblings.find(n => n.groupName === name)
     if (!found) return null
     node = found
     siblings = found.children
@@ -100,9 +100,9 @@ function findRawNodeByPath(nodes: HeatmapGroupNode[], path: string[]): HeatmapGr
   return node
 }
 
-function findNodeById(nodes: readonly HeatmapGroupNode[], sectorId: number): HeatmapGroupNode | null {
+function findNodeById(nodes: readonly HeatmapGroupNode[], groupId: number): HeatmapGroupNode | null {
   for (const node of nodes) {
-    const found = node.sectorId === sectorId ? node : findNodeById(node.children, sectorId)
+    const found = node.groupId === groupId ? node : findNodeById(node.children, groupId)
     if (found) return found
   }
   return null
@@ -204,15 +204,15 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   // 그룹 보기에서 맨 안쪽 그룹에 들어가면 나눌 그룹이 없어 그 그룹의 종목을 그대로 보여 준다.
   const shownGroups = isGroupView ? toGroupViewGroups(groups) : groups
   const tagById = useMemo(() => groupTagsById(rootNodes, map.groupTags), [rootNodes, map.groupTags])
-  const handleChangeGroupTag = (sectorId: number, tag: number | null) => {
-    const group = rootNodes.find(node => node.sectorId === sectorId)
+  const handleChangeGroupTag = (groupId: number, tag: number | null) => {
+    const group = rootNodes.find(node => node.groupId === groupId)
     if (group) map.setGroupTags(withGroupTag(map.groupTags, groupTagKey(group), tag))
   }
   // 링크 팝업(설정창 그룹 탭의 링크 편집 버튼, 2027-01-01). 지금 지도에 보이는 첫 화면 대분류를 시가총액 큰 순으로 보여 준다(빈 그룹은 빼고).
   const [isLinkOpen, setIsLinkOpen] = useState(false)
   const linkButtonRef = useRef<HTMLButtonElement>(null)
   const closeLink = useCallback(() => setIsLinkOpen(false), [])
-  const linkGroups = useMemo(() => [...filteredRootNodes].sort((a, b) => b.totalMarketValue - a.totalMarketValue).map(node => ({ id: node.sectorId, name: node.sectorName })), [filteredRootNodes])
+  const linkGroups = useMemo(() => [...filteredRootNodes].sort((a, b) => b.totalMarketValue - a.totalMarketValue).map(node => ({ id: node.groupId, name: node.groupName })), [filteredRootNodes])
   // 지금 뎁스(path) 기준으로, 시가총액 구간 필터를 적용하기 전 원본 트리에 있는 전체 종목 수.
   const rawCurrentNode = findRawNodeByPath(rootNodes, path)
   // 시가총액 범위로 거르기 전의 종목 수 — 설정창 위쪽 "nn/nn종목"의 분모.
@@ -271,10 +271,10 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     setSearchFocus({ stockCode })
   }
   const searchButtonProps = { isOpen: canSearch, disabled: isSearchDisabled, onToggle: () => setIsSearchOpen(open => !open), buttonRef: searchButtonRef }
-  const renderPopup = (popup: PopupState, onClose: () => void, onEnterGroup: (sectorName: string, anchorRect: PopupState['anchorRect']) => void) => {
+  const renderPopup = (popup: PopupState, onClose: () => void, onEnterGroup: (groupName: string, anchorRect: PopupState['anchorRect']) => void) => {
     if (!flowRange && !listSession) return null
     // 등락 방향을 켠 동안에는 지도의 그룹 평균도 화면에 남은 종목으로 계산하므로 창도 걸러진 그룹을 쓴다.
-    const node = popup.sectorId === undefined ? null : findNodeById(isDirectionFiltered ? filteredRootNodes : rootNodes, popup.sectorId)
+    const node = popup.groupId === undefined ? null : findNodeById(isDirectionFiltered ? filteredRootNodes : rootNodes, popup.groupId)
     if (!node && !popup.chartStock) return null
     return (
       <MapFlowPopup
@@ -384,7 +384,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
                 heatmapProps={{
                   groups: shownGroups,
                   groupView: isGroupView,
-                  selfGroupName: isFullyFlattened ? FLAT_GROUP_NAME : (currentNode?.sectorName ?? null),
+                  selfGroupName: isFullyFlattened ? FLAT_GROUP_NAME : (currentNode?.groupName ?? null),
                   depth: path.length,
                   // 실제 MOBILE 화면은 그룹 팝업의 › 아이콘으로 그룹에 들어가고, 경로 줄 이름·뒤로가기로 올라온다(2026-12-09 사용자 결정). 캡처는 그대로 움직이지 않는다.
                   onSelectGroup: isMobileMapFrame ? enterGroup : () => {},
@@ -433,7 +433,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   )
   // 종목 지도에서 그룹 등락률로 갈 때 어느 쪽으로 밀어도 따라올 미리보기. 도착 화면과 같은 막대·경로 줄·지수를 그린다.
   // GRAPH는 늘 전체 그룹에서 시작하므로, 그룹 안에 들어가 있어도 전체 그룹을 그린다.
-  const graphPreviewItems: MobileGraphItem[] = filteredRootNodes.map(group => ({ key: String(group.sectorId), name: group.sectorName, value: group.weightedAvgChangeRate ?? group.simpleAvgChangeRate ?? 0 }))
+  const graphPreviewItems: MobileGraphItem[] = filteredRootNodes.map(group => ({ key: String(group.groupId), name: group.groupName, value: group.weightedAvgChangeRate ?? group.simpleAvgChangeRate ?? 0 }))
   for (const bar of indexBars) if (bar.value !== null) graphPreviewItems.push({ key: bar.key, name: bar.name, value: bar.value, reference: true })
   // 지수는 히트맵과 다른 조회에서 오므로, 지수까지 준비된 뒤 막대와 함께 그린다.
   const isGraphPreviewLoading = isLoading || map.isIndexPending
@@ -570,7 +570,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
             <Heatmap
               groups={shownGroups}
               groupView={isGroupView}
-              selfGroupName={isFullyFlattened ? FLAT_GROUP_NAME : (currentNode?.sectorName ?? null)}
+              selfGroupName={isFullyFlattened ? FLAT_GROUP_NAME : (currentNode?.groupName ?? null)}
               depth={path.length}
               onSelectGroup={enterGroup}
               renderPopup={renderPopup}

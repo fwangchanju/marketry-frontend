@@ -140,7 +140,7 @@ export function useMapGroupEntry({
   markEntryFromOtherPage,
 }: {
   filteredRootNodes: readonly unknown[]
-  enterGroup: (sectorName: string) => string[] | null
+  enterGroup: (groupName: string) => string[] | null
   pathLength: number
   markEntryFromOtherPage: (isFromOtherPage: boolean) => void
 }) {

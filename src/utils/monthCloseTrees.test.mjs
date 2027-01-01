@@ -7,10 +7,10 @@ const stock = (stockCode, prices, rates, values) => ({ stockCode, stockName: sto
 test('한 달 자료를 날짜별 그룹으로 나누고 그날 없던 종목은 뺀다', () => {
   const trees = monthCloseTrees({
     days: [{ date: '2026-12-01', snapshotTime: '2026-12-01T15:35:00' }, { date: '2026-12-02', snapshotTime: '2026-12-02T15:35:00' }],
-    sectors: [{
-      sectorId: 1, stableKey: null, sectorName: '반도체', isExcluded: false,
+    groups: [{
+      groupId: 1, stableKey: null, groupName: '반도체', isExcluded: false,
       stocks: [stock('A', [10, 11], [1, 0], [100, 110])],
-      children: [{ sectorId: 2, stableKey: null, sectorName: '메모리', isExcluded: false, children: [], stocks: [stock('B', [20, null], [-2, null], [200, null])] }],
+      children: [{ groupId: 2, stableKey: null, groupName: '메모리', isExcluded: false, children: [], stocks: [stock('B', [20, null], [-2, null], [200, null])] }],
     }],
   })
   const [first] = trees.get('2026-12-01T15:35:00')

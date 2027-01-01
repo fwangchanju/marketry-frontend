@@ -86,9 +86,9 @@ export function buildConflictMessage(conflicts: readonly NameConflict[]): string
 export function buildUploadPlan(rows: UploadRow[], groups: GroupItem[], currentGroupIdByCode: Map<string, number | null>): UploadPlan {
   const idByPath = new Map<string, number>()
   const nameById = new Map(groups.map(group => [group.id, group]))
-  const pathOf = (sectorId: number | null): string[] => {
+  const pathOf = (groupId: number | null): string[] => {
     const names: string[] = []
-    let current = sectorId == null ? undefined : nameById.get(sectorId)
+    let current = groupId == null ? undefined : nameById.get(groupId)
     while (current) {
       names.unshift(current.name)
       current = current.parentId == null ? undefined : nameById.get(current.parentId)

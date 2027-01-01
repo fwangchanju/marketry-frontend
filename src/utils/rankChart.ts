@@ -16,7 +16,7 @@ export function buildRankChart(entries: RankColumnItem[]): RankColumnsChart {
     const top = groups.slice(0, EDGE_COUNT)
     const bottom = groups.slice(-EDGE_COUNT)
     const hiddenCount = groups.length - top.length - bottom.length
-    const ellipsis: RankColumnItem = { key: 'hidden-groups', sectorName: `외 ${hiddenCount}개`, value: 0, hiddenCount }
+    const ellipsis: RankColumnItem = { key: 'hidden-groups', groupName: `외 ${hiddenCount}개`, value: 0, hiddenCount }
     const visible = sorted.filter(item => item.isReference || top.includes(item) || bottom.includes(item))
     const splitAt = visible.indexOf(top[top.length - 1]) + 1
     rankedItems = [...visible.slice(0, splitAt), ellipsis, ...visible.slice(splitAt)]

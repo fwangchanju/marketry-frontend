@@ -122,22 +122,22 @@ export function useDeleteGroup(market: ClassificationMarket) {
   })
 }
 
-// 서버 재조회 대신 캐시에 있는 그 종목의 sectorId만 직접 패치한다 — 화면에 보이는 대/중/소분류는
-// sectorId를 그룹 트리에서 찾아 렌더 시점에 계산하므로 이 필드만 바꿔도 바로 정확히 반영된다.
+// 서버 재조회 대신 캐시에 있는 그 종목의 groupId만 직접 패치한다 — 화면에 보이는 대/중/소분류는
+// groupId를 그룹 트리에서 찾아 렌더 시점에 계산하므로 이 필드만 바꿔도 바로 정확히 반영된다.
 // 재조회(invalidate)를 하면 필터링 중이던 목록에서 방금 바꾼 종목이 새 그룹 기준으로 곧장
 // 걸러져 사라져버리는 문제가 있었다 — 목록 자체(필터링된 종목 집합)를 다시 계산하는 건 필터 조건을
 // 바꾸거나 명시적으로 새로고침할 때만 일어나야 한다.
-function patchStockGroupId(queryClient: ReturnType<typeof useQueryClient>, stockCodes: string[], sectorId: number | null, market: ClassificationMarket, deferInvalidation = false) {
+function patchStockGroupId(queryClient: ReturnType<typeof useQueryClient>, stockCodes: string[], groupId: number | null, market: ClassificationMarket, deferInvalidation = false) {
   const stockCodeSet = new Set(stockCodes)
   if (market !== 'KOREA') {
     queryClient.setQueryData<Record<string, number>>(mineKeys.stockAssignments(market), old =>
-      old ? (sectorId === null ? Object.fromEntries(Object.entries(old).filter(([code]) => !stockCodeSet.has(code))) : { ...old, ...Object.fromEntries(stockCodes.map(code => [code, sectorId])) }) : old,
+      old ? (groupId === null ? Object.fromEntries(Object.entries(old).filter(([code]) => !stockCodeSet.has(code))) : { ...old, ...Object.fromEntries(stockCodes.map(code => [code, groupId])) }) : old,
     )
     return
   }
   queryClient.setQueryData<StockGroupListResponse>(mineKeys.stockGroups(), old =>
     old
-      ? { ...old, items: old.items.map(item => (stockCodeSet.has(item.stockCode) ? { ...item, sectorId } : item)) }
+      ? { ...old, items: old.items.map(item => (stockCodeSet.has(item.stockCode) ? { ...item, groupId } : item)) }
       : old,
   )
   if (!deferInvalidation) invalidateMineTaxonomy(queryClient, market)
@@ -147,9 +147,9 @@ export function useAssignStockGroup(market: ClassificationMarket) {
   const queryClient = useQueryClient()
   return useMutation({
     meta: { failure: '종목의 그룹을 바꾸지 못했습니다.' },
-    mutationFn: ({ stockCode, sectorId }: { stockCode: string; sectorId: number | null }) =>
-      assignStockGroup(stockCode, sectorId, market),
-    onSuccess: (_data, { stockCode, sectorId }) => patchStockGroupId(queryClient, [stockCode], sectorId, market),
+    mutationFn: ({ stockCode, groupId }: { stockCode: string; groupId: number | null }) =>
+      assignStockGroup(stockCode, groupId, market),
+    onSuccess: (_data, { stockCode, groupId }) => patchStockGroupId(queryClient, [stockCode], groupId, market),
   })
 }
 
@@ -158,11 +158,11 @@ export function useBulkAssignStockGroup(options: { skipGlobalError?: boolean; de
   const market = options.market
   return useMutation({
     meta: { failure: '종목의 그룹을 바꾸지 못했습니다.', skipGlobalError: options?.skipGlobalError },
-    mutationFn: ({ stockCodes, sectorId }: { stockCodes: string[]; sectorId: number | null }) =>
-      bulkAssignStockGroup(stockCodes, sectorId, market),
-    onSuccess: (data, { stockCodes, sectorId }) => {
+    mutationFn: ({ stockCodes, groupId }: { stockCodes: string[]; groupId: number | null }) =>
+      bulkAssignStockGroup(stockCodes, groupId, market),
+    onSuccess: (data, { stockCodes, groupId }) => {
       const failed = new Set(data.failedStockCodes)
-      patchStockGroupId(queryClient, stockCodes.filter(code => !failed.has(code)), sectorId, market, options?.deferInvalidation)
+      patchStockGroupId(queryClient, stockCodes.filter(code => !failed.has(code)), groupId, market, options?.deferInvalidation)
     },
     // 응답을 못 받은 요청도 서버에는 적용됐을 수 있으므로 실제 값을 다시 받는다.
     onError: () => {

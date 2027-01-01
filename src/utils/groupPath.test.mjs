@@ -2,16 +2,16 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { indexGroupsByPath } from './groupPath.ts'
 
-const group = (sectorName, items = [], children = []) => ({
-  sectorId: 0,
-  sectorName,
+const group = (groupName, items = [], children = []) => ({
+  groupId: 0,
+  groupName,
   isExcluded: false,
   totalMarketValue: items.reduce((sum, item) => sum + item.totalMarketValue, 0),
   items,
   children,
 })
 
-test('같은 sectorId를 쓰는 거래소 업종도 경로별로 원본을 찾는다', () => {
+test('같은 groupId를 쓰는 거래소 업종도 경로별로 원본을 찾는다', () => {
   const manufacturing = group('제조', [{ stockCode: 'A', totalMarketValue: 100 }])
   const retail = group('유통', [{ stockCode: 'B', totalMarketValue: 200 }])
   const byPath = indexGroupsByPath([manufacturing, retail])
