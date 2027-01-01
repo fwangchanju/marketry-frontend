@@ -16,7 +16,7 @@ const TIER_RANGE_KEYS = ['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex
 export const PAGE_TABS = {
   map: [
     { id: 'composition', draftKeys: [...TIER_RANGE_KEYS, 'heatmap.boxSizeMarketCapRatio', 'heatmap.decimalPlacesIndex'] },
-    { id: 'industry', draftKeys: ['heatmap.selectedMaxDepth', 'heatmap.sectorLevelEnabled', 'heatmap.depthMetricMinIndex', 'heatmap.depthMetricMaxIndex', 'heatmap.topPickEnabled', 'heatmap.topPickDepth', 'heatmap.topPickCount'] },
+    { id: 'industry', draftKeys: ['heatmap.selectedMaxDepth', 'heatmap.sectorLevelEnabled', 'heatmap.depthMetricMinIndex', 'heatmap.depthMetricMaxIndex', 'heatmap.topPickEnabled', 'heatmap.topPickDepth', 'heatmap.topPickCount', 'heatmap.sectorTags'] },
     { id: 'special', draftKeys: ['heatmap.colorCustomOn', 'heatmap.colorScale', 'heatmap.strongIndustryColor'] },
     { id: 'adminOps', draftKeys: [] },
   ],

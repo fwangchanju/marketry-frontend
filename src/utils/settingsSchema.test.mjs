@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { isResettableSetting, marketSettingKey, migratePreferences, readSavedSetting, settingSaveTiming, storedSettingKey, profileDefaultForSettingKey, profileFromSettingKey, profileSettingKey, renameSettingKey } from './settingsSchema.ts'
+import { isResettableSetting, marketSettingKey, migratePreferences, readSavedSetting, settingSaveTiming, storedSettingKey, profileDefaultForSettingKey, profileFromSettingKey, profileSettingKey, renameSettingKey, usesDefaultOnMobile } from './settingsSchema.ts'
 
 test('기본값은 MODE마다 하나에서 찾는다(내 기준은 자기 값 → MARKETRY, 시가총액 범위는 늘 MARKETRY의 국가별 값)', () => {
   assert.deepEqual(profileFromSettingKey(profileSettingKey('marketry', 'heatmap.boxSizeMarketCapRatio')), {
@@ -116,8 +116,8 @@ test('5에서 6으로 옮길 때 이미 새 이름 값이 있으면 그 값을 �
 })
 
 test('저장하는 때는 값마다 정해져 있다', () => {
-  for (const key of ['korea.exchange.stockLabelEnabled', 'japan.marketry.topPickCount', 'korea.mine.sectorTags', 'korea.exchange.excludedSectorNames']) assert.equal(settingSaveTiming(key), 'now', key)
-  for (const key of ['japan.mine.topPickCount', 'shared.mine.strongIndustryColor']) assert.equal(settingSaveTiming(key), 'onSave', key)
+  for (const key of ['korea.exchange.stockLabelEnabled', 'japan.marketry.topPickCount', 'korea.marketry.sectorTags', 'korea.mine.excludedSectorKeys', 'korea.exchange.excludedSectorNames']) assert.equal(settingSaveTiming(key), 'now', key)
+  for (const key of ['japan.mine.topPickCount', 'shared.mine.strongIndustryColor', 'korea.mine.sectorTags', 'usa.mine.sectorTags']) assert.equal(settingSaveTiming(key), 'onSave', key)
 })
 
 test('뜻이 같은 화면 설정은 나라와 상관없이 모드마다 한 자리에 저장한다', () => {
@@ -151,4 +151,9 @@ test('공통 설정의 초기화는 그 모드의 화면 설정과 제외 그룹
   // 시가총액 범위는 세 모드가 같이 써서 어느 모드에서 초기화해도 지운다.
   assert.equal(isResettableSetting('korea.marketry.tierRangeMinValue', 'mine'), true)
   for (const key of ['shared.marketry.maxDepth', 'korea.mine.sectorTags', 'korea.mine.excludedSectorKeysMigrated', 'common.stockChartTrigger', 'settings.version']) assert.equal(isResettableSetting(key, 'mine'), false, key)
+})
+
+test('MOBILE의 MARKETRY만 관리 기본값으로 그리고 내 기준은 개인 값을 쓴다', () => {
+  for (const key of ['korea.marketry.sectorLevelEnabled', 'korea.marketry.tierRangeMinValue', 'japan.marketry.sectorTags', 'shared.marketry.decimalPlaces']) assert.equal(usesDefaultOnMobile(key), true)
+  for (const key of ['korea.mine.tierRangeMinValue', 'usa.mine.tierRangeMinValue', 'shared.mine.colorScale', 'korea.exchange.decimalPlacesIndex', 'mobile.boxSizeMarketCapRatio']) assert.equal(usesDefaultOnMobile(key), false)
 })

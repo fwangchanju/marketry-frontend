@@ -66,6 +66,7 @@ export const JAPAN_MAP_DRAFT_KEY_MAP: Readonly<Record<string, string>> = {
   'heatmap.topPickEnabled': japanMapSettingKey('topPickEnabled'),
   'heatmap.topPickDepth': japanMapSettingKey('topPickDepth'),
   'heatmap.topPickCount': japanMapSettingKey('topPickCount'),
+  'heatmap.sectorTags': `${JAPAN_MAP_SETTING_PREFIX}sectorTags`,
   // 시가총액 범위는 나라마다 돈 단위가 달라 나라별로 저장한다.
   'heatmap.tierRangeMinValue': `${JAPAN_MAP_SETTING_PREFIX}tierRangeMinValue`,
   'heatmap.tierRangeMaxValue': `${JAPAN_MAP_SETTING_PREFIX}tierRangeMaxValue`,
