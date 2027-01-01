@@ -30,7 +30,7 @@ const combineTrees = (results: UseQueryResult<HeatmapSectorNode[]>[]) => ({
 // 한국 CALENDAR의 한 달. month가 null이면 최근 달이다. 분류는 COMPARE처럼 MARKETRY만 쓴다.
 export function useKoreaCalendar(month: string | null): CalendarSource {
   const settings = useKoreaSettings({ compare: true })
-  const { settingsModalProps, avgChangeRateUseSimple, excludedMarketValueTiers, isMarketValueTierRangeReady, colors } = settings
+  const { settingsModalProps, avgChangeRateUseSimple, onChangeAvgChangeRateUseSimple, excludedMarketValueTiers, isMarketValueTierRangeReady, colors } = settings
   const session = useTradingSession()
   const live = useHeatmap('ALL_STOCK', 'MARKETRY', false)
   const summary = useMarketSummary()
@@ -108,6 +108,7 @@ export function useKoreaCalendar(month: string | null): CalendarSource {
     },
     currencyUnit: '원',
     useSimpleAverage: avgChangeRateUseSimple,
+    setUseSimpleAverage: onChangeAvgChangeRateUseSimple,
     stockCountLabel,
     isComplete: !isLoading && !isError && closeTrees.every(tree => tree !== undefined),
   }

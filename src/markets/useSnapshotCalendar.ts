@@ -34,7 +34,7 @@ const combineDays = (results: UseQueryResult<MarketQuoteSnapshot>[]) => ({
 export function useSnapshotCalendar(market: SnapshotMarket, month: string | null): CalendarSource {
   const { closeClock, currencyUnit, index, routeMarket } = SNAPSHOT_MARKETS[market]
   const source = useSnapshotMarketSummary(market, 'MARKETRY', false, false, LIVE_DAY)
-  const { avgChangeRateUseSimple } = useSnapshotGraphPreferences(market, 'MARKETRY')
+  const { avgChangeRateUseSimple, setAvgChangeRateUseSimple } = useSnapshotGraphPreferences(market, 'MARKETRY')
   const tierRange = useSnapshotTierRange(source.settingPrefix, source.tree)
   const colors = useSnapshotColorSettings({ taxonomy: 'MARKETRY', participantScope: routeMarket })
   const times = useMarketSnapshotTimes(market)
@@ -95,6 +95,7 @@ export function useSnapshotCalendar(market: SnapshotMarket, month: string | null
     filters: { valueRange: { ...tierRange, excluded: excludedMarketValueTiers }, suspendedStockCount: null },
     currencyUnit,
     useSimpleAverage: avgChangeRateUseSimple,
+    setUseSimpleAverage: setAvgChangeRateUseSimple,
     stockCountLabel,
     isComplete: !isLoading && !isError && quotes.isSuccess,
   }

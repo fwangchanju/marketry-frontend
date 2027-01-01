@@ -9,17 +9,19 @@ import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { toPctSigned } from '@/utils/format'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { popupRateInk } from '@/utils/popupRateInk'
+import { averageModeLabel } from '@/utils/sectorAverage'
 import type { StockTotal } from '@/utils/trendLines'
 
 const GAP = 2
 const MARGIN = 8
 
 // TREND 오른쪽의 그룹명이나 CALENDAR 월간 랭킹의 줄을 우클릭하면 뜨는 창 — 그룹 안 종목의 그달 누적 등락률(2026-12-30 사용자 결정). 틀과 목록은 MAP의 우클릭 창(GroupFlowPopup)과 같다.
-export default function TrendStocksPopup({ name, level, value, month, stocks, anchor, colorScale, onOpenStock, onClose }: {
+export default function TrendStocksPopup({ name, level, value, useSimpleAverage, month, stocks, anchor, colorScale, onOpenStock, onClose }: {
   name: string
   // 분류 단계(1 대분류·2 중분류·3 소분류).
   level: number
   value: number
+  useSimpleAverage: boolean
   // YYYY-MM
   month: string
   stocks: readonly StockTotal[]
@@ -46,7 +48,7 @@ export default function TrendStocksPopup({ name, level, value, month, stocks, an
   }
   return createPortal(
     <div ref={ref} role="dialog" aria-label={`${name} 종목 누적 등락률`} data-trend-stocks onContextMenu={event => event.preventDefault()} className={`invisible fixed z-[9999] ${LIST_POPUP_WIDTH_CLASS} select-none ${POPUP_FRAME_CLASS} ${popupPaddingClass(stocks.length, 'list')}`}>
-      <PopupHead kind={groupLevelKind(level)} name={name} rate={toPctSigned(value, 1)} rateColor={inkOf(value)} />
+      <PopupHead kind={groupLevelKind(level)} name={name} rate={toPctSigned(value, 1)} rateColor={inkOf(value)} rateNote={averageModeLabel(useSimpleAverage)} />
       <PopupNote className="mt-[5px]"><span>{stocks.length}종목</span><span>{Number(month.slice(5))}월 누적</span></PopupNote>
       <ul className={`${popupListClass(stocks.length)} mt-[4px] max-h-[288px] ${DROPDOWN_SCROLL_CLASS}`} style={POPUP_LIST_STYLE}>
         {stocks.map(stock => (

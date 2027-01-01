@@ -20,8 +20,9 @@ export interface CalendarSource {
   // GRAPH와 같은 값을 쓰는 시가총액 범위. 여기서 바꾸면 MAP·GRAPH도 바뀐다.
   filters: MarketFilters
   currencyUnit: CurrencyUnit
-  // 그룹 평균 방식(GRAPH와 같은 값).
+  // 그룹 평균 방식(그 국가 GRAPH의 MARKETRY 분류와 같은 값). 여기서 바꾸면 GRAPH도 바뀐다.
   useSimpleAverage: boolean
+  setUseSimpleAverage: (useSimple: boolean) => void
   // 가장 최근 시세 기준의 `n/m종목`.
   stockCountLabel: string
   isComplete: boolean

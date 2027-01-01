@@ -6,6 +6,7 @@ import { DEPTH_LABELS } from '@/components/settings/settingLabels'
 import { ToggleSwitch } from '@/components/settings/ToggleSwitch'
 import { BlockedClickHint } from '@/components/settings/CursorHintBubble'
 import { SingleValueSlider } from '@/components/settings/SettingsSliders'
+import { averageModeLabel } from '@/utils/sectorAverage'
 
 // 그래프 페이지 "업종 분류 단계" — 막대 하나가 대분류인지 중분류인지 소분류인지 고른다. 맵 설정의 업종 분류 깊이와 같은 계단 모양이지만 켬/끔 스위치가 없고, 고른 단계 하나만 켜진다.
 // 분류 자체에 하위 단계가 없으면(거래소 분류 KRX·NXT) 대분류만 고를 수 있다. 저장된 값은 건드리지 않고 화면에서만 막는다.
@@ -45,28 +46,31 @@ export function SettingsGraphDepthSection({
 export function SettingsAverageModeSection({
   avgChangeRateUseSimple,
   onChange,
-  enabled,
+  enabled = true,
   onToggle,
   toggleDisabled = false,
 }: {
   avgChangeRateUseSimple: boolean
   onChange: (useSimple: boolean) => void
-  enabled: boolean
-  onToggle: () => void
+  enabled?: boolean
+  // GRAPH에서 비교 시점과 번갈아 켜는 스위치. 비교 시점이 없는 CALENDAR·TREND는 넘기지 않는다.
+  onToggle?: () => void
   toggleDisabled?: boolean
 }) {
   const options: { value: boolean; label: string; icon: SettingsSectionIconName }[] = [
-    { value: false, label: '시총 가중', icon: 'composition' },
-    { value: true, label: '동일 가중', icon: 'equal-size' },
+    { value: false, label: averageModeLabel(false), icon: 'composition' },
+    { value: true, label: averageModeLabel(true), icon: 'equal-size' },
   ]
   return (
     <div className="settings-first-depth-level settings-graph-item text-sm">
       <div className="flex max-w-full items-center justify-between text-left text-[15px] font-medium leading-[22px]">
         <SettingPlainTitle dimmed={!enabled} draftKeys={['heatmap.avgChangeRateUseSimple']}>등락률 기준</SettingPlainTitle>
-        <span className="relative inline-flex">
-          <ToggleSwitch checked={enabled} onChange={onToggle} label="등락률 그래프" hideLabel disabled={toggleDisabled} />
-          {toggleDisabled && <BlockedClickHint className="-inset-1">기간 등락률을 보는 동안에는<br />N분 전 대비로 바꿀 수 없습니다.</BlockedClickHint>}
-        </span>
+        {onToggle && (
+          <span className="relative inline-flex">
+            <ToggleSwitch checked={enabled} onChange={onToggle} label="등락률 그래프" hideLabel disabled={toggleDisabled} />
+            {toggleDisabled && <BlockedClickHint className="-inset-1">기간 등락률을 보는 동안에는<br />N분 전 대비로 바꿀 수 없습니다.</BlockedClickHint>}
+          </span>
+        )}
       </div>
       <div className={`settings-average-control ${enabled ? '' : 'opacity-35'}`}>
         <SettingDescription>그룹 등락률 계산 기준</SettingDescription>

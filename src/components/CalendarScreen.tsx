@@ -10,7 +10,7 @@ import MonthPicker from '@/components/MonthPicker'
 import PcPageShell from '@/components/PcPageShell'
 import ScrollArea from '@/components/ScrollArea'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
-import { SettingsGraphDepthSection } from '@/components/settings/GraphSections'
+import { SettingsAverageModeSection, SettingsGraphDepthSection } from '@/components/settings/GraphSections'
 import { SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
 import { PAGE_TABS } from '@/components/settings/settingsSections'
 import Toolbar from '@/components/Toolbar'
@@ -132,6 +132,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
           <SettingsPanelGroup section="industry">
             <div className="settings-plain-content">
               <SettingsGraphDepthSection depth={depth} onChange={selectDepth} selectableDepth={3} draftKey={CALENDAR_DEPTH_KEY} description="달력에 적을 단계 하나 선택" />
+              <SettingsAverageModeSection avgChangeRateUseSimple={source.useSimpleAverage} onChange={source.setUseSimpleAverage} />
             </div>
           </SettingsPanelGroup>
         </SettingsPanel>
@@ -173,7 +174,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
         )}
       </div>
       {opened && openedGroup && (opened.date === null
-        ? shownMonth !== null && <TrendStocksPopup name={opened.name} level={openedGroup.path?.length ?? depth} value={opened.value} month={shownMonth} stocks={monthStocks} anchor={opened.row} colorScale={colorScale} onOpenStock={openChart} onClose={() => setOpened(null)} />
+        ? shownMonth !== null && <TrendStocksPopup name={opened.name} level={openedGroup.path?.length ?? depth} value={opened.value} useSimpleAverage={source.useSimpleAverage} month={shownMonth} stocks={monthStocks} anchor={opened.row} colorScale={colorScale} onOpenStock={openChart} onClose={() => setOpened(null)} />
         : <CalendarDayPopup key={`${opened.date}-${opened.name}`} market={market} date={opened.date} group={openedGroup} anchor={opened.row} area={opened.area} liveTime={opened.date === liveDate ? source.liveTime : null} latestDate={liveDate} useSimpleAverage={source.useSimpleAverage} colorScale={colorScale} currencyUnit={source.currencyUnit} onOpenTrend={() => navigate(trendDatePath(opened.date!))} onOpenStock={item => openChart({ code: item.stockCode, name: item.stockName })} onClose={() => setOpened(null)} />)}
       <DisclaimerFooter rightContent={<ChangeRateBar swatches={colors.legendSwatches} />} />
     </PcPageShell>
