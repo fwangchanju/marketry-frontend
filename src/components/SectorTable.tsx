@@ -844,7 +844,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                 // 머리줄 한 줄 — STOCK 표와 같이 정렬한 항목명 앞에 화살표를 둔다(2027-01-01 사용자 결정, 예전엔 분류 이름 줄 + 정렬 줄 두 줄).
                 // 첫 칸은 [+] · 분류 이름(개수) · 필터, 넓을 때 보이는 시가총액 합·종목 수는 같은 줄의 자기 칸 위에 놓는다.
                 // 칸 사이 세로선은 STOCK 머리줄과 같은 흰색 20%다. 본문도 STOCK처럼 칸 사이에 세로선을 긋고, 열 끝 칸은 열 구분선과 겹치지 않게 뺀다(2026-12-06 사용자 지시).
-                const sortHeaders = ([['name', `${label} (${toCount(sectorCounts[index])})`], ['marketValue', `시가총액 합${SECTOR_CURRENCY_SYMBOL[currency]}`], ['stockCount', '종목 수']] as const).slice(0, columnWidths.length)
+                const sortHeaders = ([['name', `${label} (${toCount(sectorCounts[index])})`], ['marketValue', `시총 합${SECTOR_CURRENCY_SYMBOL[currency]}`], ['stockCount', '종목 수']] as const).slice(0, columnWidths.length)
                 const headerRow = (
                   <div className={`flex ${moveOverHeader === depth ? 'bg-[color-mix(in_srgb,var(--brand)_50%,var(--ui-background))]' : ''}`} style={{ height: STOCK_HEADER_ROW_PX }}>
                     {sortHeaders.map(([key, text], cell) => (

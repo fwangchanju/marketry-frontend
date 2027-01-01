@@ -70,7 +70,8 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
   return (
     <PcPageShell
       shell={shell}
-      style={{ '--mine-accent': mineStrongColor } as CSSProperties}
+      // --sheet-accent: 표 밖(툴바)에 있는 필터 초기화 버튼이 쓰는 지금 모드의 색. MARKETRY는 비워 기본 청록을 쓴다.
+      style={{ '--mine-accent': mineStrongColor, '--sheet-accent': taxonomy === 'MINE' ? mineStrongColor : taxonomy === 'KRX' ? 'var(--exchange-accent)' : undefined } as CSSProperties}
       screenshot={{
         captureReady: isCaptureReady,
         emptyPreview: isMineEmpty ? (

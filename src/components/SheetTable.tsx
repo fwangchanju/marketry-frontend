@@ -55,8 +55,8 @@ export function SheetSelectCell({ label, checked, disabled = false, className = 
 // 검색창 옆 "필터 초기화". 걸린 필터가 있을 때만 쓰는 쪽에서 그린다.
 export function FilterResetButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="toolbar-badge flex h-6 items-center gap-1 whitespace-nowrap rounded border border-ui-border bg-transparent px-2 text-sm font-normal text-ui-text transition-colors hover:border-[var(--brand)] hover:text-[var(--brand)]">
-      <FilterIcon className="h-3.5 w-3.5 shrink-0 text-[var(--brand)]" />
+    <button type="button" onClick={onClick} className="toolbar-badge flex h-6 items-center gap-1 whitespace-nowrap rounded border border-ui-border bg-transparent px-2 text-sm font-normal text-ui-text transition-colors hover:border-[var(--sheet-accent,var(--brand))] hover:text-[var(--sheet-accent,var(--brand))]">
+      <FilterIcon className="h-3.5 w-3.5 shrink-0 text-[var(--sheet-accent,var(--brand))]" />
       필터 초기화
     </button>
   )
