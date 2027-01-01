@@ -7,7 +7,7 @@ import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/
 import { SNAPSHOT_SEGMENT_PATTERN, snapshotMarketBySegment } from '@/utils/markets'
 import { flagForPath } from '@/utils/marketFlag'
 import { marketRoute } from '@/utils/marketRoute'
-import { SECTOR_KOREA, STOCK_KOREA } from '@/utils/sheetRoutes'
+import { GROUP_KOREA, STOCK_KOREA } from '@/utils/sheetRoutes'
 import { lastMarketPath, rememberMarketPath } from '@/utils/lastMarketPath'
 import { useSession } from '@/hooks/useSession'
 import { isAdminSession } from '@/utils/adminAccess'
@@ -51,10 +51,10 @@ const COMPARE_LINK: MenuLink = { to: '/compare', label: 'Compare', icon: 'compar
 // 새 메뉴에 NEW를 붙이는 마지막 날. 생긴 날부터 한 달이다.
 const NEW_LAST_DAYS: Partial<Record<string, string>> = { Country: '2027-01-30', Compare: '2027-01-25', Calendar: '2027-01-30', Trend: '2027-01-30' }
 // 묶음의 첫 메뉴. 앞을 한 칸 비운다.
-const GROUP_FIRST_LABELS = new Set(['Calendar', 'Country', 'Sector', 'Admin'])
+const GROUP_FIRST_LABELS = new Set(['Calendar', 'Country', 'Group', 'Admin'])
 // 비로그인에게도 열려 있다 — MARKETRY·거래소 시트는 읽고, 내 기준은 비어 있으며 수정하려 할 때 로그인 팝업이 뜬다.
-// 예전 Custom 메뉴를 Sector·Stock 두 메뉴로 나눴다. 주소는 /sector/korea·/stock/korea(일본은 /sector/japan·/stock/japan)다. 옛 /custom 주소는 새 주소로 이동한다.
-const SECTOR_LINK: MenuLink = { to: SECTOR_KOREA, label: 'Sector', icon: 'industry' }
+// 예전 Custom 메뉴를 Group·Stock 두 메뉴로 나눴다. 주소는 /group/korea·/stock/korea(일본은 /group/japan·/stock/japan)다. 옛 /custom 주소는 새 주소로 이동한다.
+const GROUP_LINK: MenuLink = { to: GROUP_KOREA, label: 'Group', icon: 'industry' }
 const STOCK_LINK: MenuLink = { to: STOCK_KOREA, label: 'Stock', icon: 'stock-menu' }
 
 // 관리자 계정에만 보이는 Admin 메뉴 — 누르면 방문자 통계(/admin/stats)로 간다(2026-12-04 사용자 지시). 관리자 화면 목록은 각 화면 상단 배지의 꺾쇠에서 연다.
@@ -65,7 +65,7 @@ const ADMIN_LINK: MenuLink = {
   admin: true,
 }
 
-// 아이콘마다 선이 그려진 범위(24칸 격자 기준)가 달라서(Map·Admin 16칸, Summary·Graph 18칸, Sector 18.6칸) 그대로 같은 크기로 그리면 들쭉날쭉해 보인다.
+// 아이콘마다 선이 그려진 범위(24칸 격자 기준)가 달라서(Map·Admin 16칸, Summary·Graph 18칸, Group 18.6칸) 그대로 같은 크기로 그리면 들쭉날쭉해 보인다.
 // 그려진 범위의 가운데를 잡고 긴 변 + 선 여백 2칸을 한 변으로 하는 정사각형으로 잘라, 모두 같은 18px 칸에 넣는다.
 // 아이콘 중심이 글자 대문자 높이의 중심보다 약 1.4px 낮아서 그만큼 올린다(-translate-y-[1.4px]). 선 굵기는 화면에서 모두 약 1.35px가 되도록 잘린 크기에 맞춰 정한다(굵기 × 잘린 변 ÷ 18).
 const NAV_ICON_PX = 24
@@ -142,8 +142,8 @@ export default function NavSubBar({ actions }: Props) {
   useEffect(() => { if (viewedMarket !== null) rememberMarketPath(viewedMarket) }, [viewedMarket, gateVersion])
   // 시장 목록은 왼쪽 메뉴에 두지 않는다. 상단 시장 배지의 꺾쇠에서 연다.
   const sheetLinks = snapshotSegment
-    ? [{ ...SECTOR_LINK, to: `/sector/${snapshotSegment}` }, { ...STOCK_LINK, to: `/stock/${snapshotSegment}` }]
-    : [SECTOR_LINK, STOCK_LINK]
+    ? [{ ...GROUP_LINK, to: `/group/${snapshotSegment}` }, { ...STOCK_LINK, to: `/stock/${snapshotSegment}` }]
+    : [GROUP_LINK, STOCK_LINK]
   const baseLinks = BASE_LINKS.map(link => {
     if (!marketSegment) return link
     if (link.label === 'Map') return { ...link, to: `/map/${mapSegment}` }
@@ -166,7 +166,7 @@ export default function NavSubBar({ actions }: Props) {
     if (to.startsWith('/chart/')) return location.pathname.startsWith('/chart/')
     if (to.startsWith('/calendar/')) return location.pathname.startsWith('/calendar/')
     if (to.startsWith('/trend/')) return location.pathname.startsWith('/trend/')
-    if (to === SECTOR_KOREA) return location.pathname.startsWith('/sector/')
+    if (to === GROUP_KOREA) return location.pathname.startsWith('/group/')
     if (to === STOCK_KOREA) return location.pathname.startsWith('/stock/')
     if (to === ADMIN_LINK.to) return location.pathname.startsWith('/admin')
     return location.pathname === to

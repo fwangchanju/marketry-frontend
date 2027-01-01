@@ -1,6 +1,6 @@
 // 한국 밖 시장(지금은 일본·미국, 앞으로 대만 등)의 기본 정보를 적는 한 곳.
 // 주소 조각·배지 글자·목록 이름을 여기만 고치면 주소 함수(`snapshotRoute`)·배지 목록(`marketMenu`·`sheetMenu`)·상단 메뉴·SUMMARY 라우트가 따라온다.
-// 시장을 하나 더하려면 아래 목록에 한 줄을 더하고, 그 시장의 화면·데이터(지도·그래프·섹터·주식·SUMMARY)를 붙이면 된다.
+// 시장을 하나 더하려면 아래 목록에 한 줄을 더하고, 그 시장의 화면·데이터(지도·그래프·그룹·종목·SUMMARY)를 붙이면 된다.
 // 한국 시장(KOREA·KOSPI·KOSDAQ)은 하위 단계가 있어서 `marketOptions.ts`·`marketRoute.ts`가 따로 맡는다.
 // modes: MARKETRY 말고 더 고를 수 있는 Mode. 모든 시장에 거래소(KRX) 칸과 내 기준이 있다.
 // exchangeName: 거래소 칸의 이름. 일본·미국은 야후파이낸스 대분류를 쓴다(2026-12-11 사용자 결정).
@@ -23,11 +23,11 @@ export type SnapshotMarketInfo = (typeof SNAPSHOT_MARKET_LIST)[number]
 const ADMIN_ONLY_SEGMENTS: readonly string[] = []
 
 export function isAdminOnlyMarketPath(pathname: string): boolean {
-  return ADMIN_ONLY_SEGMENTS.includes(/^\/(?:map|graph|sector|stock|chart|calendar|trend)\/([^/?]+)/.exec(pathname)?.[1] ?? '')
+  return ADMIN_ONLY_SEGMENTS.includes(/^\/(?:map|graph|group|stock|chart|calendar|trend)\/([^/?]+)/.exec(pathname)?.[1] ?? '')
 }
 
-// 스냅샷 시장 화면의 주소 앞 조각. 시장 이름이 뒤에 붙는다(/map/japan, /graph/usa, /sector/japan …).
-export type SnapshotBasePath = '/map' | '/graph' | '/calendar' | '/trend' | '/sector' | '/stock'
+// 스냅샷 시장 화면의 주소 앞 조각. 시장 이름이 뒤에 붙는다(/map/japan, /graph/usa, /group/japan …).
+export type SnapshotBasePath = '/map' | '/graph' | '/calendar' | '/trend' | '/group' | '/stock'
 
 export function snapshotMarketInfo(id: SnapshotMarket): SnapshotMarketInfo {
   return SNAPSHOT_MARKET_LIST.find(market => market.id === id) as SnapshotMarketInfo
@@ -40,7 +40,7 @@ export function snapshotMarketBySegment(segment: string | null | undefined): Sna
 
 // 이 주소의 시장이 쓰는 거래소 칸 이름. 한국과 시장이 없는 주소(가이드)는 한국거래소다.
 export function exchangeNameOf(pathname: string): string {
-  return snapshotMarketBySegment(/^\/(?:map|graph|sector|stock)\/([^/?]+)/.exec(pathname)?.[1])?.exchangeName ?? '한국거래소'
+  return snapshotMarketBySegment(/^\/(?:map|graph|group|stock)\/([^/?]+)/.exec(pathname)?.[1])?.exchangeName ?? '한국거래소'
 }
 
 export function snapshotRoute(basePath: SnapshotBasePath, id: SnapshotMarket): string {

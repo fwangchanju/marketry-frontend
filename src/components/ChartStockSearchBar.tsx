@@ -7,7 +7,7 @@ import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { STOCK_SEARCH_QUERY_MAX_LENGTH, useStockSearch, type StockSearchRow } from '@/hooks/useStockSearch'
 import type { HeatmapSectorNode } from '@/types/api'
 
-// PC CHART 툴바의 종목 검색(2026-12-25 사용자 결정) — SECTOR·STOCK과 같은 검색창을 늘 펼쳐 두고, 누르면 달력처럼 바로 아래로 종목 목록이 열린다.
+// PC CHART 툴바의 종목 검색(2026-12-25 사용자 결정) — GROUP·STOCK과 같은 검색창을 늘 펼쳐 두고, 누르면 달력처럼 바로 아래로 종목 목록이 열린다.
 // 뒤 차트는 어둡게 하지 않는다. MOBILE과 MAP은 돋보기와 창(MapStockSearch)을 그대로 쓴다.
 export default function ChartStockSearchBar({ nodes, onSelect }: {
   // 분류 트리를 받기 전에는 undefined이고, 그동안 목록은 열리지 않는다.

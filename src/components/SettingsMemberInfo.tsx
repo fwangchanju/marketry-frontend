@@ -5,7 +5,7 @@ import { useLocation } from 'react-router-dom'
 import { InfoIcon } from '@/components/icons/AppIcons'
 import { exchangeNameOf } from '@/utils/markets'
 
-// 설정창 머리의 i 아이콘 — 누르면 비회원·회원이 다른 것(MODE 내 기준, 설정·SECTOR·STOCK 저장)을 표로, 그 아래에 국가별 설정 항목을 보여 준다(2026-12-13·12-25 사용자 결정).
+// 설정창 머리의 i 아이콘 — 누르면 비회원·회원이 다른 것(MODE 내 기준, 설정·GROUP·STOCK 저장)을 표로, 그 아래에 국가별 설정 항목을 보여 준다(2026-12-13·12-25 사용자 결정).
 // 탭 항목은 비회원도 모두 바꿀 수 있어 넣지 않는다. 창은 설정창 폭 안에 딱 맞게 머리 바로 아래에 띄운다.
 // 거래소 MODE 이름은 보고 있는 나라의 설정창 버튼 이름을 그대로 쓴다(한국거래소·야후파이낸스·대만거래소).
 export function SettingsMemberInfoButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
@@ -35,7 +35,7 @@ export function SettingsMemberInfoPopover({ onClose }: { onClose: () => void }) 
     { label: exchangeName, guest: true },
     { label: '내 기준', guest: false },
     { group: '저장', label: '설정창', guest: false },
-    { label: 'SECTOR 페이지', guest: false },
+    { label: 'GROUP 페이지', guest: false },
     { label: 'STOCK 페이지', guest: false },
   ]
   return (

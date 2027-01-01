@@ -208,7 +208,7 @@ export default function AdminMembers({ userId, toolbarSearchContainer, specialCo
         ,
         toolbarSearchContainer,
       )}
-      {/* 빈 안내는 STOCK·SECTOR처럼 메인 영역 전체의 한가운데에 둔다. */}
+      {/* 빈 안내는 STOCK·GROUP처럼 메인 영역 전체의 한가운데에 둔다. */}
       <EmptyMessageAreaContext.Provider value={emptyMessageArea}>
       <MainFrame ref={frameRef} className="flex flex-col" aria-busy={members.isFetching}>
       <ScrollArea overlay viewportRef={scrollContainerRef} scrollLabel="회원 목록" className="min-h-0 flex-1" rowPx={STOCK_ROW_PX} headerPx={STOCK_HEADER_ROW_PX}>

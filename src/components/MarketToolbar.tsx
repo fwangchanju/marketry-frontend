@@ -20,7 +20,7 @@ export default function MarketToolbar({ market, menu, right, leadingIcon = null 
   menu: ReturnType<typeof marketMenu>
   right: ReactNode | null
   // 하루 재생 버튼 왼쪽에 두는 툴바 아이콘(MAP의 그룹 보기·링크). 툴바 아이콘은 여러 화면에 있는 것일수록 오른쪽에 둔다(2026-12-23 사용자 결정):
-  // 돋보기(MAP·CHART·SECTOR·STOCK·회원 관리) > 하루 재생(MAP·GRAPH) > 링크(MAP) > 그룹 보기(MAP). 링크와 그룹 보기는 2026-12-25에 서로 바꿨다.
+  // 돋보기(MAP·CHART·GROUP·STOCK·회원 관리) > 하루 재생(MAP·GRAPH) > 링크(MAP) > 그룹 보기(MAP). 링크와 그룹 보기는 2026-12-25에 서로 바꿨다.
   leadingIcon?: ReactNode
 }) {
   const { id, label, period, session, refresh } = market

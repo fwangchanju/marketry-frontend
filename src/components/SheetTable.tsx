@@ -2,17 +2,17 @@ import type { ComponentProps, ReactNode } from 'react'
 import { FilterIcon } from '@/components/ColumnFilterButton'
 import { STOCK_CHECKBOX_COLUMN_PX, STOCK_HEADER_ROW_PX } from '@/utils/stockTableColumns'
 
-// STOCK·SECTOR·MEMBER 표가 같이 쓰는 겉모양. 선 색·머리줄·선택 칸·필터 초기화 버튼은 여기서만 정하고, 표마다 따로 적지 않는다(2026-12-24 사용자 결정).
+// STOCK·GROUP·MEMBER 표가 같이 쓰는 겉모양. 선 색·머리줄·선택 칸·필터 초기화 버튼은 여기서만 정하고, 표마다 따로 적지 않는다(2026-12-24 사용자 결정).
 // 바깥 테두리와 바닥 위치는 MainFrame, 줄 높이와 마지막 칸 선은 ScrollArea의 rowPx와 index.css의 .sheet-table이 정한다.
 
 const TABLE_CLASS = 'nes-table is-dark sheet-table w-full table-fixed text-sm [border-collapse:separate] [border-spacing:0] [&_td]:border-ui-border [&_th]:border-ui-white/20 [&_th]:border-b-0 [&_th]:py-1'
-// 머리줄 바탕·글자·아래 선. 머리줄을 표 밖에 따로 그리는 SECTOR도 이 값을 쓴다.
+// 머리줄 바탕·글자·아래 선. 머리줄을 표 밖에 따로 그리는 GROUP도 이 값을 쓴다.
 export const SHEET_HEADER_CLASS = 'bg-[var(--ui-panel)] text-sm font-bold text-ui-white'
 export const SHEET_HEADER_LINE_CLASS = 'shadow-[inset_0_-1px_0_var(--ui-border)]'
 const CHECKBOX_CELL_STYLE = { width: STOCK_CHECKBOX_COLUMN_PX, minWidth: STOCK_CHECKBOX_COLUMN_PX, maxWidth: STOCK_CHECKBOX_COLUMN_PX, paddingLeft: 0, paddingRight: 0 } as const
 const CHECKBOX_CLASS = 'mx-auto my-0 block thin-check'
 
-// tightCells: 칸 안에 24px 배지가 들어가 위아래 여백을 두지 않는 표(SECTOR).
+// tightCells: 칸 안에 24px 배지가 들어가 위아래 여백을 두지 않는 표(GROUP).
 export function SheetTable({ className = '', tightCells = false, ...rest }: ComponentProps<'table'> & { tightCells?: boolean }) {
   return <table className={`${TABLE_CLASS} ${tightCells ? '' : '[&_td]:py-1'} ${className}`} {...rest} />
 }

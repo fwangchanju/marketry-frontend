@@ -35,7 +35,7 @@ test('보이는 높이에 줄이 딱 떨어지게 줄 높이를 맞춘다', () =
   assert.equal(fittedRowPx(10, 30), 30)
 })
 
-test('STOCK·SECTOR·MEMBER 표의 겉모양은 SheetTable 부품만 쓴다', () => {
+test('STOCK·GROUP·MEMBER 표의 겉모양은 SheetTable 부품만 쓴다', () => {
   for (const file of ['components/StockTable.tsx', 'components/SectorTable.tsx', 'components/AdminMembers.tsx']) {
     const source = read(file)
     assert.match(source, /<SheetTable[ >]/, file)

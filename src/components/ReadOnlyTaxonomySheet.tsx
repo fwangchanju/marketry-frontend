@@ -53,7 +53,7 @@ export function SearchBar({ query, onChange, placeholder, ariaLabel, countLabel,
   // 입력 길이 한도. 기본은 업종 검색 한도이고, 종목 검색은 쉼표로 여러 개를 이어 쓰도록 더 길게 준다.
   maxLength?: number
 }) {
-  // 툴바 줄에서도 돋보기로 접지 않고 늘 펼쳐 둔다(SECTOR·STOCK·MEMBER, 2026-12-23 사용자 결정).
+  // 툴바 줄에서도 돋보기로 접지 않고 늘 펼쳐 둔다(GROUP·STOCK·MEMBER, 2026-12-23 사용자 결정).
   return (
     <div className={settingsLayout ? 'mb-6 flex min-w-0 flex-col gap-2' : inline ? 'flex shrink-0 items-center' : 'flex shrink-0 items-center pr-[18px] pb-2'}>
       <input

@@ -7,11 +7,11 @@ import { isProtectedSectorName } from '@/utils/protectedSector'
 
 type CreateSectorMutate = ReturnType<typeof useCreateSector>['mutate']
 
-// 이번 방문에서 시작 안내를 이미 띄운 시장. SECTOR·STOCK을 오가도(일본·미국은 화면 부품이 다르다) 시장마다 한 번만 띄운다.
+// 이번 방문에서 시작 안내를 이미 띄운 시장. GROUP·STOCK을 오가도(일본·미국은 화면 부품이 다르다) 시장마다 한 번만 띄운다.
 // 그 시장에 그룹이 생기면 지워서, 전부 지웠다가 다시 비면 또 띄운다.
 const startGuideShown = new Set<string>()
 
-// 내 기준 시작 안내 — 한국·일본·미국(이후 대만 등) SECTOR·STOCK이 같이 쓴다(2026-12-06 사용자 결정: 공통으로, 새 시장도 자동으로).
+// 내 기준 시작 안내 — 한국·일본·미국(이후 대만 등) GROUP·STOCK이 같이 쓴다(2026-12-06 사용자 결정: 공통으로, 새 시장도 자동으로).
 // 기준은 시장마다 따로다: 그 시장에 회원이 만든 대분류가 하나도 없으면 안내가 뜨고, 하나라도 있으면 뜨지 않는다.
 // 미분류·신규 상장·거래 정지는 처음부터 주어지는 분류라 세지 않는다.
 //   1. 시작 안내(정보 창): 비어 있는 동안 시장마다 한 번.
@@ -40,7 +40,7 @@ export function useMineSetupGuide({ market, sectors, isActive, stockPath, mapPat
   useEffect(() => {
     if (!isEmpty || startGuideShown.has(market)) return
     startGuideShown.add(market)
-    void appAlert('SECTOR 페이지에서 그룹을 추가해 보세요.', { title: '내 기준으로 분류하기 (1/3단계)' })
+    void appAlert('GROUP 페이지에서 그룹을 추가해 보세요.', { title: '내 기준으로 분류하기 (1/3단계)' })
   }, [isEmpty, market])
 
   // 3단계 — 내가 만든 그룹(보호 분류 제외)에 담긴 종목 수가 0에서 늘면 띄운다.

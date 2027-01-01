@@ -32,9 +32,9 @@ export interface SheetSlots {
 // 설정창의 편집 항목. 변경 내역은 편집할 수 있으면 늘 있고 나머지는 시장·화면이 고른다.
 export type SheetEditItem = 'bulk' | 'excel' | 'reset'
 
-// 모든 시장의 SECTOR·STOCK 화면 틀. 시장 이름을 보고 갈라지지 않고 넘겨받은 값만 그린다.
+// 모든 시장의 GROUP·STOCK 화면 틀. 시장 이름을 보고 갈라지지 않고 넘겨받은 값만 그린다.
 export default function SheetScreen({ page, label, menu, taxonomy, state, canEdit, editItems, readOnlyNote, publishControls, isCaptureReady, isMineEmpty, mineSetupPath, panel, children }: {
-  page: 'SECTOR' | 'STOCK'
+  page: 'GROUP' | 'STOCK'
   label: string
   menu: ReturnType<typeof sheetMenu>
   taxonomy: TaxonomyKey
@@ -65,7 +65,7 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
   const shell = usePcPageShell()
   const { mainRef } = shell
   useEffect(() => { setEmptyMessageArea(mainRef.current) }, [mainRef])
-  const tabLabel = isStock ? '종목' : '섹터'
+  const tabLabel = isStock ? '종목' : '그룹'
   const tabIcon = isStock ? 'stock-single' : 'industry'
   return (
     <PcPageShell
@@ -84,10 +84,12 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
         <SettingsPanel
           {...panel}
           strongIndustryColor={mineStrongColor}
-          pageLabel={isStock ? 'Stock' : 'Sector'}
+          pageLabel={isStock ? 'Stock' : 'Group'}
+          // 고른 탭은 예전 이름(Sector)으로 이어서 기억한다.
+          tabStorageName={isStock ? undefined : 'Sector'}
           sheetTabLabel={tabLabel}
           sheetTabIcon={tabIcon}
-          // SECTOR 화면에는 "n/n업종" 개수를 보이지 않는다(2026-11-15 사용자 결정). 종목 화면만 "n/n종목"을 보인다.
+          // GROUP 화면에는 "n/n업종" 개수를 보이지 않는다(2026-11-15 사용자 결정). 종목 화면만 "n/n종목"을 보인다.
           stockCountLabel={isStock ? countLabel : undefined}
           // 저장·초기화는 기능 검토 전 임시 숨김. 재요청 시 새 버튼을 만들지 말고 이 옵션을 true로 바꿔 기존 버튼을 복원한다.
           showPreferenceActions={false}
@@ -134,7 +136,7 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
         <div className="flex min-h-0 flex-1">
           <div
             className={`flex min-h-0 min-w-0 flex-1 flex-col ${isStock ? '' : 'overflow-y-auto'}`}
-            // 표의 강조 색(번호 배지·정렬·필터·선택한 줄)은 SECTOR·STOCK 모두 모드 색을 쓴다(2027-01-01 사용자 결정). 거래소 색은 index.css의 data-sector-profile이 정한다.
+            // 표의 강조 색(번호 배지·정렬·필터·선택한 줄)은 GROUP·STOCK 모두 모드 색을 쓴다(2027-01-01 사용자 결정). 거래소 색은 index.css의 data-sector-profile이 정한다.
             data-sector-profile={taxonomy === 'KRX' ? 'exchange' : undefined}
             style={taxonomy === 'MINE' ? { '--brand': mineStrongColor, '--brand-surface': `color-mix(in srgb, ${mineStrongColor} 60%, #0a0a0a)`, '--brand-surface-hover': 'color-mix(in srgb, var(--brand-surface) 80%, var(--brand))' } as CSSProperties : undefined}
           >

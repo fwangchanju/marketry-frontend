@@ -69,7 +69,7 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
       publishControls={taxonomy === 'MINE' ? <SnapshotPublishControls market={market} /> : null}
       isCaptureReady={!isLoading}
       isMineEmpty={taxonomy === 'MINE' && !isLoading && !isError && (sectorInfos.data ?? []).length === 0}
-      mineSetupPath={snapshotRoute('/sector', market)}
+      mineSetupPath={snapshotRoute('/group', market)}
       panel={{ stockCountHint: stockCountHintOf(market, null), onlyTaxonomy: modeLimit.only, snapshotTime: publishedAt, alsoTaxonomies: modeLimit.also, withoutMiddle: modeLimit.withoutMiddle, onSelectTaxonomy: next => selectTaxonomy(next === 'NXT' ? 'KRX' : next) }}
     >
       {/* 모드를 바꾸면 선택·검색·필터·변경 내역을 새로 시작한다(모든 시장이 같다). */}

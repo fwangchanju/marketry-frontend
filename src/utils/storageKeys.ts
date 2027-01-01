@@ -30,7 +30,7 @@ const BROWSER_SETTING_PREFIX = 'settings.browser.v1.'
 const SUMMARY_TAB_OLD = `${SETTINGS_TAB_PREFIX}Home`
 const SUMMARY_TAB = `${SETTINGS_TAB_PREFIX}Summary`
 
-// 저장된 값이 옛 이름인 것. SECTOR·STOCK 설정창의 편집 탭 id가 custom이었다(2026-12-23에 sheet로 바꿨다).
+// 저장된 값이 옛 이름인 것. GROUP·STOCK 설정창의 편집 탭 id가 custom이었다(2026-12-23에 sheet로 바꿨다).
 export function renameStorageValue(key: string, value: string): string {
   return key.startsWith(SETTINGS_TAB_PREFIX) && value === 'custom' ? 'sheet' : value
 }

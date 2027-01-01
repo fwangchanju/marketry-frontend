@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import Spinner from '@/components/Spinner'
 import MainAreaLoading from '@/components/MainAreaLoading'
-import { SECTOR_KOREA } from '@/utils/sheetRoutes'
+import { GROUP_KOREA } from '@/utils/sheetRoutes'
 import { EmptyMessageAreaContext } from '@/utils/emptyMessageArea'
 
 // 표에 보여줄 줄이 없을 때의 안내 — 한가운데에 크게 보여준다. 부모는 relative여야 한다.
@@ -17,8 +17,8 @@ export const EMPTY_MINE_MESSAGE = '내 마음대로 시장 지도를 만들어 �
 
 const MESSAGE_CLASS = 'pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center whitespace-pre-line px-6 text-center text-base text-ui-text'
 
-// 원 안(로딩 숫자·"다시 불러오기"가 오는 자리)에 놓는 "지도 만들기" 배지 링크(2026-12-12 "바로 가기"에서 바꿈) — 누르면 SECTOR 페이지(대·중·소분류를 먼저 만드는 곳)로 이동한다. 크기는 오류 화면의 "다시 불러오기" 버튼(Spinner, 기본 원 320px 기준)과 같다. 안내 영역은 마우스를 받지 않으므로 링크만 다시 받게 한다.
-export function MineSetupBadgeLink({ onClick, to = SECTOR_KOREA }: { onClick?: () => void; to?: string }) {
+// 원 안(로딩 숫자·"다시 불러오기"가 오는 자리)에 놓는 "지도 만들기" 배지 링크(2026-12-12 "바로 가기"에서 바꿈) — 누르면 GROUP 페이지(대·중·소분류를 먼저 만드는 곳)로 이동한다. 크기는 오류 화면의 "다시 불러오기" 버튼(Spinner, 기본 원 320px 기준)과 같다. 안내 영역은 마우스를 받지 않으므로 링크만 다시 받게 한다.
+export function MineSetupBadgeLink({ onClick, to = GROUP_KOREA }: { onClick?: () => void; to?: string }) {
   return (
     <Link to={to} onClick={onClick} className="pointer-events-auto inline-block whitespace-nowrap rounded border-0 bg-[var(--brand-surface)] px-[8.3px] py-[2.6px] text-[13.6px] font-bold text-ui-white no-underline transition-colors hover:brightness-125">
       지도 만들기
