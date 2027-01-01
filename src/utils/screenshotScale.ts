@@ -61,6 +61,9 @@ export function captureRegionRect(el: HTMLElement, selector: string): { x: numbe
 // 툴바 아이콘(toolbar-icon-button: 돋보기·하루 재생)도 담지 않는다 — 툴바는 배지만 캡처한다(2026-12-19 사용자 결정).
 const CAPTURE_ONLY_ATTRIBUTE = 'data-capture-only'
 const CAPTURE_FIT_ATTRIBUTE = 'data-capture-fit'
+// 경로 줄 단계 버튼. 고른 단계·마우스를 올린 단계의 회색 칸은 화면에서만 보이고 이미지에는 글자만 담는다(2027-01-01 사용자 결정).
+// 값은 칸이 없을 때의 글자색 이름이다.
+const CAPTURE_PLAIN_ATTRIBUTE = 'data-capture-plain'
 const isCapturable = (node: Node) => !(node instanceof Element && (node.hasAttribute('data-capture-ignore') || node.classList.contains('toolbar-icon-button')))
 
 // 지도 모바일 캡처용 트리는 모바일을 선택했을 때만 렌더링한다. 선택 전환 중 이미 생성된 트리가 있어도
@@ -101,6 +104,14 @@ function prepareClonedNode(cloned: Node) {
     cloned.style.setProperty('width', 'max-content', 'important')
     cloned.style.setProperty('max-width', 'none', 'important')
     cloned.style.setProperty('flex', '0 0 auto', 'important')
+  }
+  const plainColor = cloned.getAttribute(CAPTURE_PLAIN_ATTRIBUTE)
+  if (plainColor) {
+    cloned.style.setProperty('background-color', 'transparent', 'important')
+    // 복제 라이브러리가 화면의 글자 채움색·글자색을 따로 옮겨 적으므로 둘 다 덮는다.
+    const color = getComputedStyle(document.documentElement).getPropertyValue(`--${plainColor}`).trim()
+    cloned.style.setProperty('color', color, 'important')
+    cloned.style.setProperty('-webkit-text-fill-color', color, 'important')
   }
   // 화면에서만 숨긴 요소(툴바 분류 배지)는 이미지에는 담는다.
   if (cloned.hasAttribute(CAPTURE_ONLY_ATTRIBUTE)) {
