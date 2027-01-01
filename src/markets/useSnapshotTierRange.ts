@@ -10,7 +10,7 @@ const COUNTS: readonly number[] = SNAPSHOT_STOCK_COUNTS
 const LAST_INDEX = COUNTS.length - 1
 
 // 일본·대만·미국의 종목 범위 — 시가총액이 큰 순서의 종목 수로 저장하고, 거를 때만 그 순위의 금액으로 바꾼다.
-// 범위는 하나다. 번호 두 개(1·2)는 한국에만 있고, 계정에 남은 2번 값은 읽지 않는다(2026-12-31 사용자 결정).
+// 범위는 하나다. 번호(1·2·3)는 한국에만 있고, 계정에 남은 2번·3번 값은 읽지 않는다(2026-12-31 사용자 결정).
 // 저장 이름은 시장별 접두어('japan.mine.'·'usa.mine.', MARKETRY는 japan.marketry.…)에 붙인다.
 export function useSnapshotTierRange(settingPrefix: string, tree: readonly HeatmapGroupNode[]) {
   const tiers = useMemo(() => snapshotMarketValueSteps(tree), [tree])

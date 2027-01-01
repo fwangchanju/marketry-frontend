@@ -7,7 +7,7 @@ import { settingDefaultsFor } from '@/utils/settingDefaults'
 import { useMarketValueTiers } from './useMarketValueTiers'
 import { defaultExcludedTierLabels, marketValueSliderSteps, type MarketValueExclusions } from '@/utils/marketValueTier'
 import { profileSettingKey, type SettingsProfile } from '@/utils/settingsSchema'
-import { SECOND_TIER_KOREA, SECOND_TIER_MAX_ITEM, SECOND_TIER_MIN_ITEM, TIER_RANGE_SLOT_ITEM, toTierRangeSlot, type TierRangeSlot } from '@/utils/tierRangeSlot'
+import { SECOND_TIER_KOREA, SECOND_TIER_MAX_ITEM, SECOND_TIER_MIN_ITEM, THIRD_TIER_KOREA, THIRD_TIER_MAX_ITEM, THIRD_TIER_MIN_ITEM, TIER_RANGE_SLOT_ITEM, toTierRangeSlot, type TierRangeSlot } from '@/utils/tierRangeSlot'
 
 const MIN_INDEX_KEY = 'heatmap.tierRangeMinIndex'
 const MAX_INDEX_KEY = 'heatmap.tierRangeMaxIndex'
@@ -30,6 +30,8 @@ export function useMarketValueTierRange(enabled: boolean, profile: SettingsProfi
   const [storedSlot, setSlot] = usePageSetting<TierRangeSlot>(profileSettingKey(profile, `heatmap.${TIER_RANGE_SLOT_ITEM}`), 0)
   const [secondMin, setSecondMin] = usePageSetting<number>(profileSettingKey(profile, `heatmap.${SECOND_TIER_MIN_ITEM}`), SECOND_TIER_KOREA.min)
   const [secondMax, setSecondMax] = usePageSetting<number | null>(profileSettingKey(profile, `heatmap.${SECOND_TIER_MAX_ITEM}`), SECOND_TIER_KOREA.max)
+  const [thirdMin, setThirdMin] = usePageSetting<number>(profileSettingKey(profile, `heatmap.${THIRD_TIER_MIN_ITEM}`), THIRD_TIER_KOREA.min)
+  const [thirdMax, setThirdMax] = usePageSetting<number | null>(profileSettingKey(profile, `heatmap.${THIRD_TIER_MAX_ITEM}`), THIRD_TIER_KOREA.max)
   const slot = toTierRangeSlot(storedSlot)
 
   // 저장된 값이 없을 때의 기본 범위는 값을 써 넣지 않고 계산만 한다 — 써 넣으면 사용자가 바꾸지 않았는데도 "저장 안 된
@@ -55,10 +57,10 @@ export function useMarketValueTierRange(enabled: boolean, profile: SettingsProfi
   const maxValue = storedMaxValue !== -1 ? storedMaxValue : (baseTiers[legacyMaxIndex + 1]?.thresholdValue ?? null)
   // 관리 기본값과 텔레그램 지도는 켜진 번호와 상관없이 1번을 쓴다.
   const firstRange = valueRangeIndexes(tiers, minValue, maxValue)
-  const { minIndex, maxIndex } = slot === 1 ? valueRangeIndexes(tiers, secondMin, secondMax) : firstRange
+  const { minIndex, maxIndex } = slot === 2 ? valueRangeIndexes(tiers, thirdMin, thirdMax) : slot === 1 ? valueRangeIndexes(tiers, secondMin, secondMax) : firstRange
   // 막대를 옮기면 켜진 번호의 범위가 바뀐다.
-  const setMinIndex = (index: number) => (slot === 1 ? setSecondMin : setMinValue)(tiers[index].thresholdValue)
-  const setMaxIndex = (index: number) => (slot === 1 ? setSecondMax : setMaxValue)(tiers[index + 1]?.thresholdValue ?? null)
+  const setMinIndex = (index: number) => (slot === 2 ? setThirdMin : slot === 1 ? setSecondMin : setMinValue)(tiers[index].thresholdValue)
+  const setMaxIndex = (index: number) => (slot === 2 ? setThirdMax : slot === 1 ? setSecondMax : setMaxValue)(tiers[index + 1]?.thresholdValue ?? null)
 
   const excludedMarketValueTiers = useMemo(
     () =>

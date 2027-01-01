@@ -1,4 +1,4 @@
-import type { TierRangeSlot } from '@/utils/tierRangeSlot'
+import { TIER_RANGE_SLOTS, type TierRangeSlot } from '@/utils/tierRangeSlot'
 import type { MarketValueTierItem } from '@/types/api'
 import { SettingTitle, SettingDescription } from '@/components/settings/SettingItemParts'
 import { RangeSlider } from '@/components/settings/SettingsSliders'
@@ -26,7 +26,7 @@ export function SettingsMarketValueSection({
   tierRangeMinIndex: number
   tierRangeMaxIndex: number
   onChangeTierRange: (minIndex: number, maxIndex: number) => void
-  // 범위 두 벌 중 켜진 번호. 누르면 그 번호에 기억된 범위로 바뀌고, 막대를 옮기면 켜진 번호의 범위가 바뀐다(2026-12-30 사용자 결정).
+  // 범위 세 벌 중 켜진 번호. 누르면 그 번호에 기억된 범위로 바뀌고, 막대를 옮기면 켜진 번호의 범위가 바뀐다(2026-12-30 사용자 결정).
   // 한국만 준다. 없으면 번호를 그리지 않는다.
   slot?: TierRangeSlot
   onChangeSlot?: (slot: TierRangeSlot) => void
@@ -54,12 +54,12 @@ export function SettingsMarketValueSection({
     <div className={`settings-market-value flex flex-col text-ui-white ${showDivider ? 'mt-6 pt-8' : 'pt-3'}`}>
       <div className="flex items-center justify-between text-[15px]">
         <p className="flex items-center">
-        <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue', 'heatmap.tierRange2MinValue', 'heatmap.tierRange2MaxValue', 'heatmap.tierRangeSlot']}>시가총액 범위</SettingTitle>
+        <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue', 'heatmap.tierRange2MinValue', 'heatmap.tierRange2MaxValue', 'heatmap.tierRange3MinValue', 'heatmap.tierRange3MaxValue', 'heatmap.tierRangeSlot']}>시가총액 범위</SettingTitle>
         </p>
-        {/* 스위치 모양이면 청록이 켜짐으로 읽혀 범위를 바꿔 뒀는지 알 수 없어, 번호 두 개를 나란히 둔다. 고른 번호는 1번과 2번 모두 다른 버튼의 고른 색과 같은 청록 동그라미다(2026-12-30 사용자 지시). */}
+        {/* 스위치 모양이면 청록이 켜짐으로 읽혀 범위를 바꿔 뒀는지 알 수 없어, 번호를 나란히 둔다(2027-01-01 3번 추가). 고른 번호는 모두 다른 버튼의 고른 색과 같은 청록 동그라미다(2026-12-30 사용자 지시). */}
         {slot !== undefined && onChangeSlot && (
           <div role="radiogroup" aria-label="시가총액 범위 번호" className="-mr-1.5 flex shrink-0 items-center gap-1">
-            {([0, 1] as const).map(value => (
+            {TIER_RANGE_SLOTS.map(value => (
               <button
                 key={value}
                 type="button"
