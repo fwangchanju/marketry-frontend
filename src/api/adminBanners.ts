@@ -19,15 +19,20 @@ export const BannerCampaignSchema = z.object({
 })
 
 export const ActiveBannerSchema = z.object({
-  active: z.boolean(),
-  id: z.number().nullable(),
-  type: BannerTypeSchema.nullable(),
-  title: z.string().nullable(),
+  id: z.number(),
+  type: BannerTypeSchema,
+  title: z.string(),
   text: z.string().nullable(),
   linkUrl: z.string().nullable(),
   imageUrl: z.string().nullable(),
-  imageContentType: z.string().nullable(),
-  nextRefreshAt: z.string().nullable(),
+})
+
+// 게재 중인 배너 전체. 지금 보일 배너는 화면이 서버 시각과 전환 간격으로 고른다(utils/bannerRotation).
+export const ActiveBannersSchema = z.object({
+  banners: z.array(ActiveBannerSchema),
+  intervalSeconds: z.number(),
+  serverTimeMillis: z.number(),
+  nextChangeAtMillis: z.number().nullable(),
 })
 
 export const BannerRotationSettingSchema = z.object({
@@ -38,6 +43,7 @@ export const BannerRotationSettingSchema = z.object({
 
 export type BannerCampaign = z.infer<typeof BannerCampaignSchema>
 export type ActiveBanner = z.infer<typeof ActiveBannerSchema>
+export type ActiveBanners = z.infer<typeof ActiveBannersSchema>
 export type BannerRotationSetting = z.infer<typeof BannerRotationSettingSchema>
 
 export interface BannerDraftInput {
@@ -55,8 +61,8 @@ export function getAdminBanners(signal?: AbortSignal): Promise<BannerCampaign[]>
   return client.get('/admin/banners', { signal }).then(response => z.array(BannerCampaignSchema).parse(response.data))
 }
 
-export function getActiveBanner(signal?: AbortSignal): Promise<ActiveBanner> {
-  return client.get('/banners/active', { signal }).then(response => ActiveBannerSchema.parse(response.data))
+export function getActiveBanners(signal?: AbortSignal): Promise<ActiveBanners> {
+  return client.get('/banners/active', { signal }).then(response => ActiveBannersSchema.parse(response.data))
 }
 
 export function getBannerRotationSetting(signal?: AbortSignal): Promise<BannerRotationSetting> {
