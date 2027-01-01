@@ -60,7 +60,7 @@ import { limitDepth, flattenAllItems } from '@/hooks/useFilteredHeatmap'
 import type { HeatmapGroupNode, HeatmapItem } from '@/types/api'
 import MarketToolbar from '@/components/MarketToolbar'
 import Toolbar from '@/components/Toolbar'
-import type { RouteMarket } from '@/utils/mobileMarketRoutes'
+import { mobileCalendarPath, type RouteMarket } from '@/utils/mobileMarketRoutes'
 import type { MarketColors, MarketFilters, MarketMap, MarketPanel, MarketScreenData } from '@/markets/marketContract'
 import { settingsPanelPropsOf } from '@/markets/marketPanel'
 import type { marketMenu } from '@/utils/marketMenu'
@@ -433,7 +433,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
           : <p className="text-[28px] text-ui-muted">{isMineEmpty ? EMPTY_MINE_MESSAGE : totalItemCount === 0 ? EMPTY_DATA_MESSAGE : EMPTY_FILTER_MESSAGE}</p>}
     </div>
   )
-  // 종목 지도에서 그룹 등락률로 갈 때 어느 쪽으로 밀어도 따라올 미리보기. 도착 화면과 같은 막대·경로 줄·지수를 그린다.
+  // 종목 지도에서 그룹 등락률로 갈 때(왼쪽으로 밀기) 따라올 미리보기. 도착 화면과 같은 막대·경로 줄·지수를 그린다.
   // GRAPH는 늘 전체 그룹에서 시작하므로, 그룹 안에 들어가 있어도 전체 그룹을 그린다.
   const graphPreviewItems: MobileGraphItem[] = filteredRootNodes.map(group => ({ key: String(group.groupId), name: group.groupName, value: group.weightedAvgChangeRate ?? group.simpleAvgChangeRate ?? 0 }))
   for (const bar of indexBars) if (bar.value !== null) graphPreviewItems.push({ key: bar.key, name: bar.name, value: bar.value, reference: true })
@@ -458,14 +458,13 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
     return (
       <>
         <MobileMapShell
-          onSwipe={() => navigate(routes.graph)}
+          onSwipe={direction => navigate(direction === 'next' ? routes.graph : mobileCalendarPath(routeMarket))}
           toolbar={mapToolbarNode}
           pageTitle="MAP"
           topAction={<><MapGroupViewMobileButton isOn={isGroupView} onToggle={() => setGroupView(!isGroupView)} /><MapStockSearchMobileButton {...searchButtonProps} /></>}
           frameHeight={MAP_MOBILE_CAPTURE_FRAME_HEIGHT * mobileFrameScale}
           frame={mobileFrameNode || mobileStatusFrame}
           nextPreview={graphPreview}
-          previousPreview={graphPreview}
           current={routeMarket}
           boxSize={mobileBoxSizeRatio}
           onChangeBoxSize={onChangeMobileBoxSizeRatio}

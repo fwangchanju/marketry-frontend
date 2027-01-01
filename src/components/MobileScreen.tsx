@@ -27,7 +27,7 @@ import { captureSwipeArrivalOverlay } from '@/utils/mobileSwipeArrivalOverlay'
 import type Heatmap from '@/components/Heatmap'
 import MarketToolbar from '@/components/MarketToolbar'
 import Toolbar from '@/components/Toolbar'
-import type { RouteMarket } from '@/utils/mobileMarketRoutes'
+import { mobileCalendarPath, type RouteMarket } from '@/utils/mobileMarketRoutes'
 import { useCarriedBoxSize } from '@/hooks/useCarriedBoxSize'
 import { useDayFlow } from '@/markets/useDayFlow'
 import { groupFlow } from '@/utils/dayFlow'
@@ -362,7 +362,7 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
   const referenceItems: MobileGraphItem[] = indexBars.flatMap(bar => bar.value === null ? [] : [{ key: bar.key, name: bar.name, value: bar.value, series: dayFlow.data?.indexFlows.get(bar.key), reference: true }])
   if (!major && !mid && viewMode === 'sector') graphItems.push(...referenceItems.map(item => onSelectIndex ? { ...item, onSelect: () => onSelectIndex(item.key) } : item))
 
-  // 어느 쪽으로 밀어도 MAP으로 간다. 도착할 MAP이 그룹 보기면 미리보기도 그룹 보기로 그린다.
+  // 오른쪽으로 밀면 MAP으로 간다. 도착할 MAP이 그룹 보기면 미리보기도 그룹 보기로 그린다.
   // MAP은 MapScreen의 8px MOBILE 판이다. 4px 판으로 그리면 전환이 끝날 때 지도가 한 번 커져 보인다.
   const frameStyle = { width: `${SUMMARY_CAPTURE_FRAME_WIDTH}px`, height: `${MAP_MOBILE_CAPTURE_FRAME_HEIGHT}px`, padding: '4px', boxSizing: 'border-box', transform: `scale(${frameScale})`, transformOrigin: 'top left' } as const
   const mapSwipePreview = () => isLoading ? <div className="flex h-full items-center justify-center"><Spinner /></div>
@@ -381,9 +381,8 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
   return (
       <>
       <MobileMapShell
-        onSwipe={() => navigate(routes.map)}
+        onSwipe={direction => navigate(direction === 'previous' ? routes.map : mobileCalendarPath(routeMarket))}
         onBeforeSwipeNavigate={() => captureSwipeArrivalOverlay(swipePreviewCanvasRef.current)}
-        nextPreview={mapSwipePreview}
         previousPreview={mapSwipePreview}
         pageTitle="GRAPH"
         topAction={canShowFlow ? <GraphFlowMobileButton isOn={isFlowView} onToggle={() => setPrefersFlow(!isFlowView)} /> : null}

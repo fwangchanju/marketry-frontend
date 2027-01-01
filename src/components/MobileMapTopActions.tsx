@@ -71,10 +71,11 @@ function AccountIcon() {
 
 // 설정 판 — 상단 아이콘에서 열므로 MOBILE 팝업 규칙 4번대로 상단 줄 바로 아래, 가로 가운데에 뜬다. 바깥을 누르면 닫히기만 한다.
 // 툴바 팝업(BASIS)과 같은 양식: 1.3배, 둥근 패널, 사방 8px, 머리줄과 구분선, 줄 앞 점, 고른 줄은 청록 바탕(2026-11-27 사용자 지시). 이 창은 툴바 팝업 부품 밖이라 같은 값을 직접 쓴다.
-function SettingsPopup({ boxSize, onChangeBoxSize, boxSizeDisabled, onOpenGuide, onClose, triggerRef }: {
+function SettingsPopup({ boxSize, onChangeBoxSize, boxSizeDisabled, modeDisabled, onOpenGuide, onClose, triggerRef }: {
   boxSize: number
   onChangeBoxSize: (value: number) => void
   boxSizeDisabled: boolean
+  modeDisabled: boolean
   onOpenGuide: () => void
   onClose: () => void
   triggerRef: React.RefObject<HTMLButtonElement | null>
@@ -122,11 +123,12 @@ function SettingsPopup({ boxSize, onChangeBoxSize, boxSizeDisabled, onOpenGuide,
           <button type="button" onClick={() => { onClose(); void requireLogin(`${pathname}${search}${hash}`, { hideMessage: true }) }} className="h-8 w-full rounded-[5px] border-0 bg-brand-surface text-[13px] font-semibold text-ui-white">로그인</button>
         )}
       </div>
+      {/* CALENDAR는 MARKETRY만 쓰므로 흐리게 막는다. */}
       {/* MODE — BOX SIZE 위, 같은 양식(2026-12-09 사용자 결정). */}
       <div className="px-2 pb-1 pt-1 text-[11px] leading-none text-ui-muted">MODE</div>
-      <div role="radiogroup" aria-label="모드" className="flex flex-col" {...modeSlideSelect}>
+      <div role="radiogroup" aria-label="모드" aria-disabled={modeDisabled || undefined} className={`flex flex-col ${modeDisabled ? 'pointer-events-none opacity-40' : ''}`} {...modeSlideSelect}>
         {MODE_OPTIONS.map(option => (
-          <button key={option.value} type="button" data-slide-item role="radio" aria-checked={mode.taxonomy === option.value} onClick={() => { onClose(); mode.select(option.value) }} className={`${ROW_CLASS} ${POPUP_ROW_IDLE_CLASS}`}>
+          <button key={option.value} type="button" data-slide-item role="radio" aria-checked={mode.taxonomy === option.value} disabled={modeDisabled} onClick={() => { onClose(); mode.select(option.value) }} className={`${ROW_CLASS} ${POPUP_ROW_IDLE_CLASS}`}>
             <PopupListDot />
             <span className="flex-1">{option.label}</span>
             {mode.taxonomy === option.value && <CheckIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--brand)]" />}
@@ -162,7 +164,7 @@ function SettingsPopup({ boxSize, onChangeBoxSize, boxSizeDisabled, onOpenGuide,
 const GUIDE_ROWS: { title: string; text: string; icon: React.ReactNode }[] = [
   {
     title: '왼쪽·오른쪽으로 밀기',
-    text: 'MAP · GRAPH 페이지 이동',
+    text: 'MAP · GRAPH · CALENDAR 이동',
     icon: <svg viewBox="0 0 40 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 12h32M10 6l-6 6 6 6M30 6l6 6-6 6" /></svg>,
   },
   {
@@ -222,7 +224,7 @@ function GuideDialog({ onClose }: { onClose: (hideForDays: boolean) => void }) {
   )
 }
 
-export default function MobileMapTopActions({ boxSize, onChangeBoxSize, boxSizeDisabled }: { boxSize: number; onChangeBoxSize: (value: number) => void; boxSizeDisabled: boolean }) {
+export default function MobileMapTopActions({ boxSize, onChangeBoxSize, boxSizeDisabled, modeDisabled = false }: { boxSize: number; onChangeBoxSize: (value: number) => void; boxSizeDisabled: boolean; modeDisabled?: boolean }) {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [guideOpen, setGuideOpen] = useState(() => !guideMemory.autoShown && guideHidden() === false)
   useEffect(() => { if (guideOpen) guideMemory.autoShown = true }, [guideOpen])
@@ -232,7 +234,7 @@ export default function MobileMapTopActions({ boxSize, onChangeBoxSize, boxSizeD
       <button ref={settingsButtonRef} type="button" aria-label="설정" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(open => !open)} className={ICON_BUTTON_CLASS}>
         <AccountIcon />
       </button>
-      {settingsOpen && <SettingsPopup boxSize={boxSize} onChangeBoxSize={onChangeBoxSize} boxSizeDisabled={boxSizeDisabled} onOpenGuide={() => setGuideOpen(true)} onClose={() => setSettingsOpen(false)} triggerRef={settingsButtonRef} />}
+      {settingsOpen && <SettingsPopup boxSize={boxSize} onChangeBoxSize={onChangeBoxSize} boxSizeDisabled={boxSizeDisabled} modeDisabled={modeDisabled} onOpenGuide={() => setGuideOpen(true)} onClose={() => setSettingsOpen(false)} triggerRef={settingsButtonRef} />}
       {guideOpen && <GuideDialog onClose={hideForDays => { if (hideForDays) hideGuideForDays(); setGuideOpen(false) }} />}
     </div>
   )
