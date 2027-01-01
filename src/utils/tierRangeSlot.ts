@@ -9,9 +9,9 @@ export const SECOND_TIER_MAX_ITEM = 'tierRange2MaxValue'
 export const THIRD_TIER_MIN_ITEM = 'tierRange3MinValue'
 export const THIRD_TIER_MAX_ITEM = 'tierRange3MaxValue'
 
-// 처음 범위는 겹치지 않게 이어진다(2027-01-01 사용자 결정): 1번 1조 이상(관리 기본값), 2번 2,000억 이상 ~ 1조 미만, 3번 1,000억 이상 ~ 2,000억 미만.
-export const SECOND_TIER_KOREA = { min: 200_000_000_000, max: 1_000_000_000_000 } as const
-export const THIRD_TIER_KOREA = { min: 100_000_000_000, max: 200_000_000_000 } as const
+// 처음 범위는 겹치지 않게 이어진다(2027-01-01 사용자 결정): 1번 5,000억 이상(관리 기본값), 2번 1,000억 이상 ~ 5,000억 미만, 3번 500억 이상 ~ 1,000억 미만.
+export const SECOND_TIER_KOREA = { min: 100_000_000_000, max: 500_000_000_000 } as const
+export const THIRD_TIER_KOREA = { min: 50_000_000_000, max: 100_000_000_000 } as const
 
 export function toTierRangeSlot(stored: unknown): TierRangeSlot {
   return stored === 1 || stored === 2 ? stored : 0

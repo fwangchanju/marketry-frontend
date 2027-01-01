@@ -18,9 +18,9 @@ test('2번·3번 범위와 번호는 1번의 기본값을 따라가지 않는다
   }
 })
 
-test('2번과 3번의 처음 범위는 2,000억에서 겹치지 않게 이어진다', () => {
-  assert.deepEqual(SECOND_TIER_KOREA, { min: 2e11, max: 1e12 })
-  assert.deepEqual(THIRD_TIER_KOREA, { min: 1e11, max: SECOND_TIER_KOREA.min })
+test('2번과 3번의 처음 범위는 1,000억에서 겹치지 않게 이어진다', () => {
+  assert.deepEqual(SECOND_TIER_KOREA, { min: 1e11, max: 5e11 })
+  assert.deepEqual(THIRD_TIER_KOREA, { min: 5e10, max: SECOND_TIER_KOREA.min })
 })
 
 test('시가총액 범위는 세 모드가 나라마다 한 벌을 같이 쓰고 바로 저장한다', () => {
