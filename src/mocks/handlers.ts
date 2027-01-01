@@ -183,15 +183,6 @@ export const handlers = [
   }),
   http.post('/api/mine/snapshots/:id/restore', ok),
   http.delete('/api/mine/snapshots/:id', ok),
-  http.post('/api/settings/scale', async ({ request }) => {
-    const body = (await request.json()) as { thresholdPercent: number; color: string; colorLabel: string | null }
-    return HttpResponse.json({ id: Math.floor(Math.random() * 1_000_000), ...body })
-  }),
-  http.put('/api/settings/scale/:id', async ({ request, params }) => {
-    const body = (await request.json()) as { thresholdPercent: number; color: string; colorLabel: string | null }
-    return HttpResponse.json({ id: Number(params.id), ...body })
-  }),
-  http.delete('/api/settings/scale/:id', ok),
   // 로그인 사용자 본인 값 — dev:mock에서는 공개 기본값과 동일한 목업 데이터를 그대로 재사용한다.
   http.get('/api/settings/scale', () => HttpResponse.json(data.heatmapColorScale)),
   http.get('/api/settings/value-tiers', () => HttpResponse.json(data.marketValueTiers)),
@@ -204,12 +195,6 @@ export const handlers = [
     return HttpResponse.json({ failedStockCodes: [], groupId: body.groupId })
   }),
 
-  // 사용자가 바꾼 값만 담는 sparse JSON — 전체 교체(PUT)만 지원한다.
+  // 사용자가 바꾼 값만 담는 sparse JSON
   http.get('/api/settings/preferences', () => HttpResponse.json(data.mockUserPreferences)),
-  http.put('/api/settings/preferences', async ({ request }) => {
-    const body = (await request.json()) as Record<string, unknown>
-    Object.keys(data.mockUserPreferences).forEach(key => delete data.mockUserPreferences[key])
-    Object.assign(data.mockUserPreferences, body)
-    return HttpResponse.json({})
-  }),
 ]

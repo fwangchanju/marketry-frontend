@@ -1,16 +1,15 @@
-import { useState, type RefObject } from 'react'
+import type { RefObject } from 'react'
 import { useLocation } from 'react-router-dom'
 import type { DepthMetric } from '@/utils/heatmapTypes'
 import SettingsDropdown from '@/components/SettingsDropdown'
 import type { TaxonomyKey } from '@/utils/taxonomyNames'
 import { exchangeNameOf } from '@/utils/markets'
 import { DEPTH_LABELS } from '@/components/settings/settingLabels'
-import { type CursorHint, cursorHintFrom } from '@/components/settings/cursorHint'
 import { SettingButton, SettingDescription, SettingHelpBubble, SettingItem, SettingNotSavedMark, SettingPlainTitle, SettingTitle } from '@/components/settings/SettingItemParts'
 import { settingNumber } from '@/components/settings/settingsSections'
 import { ToggleSwitch } from '@/components/settings/ToggleSwitch'
 import { DepthStairSelect, DepthStairRange } from '@/components/settings/DepthStairs'
-import { CursorHintBubble } from '@/components/settings/CursorHintBubble'
+import { BlockedClickHint } from '@/components/settings/CursorHintBubble'
 import { SingleValueSlider } from '@/components/settings/SettingsSliders'
 
 // 활성화는 제목 오른쪽 토글, 슬라이더는 표시할 개수만 선택한다.
@@ -118,7 +117,6 @@ export function SettingsGroupLinkSection({ isOpen, onToggle, buttonRef }: { isOp
 // 관리자 탭의 그룹 지표 — 시가총액 합계 등을 잠깐 볼 때 쓴다. 저장하지 않고, 일반 화면은 늘 시총 가중 등락률이다(2027-01-01 사용자 결정).
 export function SettingsDepthMetricSection({ sectorLevelEnabled, activeDepthMetric, onChangeActiveDepthMetric }: GroupLevelSettings) {
   const isDisabled = !sectorLevelEnabled
-  const [hint, setHint] = useState<CursorHint | null>(null)
   return (
     <div className="settings-second-depth-metric settings-auto-item relative text-sm text-ui-white">
       <div className={`settings-auto-content ${isDisabled ? 'opacity-35' : ''}`}>
@@ -157,21 +155,9 @@ export function SettingsDepthMetricSection({ sectorLevelEnabled, activeDepthMetr
         </div>
       </div>
       {isDisabled && (
-        <div
-          className="absolute inset-0 z-10 cursor-not-allowed"
-          onPointerEnter={e => setHint(cursorHintFrom(e))}
-          onPointerMove={e => setHint(cursorHintFrom(e))}
-          onPointerLeave={() => setHint(null)}
-          onPointerDown={e => {
-            e.preventDefault()
-            setHint(cursorHintFrom(e))
-          }}
-        />
-      )}
-      {isDisabled && hint && (
-        <CursorHintBubble hint={hint}>
+        <BlockedClickHint className="inset-0" showOnHover>
           <span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthLevel')}) 그룹 분류 깊이</span> 토글을 켜면<br />활성화됩니다.
-        </CursorHintBubble>
+        </BlockedClickHint>
       )}
     </div>
   )
@@ -186,7 +172,6 @@ export function SettingsDepthRangeSection({ maxDepth, sectorLevelEnabled, availa
   const depthMetricSliderMaxIndex = Math.min(depthMetricMaxIndex, depthMetricMaxSelectableIndex)
   const isDisabled = !sectorLevelEnabled
   const exchangeName = exchangeNameOf(useLocation().pathname)
-  const [hint, setHint] = useState<CursorHint | null>(null)
   return (
     <div
       aria-disabled={isDisabled}
@@ -213,21 +198,9 @@ export function SettingsDepthRangeSection({ maxDepth, sectorLevelEnabled, availa
         />
       </div>
       {isDisabled && (
-        <div
-          className="absolute inset-0 z-10 cursor-not-allowed"
-          onPointerEnter={e => setHint(cursorHintFrom(e))}
-          onPointerMove={e => setHint(cursorHintFrom(e))}
-          onPointerLeave={() => setHint(null)}
-          onPointerDown={e => {
-            e.preventDefault()
-            setHint(cursorHintFrom(e))
-          }}
-        />
-      )}
-      {isDisabled && hint && (
-        <CursorHintBubble hint={hint}>
+        <BlockedClickHint className="inset-0" showOnHover>
           <span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthLevel')}) 그룹 분류 깊이</span> 토글을 켜면<br />활성화됩니다.
-        </CursorHintBubble>
+        </BlockedClickHint>
       )}
     </div>
   )
@@ -296,7 +269,6 @@ export function SettingsTopPickSection({
   const selectableDepth = taxonomy === 'KRX' || taxonomy === 'NXT' ? 1 : depthLabelCount
   const depthMetricLabels = Array.from({ length: depthLabelCount }, (_, index) => DEPTH_LABELS[index] ?? `${index + 1}차 분류`)
   const isTopPickDisabled = !sectorLevelEnabled
-  const [topPickSectionHint, setTopPickSectionHint] = useState<CursorHint | null>(null)
 
   return (
     <div className="settings-second-top-pick settings-auto-item relative text-sm text-ui-white mt-6">
@@ -346,21 +318,9 @@ export function SettingsTopPickSection({
         </div>
       </div>
       {isTopPickDisabled && (
-        <div
-          className="absolute inset-0 z-10 cursor-not-allowed"
-          onPointerEnter={e => setTopPickSectionHint(cursorHintFrom(e))}
-          onPointerMove={e => setTopPickSectionHint(cursorHintFrom(e))}
-          onPointerLeave={() => setTopPickSectionHint(null)}
-          onPointerDown={e => {
-            e.preventDefault()
-            setTopPickSectionHint(cursorHintFrom(e))
-          }}
-        />
-      )}
-      {isTopPickDisabled && topPickSectionHint && (
-        <CursorHintBubble hint={topPickSectionHint}>
+        <BlockedClickHint className="inset-0" showOnHover>
           <span className="inline-block whitespace-nowrap font-bold">{settingNumber('depthLevel')}) 그룹 분류 깊이</span> 토글을 켜면<br />활성화됩니다.
-        </CursorHintBubble>
+        </BlockedClickHint>
       )}
     </div>
   )

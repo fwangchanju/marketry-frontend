@@ -163,7 +163,9 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   const captureRowMetric = isInDepthRange(simpleAvgDepthRange, 0) && !isInDepthRange(weightedAvgDepthRange, 0)
     ? 'simpleAvgChangeRate'
     : 'weightedAvgChangeRate'
-  const popupTitleRate = useMemo(() => ({ inkOf: (value: number) => popupRateInk(value, colorScale), decimalPlaces, useSimpleAverage: captureRowMetric === 'simpleAvgChangeRate', session: listSession }), [colorScale, decimalPlaces, captureRowMetric, listSession])
+  // 우클릭 창의 큰 숫자는 지도에서 고른 지표를 따른다. 표시 단계가 중분류부터여도 지표는 하나다.
+  const isSimpleAverageShown = simpleAvgDepthRange !== null
+  const popupTitleRate = useMemo(() => ({ inkOf: (value: number) => popupRateInk(value, colorScale), decimalPlaces, useSimpleAverage: isSimpleAverageShown, session: listSession }), [colorScale, decimalPlaces, isSimpleAverageShown, listSession])
   // 그룹 보기(PC는 툴바, MOBILE은 상단 줄 아이콘) — 저장하지 않아 새로고침하면 종목 지도다(2027-01-01 사용자 결정). PC와 MOBILE이 따로 기억한다. 텔레그램 지도는 늘 종목 지도다(2026-12-24 사용자 결정).
   const [pcGroupView, setPcGroupView] = useTransientSetting('map.groupView', false)
   const [mobileGroupView, setMobileGroupView] = useMobileGroupView()
@@ -286,7 +288,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
         range={listSession ? null : flowRange}
         listSession={listSession}
         excludedTiers={valueRange.excluded}
-        useSimpleAverage={captureRowMetric === 'simpleAvgChangeRate'}
+        useSimpleAverage={isSimpleAverageShown}
         decimalPlaces={decimalPlaces}
         colorScale={colorScale}
         onEnterGroup={onEnterGroup}

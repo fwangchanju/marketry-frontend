@@ -289,7 +289,7 @@ export const NicknameAvailabilityResponseSchema = z.object({
   available: z.boolean(),
 })
 
-// GET/PUT /settings/preferences — 사용자가 바꾼 값만 담는 sparse JSON. 값 형태가 키마다 달라 값 자체는
+// GET/PATCH /settings/preferences — 사용자가 바꾼 값만 담는 sparse JSON. 값 형태가 키마다 달라 값 자체는
 // 검증하지 않는다.
 export const UserPreferencesSchema = z.record(z.string(), z.unknown())
 export type UserPreferences = z.infer<typeof UserPreferencesSchema>
