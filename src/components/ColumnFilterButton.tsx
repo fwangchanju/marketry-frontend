@@ -15,10 +15,11 @@ const FILTER_VISIBLE_ROWS = 10
 export const POPUP_WIDTH_PX = 208
 const SEARCH_MIN_OPTIONS = 10
 
-export function FunnelIcon({ className }: { className?: string }) {
+// 필터 아이콘 — 아래로 갈수록 짧아지는 세 줄(2027-01-01 사용자 선택, 전에는 깔때기).
+export function FilterIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M2.5 3.5h11l-4.2 5v3.8l-2.6 1.2V8.5z" />
+    <svg viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2.5 4.5h11M4.7 8h6.6M6.8 11.5h2.4" />
     </svg>
   )
 }
@@ -167,7 +168,7 @@ export default function ColumnFilterButton({ label, getOptions, optionOrder, lab
         }}
         className={`flex h-4 w-4 shrink-0 items-center justify-center border-0 bg-transparent p-0 transition-colors ${BRAND_HOVER_CLASS} ${isActive || isOpen ? 'text-[var(--brand)]' : 'text-ui-muted'}`}
       >
-        <FunnelIcon className="h-3.5 w-3.5" />
+        <FilterIcon className="h-3.5 w-3.5" />
       </button>
       {isOpen && position && createPortal(
         <div

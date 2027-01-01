@@ -18,14 +18,14 @@ export type StockColumnKey =
 // 맨 왼쪽 체크박스 칸 폭(px).
 export const STOCK_CHECKBOX_COLUMN_PX = 30
 
-// 고정 폭 열(px) — 머리글 글자와 본문 글자 중 넓은 쪽에 양쪽 여백 6px씩을 더한 빠듯한 값이다(정렬 화살표는 글자 위아래에 있어 폭을 안 쓴다).
+// 고정 폭 열(px) — 머리글 글자와 본문 글자 중 넓은 쪽에 양쪽 여백 6px씩을 더한 빠듯한 값이다(글자 앞의 정렬 화살표 자리 14px 포함, 2027-01-01).
 // 규모·마켓은 머리글 글자 오른쪽에 들어갈 필터 아이콘 자리(아이콘 14px + 간격 4px)를 미리 더해 두었다.
 // 종목코드·시가총액은 필터 아이콘이 없다(종목코드는 검색창으로 찾고, 시가총액은 규모 필터가 대신한다).
 const FIXED_COLUMN_PX: Partial<Record<StockColumnKey, number>> = {
-  stockCode: 74,
-  totalMarketValue: 120,
-  sizeTier: 66,
-  market: 66,
+  stockCode: 88,
+  totalMarketValue: 128,
+  sizeTier: 82,
+  market: 82,
 }
 
 // 남는 폭을 나눠 갖는 열의 최소 폭 — 이보다 좁아지면 표가 더 줄지 않고 옆으로 스크롤한다.
@@ -33,8 +33,8 @@ export const FLEX_COLUMN_MIN_PX = 110
 
 export const stockColumnFixedPx = (key: StockColumnKey): number | undefined => FIXED_COLUMN_PX[key]
 
-// 표 머리글 줄 높이(px) — 설정창 탭 줄(60px)과 선이 맞는다. 두 줄 머리글(일본·미국 섹터 표)은 30px씩 나눠 쓴다. 글자 위아래 화살표와 글자 사이에 숨 쉴 간격을 둔다.
-export const STOCK_HEADER_ROW_PX = 60
+// 표 머리글 줄 높이(px) — 본문 한 줄과 같다(2027-01-01 사용자 결정, 전에는 60). 머리글과 첫 줄을 더한 60px의 아래 선이 설정창 탭 줄의 아래 선과 이어진다.
+export const STOCK_HEADER_ROW_PX = 30
 // 표 본문 한 줄 높이(px) — 머리글 줄(30px)과 같다. 실제 높이는 index.css의 `.sheet-table tbody tr`가 정하고, 가상 스크롤의 행 높이 추정값은 이 값을 쓴다.
 export const STOCK_ROW_PX = 30
 
@@ -55,7 +55,7 @@ const KOREAN_COLUMN_ORDER: readonly StockColumnKey[] = ['stockCode', 'stockName'
 export type StockColumnWidths = Partial<Record<StockColumnKey, number>>
 
 // 창이 좁아지면 옆 스크롤이 생기기 직전에 아래 순서로 열을 숨긴다(2026-11-15 사용자 확정): 종목코드 → 약칭 → 규모+마켓(한 번에) → 시가총액. 종목명과 대·중·소분류는 숨기지 않는다.
-// 규모·마켓(폭 66px씩)은 일본·미국 시가총액(KRW) 한 칸과 칸 경계를 맞추는 묶음이라 함께 숨고, 일본·미국의 시가총액(KRW)도 그때 같이 숨는다(중간에 폭이 줄어드는 단계는 없다).
+// 규모·마켓(폭 82px씩)은 일본·미국 시가총액(KRW) 한 칸과 칸 경계를 맞추는 묶음이라 함께 숨고, 일본·미국의 시가총액(KRW)도 그때 같이 숨는다(중간에 폭이 줄어드는 단계는 없다).
 // 약칭이 숨으면 일본·미국은 종목명 (영어)가 숨고, 시가총액이 숨으면 현지 통화 시가총액이 같이 숨는다. 시가총액이 마지막인 것은 기본 정렬이 시가총액 큰 순이라 값이 안 보이면 순서를 알 수 없기 때문이다.
 export const STOCK_COLUMN_HIDE_STEPS: readonly (readonly StockColumnKey[])[] = [['stockCode'], ['alias'], ['sizeTier', 'market'], ['totalMarketValue']]
 export const STOCK_COLUMN_HIDE_ORDER: readonly StockColumnKey[] = STOCK_COLUMN_HIDE_STEPS.flat()
@@ -118,7 +118,7 @@ export const stockColumnWidthsTotal = (widths: StockColumnWidths): number =>
 // 일본·미국 종목 표의 칸 폭 — 한국 표의 좌표를 따른다.
 // 종목명 (영어)·종목명 (한글)(=약칭)·시가총액(¥·$)·대·중·소분류는 한국와 같다.
 // 한국 규모·마켓(2칸) 묶음은 일본·미국 시가총액(KRW) 한 칸과 시작·끝이 같다.
-// 규모·마켓은 함께 숨으므로 묶음은 132 아니면 0이고, 0이면 시가총액(KRW)도 숨는다. 종목코드는 한국와 함께 숨고, 약칭 자리는 종목명 (영어)이 숨는다 — 폭 표에 키가 없다.
+// 규모·마켓은 함께 숨으므로 묶음은 164 아니면 0이고, 0이면 시가총액(KRW)도 숨는다. 종목코드는 한국와 함께 숨고, 약칭 자리는 종목명 (영어)이 숨는다 — 폭 표에 키가 없다.
 export function stockColumnWidthsWithoutTiers(korean: StockColumnWidths): StockColumnWidths {
   const group = (korean.sizeTier ?? 0) + (korean.market ?? 0)
   const widths: StockColumnWidths = {

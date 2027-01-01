@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { FunnelIcon } from '@/components/ColumnFilterButton'
+import { FilterIcon } from '@/components/ColumnFilterButton'
 import { STOCK_CHECKBOX_COLUMN_PX, STOCK_HEADER_ROW_PX } from '@/utils/stockTableColumns'
 
 // STOCK·SECTOR·MEMBER 표가 같이 쓰는 겉모양. 선 색·머리줄·선택 칸·필터 초기화 버튼은 여기서만 정하고, 표마다 따로 적지 않는다(2026-12-24 사용자 결정).
@@ -56,7 +56,7 @@ export function SheetSelectCell({ label, checked, disabled = false, className = 
 export function FilterResetButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="toolbar-badge flex h-6 items-center gap-1 whitespace-nowrap rounded border border-ui-border bg-transparent px-2 text-sm font-normal text-ui-text transition-colors hover:border-[var(--brand)] hover:text-[var(--brand)]">
-      <FunnelIcon className="h-3.5 w-3.5 shrink-0 text-[var(--brand)]" />
+      <FilterIcon className="h-3.5 w-3.5 shrink-0 text-[var(--brand)]" />
       필터 초기화
     </button>
   )

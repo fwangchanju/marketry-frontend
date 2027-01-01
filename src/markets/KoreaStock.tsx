@@ -32,8 +32,8 @@ function useKoreaColumns(showAlias: boolean): StockColumn[] {
     return [
       { key: 'stockCode', header: '종목코드', align: 'center', text: row => row.code, sort: 'text' },
       { key: 'stockName', header: '종목명', align: 'left', text: row => row.name, sort: 'text', accent: true, spans: showAlias ? undefined : ['alias'] },
-      ...(showAlias ? [{ key: 'alias', header: '약칭', align: 'left', text: row => row.alias ?? '-', sort: 'text', isNameEdit: true } satisfies StockColumn] : []),
-      { key: 'totalMarketValue', header: '시가총액 (KRW)', align: 'right', text: row => (row.marketValue === null ? '-' : toJoEokDecimal(row.marketValue / 100_000_000)), sort: 'marketValue' },
+      ...(showAlias ? [{ key: 'alias', header: '종목명 (약칭)', align: 'left', text: row => row.alias ?? '-', sort: 'text', isNameEdit: true } satisfies StockColumn] : []),
+      { key: 'totalMarketValue', header: '시총 (KRW)', align: 'right', text: row => (row.marketValue === null ? '-' : toJoEokDecimal(row.marketValue / 100_000_000)), sort: 'marketValue' },
       // 규모는 시가총액이 클수록 큰 구간이라 시가총액 순서와 같다.
       { key: 'sizeTier', header: '규모', align: 'center', text: cell('sizeTier'), sort: 'marketValue', filter: { key: 'sizeTier', order: tierOrder } },
       { key: 'market', header: '마켓', align: 'center', text: cell('market'), sort: 'text', accent: true, filter: { key: 'market', order: ['코스피', '코스닥'] } },

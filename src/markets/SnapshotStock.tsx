@@ -132,8 +132,8 @@ function SnapshotStockTable({ market, stockCodes, otcCodes, adrCodes, listedName
       { key: 'stockCode', header: '종목코드', align: 'center', text: row => row.code, sort: 'text' },
       { key: 'stockName', header: '종목명 (영어)', align: 'left', text: row => withAdrLabel(row.name, row.isAdr), sort: 'text', accent: true },
       { key: 'alias', header: '종목명 (한글)', align: 'left', text: row => (row.alias === null ? '-' : withAdrLabel(row.alias, row.isAdr)), sort: 'text', isNameEdit: true, accent: true },
-      { key: 'totalMarketValue', header: `시가총액 (${unit.suffix})`, align: 'right', text: row => amount(row, 1), sort: 'marketValue' },
-      { key: 'totalMarketValueKrw', header: '시가총액 (KRW)', align: 'right', text: row => amount(row, krwRate), sort: 'marketValue', headerHint: rateNote },
+      { key: 'totalMarketValue', header: `시총 (${unit.suffix})`, align: 'right', text: row => amount(row, 1), sort: 'marketValue' },
+      { key: 'totalMarketValueKrw', header: '시총 (KRW)', align: 'right', text: row => amount(row, krwRate), sort: 'marketValue', headerHint: rateNote },
     ]
   }, [unit, krwRate, rateNote])
   const editor: StockTableEditor | null = canEdit ? {

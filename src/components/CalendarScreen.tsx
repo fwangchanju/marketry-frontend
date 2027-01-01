@@ -158,7 +158,7 @@ export default function CalendarScreen({ market, label, month, onSelectMonth, so
             {totalsProps && hasSideRanking && <CalendarMonthRanking {...totalsProps} rateInk={value => rateColor(value, colorScale)} isLoading={!isComplete} weekHeight={weekHeight(rows.length)} />}
             <div data-calendar-frame className="flex min-h-0 min-w-0 flex-1 flex-col border border-ui-border">
               <ScrollArea overlay scrollLabel="달력" className="min-h-0 flex-1" contentClassName="flex min-h-full flex-col">
-                {/* 요일 줄은 아래 선까지 30px로, STOCK 머리글(60px)의 절반이다(2026-12-30 사용자 결정). */}
+                {/* 요일 줄은 아래 선까지 30px로, STOCK 머리글과 같다(2026-12-30 사용자 결정). */}
                 <div className="grid flex-1 auto-rows-[minmax(118px,1fr)] grid-cols-5 grid-rows-[29px] gap-px bg-ui-border">
                   {WEEKDAY_LABELS.slice(1, 6).map(weekday => <div key={weekday} className="flex items-center justify-center bg-ui-panel text-[13px] font-semibold text-ui-muted">{weekday}</div>)}
                   {rows.flatMap((row, week) => row.map((date, weekday) => (
