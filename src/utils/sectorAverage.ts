@@ -25,6 +25,9 @@ export function collectItems(node: ItemNode): HeatmapItem[] {
   return items
 }
 
+// 화면에 적는 평균 방식 이름(설정창의 등락률 기준, CALENDAR·TREND 우클릭 창).
+export const averageModeLabel = (useSimpleAverage: boolean) => (useSimpleAverage ? '동일 가중' : '시총 가중')
+
 // 종목 모음의 시총 가중·동일 가중 등락률. 계산할 종목이 없으면 null이다.
 export function averageOfItems(items: readonly HeatmapItem[]): SectorAverage {
   let weightedSum = 0

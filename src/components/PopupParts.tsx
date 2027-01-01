@@ -17,7 +17,8 @@ export function PopupIconButton(props: ButtonHTMLAttributes<HTMLButtonElement>) 
   return <button type="button" className="mt-[2.5px] flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[9px] border border-[var(--ui-popup-border)] bg-ui-selection p-0 text-ui-surface outline-none transition-colors hover:bg-ui-selection-hover [&>svg]:h-[23px] [&>svg]:w-[23px]" {...props} />
 }
 
-export function PopupTitle({ kind, name, rate, rateColor }: { kind: BadgeKind; name: string; rate: string | null; rateColor: string | undefined }) {
+// rateNote는 등락률 오른쪽에 작게 적는 계산 기준이다(CALENDAR·TREND의 시총 가중·동일 가중, 2027-01-01 사용자 결정).
+export function PopupTitle({ kind, name, rate, rateColor, rateNote }: { kind: BadgeKind; name: string; rate: string | null; rateColor: string | undefined; rateNote?: string }) {
   return (
     <div className="min-w-0 flex-1 whitespace-nowrap font-bold">
       <div className="flex items-center gap-[6px] text-[16px] leading-[22px]">
@@ -25,7 +26,7 @@ export function PopupTitle({ kind, name, rate, rateColor }: { kind: BadgeKind; n
         {/* 한글 글자는 줄 가운데보다 조금 위에 그려져, 배지를 그만큼 올려 가운데를 맞춘다. */}
         <KindBadge kind={kind} className="relative -top-px" />
       </div>
-      {rate !== null && <div className="text-[22px] leading-[28px] tabular-nums" style={{ color: rateColor }}>{rate}</div>}
+      {rate !== null && <div className="text-[22px] leading-[28px] tabular-nums" style={{ color: rateColor }}>{rate}{rateNote && <span className="ml-[6px] text-[12px] font-normal text-ui-muted">{rateNote}</span>}</div>}
     </div>
   )
 }

@@ -6,7 +6,7 @@ import { MainLoadError, MainLoading } from '@/components/LoadState'
 import MonthPicker from '@/components/MonthPicker'
 import PcPageShell from '@/components/PcPageShell'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
-import { SettingsGraphDepthSection } from '@/components/settings/GraphSections'
+import { SettingsAverageModeSection, SettingsGraphDepthSection } from '@/components/settings/GraphSections'
 import { SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
 import { PAGE_TABS } from '@/components/settings/settingsSections'
 import Toolbar from '@/components/Toolbar'
@@ -91,6 +91,7 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
           <SettingsPanelGroup section="industry">
             <div className="settings-plain-content">
               <SettingsGraphDepthSection depth={depth} onChange={selectDepth} selectableDepth={3} draftKey={CALENDAR_DEPTH_KEY} description="그래프에 그릴 단계 하나 선택" />
+              <SettingsAverageModeSection avgChangeRateUseSimple={source.useSimpleAverage} onChange={source.setUseSimpleAverage} />
             </div>
           </SettingsPanelGroup>
         </SettingsPanel>
@@ -113,7 +114,7 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
             : lines.length === 0 ? <EmptyMessage message={EMPTY_DATA_MESSAGE} />
               : <TrendChart key={`${market}-${depth}-${shownMonth}`} lines={lines} dates={dates} markedSlot={markedIndex < 0 ? null : markedIndex + 1} rateInk={rateInk} pinnedNames={pinnedNames} onPin={setPickedNames} onOpenStocks={(name, anchor) => setOpened({ name, anchor })} />}
       </div>
-      {opened && openedLine && shownMonth !== null && <TrendStocksPopup name={opened.name} level={openedLine.path.length} value={openedLine.values[openedLine.values.length - 1]} month={shownMonth} stocks={openedStocks} anchor={opened.anchor} colorScale={colorScale} onOpenStock={stock => openStockChart(CHART_MARKET_OF[market], stock, { sectorPath: [...openedLine.path], marketLabel: label, isMarketryPath: true })} onClose={() => setOpened(null)} />}
+      {opened && openedLine && shownMonth !== null && <TrendStocksPopup name={opened.name} level={openedLine.path.length} value={openedLine.values[openedLine.values.length - 1]} useSimpleAverage={source.useSimpleAverage} month={shownMonth} stocks={openedStocks} anchor={opened.anchor} colorScale={colorScale} onOpenStock={stock => openStockChart(CHART_MARKET_OF[market], stock, { sectorPath: [...openedLine.path], marketLabel: label, isMarketryPath: true })} onClose={() => setOpened(null)} />}
       <DisclaimerFooter rightContent={<ChangeRateBar swatches={colors.legendSwatches} />} />
     </PcPageShell>
   )

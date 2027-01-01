@@ -26,11 +26,11 @@ export const PAGE_TABS = {
   ],
   calendar: [
     { id: 'composition', draftKeys: TIER_RANGE_KEYS },
-    { id: 'industry', draftKeys: [CALENDAR_DEPTH_KEY] },
+    { id: 'industry', draftKeys: [CALENDAR_DEPTH_KEY, 'heatmap.avgChangeRateUseSimple'] },
   ],
   trend: [
     { id: 'composition', draftKeys: TIER_RANGE_KEYS },
-    { id: 'industry', draftKeys: [CALENDAR_DEPTH_KEY] },
+    { id: 'industry', draftKeys: [CALENDAR_DEPTH_KEY, 'heatmap.avgChangeRateUseSimple'] },
   ],
 } as const satisfies Record<string, readonly SettingsPageTab[]>
 

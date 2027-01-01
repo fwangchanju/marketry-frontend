@@ -38,7 +38,7 @@ export interface GroupFlowTarget {
 
 // MAP의 그룹·종목을 우클릭하면 뜨는 창 — 그룹의 하루 선과 그룹 안 모든 종목의 선·가격·등락률. 종목은 같은 창에서 목록만 뺀다.
 // GRAPH에서는 선 위에 또 선이 겹쳐 정신없어서 뺐다(2026-12-26 사용자 결정).
-export default function GroupFlowPopup({ target, series, flow, flowState, onRetry, startLabel, endLabel, slotCount, valueText, valueOf, colorScale, rows, date, session, currencyUnit, onEnterGroup, onOpenChart, onOpenTrend, onOpenStock, onClose, closesOnOutside = false }: {
+export default function GroupFlowPopup({ target, series, flow, flowState, onRetry, startLabel, endLabel, slotCount, valueText, valueOf, colorScale, rows, date, session, rateNote, currencyUnit, onEnterGroup, onOpenChart, onOpenTrend, onOpenStock, onClose, closesOnOutside = false }: {
   target: GroupFlowTarget
   series: FlowSeries | undefined
   flow: DayFlow | null
@@ -58,6 +58,8 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   date?: string
   // 날짜 뒤에 색 점과 함께 적는 세션(MAP의 프리마켓·애프터마켓 별도).
   session?: PopupSession
+  // 등락률 옆에 적는 계산 기준.
+  rateNote?: string
   currencyUnit: CurrencyUnit
   // 있으면 제목 줄 오른쪽에 그 그룹 지도로 들어가는 아이콘을 둔다(MAP).
   onEnterGroup?: () => void
@@ -103,7 +105,7 @@ export default function GroupFlowPopup({ target, series, flow, flowState, onRetr
   const inkOf = (value: number) => (value > 0 ? upInk : value < 0 ? downInk : undefined)
   const isStock = target.level === 'stock'
   const rowCount = isStock ? 0 : stocks.length
-  const title = { kind: target.level === 'stock' ? '종목' as const : groupLevelKind(target.level), name: target.name, rate: valueText(target.value), rateColor: inkOf(target.value) }
+  const title = { kind: target.level === 'stock' ? '종목' as const : groupLevelKind(target.level), name: target.name, rate: valueText(target.value), rateColor: inkOf(target.value), rateNote }
   const countText = `${target.items.length}종목`
   const buttons = (
     <>
