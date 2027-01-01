@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { IconAd, IconBellRinging, IconDeviceDesktopAnalytics, IconMail, IconUsersGroup } from '@tabler/icons-react'
 import { CandleShape } from '@/components/icons/AppIcons'
 
-export type SettingsSectionIconName = 'compare' | 'country' | 'stock-menu' | 'composition' | 'equal-size' | 'industry' | 'stock-display' | 'colors' | 'bar-chart' | 'candle-chart' | 'trend' | 'dashboard' | 'home' | 'member' | 'members' | 'experiment' | 'group-edit' | 'stock-single' | 'calendar' | 'document' | 'mail' | 'megaphone' | 'ad'
+export type SettingsSectionIconName = 'compare' | 'country' | 'stock-menu' | 'composition' | 'equal-size' | 'industry' | 'stock-display' | 'colors' | 'bar-chart' | 'candle-chart' | 'trend' | 'dashboard' | 'home' | 'member' | 'members' | 'experiment' | 'group-edit' | 'stock-single' | 'calendar' | 'document' | 'mail' | 'megaphone' | 'ad' | 'test'
 
 interface SettingsSectionIconProps {
   icon: SettingsSectionIconName
@@ -48,10 +48,12 @@ const ICON_SHAPES: Record<Exclude<SettingsSectionIconName, 'dashboard' | 'megaph
   trend: <path d="M3 17l6-6 4 4 8-9M15.5 6H21v5.5" />,
   // 좌측 메뉴 CALENDAR — 툴바 날짜 배지와 같은 달력 모양.
   calendar: <path d="M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18" />,
-  // 좌측 메뉴 COMPARE — 양팔 저울(2026-12-24 사용자 결정).
+  // COMPARE 설정창 탭 — 양팔 저울(2026-12-24 사용자 결정).
   compare: <path d="M12 3v18M8 21h8M4 6h16M6 6l-3 8M6 6l3 8M18 6l-3 8M18 6l3 8M3 14a3 3 0 0 0 6 0zM15 14a3 3 0 0 0 6 0z" />,
-  // 좌측 메뉴 COUNTRY — 깃발.
+  // COUNTRY 설정창 탭 — 깃발.
   country: <path d="M5 21.5v-19M5 4h14.5l-3 4.5 3 4.5H5" />,
+  // 좌측 메뉴 TEST와 TONIGHT 설정창 탭 — 플라스크(2027-01-02 사용자 결정).
+  test: <path d="M9 3h6M10 3v6L4.6 18.6A1.6 1.6 0 0 0 6 21h12a1.6 1.6 0 0 0 1.4-2.4L14 9V3M7.6 14h8.8" />,
   'equal-size': (
     <>
       <rect x="3" y="3" width="18" height="18" rx="2.25" />

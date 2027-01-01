@@ -1,6 +1,6 @@
-import { toSnapshotDateLabel } from './format.ts'
+import { toShortDateLabel, toSnapshotDateLabel } from './format.ts'
 
-// HOME 간밤 지표의 이름·소수 자리와 그래프 계산. 값은 서버(/api/overnight-indicators)가 정한다.
+// TONIGHT 간밤 지표의 이름·소수 자리와 그래프 계산. 값은 서버(/api/overnight-indicators)가 정한다.
 
 export interface IndicatorPoint {
   time: string
@@ -171,11 +171,10 @@ export function waitingMessage(code: string, night: NightTimes): string {
   return `${kstDateTime(start).clock}부터 데이터 제공`
 }
 
-// 한국 날짜와 시각. 연도는 좁은 창에서 빼려고 따로 준다.
-export function kstDateTime(time: string): { year: string; date: string; clock: string } {
+// 한국 날짜와 시각. 좁은 창에서는 연도를 뺀 shortDate를 쓴다.
+export function kstDateTime(time: string): { date: string; shortDate: string; clock: string } {
   const kst = new Date(Date.parse(time) + KST_OFFSET_MS).toISOString().slice(0, 19)
-  const label = toSnapshotDateLabel(kst)
-  return { year: label.slice(0, 5), date: label.slice(5), clock: kst.slice(11, 16) }
+  return { date: toSnapshotDateLabel(kst), shortDate: toShortDateLabel(kst), clock: kst.slice(11, 16) }
 }
 
 // 이보다 길게 거래가 비면 선을 끊는다. 선물의 정산 휴식(1시간)은 잇는다.

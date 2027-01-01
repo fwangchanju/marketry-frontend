@@ -23,6 +23,7 @@ import { isVisitIgnored } from './utils/visitIgnore'
 // 화면별로 코드를 나눠 받는다. 모바일 첫 화면·지도·그래프는 바로 번들에 두고,
 // PC 전용·관리자·글 페이지는 해당 주소를 열 때만 내려받는다.
 const Home = lazy(() => loadPage(() => import('./markets/Home')))
+const Tonight = lazy(() => loadPage(() => import('./markets/Tonight')))
 const KoreaMap = lazy(() => loadPage(() => import('./markets/KoreaMap')))
 const SnapshotMap = lazy(() => loadPage(() => import('./markets/SnapshotMap')))
 const KoreaGraph = lazy(() => loadPage(() => import('./markets/KoreaGraph')))
@@ -214,13 +215,13 @@ export default function App() {
           <Route path="/graph/kospi" element={<RedirectKeepingQuery to="/graph/korea/kospi" />} />
           <Route path="/graph/kosdaq" element={<RedirectKeepingQuery to="/graph/korea/kosdaq" />} />
           <Route path="/graph/korea" element={<ResponsiveKoreaGraph />} />
-          {/* 네 국가 비교. 관리자에게만 보인다(2026-12-30 사용자 결정). PC 전용이라 MOBILE에서는 MobileGate가 첫 화면을 보여 준다. */}
-          <Route path="/compare" element={<AdminRouteGuard />}>
-            <Route index element={<Compare key="COMPARE" page="COMPARE" />} />
-          </Route>
-          {/* 네 국가의 주도 종목. COMPARE와 같은 자료를 쓰고, 같은 규칙으로 막는다(2026-12-30 사용자 결정). */}
-          <Route path="/country" element={<AdminRouteGuard />}>
-            <Route index element={<Compare key="COUNTRY" page="COUNTRY" />} />
+          {/* 공개할지 써 보며 정하는 화면 모음. 관리자에게만 보인다(2027-01-02 사용자 결정). PC 전용이라 MOBILE에서는 MobileGate가 첫 화면을 보여 준다. */}
+          <Route path="/test" element={<AdminRouteGuard />}>
+            <Route index element={<Navigate to="/test/tonight" replace />} />
+            <Route path="tonight" element={<Tonight />} />
+            <Route path="country" element={<Compare key="COUNTRY" page="COUNTRY" />} />
+            <Route path="compare" element={<Compare key="COMPARE" page="COMPARE" />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
           {/* 주도업종 달력. MOBILE은 같은 주소에서 MOBILE 화면을 그린다(2027-01-02 사용자 결정). */}
           <Route path="/calendar" element={<Navigate to="/calendar/korea" replace />} />

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-// HOME 묶음 이름 앞의 선 아이콘(2026-12-26 사용자 결정). 왼쪽 메뉴처럼 선으로만 그리고 이름보다 옅다. 미국 지도는 가로로 길어 폭만 29px이고 나머지는 20px이다.
+// TONIGHT 묶음 이름 앞의 선 아이콘(2026-12-26 사용자 결정). 왼쪽 메뉴처럼 선으로만 그리고 이름보다 옅다. 미국 지도는 가로로 길어 폭만 29px이고 나머지는 20px이다.
 const DEFAULT_SHAPE = { viewBox: '0 0 24 24', strokeWidth: 1.6, className: 'h-5 w-5' }
 const ICONS: Record<string, { viewBox: string; strokeWidth: number; className: string; body: ReactNode }> = {
   '미국 시장': {
@@ -14,7 +14,7 @@ const ICONS: Record<string, { viewBox: string; strokeWidth: number; className: s
   '상품': { ...DEFAULT_SHAPE, body: <><ellipse cx="12" cy="5" rx="7" ry="2.500"/><path d="M5 5v14c0 1.400 3.100 2.500 7 2.500s7-1.100 7-2.500V5M5 9.700c0 1.400 3.100 2.500 7 2.500s7-1.100 7-2.500M5 14.400c0 1.400 3.100 2.500 7 2.500s7-1.100 7-2.500"/></> },
 }
 
-export default function HomeGroupIcon({ group }: { group: string }) {
+export default function TonightGroupIcon({ group }: { group: string }) {
   const icon = ICONS[group]
   if (!icon) return null
   return (

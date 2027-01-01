@@ -14,7 +14,7 @@ export function flagOfSnapshotMarket(market: SnapshotMarket): MarketFlag {
 const MARKET_PAGE_PATTERN = /^\/(map|graph|chart|calendar|trend|group|stock)(\/|$)/
 const SNAPSHOT_SEGMENT = new RegExp(`/(${SNAPSHOT_SEGMENT_PATTERN})(/|$)`)
 
-// 지금 보는 화면의 시장 국기. 시장 화면(지도·그래프·차트·달력·추세·그룹·종목)에서만 있고, 국가가 없는 HOME·COMPARE와 어드민·정보·프로필 같은 화면에는 없다(null).
+// 지금 보는 화면의 시장 국기. 시장 화면(지도·그래프·차트·달력·추세·그룹·종목)에서만 있고, 국가가 없는 HOME·TEST와 어드민·정보·프로필 같은 화면에는 없다(null).
 // 시장 목록은 내 기준 표시(?mode=MINE)가 붙은 주소를 넘기므로 물음표 뒤는 떼고 본다.
 export function flagForPath(path: string): MarketFlag | null {
   const pathname = path.split(/[?#]/, 1)[0]

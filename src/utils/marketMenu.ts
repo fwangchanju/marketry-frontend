@@ -62,3 +62,12 @@ export function adminMenu(current: 'MEMBER' | 'STATS' | 'MESSAGE' | 'DEFAULT' | 
   ]
   return items.map(item => ({ ...item, active: item.label === current }))
 }
+
+// TEST 화면의 목록. 공개 전이라 관리자만 연다(2027-01-02 사용자 결정).
+export function testMenu(current: 'TONIGHT' | 'COUNTRY' | 'COMPARE') {
+  return [
+    { label: 'TONIGHT', to: '/test/tonight', active: current === 'TONIGHT' },
+    { label: 'COUNTRY', to: '/test/country', active: current === 'COUNTRY' },
+    { label: 'COMPARE', to: '/test/compare', active: current === 'COMPARE' },
+  ]
+}

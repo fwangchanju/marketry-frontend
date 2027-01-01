@@ -1,9 +1,8 @@
-export type MetricPage = 'SUMMARY' | 'COMPARE' | 'MAP' | 'GRAPH' | 'GROUP' | 'STOCK' | 'CHART' | 'CALENDAR' | 'TREND'
+export type MetricPage = 'SUMMARY' | 'MAP' | 'GRAPH' | 'GROUP' | 'STOCK' | 'CHART' | 'CALENDAR' | 'TREND'
 export type MetricType = 'PAGE_LOAD' | 'CLIENT_ERROR' | 'MAP_MOBILE_CAPTURE' | 'PC_CAPTURE'
 
 export function metricPageFromPath(pathname: string): MetricPage | null {
   if (pathname === '/') return 'SUMMARY'
-  if (pathname === '/compare') return 'COMPARE'
   if (pathname === '/chart' || pathname.startsWith('/chart/')) return 'CHART'
   if (pathname === '/map' || pathname.startsWith('/map/')) return 'MAP'
   if (pathname === '/graph' || pathname.startsWith('/graph/')) return 'GRAPH'
