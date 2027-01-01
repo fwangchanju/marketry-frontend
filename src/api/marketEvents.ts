@@ -3,7 +3,7 @@ import client from './client'
 
 const MarketEventSchema = z.object({
   id: z.string(),
-  // 휴장·조기 폐장·지연 개장만 구분해 쓴다. 나머지는 title 그대로 적는다.
+  // 휴장만 구분해 쓴다. 나머지는 title 그대로 적는다.
   kind: z.string(),
   title: z.string(),
   detail: z.string().nullable(),
