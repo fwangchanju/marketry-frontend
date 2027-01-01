@@ -5,7 +5,7 @@ import { type CursorHint, cursorHintFrom } from '@/components/settings/cursorHin
 
 // 말풍선이 설정창 가장자리에서 띄우는 최소 간격.
 const BUBBLE_MARGIN = 8
-export function CursorHintBubble({ hint, children }: { hint: CursorHint; children: ReactNode }) {
+function CursorHintBubble({ hint, children }: { hint: CursorHint; children: ReactNode }) {
   const bubbleRef = useRef<HTMLDivElement>(null)
   // 마우스 오른쪽 아래에 띄우되 설정창 밖으로 나가지 않게 한다. 오른쪽에 자리가 모자라면 왼쪽으로 밀고, 아래에 모자라면 마우스 위로 뒤집는다.
   // 크기를 잰 뒤 DOM 위치만 직접 고치므로(상태를 다시 설정하지 않는다) 마우스가 움직여도 화면이 튀지 않는다.
@@ -52,6 +52,7 @@ export function BlockedClickHint({ className, showOnHover = false, children }: {
           e.preventDefault()
           setHint(cursorHintFrom(e))
         }}
+        onPointerEnter={showOnHover ? e => setHint(cursorHintFrom(e)) : undefined}
         onPointerMove={showOnHover ? e => setHint(cursorHintFrom(e)) : undefined}
         onPointerLeave={() => setHint(null)}
       />
