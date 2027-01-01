@@ -105,6 +105,11 @@ function boxValue(totalMarketValue: number, marketCapRatio: number): number {
   return Math.pow(Math.max(totalMarketValue, 0), marketCapRatio / 100)
 }
 
+// 종목 면적 보정 — 반복 횟수, 한 번에 오차를 반영하는 정도(지수), 한 번에 바꾸는 최대 배율.
+const AREA_FIT_ITERATIONS = 30
+const AREA_FIT_POWER = 0.3
+const AREA_FIT_MAX_STEP = 1.3
+
 function toHierarchyDatum(group: DisplayGroup, marketCapRatio: number): HierarchyDatum {
   return {
     name: group.groupName,
@@ -217,25 +222,34 @@ export function useHeatmapLayout(
       return (node.children ?? []).flatMap(child => collectStockAreas(child, node, nodeReal))
     }
 
-    // 동일 크기에서는 업종 헤더·간격을 제외하고 실제 종목에 배정된 면적이 같아지도록 보정한다.
-    // 실제 화면 폭으로 변환한 종목 면적을 기준으로 반복 보정한다. 다른 시총 비율은 그대로 둔다.
-    if (marketCapRatio <= 0) {
-      for (let iteration = 0; iteration < 8; iteration += 1) {
-        const laidOutRoot = layoutRoot()
-        const stockAreas = (laidOutRoot.children ?? []).flatMap(node => collectStockAreas(node, laidOutRoot, rootReal))
-        if (stockAreas.length === 0) break
-        const areas = stockAreas.map(stock => stock.area)
-        const totalArea = areas.reduce((sum, area) => sum + area, 0)
-        if (totalArea <= 0) break
-        const targetArea = totalArea / stockAreas.length
-
-        stockAreas.forEach(({ node }, index) => {
-          const area = areas[index]
-          // 면적 오차를 한 번에 전부 반영하면 깊은 업종 트리에서 보정이 튀므로 절반만 반영한다.
-          if (area > 0 && node.data.value !== undefined) node.data.value *= Math.sqrt(targetArea / area)
-        })
-        hierarchyRoot.sum(d => d.value ?? 0)
+    // 모든 박스 크기 비율에서, 업종 헤더·간격을 뺀 실제 종목 면적이 boxValue에 비례하도록 배치값을 반복 보정한다(2027-01-01 사용자 결정).
+    // 헤더 몫은 배치해 봐야 알 수 있고 값이 조금만 바뀌어도 줄바꿈이 달라져 면적이 튄다. 그래서 조금씩 고치며 오차가 가장 작은 배치를 쓴다.
+    const stockNodes = hierarchyRoot.leaves().filter(node => node.data.item)
+    const targetValues = new Map(stockNodes.map(node => [node.data, node.data.value ?? 0]))
+    const targetTotal = [...targetValues.values()].reduce((sum, value) => sum + value, 0)
+    let smallestError = Infinity
+    let bestValues: number[] = []
+    for (let iteration = 0; iteration < AREA_FIT_ITERATIONS && targetTotal > 0; iteration += 1) {
+      const laidOutRoot = layoutRoot()
+      const stockAreas = (laidOutRoot.children ?? []).flatMap(node => collectStockAreas(node, laidOutRoot, rootReal))
+      const totalArea = stockAreas.reduce((sum, stock) => sum + stock.area, 0)
+      if (totalArea <= 0) break
+      // 목표 면적 ÷ 실제 면적. 1px보다 작으면 1px로 봐서, 눌려서 면적이 0인 종목도 커지게 한다.
+      const ratios = stockAreas.map(({ node, area }) => Math.max(1, totalArea * (targetValues.get(node.data) ?? 0) / targetTotal) / Math.max(1, area))
+      const error = ratios.reduce((sum, ratio) => sum + Math.log(ratio) ** 2, 0)
+      if (error < smallestError) {
+        smallestError = error
+        bestValues = stockNodes.map(node => node.data.value ?? 0)
       }
+      stockAreas.forEach(({ node }, index) => {
+        const step = Math.min(AREA_FIT_MAX_STEP, Math.max(1 / AREA_FIT_MAX_STEP, Math.pow(ratios[index], AREA_FIT_POWER)))
+        node.data.value = (node.data.value ?? 0) * step
+      })
+      hierarchyRoot.sum(d => d.value ?? 0)
+    }
+    if (bestValues.length > 0) {
+      stockNodes.forEach((node, index) => { node.data.value = bestValues[index] })
+      hierarchyRoot.sum(d => d.value ?? 0)
     }
 
     const root = layoutRoot()
@@ -265,7 +279,9 @@ export function useHeatmapLayout(
           const childReal = toRealRange(child, node, nodeReal)
           const boxWidth = childReal.x1 - childReal.x0
           const boxHeight = (child.y1 ?? 0) - (child.y0 ?? 0)
-          boxes.push({
+          // 지도가 아주 좁으면 면적을 보정해도 작은 그룹의 종목 높이나 폭이 0일 수 있다. 그려도 테두리 2px만 남아 옆 그룹 이름 위에 선으로 걸치므로
+          // 그리지 않는다(2027-01-01 사용자 지시). 종목 수·시가총액 합에는 그대로 센다.
+          if (boxWidth > 0 && boxHeight > 0) boxes.push({
             item: child.data.item,
             x: childReal.x0 - nodeReal.x0,
             y: (child.y0 ?? 0) - ny0,

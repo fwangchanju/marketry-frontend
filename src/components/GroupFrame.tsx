@@ -168,7 +168,8 @@ function GroupFrame({
       data-capture-row={captureRowMetric && group[captureRowMetric] !== null
         ? JSON.stringify({ name: group.groupName, value: toPctSignedGrouped(group[captureRowMetric]!, decimalPlaces).replace('%', '') })
         : undefined}
-      className={`heatmap-group-box box-content ${isPinned ? 'is-pinned' : ''}`}
+      // isolate: 호버한 이름 줄의 z-index(31)가 이 박스 안에서만 통하게 해서, 바깥 강조 그룹의 테두리(z-30)를 가리지 않는다.
+      className={`heatmap-group-box isolate box-content ${isPinned ? 'is-pinned' : ''}`}
     >
       {/* 강조 테두리 — border(박스를 4px 키워서 지도 맨 아래·오른쪽 끝에서 잘렸다)가 아니라 박스 안쪽 가장자리에 덮어 그리는 층이다.
           박스 크기는 다른 업종과 같고, 테두리는 항상 박스 안에 들어가며 안쪽 종목 박스 위에 보인다. */}
