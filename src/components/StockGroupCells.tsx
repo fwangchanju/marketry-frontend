@@ -1,19 +1,19 @@
 import { POPUP_FRAME_CLASS } from '@/components/popupStyle'
-import type { SectorOption } from '@/utils/sectorOptions'
+import type { GroupOption } from '@/utils/groupOptions'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { PROTECTED_SECTOR_TEXT_CLASS, isProtectedSectorName } from '@/utils/protectedSector'
-import { SEARCH_MAX_LENGTH } from '@/utils/sectorSearch'
+import { PROTECTED_GROUP_TEXT_CLASS, isProtectedGroupName } from '@/utils/protectedGroup'
+import { SEARCH_MAX_LENGTH } from '@/utils/groupSearch'
 import { usePopupPosition, type PopupPosition } from '@/hooks/usePopupPosition'
-import { POPUP_WIDTH_PX, SectorOrderToggle } from '@/components/ColumnFilterButton'
+import { POPUP_WIDTH_PX, GroupOrderToggle } from '@/components/ColumnFilterButton'
 import { DROPDOWN_GAP_PX } from '@/components/dropdownStyle'
 import { CheckIcon } from '@/components/icons/AppIcons'
 import { SettingButton } from '@/components/settings/SettingItemParts'
 
 // 검색어가 자기 이름이나 조상(부모/조부모...) 중 하나에라도 걸리면 매칭으로 본다.
 // 예: "반"으로 검색하면 "반도체"뿐 아니라 그 하위 "메모리"/"파운드리"도 같이 남는다.
-function matchesSectorSearch(option: SectorOption, trimmed: string, byId: Map<number, SectorOption>): boolean {
-  let current: SectorOption | undefined = option
+function matchesGroupSearch(option: GroupOption, trimmed: string, byId: Map<number, GroupOption>): boolean {
+  let current: GroupOption | undefined = option
   while (current) {
     if (current.name.toLowerCase().includes(trimmed)) return true
     current = current.parentId != null ? byId.get(current.parentId) : undefined
@@ -21,7 +21,7 @@ function matchesSectorSearch(option: SectorOption, trimmed: string, byId: Map<nu
   return false
 }
 
-// 섹터 선택 팝업 목록 한 행의 높이(px) — 행의 min-h-7(28px)과 같다.
+// 그룹 선택 팝업 목록 한 행의 높이(px) — 행의 min-h-7(28px)과 같다.
 const FILTER_LIST_ROW_HEIGHT = 28
 // 선택 팝업을 한 화면에 몇 개 행까지 보여줄지 — 이보다 적으면 목록 실제 높이만큼만 차지하고,
 // 많으면 이 높이에서 스크롤(overflow-y-auto)된다. 열 머리글 필터(ColumnFilterButton)도 같은 10개다.
@@ -29,10 +29,10 @@ const FILTER_LIST_MAX_VISIBLE_ROWS = 10
 const FILTER_LIST_MAX_HEIGHT = FILTER_LIST_ROW_HEIGHT * FILTER_LIST_MAX_VISIBLE_ROWS
 
 
-// 섹터 검색창의 검색어/방향키 탐색 상태 — StockSectorCell과 BulkAssignButton이 공유.
+// 그룹 검색창의 검색어/방향키 탐색 상태 — StockGroupCell과 BulkAssignButton이 공유.
 // isOpen이 false(팝업 닫힘)면 아무도 matches를 안 쓰므로 계산 자체를 건너뛴다 — 행이 수천 개라
 // 팝업 열림 여부와 무관하게 매 렌더마다 계산하면 그 비용이 그대로 누적된다.
-function useSectorSearchState(options: SectorOption[], isOpen: boolean) {
+function useGroupSearchState(options: GroupOption[], isOpen: boolean) {
   const [query, setQuery] = useState('')
   const [highlightedIndex, setHighlightedIndex] = useState(-1)
 
@@ -47,12 +47,12 @@ function useSectorSearchState(options: SectorOption[], isOpen: boolean) {
   }
 
   const trimmed = query.trim().toLowerCase()
-  // 검색 전엔 전체 섹터를 그대로 보여주고(방향키로 바로 탐색 가능), 검색어가 있으면 그 안에서만 필터링한다.
-  // 부모가 매칭되면 그 하위 섹터도 같이 남겨서(예: "반" -> 반도체 + 메모리/파운드리), 트리 맥락이 끊기지 않게 한다.
+  // 검색 전엔 전체 그룹을 그대로 보여주고(방향키로 바로 탐색 가능), 검색어가 있으면 그 안에서만 필터링한다.
+  // 부모가 매칭되면 그 하위 그룹도 같이 남겨서(예: "반" -> 반도체 + 메모리/파운드리), 트리 맥락이 끊기지 않게 한다.
   const matches = useMemo(() => {
     if (!isOpen || !trimmed) return options
     const optionsById = new Map(options.map(opt => [opt.id, opt]))
-    return options.filter(opt => matchesSectorSearch(opt, trimmed, optionsById))
+    return options.filter(opt => matchesGroupSearch(opt, trimmed, optionsById))
   }, [isOpen, trimmed, options])
 
   const handleArrowsAndEnter = (e: React.KeyboardEvent<HTMLInputElement>, onSelect: (sectorId: number) => void) => {
@@ -74,8 +74,8 @@ function useSectorSearchState(options: SectorOption[], isOpen: boolean) {
   return { query, handleQueryChange, matches, highlightedIndex, setHighlightedIndex, handleArrowsAndEnter, reset }
 }
 
-// 섹터 검색 팝업(검색창 + 전체/필터링된 목록). 대분류·소분류 셀과 일괄 변경 버튼이 트리거만 다르게 해서 같이 쓴다.
-function SectorSearchPopup({
+// 그룹 검색 팝업(검색창 + 전체/필터링된 목록). 대분류·소분류 셀과 일괄 변경 버튼이 트리거만 다르게 해서 같이 쓴다.
+function GroupSearchPopup({
   popupRef,
   inputRef,
   position,
@@ -85,12 +85,12 @@ function SectorSearchPopup({
   contextLabel,
   title,
   orderMode,
-  currentSectorId,
+  currentGroupId,
 }: {
   popupRef: React.RefObject<HTMLDivElement | null>
   inputRef: React.RefObject<HTMLInputElement | null>
   position: PopupPosition
-  search: ReturnType<typeof useSectorSearchState>
+  search: ReturnType<typeof useGroupSearchState>
   onSelect: (sectorId: number) => void
   onEscape: () => void
   // 소분류 팝업처럼 목록이 특정 대분류로 좁혀져 있을 때, 지금 어느 대분류 밑을 보고 있는지 알려주는 칩.
@@ -99,7 +99,7 @@ function SectorSearchPopup({
   title?: string
   orderMode?: { value: 'alpha' | 'cap'; onChange: (value: 'alpha' | 'cap') => void }
   // 지금 이 칸에 지정된 업종 번호 — 그 줄에만 체크 표시를 붙인다(고르면 바로 적용되므로 여러 개 체크가 아니다).
-  currentSectorId?: number | null
+  currentGroupId?: number | null
 }) {
   // 방향키로 하이라이트가 화면 밖으로 나가면 스크롤이 안 따라가서 지금 뭐가 선택됐는지 안 보이는
   // 문제가 있었다 — 하이라이트된 항목의 DOM 노드를 등록해뒀다가, 바뀔 때마다 보이는 영역으로 스크롤한다.
@@ -129,7 +129,7 @@ function SectorSearchPopup({
         // 대·중·소분류 필터(ColumnFilterButton)와 같은 양식: 제목은 왼쪽, 가나다·시가총액 전환은 오른쪽.
         <div className="flex items-center justify-between gap-2 px-3 pb-2 text-xs text-ui-muted">
           <span className="shrink-0 rounded bg-[var(--brand-surface)] px-1.5 py-[3px] text-[11px] font-semibold leading-none text-ui-white">{title}</span>
-          {orderMode && <SectorOrderToggle label={title} value={orderMode.value} onChange={orderMode.onChange} compact />}
+          {orderMode && <GroupOrderToggle label={title} value={orderMode.value} onChange={orderMode.onChange} compact />}
         </div>
       )}
       <div className="px-3 pb-2">
@@ -147,7 +147,7 @@ function SectorSearchPopup({
         />
       </div>
       {contextLabel && <p className="m-0 truncate px-3 pb-2 text-xs font-medium text-ui-muted">{contextLabel}</p>}
-      <div className="sector-popup-options overflow-y-auto" style={{ maxHeight: FILTER_LIST_MAX_HEIGHT }}>
+      <div className="group-popup-options overflow-y-auto" style={{ maxHeight: FILTER_LIST_MAX_HEIGHT }}>
         {search.matches.length === 0 ? (
           <p className="m-0 px-3 py-1 text-ui-muted">검색 결과가 없습니다.</p>
         ) : (
@@ -162,11 +162,11 @@ function SectorSearchPopup({
               onClick={() => onSelect(opt.id)}
               onMouseEnter={() => search.setHighlightedIndex(index)}
               className={`flex min-h-7 w-full items-center truncate rounded-none border-0 py-1 pr-3 pl-4 text-left text-sm font-normal shadow-none outline-none ${
-                opt.parentId === null && isProtectedSectorName(opt.name) ? PROTECTED_SECTOR_TEXT_CLASS : 'text-ui-white'
+                opt.parentId === null && isProtectedGroupName(opt.name) ? PROTECTED_GROUP_TEXT_CLASS : 'text-ui-white'
               } ${index === search.highlightedIndex ? 'bg-ui-white/10' : 'bg-transparent'}`}
             >
               <span className="min-w-0 flex-1 truncate">{isSingleLevel ? opt.name : opt.label}</span>
-              {currentSectorId != null && opt.id === currentSectorId && (
+              {currentGroupId != null && opt.id === currentGroupId && (
                 // 선택 체크는 사이트 공통 — 모양은 공통 체크 아이콘, 색은 브랜드 색(2026-12-09 사용자 결정, MOBILE 설정 창 BOX SIZE와 같음).
                 <CheckIcon role="img" aria-label="현재 지정됨" className="ml-2 h-4 w-4 shrink-0 text-[var(--brand)]" />
               )}
@@ -180,7 +180,7 @@ function SectorSearchPopup({
 
 // 대분류/소분류 셀. 검색창 열림 상태를 이 컴포넌트 안에서만 갖고 있어서,
 // 타이핑해도 전체 종목 테이블(2700여 행)이 다시 렌더되지 않는다.
-export function StockSectorCell({
+export function StockGroupCell({
   value,
   options,
   onAssign,
@@ -194,10 +194,10 @@ export function StockSectorCell({
   disabledHint,
   title,
   orderMode,
-  currentSectorId,
+  currentGroupId,
 }: {
   value: string
-  options: SectorOption[]
+  options: GroupOption[]
   onAssign: (sectorId: number) => void
   isHighlighted: boolean
   rowHoverClass: string
@@ -212,13 +212,13 @@ export function StockSectorCell({
   // 팝업 제목과 "가나다 순 / 시가총액 순" 선택(일괄 변경 팝업과 같은 모양).
   title?: string
   orderMode?: { value: 'alpha' | 'cap'; onChange: (value: 'alpha' | 'cap') => void }
-  currentSectorId?: number | null
+  currentGroupId?: number | null
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const cellRef = useRef<HTMLTableCellElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const search = useSectorSearchState(options, isOpen)
+  const search = useGroupSearchState(options, isOpen)
 
   // 바깥 클릭/스크롤로 닫힐 때도(usePopupPosition 내부에서 직접 호출) 항상 이 함수를 거치도록,
   // 팝업 열림 상태를 바꾸는 지점을 하나로 모은다 — 그래야 행 하이라이트(onEditingChange)가 항상 같이 갱신된다.
@@ -229,7 +229,7 @@ export function StockSectorCell({
     if (open) onHoverEnd()
   }
 
-  // 섹터 목록 팝업은 세로로 훨씬 커져서(약 12개 높이), 기본 임계값(80%)보다 일찍 위로 뒤집어야 화면 밖으로 안 잘린다.
+  // 그룹 목록 팝업은 세로로 훨씬 커져서(약 12개 높이), 기본 임계값(80%)보다 일찍 위로 뒤집어야 화면 밖으로 안 잘린다.
   // 대분류/소분류는 테이블 우측에 몰려있어 오른쪽으로 열면 화면 밖으로 잘리므로, 필터 팝업과 동일하게
   // 셀 우측 끝에 맞춰 왼쪽으로 열리게 한다.
   const position = usePopupPosition(isOpen, updateOpen, cellRef, popupRef, () => inputRef.current?.focus(), 0.6, true)
@@ -262,7 +262,7 @@ export function StockSectorCell({
     >
       {value}
       {!disabled && isOpen && position && (
-        <SectorSearchPopup
+        <GroupSearchPopup
           popupRef={popupRef}
           inputRef={inputRef}
           position={position}
@@ -272,14 +272,14 @@ export function StockSectorCell({
           contextLabel={contextLabel}
           title={title}
           orderMode={orderMode}
-          currentSectorId={currentSectorId}
+          currentGroupId={currentGroupId}
         />
       )}
     </td>
   )
 }
 
-// 체크된 종목들을 한 섹터로 한 번에 재배정하는 버튼. 팝업 자체는 StockSectorCell과 동일하게 동작한다.
+// 체크된 종목들을 한 그룹으로 한 번에 재배정하는 버튼. 팝업 자체는 StockGroupCell과 동일하게 동작한다.
 export function BulkAssignButton({
   count,
   options,
@@ -289,21 +289,21 @@ export function BulkAssignButton({
   label,
   title,
   orderMode,
-  currentSectorId,
+  currentGroupId,
 }: {
   count: number
-  options: SectorOption[]
+  options: GroupOption[]
   onAssign: (sectorId: number) => void
   // 버튼에 보일 글자(대분류·중분류·소분류) — "일괄 변경"은 위 섹션 제목이 말해 준다.
   label: string
   title: string
   orderMode: { value: 'alpha' | 'cap'; onChange: (value: 'alpha' | 'cap') => void }
   // 선행 단계(1차/2차)가 아직 적용 안 된 상태의 2차/3차 버튼 — 버튼 자체는 평소와 똑같이 보이되,
-  // 누르면 아무 일도 없고, 마우스를 올리면 안내 문구가 공통 말풍선(data-hint)으로 뜬다(StockSectorCell의 disabled 셀과 동일한 패턴).
+  // 누르면 아무 일도 없고, 마우스를 올리면 안내 문구가 공통 말풍선(data-hint)으로 뜬다(StockGroupCell의 disabled 셀과 동일한 패턴).
   disabled?: boolean
   disabledHint?: string
   // 선택한 종목들이 모두 같은 업종일 때만 그 번호(그 줄에 체크 표시), 아니면 null.
-  currentSectorId?: number | null
+  currentGroupId?: number | null
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
@@ -311,7 +311,7 @@ export function BulkAssignButton({
   const inputRef = useRef<HTMLInputElement>(null)
   // 설정창은 좌우로 옮길 수 있어서, 누르는 순간 버튼이 화면 오른쪽 절반에 있으면 팝업을 왼쪽으로 연다.
   const [alignRight, setAlignRight] = useState(false)
-  const search = useSectorSearchState(options, isOpen)
+  const search = useGroupSearchState(options, isOpen)
 
   const position = usePopupPosition(
     isOpen,
@@ -349,7 +349,7 @@ export function BulkAssignButton({
         {label}
       </SettingButton>
       {isOpen && position && !disabled && createPortal(
-        <SectorSearchPopup
+        <GroupSearchPopup
           popupRef={popupRef}
           inputRef={inputRef}
           position={position}
@@ -358,7 +358,7 @@ export function BulkAssignButton({
           onEscape={() => setIsOpen(false)}
           title={title}
           orderMode={orderMode}
-          currentSectorId={currentSectorId}
+          currentGroupId={currentGroupId}
         />,
         document.body,
       )}

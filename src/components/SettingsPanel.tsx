@@ -179,7 +179,7 @@ interface Props {
   showPreferenceActions?: boolean
   // GROUP·STOCK 화면 탭(id: custom)의 이름을 화면마다 따로 줄 때 쓴다(GROUP은 '그룹', STOCK은 '종목'). 탭의 기억 이름표는 그대로 id를 쓴다.
   sheetTabLabel?: string
-  // GROUP·STOCK 화면 탭의 아이콘 — 상단 Sector·Stock 메뉴 아이콘과 같은 것을 준다(industry·stock-single).
+  // GROUP·STOCK 화면 탭의 아이콘 — 상단 Group·Stock 메뉴 아이콘과 같은 것을 준다(industry·stock-single).
   sheetTabIcon?: SettingsSectionIconName
   // 탭 구성표(PAGE_TABS)를 쓰는 페이지. 나머지 페이지는 sectionOrder로 순서만 준다.
   tabs?: readonly SettingsPageTab[]

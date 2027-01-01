@@ -132,7 +132,7 @@ export const handlers = [
   http.get('/api/map/nxt-blocked-stocks', () => HttpResponse.json([{ stockCode: '053800', stockName: '안랩', orderWarning: '5' }])),
   http.get('/api/map/stock-catalog', () =>
     HttpResponse.json(
-      data.mineStockSectors.map(({ stockCode, market, nxtEnabled, industryName }) => ({
+      data.mineStockGroups.map(({ stockCode, market, nxtEnabled, industryName }) => ({
         stockCode,
         market,
         nxtEnabled,
@@ -145,10 +145,10 @@ export const handlers = [
   http.delete('/api/map/excluded-sectors/:sectorId', ok),
 
   // ── 내 기준(로그인 사용자 전용, /api/mine/*·/api/settings/*) ────────────────
-  http.get('/api/mine/sectors', () => HttpResponse.json(data.mineSectors)),
+  http.get('/api/mine/sectors', () => HttpResponse.json(data.mineGroups)),
   http.post('/api/mine/sectors', async ({ request }) => {
     const body = (await request.json()) as { name: string; parentId: number | null }
-    const parent = body.parentId != null ? data.mineSectors.find(c => c.id === body.parentId) : null
+    const parent = body.parentId != null ? data.mineGroups.find(c => c.id === body.parentId) : null
     return HttpResponse.json({
       id: Math.floor(Math.random() * 1_000_000),
       name: body.name,
@@ -159,9 +159,9 @@ export const handlers = [
   http.patch('/api/mine/sectors/:id/name', ok),
   http.patch('/api/mine/sectors/:id/parent', ok),
   http.get('/api/mine/sectors/:id/delete-preview', ({ params }) => {
-    const sector = data.mineSectors.find(c => c.id === Number(params.id))
-    if (!sector) return new HttpResponse(null, { status: 404 })
-    return HttpResponse.json({ sectorName: sector.name, deletable: true, blockingStocks: [], deletableSectors: [], moveStockCount: 0, blockReason: null, subSectorNames: [] })
+    const group = data.mineGroups.find(c => c.id === Number(params.id))
+    if (!group) return new HttpResponse(null, { status: 404 })
+    return HttpResponse.json({ sectorName: group.name, deletable: true, blockingStocks: [], deletableSectors: [], moveStockCount: 0, blockReason: null, subSectorNames: [] })
   }),
   http.delete('/api/mine/sectors/:id', ok),
   http.get('/api/mine/snapshots', () => HttpResponse.json(data.mineSnapshots)),
@@ -195,7 +195,7 @@ export const handlers = [
   // 로그인 사용자 본인 값 — dev:mock에서는 공개 기본값과 동일한 목업 데이터를 그대로 재사용한다.
   http.get('/api/settings/scale', () => HttpResponse.json(data.heatmapColorScale)),
   http.get('/api/settings/value-tiers', () => HttpResponse.json(data.marketValueTiers)),
-  http.get('/api/mine/stock-sectors', () => HttpResponse.json(snapshot(data.mineStockSectors))),
+  http.get('/api/mine/stock-sectors', () => HttpResponse.json(snapshot(data.mineStockGroups))),
   http.put('/api/mine/stock-sectors/:stockCode', ok),
   http.patch('/api/mine/stock-sectors/:stockCode/alias', ok),
   http.delete('/api/mine/stock-sectors/:stockCode/alias', ok),

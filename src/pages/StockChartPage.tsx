@@ -13,7 +13,7 @@ import { useTaxonomySelection } from '@/hooks/useTaxonomySelection'
 import MarketryChartTree from '@/markets/MarketryChartTree'
 import { CHART_INFO_PANEL, CHART_MARKETS, chartMarketMenu, chartRoute, defaultMapPath, type ChartRouteState } from '@/utils/chartRoute'
 import { findStockInTree, type ChartStock } from '@/utils/chartTreeLookup'
-import type { HeatmapSectorNode } from '@/types/api'
+import type { HeatmapGroupNode } from '@/types/api'
 import { MOBILE_MARKET_BADGE, type RouteMarket } from '@/utils/mobileMarketRoutes'
 
 // 종목 차트 화면(CHART, /chart/시장/종목코드) — 지도 안에 띄우던 차트를 독립 화면으로 옮겼다(2026-11-27 사용자 결정).
@@ -32,18 +32,18 @@ export default function StockChartPage() {
       {tree => {
         const found = state.sectorPath === undefined && tree.nodes ? findStockInTree(tree.nodes, code) : null
         const name = found?.name ?? state.stockName ?? code
-        return <StockChartView market={market} code={code} name={name} sectorPath={found?.sectorPath ?? state.sectorPath ?? []} isMarketryPath={found !== null || state.isMarketryPath === true} treeNodes={tree.nodes} isTreeError={tree.isError} />
+        return <StockChartView market={market} code={code} name={name} groupPath={found?.groupPath ?? state.sectorPath ?? []} isMarketryPath={found !== null || state.isMarketryPath === true} treeNodes={tree.nodes} isTreeError={tree.isError} />
       }}
     </MarketryChartTree>
   )
 }
 
-function StockChartView({ market, code, name, sectorPath, isMarketryPath, treeNodes, isTreeError }: { market: RouteMarket; code: string; name: string; sectorPath: string[]; isMarketryPath: boolean; treeNodes: readonly HeatmapSectorNode[] | undefined; isTreeError: boolean }) {
+function StockChartView({ market, code, name, groupPath, isMarketryPath, treeNodes, isTreeError }: { market: RouteMarket; code: string; name: string; groupPath: string[]; isMarketryPath: boolean; treeNodes: readonly HeatmapGroupNode[] | undefined; isTreeError: boolean }) {
   const location = useLocation()
   const navigate = useNavigate()
   const isNarrow = useIsNarrowScreen()
   const state = (location.state ?? {}) as ChartRouteState
-  const chartStock = { code, name, sectorPath }
+  const chartStock = { code, name, groupPath }
   const marketLabel = state.marketLabel ?? MOBILE_MARKET_BADGE[market].label
   const mapPath = state.mapPath ?? defaultMapPath(market)
   // 사이트 안에서 들어왔으면 한 칸 뒤로(들어온 화면 그대로), 주소로 바로 들어왔으면 그 시장의 지도로 간다.
@@ -53,7 +53,7 @@ function StockChartView({ market, code, name, sectorPath, isMarketryPath, treeNo
   }
   const goToRoot = () => navigate(mapPath)
   const [mode, setMode] = useTaxonomySelection()
-  const goToSector = (name: string) => {
+  const goToGroup = (name: string) => {
     // MARKETRY 경로의 그룹은 거래소·내 기준 지도에 없거나 이름만 같을 수 있어, 지도를 MARKETRY로 바꿔서 연다(2026-12-31 사용자 결정).
     if (isMarketryPath && mode !== 'MARKETRY') setMode('MARKETRY')
     navigate(`${mapPath}?sector=${encodeURIComponent(name)}`)
@@ -67,7 +67,7 @@ function StockChartView({ market, code, name, sectorPath, isMarketryPath, treeNo
   const closeSearch = useCallback(() => setIsSearchOpen(false), [])
   const searchButtonProps = { isOpen: isSearchOpen, disabled: !treeNodes?.length, onToggle: () => setIsSearchOpen(open => !open), buttonRef: searchButtonRef }
   const goToStock = (row: ChartStock, options?: { replace: boolean }) => {
-    const nextState: ChartRouteState = { stockName: row.name, sectorPath: row.sectorPath, marketLabel, mapPath, isMarketryPath: true }
+    const nextState: ChartRouteState = { stockName: row.name, sectorPath: row.groupPath, marketLabel, mapPath, isMarketryPath: true }
     navigate(chartRoute(market, row.code), { state: nextState, ...options })
   }
   // 설정창 목록에서 고른 종목은 방문 기록을 쌓지 않아, 여러 종목을 넘겨 봐도 뒤로가기 한 번에 들어온 화면으로 간다.
@@ -98,7 +98,7 @@ function StockChartView({ market, code, name, sectorPath, isMarketryPath, treeNo
         market={market}
         closeChart={closeChart}
         onGoToRoot={goToRoot}
-        onEnterSector={goToSector}
+        onEnterGroup={goToGroup}
       />
       {mobileSearchNode}
       </>
@@ -121,8 +121,8 @@ function StockChartView({ market, code, name, sectorPath, isMarketryPath, treeNo
         market={market}
         closeChart={closeChart}
         onGoToRoot={goToRoot}
-        onEnterSector={goToSector}
-        highlightedDepth={isMarketryPath && sectorPath.length > 0 ? Math.min(groupLevel, sectorPath.length - 1) : undefined}
+        onEnterGroup={goToGroup}
+        highlightedDepth={isMarketryPath && groupPath.length > 0 ? Math.min(groupLevel, groupPath.length - 1) : undefined}
       />
     </PcPageFrame>
   )

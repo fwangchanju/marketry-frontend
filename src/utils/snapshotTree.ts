@@ -1,6 +1,6 @@
 import type { MarketQuote } from '@/markets/useMarketQuotes'
-import type { HeatmapItem, HeatmapSectorNode } from '@/types/api'
-import type { Classification, SectorInfo } from '@/types/sector'
+import type { HeatmapItem, HeatmapGroupNode } from '@/types/api'
+import type { Classification, GroupInfo } from '@/types/group'
 
 export function shouldFilterStaleQuotes(snapshotTime: string | null, today: string, rangeStart: string | null): boolean {
   return rangeStart === null && snapshotTime?.slice(0, 10) === today
@@ -50,19 +50,19 @@ function toItem(quote: MarketQuote, name: string, snapshotTime: string): Heatmap
 // 내 기준(hidesUnassigned)은 한국처럼 분류가 없는 종목을 그리지 않는다. 미분류에는 회원이 직접 넣은 종목만 나온다(2026-12-06 사용자 결정). 그 시각에 시세가 없는 종목은 지도에 그리지 않는다.
 export function buildSnapshotTree(
   stocks: readonly { code: string; name: string; isAdr?: boolean }[],
-  sectors: readonly SectorInfo[],
+  groups: readonly GroupInfo[],
   classifications: Readonly<Record<string, Classification>>,
   names: Readonly<Record<string, string>>,
   quotes: readonly MarketQuote[],
   snapshotTime: string,
   hidesUnassigned = false,
-): HeatmapSectorNode[] {
-  const nodes = new Map<number, HeatmapSectorNode>(sectors.map(sector => [sector.id, { sectorId: sector.id, stableKey: sector.stableKey ?? null, legacySectorId: sector.legacyId ?? null, sectorName: sector.name, totalMarketValue: 0, isExcluded: sector.excluded ?? false, children: [], items: [] }]))
-  const roots: HeatmapSectorNode[] = []
-  for (const sector of sectors) {
-    const node = nodes.get(sector.id)
+): HeatmapGroupNode[] {
+  const nodes = new Map<number, HeatmapGroupNode>(groups.map(group => [group.id, { sectorId: group.id, stableKey: group.stableKey ?? null, legacySectorId: group.legacyId ?? null, sectorName: group.name, totalMarketValue: 0, isExcluded: group.excluded ?? false, children: [], items: [] }]))
+  const roots: HeatmapGroupNode[] = []
+  for (const group of groups) {
+    const node = nodes.get(group.id)
     if (!node) continue
-    const parent = sector.parentId === null ? undefined : nodes.get(sector.parentId)
+    const parent = group.parentId === null ? undefined : nodes.get(group.parentId)
     if (parent) parent.children.push(node)
     else roots.push(node)
   }
@@ -82,7 +82,7 @@ export function buildSnapshotTree(
     const target = current ?? unclassified
     if (target) target.items.push(item)
   }
-  const sum = (node: HeatmapSectorNode): number => {
+  const sum = (node: HeatmapGroupNode): number => {
     node.totalMarketValue = node.items.reduce((total, item) => total + item.totalMarketValue, 0) + node.children.reduce((total, child) => total + sum(child), 0)
     return node.totalMarketValue
   }

@@ -16,7 +16,7 @@ export function useSnapshotMapPreferences(market: SnapshotMarket, taxonomy: Snap
   const defaults = useDefaultPreferences()
   const isCapture = isMapCapture()
   const base = useMemo(() => (isCapture ? snapshotMapManagedDefaults(defaults.data) : snapshotMapDefaults(taxonomy === 'KRX' ? 'exchange' : taxonomy === 'MINE' ? 'mine' : 'marketry')), [isCapture, defaults.data, taxonomy])
-  const [sectorLevelEnabled, setSectorLevelEnabled] = usePageSetting(settingKey('sectorLevelEnabled'), base.sectorLevelEnabled)
+  const [sectorLevelEnabled, setGroupLevelEnabled] = usePageSetting(settingKey('sectorLevelEnabled'), base.sectorLevelEnabled)
   const [maxDepth, setMaxDepth] = usePageSetting<number | null>(settingKey('maxDepth'), base.maxDepth)
   const [depthMetricMinIndex, setDepthMetricMinIndex] = usePageSetting(settingKey('depthMetricMinIndex'), base.depthMetricMinIndex)
   const [depthMetricMaxIndex, setDepthMetricMaxIndex] = usePageSetting(settingKey('depthMetricMaxIndex'), base.depthMetricMaxIndex)
@@ -32,7 +32,7 @@ export function useSnapshotMapPreferences(market: SnapshotMarket, taxonomy: Snap
     [isCapture, base, sectorLevelEnabled, maxDepth, depthMetricMinIndex, depthMetricMaxIndex, boxSizeMarketCapRatio, decimalPlaces, topPickEnabled, topPickDepth, topPickCount],
   )
   const update = (changes: Partial<SnapshotMapPreferences>) => {
-    if ('sectorLevelEnabled' in changes) setSectorLevelEnabled(changes.sectorLevelEnabled!)
+    if ('sectorLevelEnabled' in changes) setGroupLevelEnabled(changes.sectorLevelEnabled!)
     if ('maxDepth' in changes) setMaxDepth(changes.maxDepth!)
     if ('depthMetricMinIndex' in changes) setDepthMetricMinIndex(changes.depthMetricMinIndex!)
     if ('depthMetricMaxIndex' in changes) setDepthMetricMaxIndex(changes.depthMetricMaxIndex!)

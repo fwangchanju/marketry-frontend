@@ -1,6 +1,6 @@
-import type { FilteredHeatmapSectorNode } from '@/hooks/useFilteredHeatmap'
+import type { FilteredHeatmapGroupNode } from '@/hooks/useFilteredHeatmap'
 import { useDepthMetric } from '@/hooks/useDepthMetric'
-import { useTopPickSectorKeys } from '@/hooks/useTopPickSectorKeys'
+import { useTopPickGroupKeys } from '@/hooks/useTopPickGroupKeys'
 import { SNAPSHOT_MARKETS } from '@/markets/snapshotMarkets'
 import type { SnapshotMapPreferences } from '@/utils/japanMapSettings'
 import { mapTileMethod } from '@/utils/mapStretch'
@@ -10,13 +10,13 @@ import type { SnapshotMarket } from '@/utils/markets'
 export function useSnapshotMapDisplay({ market, preferences, filteredRootNodes, availableMaxDepth }: {
   market: SnapshotMarket
   preferences: SnapshotMapPreferences
-  filteredRootNodes: FilteredHeatmapSectorNode[]
+  filteredRootNodes: FilteredHeatmapGroupNode[]
   availableMaxDepth: number
 }) {
   const { mapDepth, fixed } = SNAPSHOT_MARKETS[market]
   const [depthMetric, setDepthMetric] = useDepthMetric()
   const topPickMaxSelectableDepth = preferences.maxDepth === null ? Math.max(mapDepth, availableMaxDepth) : preferences.maxDepth
-  const topPickSectorKeys = useTopPickSectorKeys({ nodes: filteredRootNodes, enabled: preferences.topPickEnabled, depth: preferences.topPickDepth, maxDepth: topPickMaxSelectableDepth, count: preferences.topPickCount, metric: depthMetric })
+  const topPickGroupKeys = useTopPickGroupKeys({ nodes: filteredRootNodes, enabled: preferences.topPickEnabled, depth: preferences.topPickDepth, maxDepth: topPickMaxSelectableDepth, count: preferences.topPickCount, metric: depthMetric })
   const depthRange: [number, number] = [preferences.depthMetricMinIndex, preferences.depthMetricMaxIndex]
   const metricRange = (metric: typeof depthMetric) => (depthMetric === metric ? depthRange : null)
   return {
@@ -33,7 +33,7 @@ export function useSnapshotMapDisplay({ market, preferences, filteredRootNodes, 
       tile: mapTileMethod(),
       labelMinAreaPercent: fixed.boxLabelMinAreaPercent,
       decimalPlaces: preferences.decimalPlaces,
-      topPickSectorKeys,
+      topPickGroupKeys,
     },
   }
 }

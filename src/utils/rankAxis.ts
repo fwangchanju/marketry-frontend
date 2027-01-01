@@ -1,4 +1,4 @@
-import { NEW_LISTING_SECTOR_NAME } from './protectedSector.ts'
+import { NEW_LISTING_GROUP_NAME } from './protectedGroup.ts'
 
 // 신규 상장 이외 항목의 최대 등락폭(상승·하락 모두)의 1.5배까지는 그대로 두고, 그 너머의 길이만 30% 비율로 압축한다.
 // 큰 값은 해당 상승률 지점에서 간격을 두고 압축 구간(꼬리)을 이어 그린다. 사선은 쓰지 않는다.
@@ -29,7 +29,7 @@ interface RankAxisItem {
 }
 
 function rankAxisBreakAt(items: readonly RankAxisItem[]): number {
-  const othersMax = Math.max(0, ...items.filter(item => item.hiddenCount === undefined && item.sectorName !== NEW_LISTING_SECTOR_NAME).map(item => Math.abs(item.value)))
+  const othersMax = Math.max(0, ...items.filter(item => item.hiddenCount === undefined && item.sectorName !== NEW_LISTING_GROUP_NAME).map(item => Math.abs(item.value)))
   return othersMax > 0 ? Math.max(othersMax, RANK_AXIS_BREAK_MIN) * RANK_AXIS_BREAK_START_RATIO : 0
 }
 
@@ -42,7 +42,7 @@ export function buildRankAxis(items: readonly RankAxisItem[], applyBreak: boolea
   const breakAt = applyBreak ? rankAxisBreakAt(items) : 0
   const measure = (item: RankAxisItem) => {
     const magnitude = Math.abs(item.value)
-    const hasBreak = breakAt > 0 && item.sectorName === NEW_LISTING_SECTOR_NAME && magnitude > breakAt
+    const hasBreak = breakAt > 0 && item.sectorName === NEW_LISTING_GROUP_NAME && magnitude > breakAt
     return { hasBreak, primary: hasBreak ? breakAt : magnitude, total: hasBreak ? breakAt + compressTail(magnitude, breakAt) : magnitude }
   }
   const bars = items.filter(item => item.hiddenCount === undefined).map(measure)

@@ -1,6 +1,6 @@
 import type { RateDirection } from './leadingGroups.ts'
 import type { FlowSeries } from './dayFlow.ts'
-import { isProtectedSectorName } from './protectedSector.ts'
+import { isProtectedGroupName } from './protectedGroup.ts'
 
 interface LeaderStock {
   stockCode: string
@@ -33,7 +33,7 @@ const shown = (value: number) => Math.round(Math.abs(value) * 10) * Math.sign(va
 export function countryLeaders<T extends LeaderStock>(cells: readonly LeaderCell<T>[], direction: RateDirection): LeaderGroup<T>[] {
   const sign = direction === 'up' ? 1 : -1
   const pick = <V extends { value: number }>(items: V[], count: number) => items.filter(item => shown(item.value) * sign > 0).sort((a, b) => (b.value - a.value) * sign).slice(0, count)
-  return pick(cells.filter(cell => !isProtectedSectorName(cell.name)), LEADER_GROUP_COUNT).map(({ name, value, series, stocks }) => ({
+  return pick(cells.filter(cell => !isProtectedGroupName(cell.name)), LEADER_GROUP_COUNT).map(({ name, value, series, stocks }) => ({
     name,
     value,
     series,

@@ -1,27 +1,27 @@
-import { getProtectedSectorHint } from '@/utils/protectedSector'
-import SectorTable from '@/components/SectorTable'
-import type { SectorItem } from '@/types/api'
-import type { SectorStats } from '@/utils/sectorOrder'
+import { getProtectedGroupHint } from '@/utils/protectedGroup'
+import GroupTable from '@/components/GroupTable'
+import type { GroupItem } from '@/types/api'
+import type { GroupStats } from '@/utils/groupOrder'
 import { useMemo, type ReactNode } from 'react'
-import { SEARCH_MAX_LENGTH } from '@/utils/sectorSearch'
+import { SEARCH_MAX_LENGTH } from '@/utils/groupSearch'
 import type { HeatmapResponse } from '@/types/api'
 
 
 export type SortDirection = 'asc' | 'desc'
 
-interface SectorRow {
+interface GroupRow {
   sectorName: string
-  sectorPath?: string[]
+  groupPath?: string[]
   stocks: HeatmapResponse['items'][number]['items']
 }
 
 // 종목 표는 대·중·소분류에 직접 배정된 종목을 모두 읽되, 각 종목의 배정 업종명을 유지한다.
-function collectSectorRows(nodes: HeatmapResponse['items'], parentPath: string[] = []): SectorRow[] {
+function collectGroupRows(nodes: HeatmapResponse['items'], parentPath: string[] = []): GroupRow[] {
   return nodes.flatMap(node => {
-    const sectorPath = [...parentPath, node.sectorName]
+    const groupPath = [...parentPath, node.sectorName]
     return [
-      { sectorName: node.sectorName, sectorPath, stocks: node.items },
-      ...collectSectorRows(node.children, sectorPath),
+      { sectorName: node.sectorName, groupPath, stocks: node.items },
+      ...collectGroupRows(node.children, groupPath),
     ]
   })
 }
@@ -29,8 +29,8 @@ function collectSectorRows(nodes: HeatmapResponse['items'], parentPath: string[]
 // KRX/NXT·MARKETRY 시트 — 업종 분류를 읽기만 하는 화면이다. 편집 기능(추가·이동·배정)은 없고, 지도의 해당 분류이 보여주는
 // 분류(/map?source=...)를 그대로 표로 보여준다. 시세가 있는 종목만 내려오므로 거래정지 종목 등은 빠질 수 있다.
 export default function ReadOnlyTaxonomySheet({ data, source, toolbarContainer }: { data: HeatmapResponse | undefined; source: 'KRX' | 'MARKETRY'; toolbarContainer: HTMLElement | null }) {
-  const sectors = useMemo<SectorRow[]>(() => (data ? collectSectorRows(data.items) : []), [data])
-  return <ReadOnlyTable sectors={sectors} source={source} toolbarContainer={toolbarContainer} />
+  const groups = useMemo<GroupRow[]>(() => (data ? collectGroupRows(data.items) : []), [data])
+  return <ReadOnlyTable groups={groups} source={source} toolbarContainer={toolbarContainer} />
 }
 
 // 검색어 최대 글자 수 — 분류 이름(대·중·소분류)·약칭 최대 길이(12자)와 같다.
@@ -84,14 +84,14 @@ export function SearchBar({ query, onChange, placeholder, ariaLabel, countLabel,
   )
 }
 
-// 업종 트리(대·중·소분류)를 내 기준 칸(`SectorTable`)이 받는 형식으로 바꾼다. 번호는 경로 순서로 매기고,
+// 업종 트리(대·중·소분류)를 내 기준 칸(`GroupTable`)이 받는 형식으로 바꾼다. 번호는 경로 순서로 매기고,
 // 업종마다 하위 업종까지 포함한 시가총액 합·종목 수를 센다(MARKETRY·거래소 업종 표와 같은 계산).
-function buildReadOnlySectorTree(sectors: SectorRow[]): { items: SectorItem[]; stats: SectorStats } {
+function buildReadOnlyGroupTree(groups: GroupRow[]): { items: GroupItem[]; stats: GroupStats } {
   const idByPath = new Map<string, number>()
-  const items: SectorItem[] = []
+  const items: GroupItem[] = []
   const stats = new Map<number, { marketValue: number; stockCount: number }>()
-  for (const sector of sectors) {
-    const path = sector.sectorPath && sector.sectorPath.length > 0 ? sector.sectorPath : [sector.sectorName]
+  for (const group of groups) {
+    const path = group.groupPath && group.groupPath.length > 0 ? group.groupPath : [group.sectorName]
     let parentId: number | null = null
     for (let depth = 0; depth < path.length; depth++) {
       const key = path.slice(0, depth + 1).join('>')
@@ -105,26 +105,26 @@ function buildReadOnlySectorTree(sectors: SectorRow[]): { items: SectorItem[]; s
     }
   }
   // 자기 종목과 하위 업종 종목을 모두 각 상위 업종에 더한다.
-  for (const sector of sectors) {
-    const path = sector.sectorPath && sector.sectorPath.length > 0 ? sector.sectorPath : [sector.sectorName]
-    const marketValue = sector.stocks.reduce((sum, stock) => sum + stock.totalMarketValue, 0)
+  for (const group of groups) {
+    const path = group.groupPath && group.groupPath.length > 0 ? group.groupPath : [group.sectorName]
+    const marketValue = group.stocks.reduce((sum, stock) => sum + stock.totalMarketValue, 0)
     for (let depth = 0; depth < path.length; depth++) {
       const id = idByPath.get(path.slice(0, depth + 1).join('>'))
       if (id === undefined) continue
       const current = stats.get(id) ?? { marketValue: 0, stockCount: 0 }
-      stats.set(id, { marketValue: current.marketValue + marketValue, stockCount: current.stockCount + sector.stocks.length })
+      stats.set(id, { marketValue: current.marketValue + marketValue, stockCount: current.stockCount + group.stocks.length })
     }
   }
   return { items, stats }
 }
 
 // 대·중·소분류 업종 표는 내 기준 칸을 그대로 쓰고, 읽기 전용으로 켠다(끌기·추가·이름 변경·삭제 없음).
-function ReadOnlyTable({ sectors, source, toolbarContainer }: { sectors: SectorRow[]; source: 'KRX' | 'MARKETRY'; toolbarContainer: HTMLElement | null }) {
-  const tree = useMemo(() => buildReadOnlySectorTree(sectors), [sectors])
-  // 거래소 모드는 번호 배지를 거래소 색으로 맞춘다(index.css의 data-sector-profile).
+function ReadOnlyTable({ groups, source, toolbarContainer }: { groups: GroupRow[]; source: 'KRX' | 'MARKETRY'; toolbarContainer: HTMLElement | null }) {
+  const tree = useMemo(() => buildReadOnlyGroupTree(groups), [groups])
+  // 거래소 모드는 번호 배지를 거래소 색으로 맞춘다(index.css의 data-group-profile).
   return (
-    <div data-sector-profile={source === 'KRX' ? 'exchange' : undefined} className="flex min-h-0 flex-1 flex-col">
-      <SectorTable sectors={tree.items} sectorStats={tree.stats} actions={null} currency="원" maxDepth={3} protectedHint={getProtectedSectorHint} toolbarContainer={toolbarContainer} />
+    <div data-group-profile={source === 'KRX' ? 'exchange' : undefined} className="flex min-h-0 flex-1 flex-col">
+      <GroupTable groups={tree.items} groupStats={tree.stats} actions={null} currency="원" maxDepth={3} protectedHint={getProtectedGroupHint} toolbarContainer={toolbarContainer} />
     </div>
   )
 }

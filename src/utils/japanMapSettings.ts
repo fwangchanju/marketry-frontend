@@ -84,4 +84,4 @@ export const JAPAN_REFRESH_HELP = '5분마다 갱신됩니다.\n시세는 약 20
 
 // 지도 탭은 한국 지도(pageLabel 'Map')와 같은 이름을 써서 한·미·일 지도를 옮겨도 고른 탭이 유지된다.
 // 기억 이름은 한국 화면과 같이 맞춘다(지도 Map, 그래프 Graph, 종목 Stock, 섹터 Sector). 그래서 한·미·일을 옮겨도 같은 화면의 고른 탭이 유지된다.
-export const JAPAN_SETTINGS_TAB_STORAGE = { map: 'Map', graph: 'Graph', stock: 'Stock', sector: 'Sector' } as const
+export const JAPAN_SETTINGS_TAB_STORAGE = { map: 'Map', graph: 'Graph', stock: 'Stock', group: 'Sector' } as const

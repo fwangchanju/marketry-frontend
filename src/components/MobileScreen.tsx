@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { chartSectorPath } from '@/utils/chartSectorPath'
+import { chartGroupPath } from '@/utils/chartGroupPath'
 import { useOpenStockChart } from '@/utils/chartRoute'
 import { LoadErrorLogo } from '@/components/LoadState'
 import MobileMapShell from '@/components/MobileMapShell'
@@ -14,13 +14,13 @@ import Spinner, { MOBILE_LOADING_SIZE_CLASS } from '@/components/Spinner'
 import { useMobileGroupView } from '@/hooks/useMobileGroupView'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import type { HeatmapItem } from '@/types/api'
-import type { FilteredHeatmapSectorNode } from '@/hooks/useFilteredHeatmap'
+import type { FilteredHeatmapGroupNode } from '@/hooks/useFilteredHeatmap'
 import { changeDirectionOf } from '@/utils/changeDirection'
-import { normalizeMobileBoxSizeRatio } from '@/utils/sectorLayoutWeights'
+import { normalizeMobileBoxSizeRatio } from '@/utils/groupLayoutWeights'
 import { toGroupViewGroups } from '@/utils/mapGroupView'
-import { collectAtDepth } from '@/utils/sectorDepth'
-import { collectItems, currentMarketValueOf, summarizeSector, type SectorSummary } from '@/utils/sectorAverage'
-import { indexSectorsByPath, sectorPathKey } from '@/utils/sectorPath'
+import { collectAtDepth } from '@/utils/groupDepth'
+import { collectItems, currentMarketValueOf, summarizeGroup, type GroupSummary } from '@/utils/groupAverage'
+import { indexGroupsByPath, groupPathKey } from '@/utils/groupPath'
 import { resolveMobileStockSelection } from '@/utils/mobileStockSelection'
 import { captureSwipeArrivalOverlay } from '@/utils/mobileSwipeArrivalOverlay'
 
@@ -35,12 +35,12 @@ import type { MarketColors, MarketScreenData } from '@/markets/marketContract'
 import type { marketMenu } from '@/utils/marketMenu'
 import type { MarketValueExclusions } from '@/utils/marketValueTier'
 
-type MobileSectorItem = {
+type MobileGroupItem = {
   key: string
   name: string
   marketValue: number
   changeRate: number
-  node: FilteredHeatmapSectorNode | null
+  node: FilteredHeatmapGroupNode | null
   stocks: HeatmapItem[]
   // 등락률 평균을 만든 종목들. 하루 흐름 선도 같은 종목으로 계산한다.
   averageItems: HeatmapItem[]
@@ -53,7 +53,7 @@ type MobileSectorItem = {
 }
 
 // 모바일 지도 전용 업종 집계로 수치와 박스 면적을 만든다. `stocks`는 현재 분류 트리에서 볼 종목들이다.
-function toMobileSectorItem(node: FilteredHeatmapSectorNode, path: string, summary: SectorSummary | null): MobileSectorItem | null {
+function toMobileGroupItem(node: FilteredHeatmapGroupNode, path: string, summary: GroupSummary | null): MobileGroupItem | null {
   if (!summary || summary.marketValue <= 0) return null
   const stocks = collectItems(node)
   return {
@@ -72,7 +72,7 @@ function toMobileSectorItem(node: FilteredHeatmapSectorNode, path: string, summa
   }
 }
 
-function toDirectStocksItem(stocks: HeatmapItem[], parentPath: string): MobileSectorItem | null {
+function toDirectStocksItem(stocks: HeatmapItem[], parentPath: string): MobileGroupItem | null {
   if (!stocks.length) return null
   const marketValue = stocks.reduce((sum, stock) => sum + stock.totalMarketValue, 0)
   if (marketValue <= 0) return null
@@ -96,7 +96,7 @@ export interface MobileMarketData {
   market: MarketScreenData
   // 같은 시장 안의 구분(코스피·코스닥 등). 바뀌면 열어 둔 업종 단계를 처음으로 돌린다.
   scope: string
-  filteredNodes: FilteredHeatmapSectorNode[]
+  filteredNodes: FilteredHeatmapGroupNode[]
   excludedTiers: MarketValueExclusions
   // 눌러서 들어갈 수 있는 분류 단계 수.
   selectableDepth: number
@@ -106,7 +106,7 @@ export interface MobileMarketData {
   isDailyBasis: boolean
   colors: Pick<MarketColors, 'colorScale' | 'strongIndustryColor'>
   // 종목 지도로 스와이프할 때 따라올 미리보기. 박스 크기는 이 화면이 넣는다.
-  mapPreview: Omit<ComponentProps<typeof Heatmap>, 'boxSizeMarketCapRatio' | 'heightClassName' | 'onSelectSector' | 'selfSectorName' | 'depth' | 'zoomOutRequestDepth' | 'onZoomOutComplete' | 'canExclude' | 'stockPopupOnHover'>
+  mapPreview: Omit<ComponentProps<typeof Heatmap>, 'boxSizeMarketCapRatio' | 'heightClassName' | 'onSelectGroup' | 'selfGroupName' | 'depth' | 'zoomOutRequestDepth' | 'onZoomOutComplete' | 'canExclude' | 'stockPopupOnHover'>
   routes: { map: string }
   menu: ReturnType<typeof marketMenu>
   routeMarket: RouteMarket
@@ -122,6 +122,7 @@ interface SavedMobileView {
   // categoryName은 그룹 이름이다. 브라우저 기록에 저장된 값이라 이름을 바꾸지 않는다.
   stockSelection: { scope: string; key: string; categoryName: string } | null
   graphEntryOffset: number
+  // 'sector'는 그룹 목록이다. 브라우저 기록에 남는 값이라 옛 이름 그대로 둔다.
   viewMode: 'sector' | 'stock'
   depth: number
 }
@@ -157,43 +158,43 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
   const boxSizeMarketCapRatio = normalizeMobileBoxSizeRatio(storedBoxSizeMarketCapRatio)
   const majorName = majorSelection?.scope === scope ? majorSelection.name : null
   const midName = midSelection?.scope === scope ? midSelection.name : null
-  const openedSector = stockSelection?.scope === scope ? stockSelection.categoryName : null
+  const openedGroup = stockSelection?.scope === scope ? stockSelection.categoryName : null
   const setMajorName = (name: string | null) => setMajorSelection(name ? { scope, name } : null)
   const setMidName = (name: string | null) => setMidSelection(name ? { scope, name } : null)
-  const setSelectedStocks = (item: MobileSectorItem | null) => setStockSelection(item ? { scope, key: item.key, categoryName: item.name } : null)
+  const setSelectedStocks = (item: MobileGroupItem | null) => setStockSelection(item ? { scope, key: item.key, categoryName: item.name } : null)
   const major = majorName ? filteredNodes.find(node => node.sectorName === majorName) ?? null : null
   const mid = major && midName ? major.children.find(node => node.sectorName === midName) ?? null : null
 
   // 모바일 업종 집계는 선택 필터에 잘리기 전 원본 트리를 기준으로 찾는다. 거래소 업종은 모든 sectorId가 0이라 id로 찾지 않는다.
-  const originalSectorsByPath = useMemo(() => indexSectorsByPath(rootNodes), [rootNodes])
+  const originalGroupsByPath = useMemo(() => indexGroupsByPath(rootNodes), [rootNodes])
 
   const marketItems = useMemo(() => {
     const summaryOf = (path: string) => {
-      const original = originalSectorsByPath.get(path)
-      return original ? summarizeSector(original, excludedTiers) : null
+      const original = originalGroupsByPath.get(path)
+      return original ? summarizeGroup(original, excludedTiers) : null
     }
     const parent = mid ?? major
     if (!parent && graphDepth > 1 && selectableDepth > 1) {
       const effectiveGraphDepth = Math.min(graphDepth, selectableDepth)
       return collectAtDepth(filteredNodes, effectiveGraphDepth, new Set<string>(), effectiveGraphDepth < 3)
-        .map(({ node, pathKey }) => toMobileSectorItem(node as FilteredHeatmapSectorNode, pathKey, summaryOf(pathKey)))
-        .filter((item): item is MobileSectorItem => item !== null)
+        .map(({ node, pathKey }) => toMobileGroupItem(node as FilteredHeatmapGroupNode, pathKey, summaryOf(pathKey)))
+        .filter((item): item is MobileGroupItem => item !== null)
     }
     if (parent && (mid || selectableDepth >= 2)) {
       const children = parent.children
         .map(node => {
-          const parentPath = mid ? sectorPathKey(major?.sectorName ?? '', mid.sectorName) : parent.sectorName
-          const path = sectorPathKey(parentPath, node.sectorName)
-          return toMobileSectorItem(node, path, summaryOf(path))
+          const parentPath = mid ? groupPathKey(major?.sectorName ?? '', mid.sectorName) : parent.sectorName
+          const path = groupPathKey(parentPath, node.sectorName)
+          return toMobileGroupItem(node, path, summaryOf(path))
         })
-        .filter((item): item is MobileSectorItem => item !== null)
+        .filter((item): item is MobileGroupItem => item !== null)
       const directItems = toDirectStocksItem(parent.items, parent.sectorName)
       return directItems ? [...children, directItems] : children
     }
     return filteredNodes
-      .map(node => toMobileSectorItem(node, node.sectorName, summaryOf(node.sectorName)))
-      .filter((item): item is MobileSectorItem => item !== null)
-  }, [selectableDepth, filteredNodes, originalSectorsByPath, excludedTiers, major, mid, graphDepth])
+      .map(node => toMobileGroupItem(node, node.sectorName, summaryOf(node.sectorName)))
+      .filter((item): item is MobileGroupItem => item !== null)
+  }, [selectableDepth, filteredNodes, originalGroupsByPath, excludedTiers, major, mid, graphDepth])
 
   // 선택은 업종 키로 유지하고, 종목은 매번 갱신된 트리에서 찾는다. 없어진 업종은 빈 목록으로 표시한다.
   const selectedStocks = resolveMobileStockSelection(stockSelection, scope, marketItems)
@@ -208,7 +209,7 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
     { key: 'market', label: marketLabel, go: major || mid || selectedStocks ? () => { setMajorName(null); setMidName(null); setSelectedStocks(null); setGraphEntryOffset(0); setViewMode('sector') } : null },
     ...(major && graphEntryOffset < 1 ? [{ key: 'major', label: major.sectorName, go: mid || selectedStocks ? () => { setMidName(null); setSelectedStocks(null); setViewMode('sector') } : null }] : []),
     ...(mid && graphEntryOffset < 2 ? [{ key: 'mid', label: mid.sectorName, go: selectedStocks ? () => { setSelectedStocks(null); setViewMode('sector') } : null }] : []),
-    ...(openedSector ? [{ key: 'stock', label: openedSector, go: null }] : []),
+    ...(openedGroup ? [{ key: 'stock', label: openedGroup, go: null }] : []),
   ]
   // MOBILE 판 안에서만 경로 줄 왼쪽 끝을 위 툴바 첫 배지 왼쪽에 맞춘다(세로는 그대로).
   const pathBarLeftShift = mobilePathBarLeftShift(4)
@@ -218,7 +219,7 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
   // 종목 단계에서 누르면 종목 지도와 같은 차트를 연다.
   const openChartPage = useOpenStockChart()
   const openStockChart = (stock: HeatmapItem) => {
-    openChartPage(chartMarket, { code: stock.stockCode, name: stock.stockName }, { sectorPath: chartSectorPath(mobilePathCrumbs), marketLabel })
+    openChartPage(chartMarket, { code: stock.stockCode, name: stock.stockName }, { groupPath: chartGroupPath(mobilePathCrumbs), marketLabel })
   }
   const pathNav = (
     <header className="shrink-0 bg-ui-background px-3 py-0" style={{ transform: `translateX(-${pathBarLeftShift}px)` }}>
@@ -233,7 +234,7 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
   // 셸의 스와이프 대상 밖에 두면 다음 페이지 미리보기에 이 자리가 비어 당겨지는 동안 빈 띠가 보인다.
   const renderPathNav = () => <div style={{ zoom: MOBILE_PATH_CANVAS_ZOOM }}>{pathNav}</div>
 
-  const selectSector = (name: string) => {
+  const selectGroup = (name: string) => {
     const selected = marketItems.find(item => item.name === name)
     if (!selected) return
     if (!major && !mid && graphDepth > 1 && selected.node) {
@@ -353,7 +354,7 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
 
   const graphItems: MobileGraphItem[] = viewMode === 'stock'
     ? stockContextItems.map(stock => ({ key: stock.stockCode, name: stock.alias ?? stock.stockName, value: stock.changeRate, series: flow?.changeRates[stock.stockCode], onSelect: () => openStockChart(stock) }))
-    : marketItems.map(item => ({ key: item.key, name: item.name, value: item.changeRate, series: flow ? groupFlow(item.averageItems, flow, false) : undefined, onSelect: () => selectSector(item.name) }))
+    : marketItems.map(item => ({ key: item.key, name: item.name, value: item.changeRate, series: flow ? groupFlow(item.averageItems, flow, false) : undefined, onSelect: () => selectGroup(item.name) }))
   const isError = state.status === 'error'
   const refetch = state.status === 'error' ? state.retry : undefined
   // 지수 막대가 다른 조회에서 오므로 지수까지 준비된 뒤 한 번에 그린다. 다시 받는 중에도 값이 바뀌며 줄이 밀리지 않게 기다린다.
@@ -372,7 +373,7 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
               <MobileMapHeatmapFrame
                 path={[]}
                 marketLabel={marketLabel}
-                heatmapProps={{ ...mapPreview, groups: isGroupView ? toGroupViewGroups(mapPreview.groups) : mapPreview.groups, groupView: isGroupView, selfSectorName: null, depth: 0, onSelectSector: () => {}, heightClassName: 'min-h-0 flex-1', boxSizeMarketCapRatio, zoomOutRequestDepth: null, onZoomOutComplete: () => {} }}
+                heatmapProps={{ ...mapPreview, groups: isGroupView ? toGroupViewGroups(mapPreview.groups) : mapPreview.groups, groupView: isGroupView, selfGroupName: null, depth: 0, onSelectGroup: () => {}, heightClassName: 'min-h-0 flex-1', boxSizeMarketCapRatio, zoomOutRequestDepth: null, onZoomOutComplete: () => {} }}
               />
             </div>
           </div>

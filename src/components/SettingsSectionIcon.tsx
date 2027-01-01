@@ -28,7 +28,7 @@ const ICON_SHAPES: Record<Exclude<SettingsSectionIconName, 'dashboard' | 'megaph
       <path d="m16 8 3 3" />
     </>
   ),
-  // 상단 Stock 메뉴 아이콘 — Sector 메뉴(industry)의 계층도에서 작은 네모 하나만 남긴 모양이다. 네모는 industry의 작은 네모(6×6)보다 크게(10×10) 그린다(사용자 요청: "좀 더 커도 된다").
+  // 상단 Stock 메뉴 아이콘 — Group 메뉴(industry)의 계층도에서 작은 네모 하나만 남긴 모양이다. 네모는 industry의 작은 네모(6×6)보다 크게(10×10) 그린다(사용자 요청: "좀 더 커도 된다").
   'stock-single': <rect x="7" y="7" width="10" height="10" rx="1.4" />,
   // 상단 Stock 메뉴 아이콘 — SUMMARY 아이콘(클립보드)과 크기를 맞추려고 stock-single보다 크게 그린다. 지도·그래프·달력·추세 설정창의 종목 탭도 같은 그림이고, STOCK 페이지의 설정창 탭은 stock-single을 쓴다.
   'stock-menu': <rect x="5" y="5" width="14" height="14" rx="2" />,

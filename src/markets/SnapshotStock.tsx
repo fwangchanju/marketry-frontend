@@ -1,7 +1,7 @@
 import { useMarketStocks } from '@/markets/useMarketStocks'
 import StockTable, { type StockColumn, type StockRow, type StockTableEditor } from '@/components/StockTable'
-import { useSnapshotSectors } from '@/markets/snapshotSectors'
-import type { SectorInfo } from '@/types/sector'
+import { useSnapshotGroups } from '@/markets/snapshotGroups'
+import type { GroupInfo } from '@/types/group'
 import { useSnapshotPublishedAt } from '@/markets/useSnapshotPublishedAt'
 import { snapshotModeLimit } from '@/markets/marketPanel'
 import { useSnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
@@ -9,7 +9,7 @@ import { useSnapshotClassification } from '@/markets/useSnapshotClassification'
 import SnapshotPublishControls from '@/markets/SnapshotPublishControls'
 import StockFiles from '@/markets/StockFiles'
 import type { ExportLine } from '@/markets/stockFileLines'
-import { useAssignStockSector, useBulkAssignStockSector } from '@/hooks/useMineClassification'
+import { useAssignStockGroup, useBulkAssignStockGroup } from '@/hooks/useMineClassification'
 import { sheetMenu } from '@/utils/marketMenu'
 import { useMemo } from 'react'
 import { useSession } from '@/hooks/useSession'
@@ -48,14 +48,14 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
   const { krwRate, rateNote } = krwRateOf(stockSheet.unit, useExchangeRates().data?.[market])
   const namesQuery = useQuery({ queryKey: [routeSegment, 'names'], queryFn: async () => (await client.get<Record<string, string>>(`/${routeSegment}/stock-names`)).data })
   const data = useSnapshotClassification(market, taxonomy)
-  const { sectors: sectorInfos, classifications } = data
+  const { groups: groupInfos, classifications } = data
   const stocks = useMarketStocks(market)
-  const queries = [stocks, namesQuery, classifications, sectorInfos, quotesQuery]
+  const queries = [stocks, namesQuery, classifications, groupInfos, quotesQuery]
   const isLoading = queries.some(query => query.isLoading)
   const isError = queries.some(query => query.isError)
-  useMineSetupGuide({ market, sectors: sectorInfos.data, isActive: canEdit && !isLoading && !isError, stockPath: snapshotRoute('/stock', market), mapPath: snapshotRoute('/map', market), assignedSectorIds: data.sectorIdByCode ? Object.values(data.sectorIdByCode) : undefined })
-  const mineSectorIdByCode = useMemo(() => (data.sectorIdByCode ? new Map(Object.entries(data.sectorIdByCode)) : undefined), [data.sectorIdByCode])
-  useNewStockNotice({ market, sectors: sectorInfos.data, sectorIdByCode: mineSectorIdByCode, isActive: canEdit && !isLoading && !isError })
+  useMineSetupGuide({ market, groups: groupInfos.data, isActive: canEdit && !isLoading && !isError, stockPath: snapshotRoute('/stock', market), mapPath: snapshotRoute('/map', market), assignedGroupIds: data.groupIdByCode ? Object.values(data.groupIdByCode) : undefined })
+  const mineGroupIdByCode = useMemo(() => (data.groupIdByCode ? new Map(Object.entries(data.groupIdByCode)) : undefined), [data.groupIdByCode])
+  useNewStockNotice({ market, groups: groupInfos.data, groupIdByCode: mineGroupIdByCode, isActive: canEdit && !isLoading && !isError })
   return (
     <SheetScreen
       page="STOCK"
@@ -68,23 +68,23 @@ export default function SnapshotStock({ market }: { market: SnapshotMarket }) {
       readOnlyNote={null}
       publishControls={taxonomy === 'MINE' ? <SnapshotPublishControls market={market} /> : null}
       isCaptureReady={!isLoading}
-      isMineEmpty={taxonomy === 'MINE' && !isLoading && !isError && (sectorInfos.data ?? []).length === 0}
+      isMineEmpty={taxonomy === 'MINE' && !isLoading && !isError && (groupInfos.data ?? []).length === 0}
       mineSetupPath={snapshotRoute('/group', market)}
       panel={{ stockCountHint: stockCountHintOf(market, null), onlyTaxonomy: modeLimit.only, snapshotTime: publishedAt, alsoTaxonomies: modeLimit.also, withoutMiddle: modeLimit.withoutMiddle, onSelectTaxonomy: next => selectTaxonomy(next === 'NXT' ? 'KRX' : next) }}
     >
       {/* 모드를 바꾸면 선택·검색·필터·변경 내역을 새로 시작한다(모든 시장이 같다). */}
-      {slots => <SnapshotStockTable key={taxonomy} market={market} stockCodes={stocks.codes} otcCodes={stocks.otcCodes} adrCodes={stocks.adrCodes} listedNameByCode={stocks.listedNameByCode} sectorInfos={sectorInfos.data} classifications={classifications.data} sectorIdByCode={data.sectorIdByCode} names={namesQuery.data} quotes={quotesQuery.data?.quotes} quotesTime={quotesQuery.data?.snapshotTime ?? null} krwRate={krwRate} rateNote={rateNote} canEdit={canEdit} slots={slots} />}
+      {slots => <SnapshotStockTable key={taxonomy} market={market} stockCodes={stocks.codes} otcCodes={stocks.otcCodes} adrCodes={stocks.adrCodes} listedNameByCode={stocks.listedNameByCode} groupInfos={groupInfos.data} classifications={classifications.data} groupIdByCode={data.groupIdByCode} names={namesQuery.data} quotes={quotesQuery.data?.quotes} quotesTime={quotesQuery.data?.snapshotTime ?? null} krwRate={krwRate} rateNote={rateNote} canEdit={canEdit} slots={slots} />}
     </SheetScreen>
   )
 }
 
-function SnapshotStockTable({ market, stockCodes, otcCodes, adrCodes, listedNameByCode, sectorInfos, classifications, sectorIdByCode, names, quotes, quotesTime, krwRate, rateNote, canEdit, slots }: {
+function SnapshotStockTable({ market, stockCodes, otcCodes, adrCodes, listedNameByCode, groupInfos, classifications, groupIdByCode, names, quotes, quotesTime, krwRate, rateNote, canEdit, slots }: {
   market: SnapshotMarket
   stockCodes: readonly string[]
-  sectorInfos: readonly SectorInfo[] | undefined
+  groupInfos: readonly GroupInfo[] | undefined
   classifications: SheetQueries['classifications']['data']
   // 내 기준의 종목별 업종 번호(MARKETRY 모드는 없다).
-  sectorIdByCode: Readonly<Record<string, number>> | undefined
+  groupIdByCode: Readonly<Record<string, number>> | undefined
   otcCodes: ReadonlySet<string>
   adrCodes: ReadonlySet<string>
   listedNameByCode: ReadonlyMap<string, string>
@@ -107,13 +107,13 @@ function SnapshotStockTable({ market, stockCodes, otcCodes, adrCodes, listedName
   const { data: session } = useSession()
   const saveName = useMutation({ mutationFn: async ({ code, name }: { code: string; name: string }) => { await client.put(`/admin/${routeSegment}-stock-names/${code}`, { name }) }, onSuccess: () => queryClient.invalidateQueries({ queryKey: [routeSegment, 'names'] }), meta: { failure: '종목명 (한글)을 저장하지 못했습니다. 다시 시도해 주세요.' } })
   // 종목 배정은 한국과 같은 훅에 시장만 넘긴다.
-  const assignStock = useAssignStockSector(market)
-  const assignStocks = useBulkAssignStockSector({ market })
-  const { sectors, sectorStats } = useSnapshotSectors(sectorInfos, stockCodes, classifications, quotes)
+  const assignStock = useAssignStockGroup(market)
+  const assignStocks = useBulkAssignStockGroup({ market })
+  const { groups, groupStats } = useSnapshotGroups(groupInfos, stockCodes, classifications, quotes)
   const rows = useMemo(() => {
     const marketValueByCode = new Map((quotes ?? []).map(quote => [quote.stockCode, quote.totalMarketValue]))
     // 분류 이름은 시장 안에서 하나뿐이라 가장 깊은 이름으로 업종을 찾는다.
-    const idByName = new Map(sectors.map(sector => [sector.name, sector.id]))
+    const idByName = new Map(groups.map(group => [group.name, group.id]))
     const detailByCode = new Map(details.map(detail => [detail.code, detail]))
     return stockCodes.map((code): StockRow => {
       const detail = detailByCode.get(code)
@@ -121,11 +121,11 @@ function SnapshotStockTable({ market, stockCodes, otcCodes, adrCodes, listedName
       const path = [value?.sector, value?.industry, value?.subIndustry].filter((name): name is string => Boolean(name))
       return {
         code, name: detail?.englishName || (usesListedName ? listedNameByCode.get(code) : null) || '-', alias: names?.[code] ?? detail?.name ?? code, marketValue: marketValueByCode.get(code) ?? 0,
-        sectorId: sectorIdByCode ? sectorIdByCode[code] ?? null : idByName.get(path.at(-1) ?? '') ?? null, path: [path[0] ?? '-', path[1] ?? '-', path[2] ?? '-'], accent: otcCodes.has(code), isAdr: adrCodes.has(code),
+        sectorId: groupIdByCode ? groupIdByCode[code] ?? null : idByName.get(path.at(-1) ?? '') ?? null, path: [path[0] ?? '-', path[1] ?? '-', path[2] ?? '-'], accent: otcCodes.has(code), isAdr: adrCodes.has(code),
         cells: {},
       }
     })
-  }, [stockCodes, otcCodes, adrCodes, details, quotes, classifications, names, sectors, sectorIdByCode, usesListedName, listedNameByCode])
+  }, [stockCodes, otcCodes, adrCodes, details, quotes, classifications, names, groups, groupIdByCode, usesListedName, listedNameByCode])
   const columns = useMemo((): StockColumn[] => {
     const amount = (row: StockRow, rate: number) => toJoEokDecimal((row.marketValue ?? 0) / unit.perEok * rate)
     return [
@@ -137,8 +137,8 @@ function SnapshotStockTable({ market, stockCodes, otcCodes, adrCodes, listedName
     ]
   }, [unit, krwRate, rateNote])
   const editor: StockTableEditor | null = canEdit ? {
-    sectors,
-    sectorStats,
+    groups,
+    groupStats,
     assign: async (code, sectorId) => { await assignStock.mutateAsync({ stockCode: code, sectorId }) },
     assignMany: async (codes, sectorId) => ({ failed: (await assignStocks.mutateAsync({ stockCodes: codes, sectorId })).failedStockCodes }),
     // 종목명 (한글)은 운영자가 정하는 값이라 관리자만 고친다(서버도 /api/admin 주소로 막는다). 회원은 분류만 고친다.
@@ -155,7 +155,7 @@ function SnapshotStockTable({ market, stockCodes, otcCodes, adrCodes, listedName
       },
     } : null,
   } : null
-  const currentSectorIds = useMemo(() => new Map(stockCodes.map(code => [code, sectorIdByCode?.[code] ?? null])), [stockCodes, sectorIdByCode])
+  const currentGroupIds = useMemo(() => new Map(stockCodes.map(code => [code, groupIdByCode?.[code] ?? null])), [stockCodes, groupIdByCode])
   // 엑셀의 종목 칸 — 종목코드·종목명 (영어)·종목명 (한글).
   const exportLine = (row: StockRow): ExportLine => ({
     cells: { 종목코드: row.code, '종목명 (영어)': row.name, '종목명 (한글)': row.alias ?? '' },
@@ -170,7 +170,7 @@ function SnapshotStockTable({ market, stockCodes, otcCodes, adrCodes, listedName
       slots={slots}
       arrangeWidths={stockColumnWidthsWithoutTiers}
       marketValueTime={quotesTime}
-      extras={canEdit ? context => <StockFiles market={market} sectorIdByCode={currentSectorIds} exportLine={exportLine} sectors={sectors} excelContainer={slots.excel} resetContainer={slots.reset} {...context} /> : undefined}
+      extras={canEdit ? context => <StockFiles market={market} groupIdByCode={currentGroupIds} exportLine={exportLine} groups={groups} excelContainer={slots.excel} resetContainer={slots.reset} {...context} /> : undefined}
     />
   )
 }

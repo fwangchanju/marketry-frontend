@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { SectorItem } from '@/types/api'
+import type { GroupItem } from '@/types/api'
 import { toCount } from '@/utils/format'
 import { appAlert, appConfirm, appWarnConfirm } from '@/utils/appDialogBus'
 import { ClassificationUploadError, buildUploadPlan, readClassificationFile } from '@/utils/classificationUpload'
@@ -24,14 +24,14 @@ import { SettingButton, SettingItemBody } from '@/components/settings/SettingIte
 const EXCEL_MARKET_NAME: Record<ClassificationMarket, string> = { KOREA: '한국', JAPAN: '일본', USA: '미국', TAIWAN: '대만' }
 
 // 내 기준의 엑셀(간편 업종 분류)과 초기화. 설정창 자리에 그린다. 시장마다 다른 것은 종목 칸(exportLine)뿐이다.
-export default function StockFiles({ market, sectorIdByCode, exportLine, sectors, rows, excelContainer, resetContainer, pushHistory, clearHistory }: {
+export default function StockFiles({ market, groupIdByCode, exportLine, groups, rows, excelContainer, resetContainer, pushHistory, clearHistory }: {
   // 어느 시장의 내 기준인지. 빠뜨리면 빌드가 막는다(한국으로 조용히 처리하지 않게).
   market: ClassificationMarket
   // 분류할 수 있는 종목과 지금 업종(없으면 null).
-  sectorIdByCode: ReadonlyMap<string, number | null>
+  groupIdByCode: ReadonlyMap<string, number | null>
   // 엑셀 한 줄 — 시장마다 종목 칸이 다르다. 대·중·소분류 칸은 공통이다.
   exportLine: (row: StockRow) => ExportLine
-  sectors: SectorItem[]
+  groups: GroupItem[]
   // 지금 화면에 필터·정렬이 적용된 종목.
   rows: readonly StockRow[]
   excelContainer: HTMLElement | null
@@ -60,7 +60,7 @@ export default function StockFiles({ market, sectorIdByCode, exportLine, sectors
         appAlert('읽을 수 있는 줄이 없습니다.\n열 이름이 종목코드·대분류·중분류·소분류인지 확인해 주세요.', { title: '적용 실패' })
         return
       }
-      const plan = buildUploadPlan(fileRows, sectors, new Map(sectorIdByCode))
+      const plan = buildUploadPlan(fileRows, groups, new Map(groupIdByCode))
       // 창이 길어지지 않게 개수만 한 줄씩 적는다 — 건너뛰는 종목은 비어 있음·대분류 없음·목록에 없는 코드를 합친 수다.
       const skippedCount = plan.blankCount + plan.invalidCount + plan.unknownCodes.length + plan.autoAssignedCount
       if (plan.changedCount === 0) {
@@ -71,7 +71,7 @@ export default function StockFiles({ market, sectorIdByCode, exportLine, sectors
       // 종목은 "변경"되는 수다 — 파일 전체 수와 다르게 읽히지 않도록 이미 같은 분류인 종목과 건너뛰는 종목을 함께 적어 합계가 맞게 보이게 한다.
       const keptParts = [plan.unchangedCount > 0 && `이미 같은 분류 ${toCount(plan.unchangedCount)}개`, skippedCount > 0 && `건너뜀 ${toCount(skippedCount)}개`].filter(Boolean)
       const summary = [
-        `그룹: 신규 ${toCount(plan.newSectors.length)}개`,
+        `그룹: 신규 ${toCount(plan.newGroups.length)}개`,
         `종목: 변경 ${toCount(plan.changedCount)}개${keptParts.length > 0 ? ` (${keptParts.join(', ')})` : ''}`,
         '이대로 적용할까요?',
       ].join('\n')
@@ -79,7 +79,7 @@ export default function StockFiles({ market, sectorIdByCode, exportLine, sectors
 
       applying = true
       setIsApplyingUpload(true)
-      const before = sectorIdByCode
+      const before = groupIdByCode
       uploadAttempted = true
       requestPending = true
       const result = await uploadClassification(plan.assignments, market)
@@ -111,8 +111,8 @@ export default function StockFiles({ market, sectorIdByCode, exportLine, sectors
       }
     } finally {
       const refreshes: Promise<void>[] = []
-      if (uploadAttempted) refreshes.push(queryClient.invalidateQueries({ queryKey: mineKeys.sectors(market) }))
-      if (uploadAttempted && market === 'KOREA') refreshes.push(queryClient.invalidateQueries({ queryKey: mineKeys.stockSectors() }))
+      if (uploadAttempted) refreshes.push(queryClient.invalidateQueries({ queryKey: mineKeys.groups(market) }))
+      if (uploadAttempted && market === 'KOREA') refreshes.push(queryClient.invalidateQueries({ queryKey: mineKeys.stockGroups() }))
       if (uploadAttempted) refreshes.push(invalidateMineTaxonomy(queryClient, market))
       await Promise.all(refreshes)
       setIsApplyingUpload(false)
@@ -158,7 +158,7 @@ export default function StockFiles({ market, sectorIdByCode, exportLine, sectors
     }
   }
 
-  const hasMineClassification = sectors.length > 0 || [...sectorIdByCode.values()].some(sectorId => sectorId != null)
+  const hasMineClassification = groups.length > 0 || [...groupIdByCode.values()].some(sectorId => sectorId != null)
   return (
     <>
       {isApplyingUpload && (

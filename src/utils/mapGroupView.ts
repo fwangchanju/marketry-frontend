@@ -1,5 +1,5 @@
 import type { DisplayGroup } from '@/hooks/useHeatmapLayout'
-import { computeSectorAverage } from './sectorAverage.ts'
+import { computeGroupAverage } from './groupAverage.ts'
 
 // 하위 그룹에 들지 않고 바로 배정된 종목 묶음의 이름(MOBILE 그룹 지도와 같다). 실제 그룹이 아니라 번호는 겹치지 않는 값을 쓴다.
 export const REST_GROUP_NAME = '나머지'
@@ -13,7 +13,7 @@ export function toGroupViewGroups(groups: DisplayGroup[]): DisplayGroup[] {
     if (group.children.length === 0) return group
     const children = toGroupViewGroups(group.children)
     if (group.items.length === 0) return { ...group, children }
-    const { weightedAvg, simpleAvg } = computeSectorAverage({ ...group, isExcluded: false, children: [] }, NO_EXCLUSIONS)
+    const { weightedAvg, simpleAvg } = computeGroupAverage({ ...group, isExcluded: false, children: [] }, NO_EXCLUSIONS)
     const rest: DisplayGroup = {
       sectorId: REST_GROUP_ID,
       sectorName: REST_GROUP_NAME,

@@ -13,7 +13,7 @@ export interface MarketIndexPair {
   before: MarketOverview | null
 }
 
-export interface SectorHeatmapPair {
+export interface GroupHeatmapPair {
   now: HeatmapResponse
   before: HeatmapResponse | null
   marketIndexes: MarketIndexPair[]
@@ -66,7 +66,7 @@ async function getMarketIndexPair(
  * 옛 백엔드 창구에서 "before 없음"으로 굳은 쌍도 다음 tick(5분 안)에 now.snapshotTime이 바뀌며 키가
  * 바뀌어 새로 받는다.
  */
-export function useSectorHeatmapPair(
+export function useGroupHeatmapPair(
   market: MarketQuery,
   source: TaxonomySource,
   nxtOnly: boolean,
@@ -79,8 +79,8 @@ export function useSectorHeatmapPair(
   const nowSnapshotTime = now?.snapshotTime ?? null
 
   return useQuery({
-    queryKey: heatmapKeys.sectorPair(market, source, nxtOnly, beforeMinutes, nowSnapshotTime, basis, now?.afterHoursStart),
-    queryFn: async (): Promise<SectorHeatmapPair> => {
+    queryKey: heatmapKeys.groupPair(market, source, nxtOnly, beforeMinutes, nowSnapshotTime, basis, now?.afterHoursStart),
+    queryFn: async (): Promise<GroupHeatmapPair> => {
       if (!now || now.snapshotTime === null) {
         // enabled가 이 경로를 막지만, TypeScript는 그걸 모른다 — 방어적으로 명시한다.
         throw new Error('now.snapshotTime 없이 쌍 쿼리가 실행됐다')

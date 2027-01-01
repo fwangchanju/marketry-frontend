@@ -14,7 +14,7 @@ const DEFAULT = { key: 'marketValue', direction: 'desc' }
 test('고른 단계와 그 아래 분류의 종목만 모은다', () => {
   assert.deepEqual(codes(groupStocks(tree, ['반도체'])), ['가', '나', '다', '라'])
   assert.deepEqual(codes(groupStocks(tree, ['반도체', '메모리'])), ['나', '다'])
-  assert.deepEqual(groupStocks(tree, ['반도체', '메모리'])[1].sectorPath, ['반도체', '메모리', 'SK 그룹'])
+  assert.deepEqual(groupStocks(tree, ['반도체', '메모리'])[1].groupPath, ['반도체', '메모리', 'SK 그룹'])
   assert.deepEqual(groupStocks(tree, ['반도체', '없는 그룹']), [])
   assert.deepEqual(groupStocks(tree, []), [])
 })

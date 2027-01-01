@@ -19,7 +19,7 @@ export default function MobileMapStockChart({
   market,
   closeChart,
   onGoToRoot,
-  onEnterSector,
+  onEnterGroup,
 }: {
   // 상단 줄 오른쪽 아이콘(종목 검색).
   topAction?: ReactNode
@@ -28,7 +28,7 @@ export default function MobileMapStockChart({
   market: 'korea' | 'japan' | 'usa' | 'taiwan'
   closeChart: (afterClose?: () => void) => void
   onGoToRoot: () => void
-  onEnterSector: (sectorName: string) => void
+  onEnterGroup: (sectorName: string) => void
 }) {
   return (
     <div role="region" aria-label="종목 차트" data-mobile-stock-chart className="fixed inset-0 z-[60] flex flex-col overflow-hidden bg-ui-background">
@@ -40,7 +40,7 @@ export default function MobileMapStockChart({
         market={market}
         closeChart={closeChart}
         onGoToRoot={onGoToRoot}
-        onEnterSector={onEnterSector}
+        onEnterGroup={onEnterGroup}
         // 경로 줄은 그룹 지도·그래프와 같은 MOBILE 경로 줄로 그린다 — 그룹 지도 판(바깥 여백 4px, 안쪽 p-1)을 화면 폭에 맞춰 줄인 것과 같은 틀이고,
         // 위쪽 여백도 지도 판과 같게 둬서 화면 높이가 달라도 경로 줄이 같은 높이에 온다(2026-12-09 사용자 결정).
         renderPath={crumbs => (

@@ -1,4 +1,4 @@
-import type { HeatmapItem, HeatmapSectorNode } from '@/types/api'
+import type { HeatmapItem, HeatmapGroupNode } from '@/types/api'
 
 export interface ExcludedStock {
   stockCode: string
@@ -6,7 +6,7 @@ export interface ExcludedStock {
 }
 
 export interface RangeChangeRateResult {
-  items: HeatmapSectorNode[]
+  items: HeatmapGroupNode[]
   // 기준일 지도에 없어서 계산하지 못하고 뺀 종목(신규 상장 등) — 시가총액이 큰 순서다.
   excludedStocks: ExcludedStock[]
 }
@@ -21,9 +21,9 @@ export type RangeBaseKind = 'close' | 'previousClose'
 
 // adjustments — 종목별 기준가 비율(서버의 수정 사유 기준). 분할·병합·감자가 낀 기간의 기준가를 종료일 가격 기준으로 맞춘다. 예: 50대 1 분할이면 0.02.
 // endPriceLabel — 종료일 가격의 이름(종료일의 종가 지도면 '종가', 장중 실시간 지도면 '현재가'). 종목 팝업에 보인다.
-export function buildRangeChangeRateTree(endRoots: HeatmapSectorNode[], startRoots: HeatmapSectorNode[], baseKind: RangeBaseKind = 'close', endPriceLabel = '종가', adjustments: Readonly<Record<string, number>> = {}): RangeChangeRateResult {
+export function buildRangeChangeRateTree(endRoots: HeatmapGroupNode[], startRoots: HeatmapGroupNode[], baseKind: RangeBaseKind = 'close', endPriceLabel = '종가', adjustments: Readonly<Record<string, number>> = {}): RangeChangeRateResult {
   const basePriceByCode = new Map<string, number>()
-  const collectBasePrices = (nodes: HeatmapSectorNode[]) => {
+  const collectBasePrices = (nodes: HeatmapGroupNode[]) => {
     for (const node of nodes) {
       for (const item of node.items) {
         const price = baseKind === 'close' ? item.currentPrice : item.lastPrice
@@ -43,7 +43,7 @@ export function buildRangeChangeRateTree(endRoots: HeatmapSectorNode[], startRoo
     }
     return { ...item, lastPrice: basePrice, changeRate: roundTo2((item.currentPrice / basePrice - 1) * 100), rangeLabels: { base: '기준가', end: endPriceLabel } }
   }
-  const convertNodes = (nodes: HeatmapSectorNode[]): HeatmapSectorNode[] =>
+  const convertNodes = (nodes: HeatmapGroupNode[]): HeatmapGroupNode[] =>
     nodes.flatMap(node => {
       const items = node.items.flatMap(item => convertItem(item) ?? [])
       const children = convertNodes(node.children)

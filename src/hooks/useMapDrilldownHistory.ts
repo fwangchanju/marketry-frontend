@@ -133,14 +133,14 @@ export function useMapDrilldownHistory({
 
 // 그래프에서 업종을 눌러 온 주소(?sector=이름) — 데이터가 준비되면 그 업종을 누른 상태로 열고 주소에서 지운다.
 // 못 찾으면 안내하고 닫으면 들어온 곳으로 돌려보낸다. 한국 지도(MapScreen)에 있던 처리를 그대로 옮긴 공통 부품이다.
-export function useMapSectorEntry({
+export function useMapGroupEntry({
   filteredRootNodes,
-  enterSector,
+  enterGroup,
   pathLength,
   markEntryFromOtherPage,
 }: {
   filteredRootNodes: readonly unknown[]
-  enterSector: (sectorName: string) => string[] | null
+  enterGroup: (sectorName: string) => string[] | null
   pathLength: number
   markEntryFromOtherPage: (isFromOtherPage: boolean) => void
 }) {
@@ -150,20 +150,20 @@ export function useMapSectorEntry({
 
   // 그래프 페이지에서 업종을 눌러 온 주소(?sector=이름) — 데이터가 준비되면 그 업종을 누른 상태로 열고 주소에서 지운다.
   // 못 찾으면 안내한다. 개발 모드의 효과 두 번 실행에도 안내창이 한 번만 뜨게, 안내한 이름을 기억해 둔다.
-  const sectorParam = searchParams.get('sector')
-  const noticedSectorRef = useRef<string | null>(null)
+  const groupParam = searchParams.get('sector')
+  const noticedGroupRef = useRef<string | null>(null)
   useEffect(() => {
-    if (!sectorParam) {
-      noticedSectorRef.current = null
+    if (!groupParam) {
+      noticedGroupRef.current = null
       return
     }
     if (filteredRootNodes.length === 0) return
     // 그래프 페이지에서 들어온 칸은 단계별로 기록을 쌓지 않고 그 자체를 기준 칸으로 삼는다 — 뒤로가기를 한 번 누르면 바로 그래프로 돌아간다.
     // (지금보다 더 깊은 경로로 들어갈 때만 — 깊이가 같거나 얕으면 새 칸이 필요 없다.)
-    const entered = enterSector(sectorParam)
+    const entered = enterGroup(groupParam)
     markEntryFromOtherPage(entered !== null && entered.length > pathLength)
-    if (entered === null && noticedSectorRef.current !== sectorParam) {
-      noticedSectorRef.current = sectorParam
+    if (entered === null && noticedGroupRef.current !== groupParam) {
+      noticedGroupRef.current = groupParam
       void appAlert('해당 그룹을 찾지 못했습니다.\n이전 화면으로 돌아갑니다.', { title: '이동 실패' }).then(leaveToEntryPage)
     }
     setSearchParams(
@@ -174,6 +174,6 @@ export function useMapSectorEntry({
       },
       { replace: true },
     )
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 주소 값이 있고 트리가 준비됐을 때만 반응하면 된다(enterSector는 매 렌더 새 함수)
-  }, [sectorParam, filteredRootNodes])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 주소 값이 있고 트리가 준비됐을 때만 반응하면 된다(enterGroup은 매 렌더 새 함수)
+  }, [groupParam, filteredRootNodes])
 }

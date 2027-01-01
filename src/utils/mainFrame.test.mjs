@@ -8,7 +8,7 @@ const ROOT = join(import.meta.dirname, '..')
 const read = file => readFileSync(join(ROOT, file), 'utf8')
 
 test('표와 관리자·정보 화면의 본문은 공통 틀(MainFrame)이 그린다', () => {
-  for (const file of ['components/StockTable.tsx', 'components/SectorTable.tsx', 'components/AdminMembers.tsx', 'components/PageMainFrame.tsx', 'pages/AdminDashboardPage.tsx']) {
+  for (const file of ['components/StockTable.tsx', 'components/GroupTable.tsx', 'components/AdminMembers.tsx', 'components/PageMainFrame.tsx', 'pages/AdminDashboardPage.tsx']) {
     assert.match(read(file), /<MainFrame[ >]/, file)
   }
 })
@@ -36,7 +36,7 @@ test('보이는 높이에 줄이 딱 떨어지게 줄 높이를 맞춘다', () =
 })
 
 test('STOCK·GROUP·MEMBER 표의 겉모양은 SheetTable 부품만 쓴다', () => {
-  for (const file of ['components/StockTable.tsx', 'components/SectorTable.tsx', 'components/AdminMembers.tsx']) {
+  for (const file of ['components/StockTable.tsx', 'components/GroupTable.tsx', 'components/AdminMembers.tsx']) {
     const source = read(file)
     assert.match(source, /<SheetTable[ >]/, file)
     // 표·머리줄·필터 초기화 버튼을 화면에 직접 적지 않는다.

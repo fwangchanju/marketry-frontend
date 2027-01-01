@@ -530,7 +530,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 .nes-table.is-dark {
   background-color: var(--surface);
 }
-.sector-table {
+.group-table {
   border: 0;
   border-image: none;
   padding: 0;
@@ -724,7 +724,7 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
 /* 설정 창 전체(스크롤 영역 밖인 하단 Mode 선택 포함)의 선택 버튼(radiogroup)은 글자가 두 줄이 되어도(줄바꿈 또는 글자가 길어져 넘칠 때) 줄 간격이 같도록 한곳에서 정한다.
    새 선택 버튼도 이 값을 따르므로 버튼마다 leading을 따로 지정하지 않는다. */
 /* 거래소 모드의 업종 표(번호 배지 등)도 설정창과 같은 거래소 색을 쓴다. */
-[data-sector-profile="exchange"] {
+[data-group-profile="exchange"] {
   --brand: var(--exchange-accent);
   --brand-surface: var(--exchange-surface);
 }
@@ -1187,58 +1187,58 @@ body :where(input[type='checkbox'], input[type='radio'], input[type='range'], in
   }
 
   /* 종목과 같은 이유로(위 .heatmap-stock 주석 참고) 헤더도 hover와 "팝업이 뜬 채 고정"을 같은
-     정의로 묶는다 — 마우스가 팝업 쪽으로 옮겨가 헤더에서 벗어나도(:hover가 자연히 꺼져도) 섹터가
-     계속 hover된 것처럼 보이게 한다. .heatmap-sector-box.is-pinned > .heatmap-sector-header가
-     "이 섹터 박스가 고정 상태일 때의 직계 헤더"를 가리킨다. */
-  .heatmap-sector-header:hover,
-  .heatmap-sector-header:focus-visible,
-  .heatmap-sector-box.is-pinned > .heatmap-sector-header {
+     정의로 묶는다 — 마우스가 팝업 쪽으로 옮겨가 헤더에서 벗어나도(:hover가 자연히 꺼져도) 그룹이
+     계속 hover된 것처럼 보이게 한다. .heatmap-group-box.is-pinned > .heatmap-group-header가
+     "이 그룹 박스가 고정 상태일 때의 직계 헤더"를 가리킨다. */
+  .heatmap-group-header:hover,
+  .heatmap-group-header:focus-visible,
+  .heatmap-group-box.is-pinned > .heatmap-group-header {
     box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--ui-white) 35%, transparent);
   }
 
   .heatmap-top-pick-header:hover,
   .heatmap-top-pick-header:focus-visible,
-  .heatmap-sector-box.is-pinned > .heatmap-top-pick-header {
+  .heatmap-group-box.is-pinned > .heatmap-top-pick-header {
     border-width: 0;
     border-color: transparent;
   }
 
-  /* 섹터 헤더를 hover(또는 팝업이 뜬 채 고정)했을 때 섹터 박스 전체를 옅게 덮는 오버레이
-     (SectorBox.tsx) — 기본은 투명(opacity 0), 아래 두 트리거 중 하나가 켜지면 opacity 1로
-     바뀌어 보인다. 배경색 자체가 흰색 35% 알파(color-mix(in srgb, var(--ui-white) 35%, transparent))라, 종목/섹터 헤더 hover의
+  /* 그룹 헤더를 hover(또는 팝업이 뜬 채 고정)했을 때 그룹 박스 전체를 옅게 덮는 오버레이
+     (GroupFrame.tsx) — 기본은 투명(opacity 0), 아래 두 트리거 중 하나가 켜지면 opacity 1로
+     바뀌어 보인다. 배경색 자체가 흰색 35% 알파(color-mix(in srgb, var(--ui-white) 35%, transparent))라, 종목/그룹 헤더 hover의
      box-shadow와 같은 흰색 불투명도로 통일된다. */
-  .heatmap-sector-hover-overlay {
+  .heatmap-group-hover-overlay {
     background-color: color-mix(in srgb, var(--ui-white) 35%, transparent);
     opacity: 0;
     transition: opacity 0.1s ease-out;
   }
 
-  /* 트리거 1: 이 섹터의 "직계" 헤더를 hover/포커스 — ':has(> ...)'의 '>'가 직계 자식만 보므로,
-     하위 섹터 헤더를 hover해도 그 상위 섹터의 오버레이는 안 뜬다(하위 섹터 자신의 오버레이만 뜸).
-     트리거 2: 팝업이 이 섹터를 대상으로 뜬 채 고정(is-pinned, SectorBox.tsx). */
-  .heatmap-sector-box:has(> .heatmap-sector-header:hover) > .heatmap-sector-hover-overlay,
-  .heatmap-sector-box:has(> .heatmap-sector-header:focus-visible) > .heatmap-sector-hover-overlay,
-  .heatmap-sector-box.is-pinned > .heatmap-sector-hover-overlay {
+  /* 트리거 1: 이 그룹의 "직계" 헤더를 hover/포커스 — ':has(> ...)'의 '>'가 직계 자식만 보므로,
+     하위 그룹 헤더를 hover해도 그 상위 그룹의 오버레이는 안 뜬다(하위 그룹 자신의 오버레이만 뜸).
+     트리거 2: 팝업이 이 그룹을 대상으로 뜬 채 고정(is-pinned, GroupFrame.tsx). */
+  .heatmap-group-box:has(> .heatmap-group-header:hover) > .heatmap-group-hover-overlay,
+  .heatmap-group-box:has(> .heatmap-group-header:focus-visible) > .heatmap-group-hover-overlay,
+  .heatmap-group-box.is-pinned > .heatmap-group-hover-overlay {
     opacity: 1;
     transition: none;
   }
 
-  /* 선택한 섹터 자신의 헤더는 전체 박스 오버레이(z-index:30) 위에 둔다. 하위 섹터 헤더는
-     오버레이 아래에 남아 부모 섹터의 흰색 강조가 가려지지 않는다. */
-  .heatmap-sector-box:has(> .heatmap-sector-header:hover) > .heatmap-sector-header,
-  .heatmap-sector-box:has(> .heatmap-sector-header:focus-visible) > .heatmap-sector-header,
-  .heatmap-sector-box.is-pinned > .heatmap-sector-header {
+  /* 선택한 그룹 자신의 헤더는 전체 박스 오버레이(z-index:30) 위에 둔다. 하위 그룹 헤더는
+     오버레이 아래에 남아 부모 그룹의 흰색 강조가 가려지지 않는다. */
+  .heatmap-group-box:has(> .heatmap-group-header:hover) > .heatmap-group-header,
+  .heatmap-group-box:has(> .heatmap-group-header:focus-visible) > .heatmap-group-header,
+  .heatmap-group-box.is-pinned > .heatmap-group-header {
     z-index: 31;
   }
 
   /* 드래그/줌 전환 중에는 hover 오버레이를 끈다. 위 트리거들보다 우선한다. */
-  .heatmap-suppress-sector-border .heatmap-sector-hover-overlay {
+  .heatmap-suppress-group-border .heatmap-group-hover-overlay {
     opacity: 0 !important;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .heatmap-stock,
-    .heatmap-sector-hover-overlay {
+    .heatmap-group-hover-overlay {
       transition: none;
     }
   }

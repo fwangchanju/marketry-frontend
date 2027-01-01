@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragMoveEvent, type DragOverEvent } from '@dnd-kit/core'
-import type { SectorItem } from '@/types/api'
-import { useCreateSector, useRenameSector, useReparentSector } from '@/hooks/useMineClassification'
-import { sectorCollisionDetection } from '@/utils/dndCollision'
+import type { GroupItem } from '@/types/api'
+import { useCreateGroup, useRenameGroup, useReparentGroup } from '@/hooks/useMineClassification'
+import { groupCollisionDetection } from '@/utils/dndCollision'
 import { toCount, toJoEokDecimal } from '@/utils/format'
-import { PROTECTED_SECTOR_TEXT_CLASS, getProtectedSectorDeleteMessage, isProtectedSectorName, placeProtectedSectorsLast } from '@/utils/protectedSector'
-import { EMPTY_SECTOR_STATS, sectorNamesByDepth, type SectorStats } from '@/utils/sectorOrder'
+import { PROTECTED_GROUP_TEXT_CLASS, getProtectedGroupDeleteMessage, isProtectedGroupName, placeProtectedGroupsLast } from '@/utils/protectedGroup'
+import { EMPTY_GROUP_STATS, groupNamesByDepth, type GroupStats } from '@/utils/groupOrder'
 import { appAlert, appConfirm } from '@/utils/appDialogBus'
 import { SearchBar, type SortDirection } from '@/components/ReadOnlyTaxonomySheet'
 import StockSortHeader from '@/components/StockSortHeader'
@@ -24,14 +24,14 @@ import { currencySuffix, type CurrencyUnit } from '@/utils/currencyUnit'
 import { DANGER_OUTLINE_CLASS, DANGER_TEXT_CLASS } from '@/utils/dangerColor'
 
 interface Props {
-  sectors: SectorItem[]
+  groups: GroupItem[]
   settingsActionsTarget?: HTMLElement | null
   // 검색창을 그릴 윗줄의 자리(왼쪽 제목 박스 옆).
   toolbarContainer?: HTMLElement | null
   // 업종 번호별 시가총액 합·종목 수(지도 데이터의 전체 종목 기준) — 열의 기본 순서와 숫자 칸에 쓴다.
-  sectorStats?: SectorStats
+  groupStats?: GroupStats
   // 업종을 고치는 동작. null이면 읽기 전용이라 끌기와 추가·이름 변경·삭제 아이콘을 숨긴다.
-  actions: SectorTableActions | null
+  actions: GroupTableActions | null
   // 시가총액 합의 화폐.
   currency: CurrencyUnit
   // 업종의 가장 깊은 단계(대분류=0). 예전에 만든 네 번째 단계가 있는 시장은 3이다.
@@ -43,59 +43,59 @@ interface Props {
 }
 
 // 시장마다 저장하는 곳이 다른 업종 편집 동작.
-export interface SectorTableActions {
-  create: ReturnType<typeof useCreateSector>['mutate']
-  rename: ReturnType<typeof useRenameSector>['mutate']
-  reparent: ReturnType<typeof useReparentSector>['mutate']
+export interface GroupTableActions {
+  create: ReturnType<typeof useCreateGroup>['mutate']
+  rename: ReturnType<typeof useRenameGroup>['mutate']
+  reparent: ReturnType<typeof useReparentGroup>['mutate']
   remove: (id: number, name: string) => void
 }
 
-const SECTOR_LEVELS = ['대분류', '중분류', '소분류'] as const
-const SECTOR_CURRENCY_SYMBOL: Record<CurrencyUnit, string> = { 원: '', JPY: ' (JPY)', USD: ' (USD)', TWD: ' (TWD)' }
+const GROUP_LEVELS = ['대분류', '중분류', '소분류'] as const
+const GROUP_CURRENCY_SYMBOL: Record<CurrencyUnit, string> = { 원: '', JPY: ' (JPY)', USD: ' (USD)', TWD: ' (TWD)' }
 
 // 업종 열의 정렬 기준 — 기본은 시가총액 합이 큰 순서이고, 아랫줄 머리글을 눌러 바꾼다(열마다 따로).
-type SectorSortKey = 'name' | 'marketValue' | 'stockCount'
-type SectorSort = { key: SectorSortKey; direction: SortDirection }
-const DEFAULT_SECTOR_SORT: SectorSort = { key: 'marketValue', direction: 'desc' }
+type GroupColumnSortKey = 'name' | 'marketValue' | 'stockCount'
+type GroupColumnSort = { key: GroupColumnSortKey; direction: SortDirection }
+const DEFAULT_GROUP_COLUMN_SORT: GroupColumnSort = { key: 'marketValue', direction: 'desc' }
 // 한 열 안의 세 칸(업종·시가총액 합·종목 수) 폭 비율 — 머리글 줄과 본문이 같이 쓴다.
-// 비율은 40:35:25다(sectorColumnWidths).
+// 비율은 40:35:25다(groupColumnWidths).
 // 한 열(대·중·소분류)의 폭이 이보다 좁으면 시가총액 합·종목 수 칸을 숨기고 업종 칸이 열 전체를 쓴다(2026-11-13 사용자 지시).
 // 두 칸이 보이면 업종명이 열 폭의 절반만 받아 말줄임표가 생기기 때문이다.
 // 2026-12-06 머리줄을 한 줄로 합치며 300 → 370px: 첫 칸(열 폭의 40%)에 [+] · 소분류 (105) · 필터(실측 약 143px)가 함께 들어가야 해서다.
-const SECTOR_COMPACT_BELOW_COLUMN_PX = 370
+const GROUP_COMPACT_BELOW_COLUMN_PX = 370
 // 첫 칸의 최소 폭 — 이름을 한가운데에 두고도 왼쪽 끝의 [+]와 정렬 세모가 겹치지 않는 값이다. 40%가 이보다 좁으면 첫 칸만 이 폭으로 두고 나머지를 35:25로 나눈다(2027-01-01).
-const SECTOR_NAME_MIN_PX = 192
-const sectorColumnWidths = (columnPx: number): readonly string[] => {
-  const name = (Math.max(SECTOR_NAME_MIN_PX / columnPx, 0.4)) * 100
+const GROUP_NAME_MIN_PX = 192
+const groupColumnWidths = (columnPx: number): readonly string[] => {
+  const name = (Math.max(GROUP_NAME_MIN_PX / columnPx, 0.4)) * 100
   const rest = 100 - name
   return [`${name}%`, `${(rest * 35) / 60}%`, `${(rest * 25) / 60}%`]
 }
-const SECTOR_COMPACT_WIDTHS = ['100%'] as const
+const GROUP_COMPACT_WIDTHS = ['100%'] as const
 
 // 업종 경로의 구분 표시 — 글자가 작은 '›' 대신 읽기 쉬운 '>'를 쓴다(금융 > 은행). 경로를 만들고 다시 나눌 때 같은 값을 쓴다.
-const SECTOR_PATH_SEPARATOR = ' > '
+const GROUP_PATH_SEPARATOR = ' > '
 // 보호 업종(신규 상장·거래 정지·미분류) — 삭제·이름 변경·이동·하위 업종 만들기가 막히고, 대분류에만 있다(서버도 막는다).
-const isProtectedSector = (sector: SectorItem) => sector.parentId === null && isProtectedSectorName(sector.name)
+const isProtectedGroup = (group: GroupItem) => group.parentId === null && isProtectedGroupName(group.name)
 // "하위 업종 추가" 아이콘은 대분류·중분류(깊이 0·1)에만 보여 준다 — 소분류 이하에는 더 만들지 않는다. 이미 있는 4단계 업종은 그대로 둔다.
 const ADD_CHILD_MAX_PARENT_DEPTH = 1
 
-// 섹터 이름 글자 수 상한(공백 포함) — 대/중/소분류 구분 없이 통일한다. 이미 이 길이를 넘는 이름은 그대로
+// 그룹 이름 글자 수 상한(공백 포함) — 대/중/소분류 구분 없이 통일한다. 이미 이 길이를 넘는 이름은 그대로
 // 표시되고, 이름을 고칠 때만 제한이 걸린다.
-const MAX_SECTOR_NAME_LENGTH = 12
+const MAX_GROUP_NAME_LENGTH = 12
 
 // 업종명 입력칸 — 글자 수 상한에 닿으면 칸 아래에 이유를 알려 준다(상한을 넘는 글자는 조용히 잘리므로).
-function SectorNameInput({ wrapperClassName = '', onChange, onFocus, onBlur, ...props }: ComponentProps<'input'> & { wrapperClassName?: string }) {
+function GroupNameInput({ wrapperClassName = '', onChange, onFocus, onBlur, ...props }: ComponentProps<'input'> & { wrapperClassName?: string }) {
   const [focused, setFocused] = useState(false)
-  const atLimit = typeof props.value === 'string' && props.value.length >= MAX_SECTOR_NAME_LENGTH
+  const atLimit = typeof props.value === 'string' && props.value.length >= MAX_GROUP_NAME_LENGTH
   return (
     <span className={`relative ${wrapperClassName}`}>
       <input
         type="text"
-        maxLength={MAX_SECTOR_NAME_LENGTH}
+        maxLength={MAX_GROUP_NAME_LENGTH}
         {...props}
         // 한글처럼 글자를 조합하며 치는 입력은 maxLength를 넘는 한 글자가 조합 중에 잠깐 보인다 — 넘는 순간 바로 잘라 낸다.
         onChange={e => {
-          if (e.target.value.length > MAX_SECTOR_NAME_LENGTH) e.target.value = e.target.value.slice(0, MAX_SECTOR_NAME_LENGTH)
+          if (e.target.value.length > MAX_GROUP_NAME_LENGTH) e.target.value = e.target.value.slice(0, MAX_GROUP_NAME_LENGTH)
           onChange?.(e)
         }}
         onFocus={e => { setFocused(true); onFocus?.(e) }}
@@ -108,7 +108,7 @@ function SectorNameInput({ wrapperClassName = '', onChange, onFocus, onBlur, ...
       />
       {focused && atLimit && (
         <span role="status" className={`pointer-events-none absolute left-0 top-full z-50 mt-1 whitespace-nowrap ${HINT_BUBBLE_CLASS}`}>
-          최대 {MAX_SECTOR_NAME_LENGTH}자까지 입력할 수 있습니다.
+          최대 {MAX_GROUP_NAME_LENGTH}자까지 입력할 수 있습니다.
         </span>
       )}
     </span>
@@ -116,16 +116,16 @@ function SectorNameInput({ wrapperClassName = '', onChange, onFocus, onBlur, ...
 }
 
 type Row =
-  | { type: 'sector'; item: SectorItem; siblingIndex: number }
+  | { type: 'group'; item: GroupItem; siblingIndex: number }
   | { type: 'add-child'; parentId: number; parentPath: string[]; depth: number }
   | { type: 'add-top' }
 
 // 업종 화면 변경 내역 — 이동·이름 바꾸기를 되돌리고 다시 적용한다(추가·삭제는 아직 기록하지 않는다).
-type SectorHistoryAction =
+type GroupHistoryAction =
   | { id: string; type: 'reparent'; sectorId: number; name: string; fromParentId: number | null; toParentId: number | null }
   | { id: string; type: 'rename'; sectorId: number; before: string; after: string }
-type SectorHistoryInput = SectorHistoryAction extends infer A ? (A extends { id: string } ? Omit<A, 'id'> : never) : never
-const SECTOR_HISTORY_LIMIT = 9
+type GroupHistoryInput = GroupHistoryAction extends infer A ? (A extends { id: string } ? Omit<A, 'id'> : never) : never
+const GROUP_HISTORY_LIMIT = 9
 const DRAG_CONTROL_CLASS = 'cursor-grab touch-none rounded-sm border-0 bg-brand-surface text-ui-white transition-colors hover:bg-brand-surface-hover focus-visible:bg-brand-surface-hover focus-visible:outline-none'
 
 // 번호 칸 — 업종은 끌어서 다른 업종 위에 놓으면 그 안으로 이동한다(업종 순서는 항상 가나다 순이라 바꾸지 못한다).
@@ -143,7 +143,7 @@ const DROP_BADGE_CLASS = {
 // dropState — 다른 업종을 끄는 동안 번호 대신 아이콘을 보여 준다: 놓을 수 있는 줄은 하위로 넣는 아이콘(over는 그 위에 올라간 줄), 놓을 수 없는 줄은 ✕이다.
 function DraggableNumberBadge({ sectorId, parentId, children, dropState = null, locked = false }: { sectorId: number; parentId: number | null; children: React.ReactNode; dropState?: 'target' | 'over' | 'blocked' | null; locked?: boolean }) {
   const { attributes, listeners, setNodeRef } = useDraggable({
-    id: `sector-move-${sectorId}`,
+    id: `group-move-${sectorId}`,
     data: { sectorId, parentId },
     disabled: locked,
   })
@@ -168,7 +168,7 @@ function DraggableNumberBadge({ sectorId, parentId, children, dropState = null, 
 
 // 열 머리글 — 번호 칸을 끄는 동안 대분류 머리글에 놓으면 그 업종이 최상위(대분류)가 되고, 중·소분류 머리글에 놓으면 지금 열려 있는 대분류·중분류의 하위가 된다(같은 위치이거나 깊이 한도를 넘으면 ✕). 끄는 중이 아닐 때는 보통 머리글이다.
 function ColumnDropHeader({ depth, className, children, style }: { depth: number; className: string; children: React.ReactNode; style?: React.CSSProperties }) {
-  const { setNodeRef } = useDroppable({ id: `sector-drop-header-${depth}`, data: { headerDepth: depth } })
+  const { setNodeRef } = useDroppable({ id: `group-drop-header-${depth}`, data: { headerDepth: depth } })
   return (
     <div ref={setNodeRef} className={className} style={style}>
       {children}
@@ -176,8 +176,8 @@ function ColumnDropHeader({ depth, className, children, style }: { depth: number
   )
 }
 
-// 다른 섹터가 이 섹터 위로 드롭되면 그 자식으로 재배정되는 드롭존. 행 전체를 감싼다.
-function DroppableSectorRow({
+// 다른 그룹이 이 그룹 위로 드롭되면 그 자식으로 재배정되는 드롭존. 행 전체를 감싼다.
+function DroppableGroupRow({
   sectorId,
   className,
   onClick,
@@ -191,45 +191,45 @@ function DroppableSectorRow({
   children: React.ReactNode
 }) {
   const { setNodeRef } = useDroppable({
-    id: `sector-drop-${sectorId}`,
+    id: `group-drop-${sectorId}`,
     data: { sectorId },
   })
   return (
-    <tr ref={setNodeRef} data-sector-row={sectorId} className={className} onClick={onClick} style={style}>
+    <tr ref={setNodeRef} data-group-row={sectorId} className={className} onClick={onClick} style={style}>
       {children}
     </tr>
   )
 }
 
-export default function SectorTable({ sectors, settingsActionsTarget, toolbarContainer, sectorStats = EMPTY_SECTOR_STATS, actions, currency, maxDepth, protectedHint, showProtectedDelete = true }: Props) {
+export default function GroupTable({ groups, settingsActionsTarget, toolbarContainer, groupStats = EMPTY_GROUP_STATS, actions, currency, maxDepth, protectedHint, showProtectedDelete = true }: Props) {
   const readOnly = actions === null
   const [query, setQuery] = useState('')
-  // 열 폭이 좁으면 시가총액 합·종목 수 칸을 숨긴다(SECTOR_COMPACT_BELOW_COLUMN_PX). 세 열이 같은 폭이라 표 전체 폭의 3분의 1로 잰다.
+  // 열 폭이 좁으면 시가총액 합·종목 수 칸을 숨긴다(GROUP_COMPACT_BELOW_COLUMN_PX). 세 열이 같은 폭이라 표 전체 폭의 3분의 1로 잰다.
   const [columnPx, setColumnPx] = useState(Infinity)
-  const isCompact = columnPx < SECTOR_COMPACT_BELOW_COLUMN_PX
+  const isCompact = columnPx < GROUP_COMPACT_BELOW_COLUMN_PX
   // 콜백 ref — 표가 늦게 생기거나 다시 만들어져도 그 요소를 따라가 폭을 잰다.
-  const sectorGridObserver = useRef<ResizeObserver | null>(null)
-  const sectorGridRef = useCallback((element: HTMLDivElement | null) => {
-    sectorGridObserver.current?.disconnect()
-    sectorGridObserver.current = null
+  const groupGridObserver = useRef<ResizeObserver | null>(null)
+  const groupGridRef = useCallback((element: HTMLDivElement | null) => {
+    groupGridObserver.current?.disconnect()
+    groupGridObserver.current = null
     if (!element) return
-    const update = () => setColumnPx(element.clientWidth / SECTOR_LEVELS.length)
+    const update = () => setColumnPx(element.clientWidth / GROUP_LEVELS.length)
     const observer = new ResizeObserver(update)
     observer.observe(element)
-    sectorGridObserver.current = observer
+    groupGridObserver.current = observer
     update()
   }, [])
-  const columnWidths = isCompact ? SECTOR_COMPACT_WIDTHS : sectorColumnWidths(columnPx)
-  const [sortByDepth, setSortByDepth] = useState<Record<number, SectorSort | undefined>>({})
+  const columnWidths = isCompact ? GROUP_COMPACT_WIDTHS : groupColumnWidths(columnPx)
+  const [sortByDepth, setSortByDepth] = useState<Record<number, GroupColumnSort | undefined>>({})
   // 머리글 필터 목록의 보기 순서 — 가나다 순(기본) 또는 시가총액 합 순.
-  const [sectorFilterMode, setSectorFilterMode] = useState<'alpha' | 'cap'>('alpha')
+  const [groupFilterMode, setGroupFilterMode] = useState<'alpha' | 'cap'>('alpha')
   const [excludedByDepth, setExcludedByDepth] = useState<Record<number, ReadonlySet<string>>>({})
-  const [undoStack, setUndoStack] = useState<SectorHistoryAction[]>([])
-  const [redoStack, setRedoStack] = useState<SectorHistoryAction[]>([])
+  const [undoStack, setUndoStack] = useState<GroupHistoryAction[]>([])
+  const [redoStack, setRedoStack] = useState<GroupHistoryAction[]>([])
   const historyCounter = useRef(0)
   const [selectedMajorId, setSelectedMajorId] = useState<number | null>(null)
   const [selectedMiddleId, setSelectedMiddleId] = useState<number | null>(null)
-  const [selectedSectorId, setSelectedSectorId] = useState<number | null>(null)
+  const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null)
   const [newName, setNewName] = useState('')
   // 대분류 머리글의 + 를 누르면 대분류 맨 위에 이름 입력칸을 연다. 이름 없이 나가면 생성을 취소한다.
   const [isAddingTop, setIsAddingTop] = useState(false)
@@ -248,18 +248,18 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
     return () => document.removeEventListener('click', handleClick)
   }, [isAddingTop])
   const [childNameByParent, setChildNameByParent] = useState<Record<number, string>>({})
-  // 펼침과 무관하게 "지금 이 섹터 밑에 추가 입력줄을 보여줄지"만 따로 관리 — 한 번에 하나만 연다.
+  // 펼침과 무관하게 "지금 이 그룹 밑에 추가 입력줄을 보여줄지"만 따로 관리 — 한 번에 하나만 연다.
   const [addingChildFor, setAddingChildFor] = useState<number | null>(null)
   const [renamingId, setRenamingId] = useState<number | null>(null)
   const [renameValue, setRenameValue] = useState('')
   // 이름 변경 입력칸을 엔터·Esc·바깥 클릭 중 한 번만 닫게 하는 표시 — 엔터로 저장한 뒤 칸이 사라지며 바깥 클릭 저장이 한 번 더 도는 것을 막는다.
   const renameClosingRef = useRef(false)
   const [highlightedId, setHighlightedId] = useState<number | null>(null)
-  const [draggedSector, setDraggedSector] = useState<SectorItem | null>(null)
+  const [draggedGroup, setDraggedGroup] = useState<GroupItem | null>(null)
   // 번호 칸을 끌어 다른 분류로 옮기는 중인지(끌 수 있는 것은 번호 칸뿐이다), 그리고 지금 놓으면 들어갈 업종.
-  const isMoveDrag = draggedSector !== null
+  const isMoveDrag = draggedGroup !== null
   // 이동하거나 새로 만든 업종 — 다음 조작 전까지 배경색으로 표시하고, 목록이 다시 그려진 뒤 화면 안으로 스크롤한다.
-  const [recentlyChangedSectorId, setRecentlyChangedSectorId] = useState<number | null>(null)
+  const [recentlyChangedGroupId, setRecentlyChangedGroupId] = useState<number | null>(null)
   const [recentChangeType, setRecentChangeType] = useState<'신규' | '이동' | null>(null)
   const scrollToRecentChangeRef = useRef(false)
   const [moveOverId, setMoveOverId] = useState<number | null>(null)
@@ -269,7 +269,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
   const [draggedRow, setDraggedRow] = useState<{ width: number; height: number; offsetX: number; offsetY: number } | null>(null)
 
   // MARKETRY·거래소 업종 표와 같은 순환 — 오름차순 → 내림차순 → 기본(시가총액 합 큰 순)으로 돌아간다.
-  const toggleSort = (depth: number, key: SectorSortKey) => setSortByDepth(previous => {
+  const toggleSort = (depth: number, key: GroupColumnSortKey) => setSortByDepth(previous => {
     const current = previous[depth]
     if (!current || current.key !== key) return { ...previous, [depth]: { key, direction: 'asc' } }
     if (current.direction === 'asc') return { ...previous, [depth]: { key, direction: 'desc' } }
@@ -283,24 +283,24 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
   })
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
 
-  const hasChildren = (id: number) => sectors.some(c => c.parentId === id)
+  const hasChildren = (id: number) => groups.some(c => c.parentId === id)
 
-  const isDescendant = (sector: SectorItem, ancestorId: number): boolean => {
-    let current: SectorItem | undefined = sector
+  const isDescendant = (group: GroupItem, ancestorId: number): boolean => {
+    let current: GroupItem | undefined = group
     while (current && current.parentId !== null) {
       if (current.parentId === ancestorId) return true
       const parentId: number = current.parentId
-      current = sectors.find(c => c.id === parentId)
+      current = groups.find(c => c.id === parentId)
     }
     return false
   }
 
-  const getMoveCandidates = (moved: SectorItem) => {
-    const subtreeHeight = sectors
+  const getMoveCandidates = (moved: GroupItem) => {
+    const subtreeHeight = groups
       .filter(c => c.depth > moved.depth && isDescendant(c, moved.id))
       .reduce((max, c) => Math.max(max, c.depth - moved.depth), 0)
-    return sectors.filter(candidate =>
-      !isProtectedSector(candidate) &&
+    return groups.filter(candidate =>
+      !isProtectedGroup(candidate) &&
       candidate.id !== moved.id &&
       !isDescendant(candidate, moved.id) &&
       candidate.id !== moved.parentId &&
@@ -312,29 +312,29 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
 
   // 번호 배지를 끌면 옮길 업종이 정해지고, 놓을 수 있는 줄(번호 자리가 아이콘 배지로 바뀐다)이나 대분류 머리글에 놓으면 확인 뒤 옮긴다.
   // 줄을 누르면 평소처럼 펼쳐지므로(선택 변경) 다른 가지의 업종도 찾아가서 고를 수 있다.
-  const getSectorPath = (sector: SectorItem) => {
-    const path = [sector.name]
-    let current = sector
+  const getGroupPath = (group: GroupItem) => {
+    const path = [group.name]
+    let current = group
     while (current.parentId !== null) {
-      const parent = sectors.find(item => item.id === current.parentId)
+      const parent = groups.find(item => item.id === current.parentId)
       if (!parent) break
       path.unshift(parent.name)
       current = parent
     }
-    return path.join(SECTOR_PATH_SEPARATOR)
+    return path.join(GROUP_PATH_SEPARATOR)
   }
 
   // 이동 확인 문구 — 대상이 없으면 최상위로 옮기는 것이다.
-  const moveMessage = (name: string, target: SectorItem | null) =>
-    `[${name}]\n${target ? `[${getSectorPath(target)}] 하위로` : '최상위로'} 이동하시겠습니까?`
+  const moveMessage = (name: string, target: GroupItem | null) =>
+    `[${name}]\n${target ? `[${getGroupPath(target)}] 하위로` : '최상위로'} 이동하시겠습니까?`
 
   // 변경 내역 — 새 변경을 쌓으면 다시 적용 목록은 비운다.
-  const pushHistory = (action: SectorHistoryInput) => {
+  const pushHistory = (action: GroupHistoryInput) => {
     historyCounter.current += 1
-    setUndoStack(previous => [...previous, { ...action, id: String(historyCounter.current) } as SectorHistoryAction].slice(-SECTOR_HISTORY_LIMIT))
+    setUndoStack(previous => [...previous, { ...action, id: String(historyCounter.current) } as GroupHistoryAction].slice(-GROUP_HISTORY_LIMIT))
     setRedoStack([])
   }
-  const applyHistoryAction = (action: SectorHistoryAction, direction: 'before' | 'after') => {
+  const applyHistoryAction = (action: GroupHistoryAction, direction: 'before' | 'after') => {
     if (action.type === 'reparent') {
       actions?.reparent({ id: action.sectorId, parentId: direction === 'before' ? action.fromParentId : action.toParentId }, { onSuccess: () => triggerHighlight(action.sectorId) })
     } else {
@@ -356,8 +356,8 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
   }
   const handleUndo = () => { if (undoStack.length > 0) undoUntil(undoStack.length - 1) }
   const handleRedo = () => { if (redoStack.length > 0) redoUntil(redoStack.length - 1) }
-  const describeHistoryAction = (action: SectorHistoryAction) => {
-    const nameOf = (id: number | null) => (id === null ? '최상위' : (sectors.find(item => item.id === id)?.name ?? '(삭제됨)'))
+  const describeHistoryAction = (action: GroupHistoryAction) => {
+    const nameOf = (id: number | null) => (id === null ? '최상위' : (groups.find(item => item.id === id)?.name ?? '(삭제됨)'))
     if (action.type === 'reparent') return `${action.name}: ${nameOf(action.fromParentId)} → ${nameOf(action.toParentId)} 이동`
     return `${action.before} → ${action.after} 이름 변경`
   }
@@ -388,7 +388,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
   }
 
   const markRecentChange = (id: number, type: '신규' | '이동') => {
-    setRecentlyChangedSectorId(id)
+    setRecentlyChangedGroupId(id)
     setRecentChangeType(type)
     scrollToRecentChangeRef.current = true
   }
@@ -405,7 +405,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
   }
 
   const handleCreateChild = (parentId: number) => {
-    const parent = sectors.find(c => c.id === parentId)
+    const parent = groups.find(c => c.id === parentId)
     if (parent && parent.depth >= maxDepth) return
     const trimmed = (childNameByParent[parentId] ?? '').trim()
     if (!trimmed) return
@@ -420,10 +420,10 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
     })
   }
 
-  const startRename = (sector: SectorItem) => {
+  const startRename = (group: GroupItem) => {
     renameClosingRef.current = false
-    setRenamingId(sector.id)
-    setRenameValue(sector.name)
+    setRenamingId(group.id)
+    setRenameValue(group.name)
   }
 
   const cancelRename = () => {
@@ -431,94 +431,94 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
     setRenamingId(null)
   }
 
-  const submitRename = (sector: SectorItem) => {
+  const submitRename = (group: GroupItem) => {
     if (renameClosingRef.current) return
     renameClosingRef.current = true
     const trimmed = renameValue.trim()
     setRenamingId(null)
-    if (!trimmed || trimmed === sector.name) return
-    actions?.rename({ id: sector.id, name: trimmed }, {
+    if (!trimmed || trimmed === group.name) return
+    actions?.rename({ id: group.id, name: trimmed }, {
       onSuccess: () => {
-        triggerHighlight(sector.id)
-        pushHistory({ type: 'rename', sectorId: sector.id, before: sector.name, after: trimmed })
+        triggerHighlight(group.id)
+        pushHistory({ type: 'rename', sectorId: group.id, before: group.name, after: trimmed })
       },
       // 실패하면 이름 입력칸을 입력했던 이름 그대로 다시 열어 고쳐서 다시 저장하게 한다.
       onError: () => {
         renameClosingRef.current = false
-        setRenamingId(sector.id)
+        setRenamingId(group.id)
         setRenameValue(trimmed)
       },
     })
   }
 
-  // 검색 중에는 이름이 맞는 섹터와 그 조상만 남기고 전부 펼쳐서 보여준다(KRX 시트의 검색과 같은 느낌).
+  // 검색 중에는 이름이 맞는 그룹과 그 조상만 남기고 전부 펼쳐서 보여준다(KRX 시트의 검색과 같은 느낌).
   const trimmedQuery = query.trim()
-  const viewSectors = useMemo(() => {
-    if (!trimmedQuery) return sectors
+  const viewGroups = useMemo(() => {
+    if (!trimmedQuery) return groups
     const keep = new Set<number>()
-    const byId = new Map(sectors.map(c => [c.id, c]))
-    for (const sector of sectors) {
-      if (!sector.name.includes(trimmedQuery)) continue
-      let current: SectorItem | undefined = sector
+    const byId = new Map(groups.map(c => [c.id, c]))
+    for (const group of groups) {
+      if (!group.name.includes(trimmedQuery)) continue
+      let current: GroupItem | undefined = group
       while (current && !keep.has(current.id)) {
         keep.add(current.id)
         current = current.parentId === null ? undefined : byId.get(current.parentId)
       }
     }
-    return sectors.filter(c => keep.has(c.id))
-  }, [sectors, trimmedQuery])
+    return groups.filter(c => keep.has(c.id))
+  }, [groups, trimmedQuery])
   // 대·중·소분류별 개수 — 각 열 머리글에 따로 적는다(검색 중에는 맞는 업종과 그 상위 업종만 센다).
-  const sectorCounts = [
-    viewSectors.filter(sector => sector.depth === 0).length,
-    viewSectors.filter(sector => sector.depth === 1).length,
+  const groupCounts = [
+    viewGroups.filter(group => group.depth === 0).length,
+    viewGroups.filter(group => group.depth === 1).length,
     // 3단계 이하의 하위 업종도 소분류에 포함해 전체 개수가 항상 합산되게 한다.
-    viewSectors.filter(sector => sector.depth >= 2).length,
+    viewGroups.filter(group => group.depth >= 2).length,
   ]
   // 가장 깊이 선택된 열 — 이 열의 머리글만 강조색으로 칠하고 화살표를 붙인다.
   const activeColumn = selectedMiddleId !== null ? 2 : selectedMajorId !== null ? 1 : 0
-  const depthOptions = sectorNamesByDepth(sectors, sectorStats).map(names => [...new Set(names)])
-  const sortSiblings = useCallback((items: SectorItem[], depth: number) => {
-    const { key, direction } = sortByDepth[depth] ?? DEFAULT_SECTOR_SORT
+  const depthOptions = groupNamesByDepth(groups, groupStats).map(names => [...new Set(names)])
+  const sortSiblings = useCallback((items: GroupItem[], depth: number) => {
+    const { key, direction } = sortByDepth[depth] ?? DEFAULT_GROUP_COLUMN_SORT
     const sign = direction === 'asc' ? 1 : -1
-    const valueOf = (item: SectorItem) => sectorStats.get(item.id)?.[key === 'stockCount' ? 'stockCount' : 'marketValue'] ?? 0
+    const valueOf = (item: GroupItem) => groupStats.get(item.id)?.[key === 'stockCount' ? 'stockCount' : 'marketValue'] ?? 0
     const sorted = [...items].sort((a, b) => {
       const diff = key === 'name' ? compareKoreanText(a.name, b.name) : valueOf(a) - valueOf(b)
       return diff === 0 ? compareKoreanText(a.name, b.name) || a.id - b.id : sign * diff
     })
     // 보호 업종은 정렬 방향과 상관없이 항상 맨 아래(신규 상장 → 거래 정지 → 미분류)에 둔다.
-    return placeProtectedSectorsLast(sorted, item => (item.parentId === null ? item.name : ''))
-  }, [sortByDepth, sectorStats])
-  const rootSectors = sortSiblings(viewSectors.filter(c => c.parentId === null && !excludedByDepth[0]?.has(c.name)), 0)
+    return placeProtectedGroupsLast(sorted, item => (item.parentId === null ? item.name : ''))
+  }, [sortByDepth, groupStats])
+  const rootGroups = sortSiblings(viewGroups.filter(c => c.parentId === null && !excludedByDepth[0]?.has(c.name)), 0)
   // 검색 중에는 열린 길과 상관없이 맞는 중·소분류(와 그 상위 업종)를 모두 나열한다 — 서로 다른 대분류 아래에 맞는 업종이 있어도 가려지지 않는다.
   // 열린 길의 줄만 청록으로 칠해 구분하고, 다른 길의 줄을 누르면 그 길이 열린다.
   const isSearching = trimmedQuery !== ''
   // 대분류 순서대로 그 아래 중분류를, 중분류 순서대로 그 아래 소분류를 묶어서 나열한다(각 묶음 안은 열 머리글의 정렬을 따른다).
   // 그래야 중·소분류 칸의 위아래 순서가 왼쪽 칸의 상위 업종 순서와 어긋나지 않는다.
-  const childrenOf = (parentId: number, depth: number) => sortSiblings(viewSectors.filter(c => c.parentId === parentId && !excludedByDepth[depth]?.has(c.name)), depth)
-  const middleSectors = isSearching
-    ? rootSectors.flatMap(root => childrenOf(root.id, 1))
+  const childrenOf = (parentId: number, depth: number) => sortSiblings(viewGroups.filter(c => c.parentId === parentId && !excludedByDepth[depth]?.has(c.name)), depth)
+  const middleGroups = isSearching
+    ? rootGroups.flatMap(root => childrenOf(root.id, 1))
     : selectedMajorId === null ? [] : childrenOf(selectedMajorId, 1)
-  const smallSectors = isSearching
-    ? middleSectors.flatMap(middle => childrenOf(middle.id, 2))
+  const smallGroups = isSearching
+    ? middleGroups.flatMap(middle => childrenOf(middle.id, 2))
     : selectedMiddleId === null ? [] : childrenOf(selectedMiddleId, 2)
   // 필터나 검색으로 선택 경로가 감춰지면 다음 열도 함께 닫는다. 숨겨진 부모의 자식만 남아
   // 맥락 없이 보이거나, 필터를 푼 뒤 오래된 선택이 다시 나타나는 일을 막는다.
   useEffect(() => {
-    const majorIsVisible = selectedMajorId === null || viewSectors.some(sector => sector.id === selectedMajorId && sector.parentId === null && !excludedByDepth[0]?.has(sector.name))
+    const majorIsVisible = selectedMajorId === null || viewGroups.some(group => group.id === selectedMajorId && group.parentId === null && !excludedByDepth[0]?.has(group.name))
     if (!majorIsVisible) {
       setSelectedMajorId(null)
       setSelectedMiddleId(null)
-      setSelectedSectorId(null)
+      setSelectedGroupId(null)
       setAddingChildFor(null)
       return
     }
-    const middleIsVisible = selectedMiddleId === null || viewSectors.some(sector => sector.id === selectedMiddleId && sector.parentId === selectedMajorId && !excludedByDepth[1]?.has(sector.name))
+    const middleIsVisible = selectedMiddleId === null || viewGroups.some(group => group.id === selectedMiddleId && group.parentId === selectedMajorId && !excludedByDepth[1]?.has(group.name))
     if (!middleIsVisible) {
       setSelectedMiddleId(null)
-      setSelectedSectorId(null)
+      setSelectedGroupId(null)
       setAddingChildFor(null)
     }
-  }, [viewSectors, excludedByDepth, selectedMajorId, selectedMiddleId])
+  }, [viewGroups, excludedByDepth, selectedMajorId, selectedMiddleId])
   // 검색어가 바뀌면 맞는 업종까지 가는 길을 자동으로 연다 — 소분류를 검색해도 대분류만 보이고 중·소분류 칸이 비어 있던 문제를 막는다.
   // 길이 여러 갈래면 화면 순서상 첫 갈래만 열고, 나머지는 눌러서 연다. 검색어가 같은 동안에는 직접 고른 선택을 건드리지 않는다.
   const searchOpenedQueryRef = useRef('')
@@ -527,71 +527,71 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
       searchOpenedQueryRef.current = ''
       return
     }
-    if (searchOpenedQueryRef.current === trimmedQuery || rootSectors.length === 0) return
+    if (searchOpenedQueryRef.current === trimmedQuery || rootGroups.length === 0) return
     searchOpenedQueryRef.current = trimmedQuery
-    const visibleChildren = (parentId: number, depth: number) => sortSiblings(viewSectors.filter(c => c.parentId === parentId && !excludedByDepth[depth]?.has(c.name)), depth)
-    const major = rootSectors.find(root => visibleChildren(root.id, 1).length > 0)
+    const visibleChildren = (parentId: number, depth: number) => sortSiblings(viewGroups.filter(c => c.parentId === parentId && !excludedByDepth[depth]?.has(c.name)), depth)
+    const major = rootGroups.find(root => visibleChildren(root.id, 1).length > 0)
     const middle = major ? visibleChildren(major.id, 1).find(child => visibleChildren(child.id, 2).length > 0) : undefined
     setSelectedMajorId(major?.id ?? null)
     setSelectedMiddleId(middle?.id ?? null)
-    setSelectedSectorId(null)
+    setSelectedGroupId(null)
     setAddingChildFor(null)
-  }, [trimmedQuery, rootSectors, viewSectors, excludedByDepth, sortSiblings])
-  const makeRows = (items: SectorItem[], parentId: number | null): Row[] => {
-    const rows: Row[] = items.map((item, index) => ({ type: 'sector', item, siblingIndex: index + 1 }))
-    // 대분류 목록(rootSectors)에만 대분류 입력칸을 넣는다. 중·소분류는 상위가 없어도 parentId가 null이라 따로 막아야 한다.
-    if (items === rootSectors && isAddingTop) rows.unshift({ type: 'add-top' })
+  }, [trimmedQuery, rootGroups, viewGroups, excludedByDepth, sortSiblings])
+  const makeRows = (items: GroupItem[], parentId: number | null): Row[] => {
+    const rows: Row[] = items.map((item, index) => ({ type: 'group', item, siblingIndex: index + 1 }))
+    // 대분류 목록(rootGroups)에만 대분류 입력칸을 넣는다. 중·소분류는 상위가 없어도 parentId가 null이라 따로 막아야 한다.
+    if (items === rootGroups && isAddingTop) rows.unshift({ type: 'add-top' })
     if (parentId !== null && addingChildFor === parentId) {
-      const parent = sectors.find(item => item.id === parentId)
-      if (parent) rows.push({ type: 'add-child', parentId, parentPath: getSectorPath(parent).split(SECTOR_PATH_SEPARATOR), depth: parent.depth + 1 })
+      const parent = groups.find(item => item.id === parentId)
+      if (parent) rows.push({ type: 'add-child', parentId, parentPath: getGroupPath(parent).split(GROUP_PATH_SEPARATOR), depth: parent.depth + 1 })
     }
     return rows
   }
-  const columnRows = [makeRows(rootSectors, null), makeRows(middleSectors, selectedMajorId), makeRows(smallSectors, selectedMiddleId)]
+  const columnRows = [makeRows(rootGroups, null), makeRows(middleGroups, selectedMajorId), makeRows(smallGroups, selectedMiddleId)]
   // 회원이 직접 만든 대분류가 하나도 없는지 — 미분류·신규 상장·거래 정지는 처음부터 주어지는 분류라 세지 않는다.
   // 이 상태에서만 대분류 머리글의 + 버튼이 깜빡여 업종 추가 자리를 알려 준다(설정창의 '업종 추가' 입력칸을 없앤 뒤 그 자리를 이어받았다).
-  const hasOwnTopSector = sectors.some(item => item.parentId === null && !isProtectedSectorName(item.name))
+  const hasOwnTopGroup = groups.some(item => item.parentId === null && !isProtectedGroupName(item.name))
 
   const rootIndexById = new Map<number, number>()
-  rootSectors.forEach((c, i) => rootIndexById.set(c.id, i + 1))
+  rootGroups.forEach((c, i) => rootIndexById.set(c.id, i + 1))
 
   // 번호 칸을 끌 때 놓을 수 있는 업종 — ↪ 이동과 같은 규칙이다: 자기와 그 하위, 지금 부모는 안 되고, 옮긴 뒤 가장 깊은 업종이 소분류를 넘지 않아야 한다.
   // 그래서 소분류를 대분류 줄에 바로 놓아 중분류로 올리거나, 중분류를 다른 중분류에 놓아 소분류로 내릴 수도 있고, 대분류도 다른 대분류 안으로 넣을 수 있다. 맨 위(대분류)로 올릴 때는 대분류 열 머리글에 놓는다.
-  const isMoveDropTarget = (dragged: SectorItem | null, target: SectorItem) => {
+  const isMoveDropTarget = (dragged: GroupItem | null, target: GroupItem) => {
     if (!dragged) return false
     return getMoveCandidates(dragged).some(candidate => candidate.id === target.id)
   }
   // 열 머리글에 놓으면 들어갈 부모 — 대분류 머리글은 최상위(null), 중·소분류 머리글은 지금 열려 있는 대분류·중분류다. 놓을 수 없으면 undefined다.
   // 중·소분류 머리글은 줄에 놓는 것과 같은 규칙(isMoveDropTarget)을 따라서, 같은 위치이거나 깊이 한도를 넘으면 ✕다.
-  const getHeaderDropParent = (dragged: SectorItem | null, depth: number): SectorItem | null | undefined => {
+  const getHeaderDropParent = (dragged: GroupItem | null, depth: number): GroupItem | null | undefined => {
     if (!dragged) return undefined
     if (depth === 0) return dragged.parentId !== null ? null : undefined
     const openId = depth === 1 ? selectedMajorId : selectedMiddleId
-    const parent = openId === null ? undefined : sectors.find(item => item.id === openId)
+    const parent = openId === null ? undefined : groups.find(item => item.id === openId)
     return parent && isMoveDropTarget(dragged, parent) ? parent : undefined
   }
-  const isHeaderDropTarget = (dragged: SectorItem | null, depth: number) => getHeaderDropParent(dragged, depth) !== undefined
+  const isHeaderDropTarget = (dragged: GroupItem | null, depth: number) => getHeaderDropParent(dragged, depth) !== undefined
   // 끄는 중 지금 놓으면 들어갈 줄(또는 열 머리글)을 표시한다. 대상 줄이 그대로여도 마우스가 줄 안에서 움직이면 다시 계산해야 해서 onDragOver와 onDragMove 둘 다 쓴다.
   const updateDragTarget = (event: DragOverEvent | DragMoveEvent) => {
     const draggedData = event.active.data.current as { sectorId: number; parentId: number | null } | undefined
     const targetData = event.over?.data.current as { sectorId: number } | undefined
-    const draggedItem = draggedData && sectors.find(item => item.id === draggedData.sectorId)
-    const targetItem = targetData && sectors.find(item => item.id === targetData.sectorId)
+    const draggedItem = draggedData && groups.find(item => item.id === draggedData.sectorId)
+    const targetItem = targetData && groups.find(item => item.id === targetData.sectorId)
     setMoveOverId(draggedItem && targetItem && isMoveDropTarget(draggedItem, targetItem) ? targetItem.id : null)
     const headerDepth = (event.over?.data.current as { headerDepth?: number } | undefined)?.headerDepth
     setMoveOverHeader(headerDepth !== undefined && isHeaderDropTarget(draggedItem ?? null, headerDepth) ? headerDepth : null)
   }
 
-  const moveByDrag = async (dragged: SectorItem, target: SectorItem | null) => {
+  const moveByDrag = async (dragged: GroupItem, target: GroupItem | null) => {
     if (!await appConfirm(moveMessage(dragged.name, target), { title: '그룹 이동' })) return
     actions?.reparent({ id: dragged.id, parentId: target ? target.id : null }, {
       onSuccess: () => {
         // 보낸 업종(target)을 선택한 상태로 만들어 그 하위 목록이 열리게 하고, 새로 들어온 업종에 표시를 남긴다. 최상위로 올렸다면 그 업종 자신을 선택한다.
-        const chain: SectorItem[] = []
-        for (let current: SectorItem | undefined = target ?? undefined; current; current = current.parentId === null ? undefined : sectors.find(item => item.id === current!.parentId)) chain.unshift(current)
+        const chain: GroupItem[] = []
+        for (let current: GroupItem | undefined = target ?? undefined; current; current = current.parentId === null ? undefined : groups.find(item => item.id === current!.parentId)) chain.unshift(current)
         setSelectedMajorId(target ? (chain[0]?.id ?? null) : dragged.id)
         setSelectedMiddleId(target ? (chain[1]?.id ?? null) : null)
-        setSelectedSectorId(target ? target.id : dragged.id)
+        setSelectedGroupId(target ? target.id : dragged.id)
         markRecentChange(dragged.id, '이동')
         triggerHighlight(dragged.id)
         pushHistory({ type: 'reparent', sectorId: dragged.id, name: dragged.name, fromParentId: dragged.parentId, toParentId: target ? target.id : null })
@@ -599,12 +599,12 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
     })
   }
   useEffect(() => {
-    if (!scrollToRecentChangeRef.current || recentlyChangedSectorId === null) return
-    const row = document.querySelector(`[data-sector-row="${recentlyChangedSectorId}"]`)
+    if (!scrollToRecentChangeRef.current || recentlyChangedGroupId === null) return
+    const row = document.querySelector(`[data-group-row="${recentlyChangedGroupId}"]`)
     if (!row) return
     scrollToRecentChangeRef.current = false
     row.scrollIntoView({ block: 'nearest' })
-  }, [recentlyChangedSectorId, sectors, selectedMajorId, selectedMiddleId])
+  }, [recentlyChangedGroupId, groups, selectedMajorId, selectedMiddleId])
 
   const renderRow = (row: Row) => {
     if (row.type === 'add-top') {
@@ -612,7 +612,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
         <tr key="add-top">
           <td colSpan={columnWidths.length} className="p-0 text-left" style={{ paddingLeft: '14px', height: '30px' }}>
             <div ref={topRowRef} className="group/create flex h-full items-center gap-2 pl-7">
-              <SectorNameInput
+              <GroupNameInput
                 wrapperClassName="inline-flex"
                 autoFocus
                 value={newName}
@@ -632,13 +632,13 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
     }
     if (row.type === 'add-child') {
       const parentId = row.parentId
-      const chainLabel = `[${row.parentPath.join(SECTOR_PATH_SEPARATOR)}]`
+      const chainLabel = `[${row.parentPath.join(GROUP_PATH_SEPARATOR)}]`
       return (
         <tr key={`add-child-${parentId}`}>
           <td colSpan={columnWidths.length} className="p-0 text-left" style={{ paddingLeft: '14px', height: '30px' }}>
             {/* 입력 글자의 시작선을 생성 후 업종명과 맞춘다. input 내부 여백(8px)만큼 입력칸 자체는 왼쪽에서 시작한다. 줄 높이는 기존 업종 줄과 같은 30px다. */}
             <div className="group/create flex h-full items-center gap-2 pl-7">
-              <SectorNameInput
+              <GroupNameInput
                 wrapperClassName="inline-flex"
                 autoFocus
                 value={childNameByParent[parentId] ?? ''}
@@ -658,42 +658,42 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
       )
     }
 
-    const sector = row.item
-    const isRoot = sector.parentId === null
-    const expandable = isRoot || hasChildren(sector.id)
+    const group = row.item
+    const isRoot = group.parentId === null
+    const expandable = isRoot || hasChildren(group.id)
     const itemNumber = isRoot
-      ? `${rootIndexById.get(sector.id) ?? row.siblingIndex}.`
-      : sector.depth >= 2
+      ? `${rootIndexById.get(group.id) ?? row.siblingIndex}.`
+      : group.depth >= 2
         ? `(${row.siblingIndex})`
         : `${row.siblingIndex})`
-    const isRenaming = renamingId === sector.id
+    const isRenaming = renamingId === group.id
     // 줄 어디를 눌러도(이름 글자뿐 아니라 빈 곳, 번호 칸 포함) 선택한다. 순서 이동 손잡이와 이름 바꾸기 입력창은 제외한다.
-    const selectSector = () => {
-      setRecentlyChangedSectorId(null)
-      setSelectedSectorId(sector.id)
-      if (isSearching && sector.depth >= 1) {
+    const selectGroup = () => {
+      setRecentlyChangedGroupId(null)
+      setSelectedGroupId(group.id)
+      if (isSearching && group.depth >= 1) {
         // 검색 중에는 다른 길의 줄도 보이므로, 누른 줄의 상위 업종까지 함께 열어 그 길로 옮겨 간다.
-        const parent = sectors.find(item => item.id === sector.parentId)
-        if (sector.depth === 1) { setSelectedMajorId(sector.parentId); setSelectedMiddleId(current => current === sector.id && selectedMajorId === sector.parentId ? null : sector.id) }
-        else { setSelectedMajorId(parent?.parentId ?? null); setSelectedMiddleId(sector.parentId) }
+        const parent = groups.find(item => item.id === group.parentId)
+        if (group.depth === 1) { setSelectedMajorId(group.parentId); setSelectedMiddleId(current => current === group.id && selectedMajorId === group.parentId ? null : group.id) }
+        else { setSelectedMajorId(parent?.parentId ?? null); setSelectedMiddleId(group.parentId) }
         return
       }
-      if (sector.depth === 0) { setSelectedMajorId(current => current === sector.id ? null : sector.id); setSelectedMiddleId(null) }
-      if (sector.depth === 1) setSelectedMiddleId(current => current === sector.id ? null : sector.id)
+      if (group.depth === 0) { setSelectedMajorId(current => current === group.id ? null : group.id); setSelectedMiddleId(null) }
+      if (group.depth === 1) setSelectedMiddleId(current => current === group.id ? null : group.id)
     }
     // 선택한 경로(대·중·소분류에서 고른 업종)의 줄은 종목 표의 선택된 줄과 같은 청록 배경으로 칠한다.
-    const isOnSelectedPath = selectedSectorId === sector.id || selectedMajorId === sector.id || selectedMiddleId === sector.id
+    const isOnSelectedPath = selectedGroupId === group.id || selectedMajorId === group.id || selectedMiddleId === group.id
     // 끄는 동안 놓을 수 있는 줄은 번호 자리의 아이콘 배지로 구분하므로 줄마다 선을 긋지 않는다. 지금 커서가 올라간 한 줄만 줄 전체 높이(29px)로 청록으로 채운다(세 칸에 걸쳐 한 줄처럼 이어진다).
-    const rowBgClass = `${isMoveDrag && moveOverId === sector.id ? 'bg-[var(--brand)]/50' : ''} ${isOnSelectedPath ? 'bg-[var(--brand)]/20' : recentlyChangedSectorId === sector.id ? 'bg-[var(--brand)]/20' : 'group-hover:bg-[var(--brand)]/10'}`
-    const stat = sectorStats.get(sector.id)
+    const rowBgClass = `${isMoveDrag && moveOverId === group.id ? 'bg-[var(--brand)]/50' : ''} ${isOnSelectedPath ? 'bg-[var(--brand)]/20' : recentlyChangedGroupId === group.id ? 'bg-[var(--brand)]/20' : 'group-hover:bg-[var(--brand)]/10'}`
+    const stat = groupStats.get(group.id)
     return (
-      <DroppableSectorRow
-        key={sector.id}
-        sectorId={sector.id}
-        className={`group ${isRenaming ? '' : 'cursor-pointer'} ${draggedSector?.id === sector.id ? 'opacity-35' : ''} ${highlightedId === sector.id ? 'animate-row-blink' : ''}`}
+      <DroppableGroupRow
+        key={group.id}
+        sectorId={group.id}
+        className={`group ${isRenaming ? '' : 'cursor-pointer'} ${draggedGroup?.id === group.id ? 'opacity-35' : ''} ${highlightedId === group.id ? 'animate-row-blink' : ''}`}
         onClick={event => {
           if (isRenaming || (event.target as HTMLElement).closest('[data-no-row-select]')) return
-          selectSector()
+          selectGroup()
         }}
       >
         <td className={`relative py-0.5 text-left ${rowBgClass}`} style={{ paddingLeft: '8px' }}>
@@ -702,58 +702,58 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
               {isRenaming ? (
                 <>
                   {/* 번호 배지는 그대로 두고(끌 수 없다) 그 뒤에 입력칸을 놓는다. 입력 글자의 시작선을 업종명과 맞추려고 입력 내부 여백(8px)만큼 칸이 왼쪽에서 시작하고, 오른쪽은 시가총액 합 칸과의 세로선을 넘지 않게 8px 띄운다. */}
-                  <DraggableNumberBadge sectorId={sector.id} parentId={sector.parentId} locked>{itemNumber}</DraggableNumberBadge>
-                  <SectorNameInput
+                  <DraggableNumberBadge sectorId={group.id} parentId={group.parentId} locked>{itemNumber}</DraggableNumberBadge>
+                  <GroupNameInput
                     wrapperClassName="-ml-2 mr-2 flex min-w-0 flex-1"
                     autoFocus
                     value={renameValue}
                     onChange={e => setRenameValue(e.target.value)}
                     onKeyDown={e => {
-                      if (e.key === 'Enter') submitRename(sector)
+                      if (e.key === 'Enter') submitRename(group)
                       if (e.key === 'Escape') cancelRename()
                     }}
                     // 입력칸 바깥을 누르면 지금 이름으로 저장하고 닫는다(안 바뀌었거나 비었으면 그냥 닫는다).
-                    onBlur={() => submitRename(sector)}
-                    aria-label={`${sector.name} 이름`}
+                    onBlur={() => submitRename(group)}
+                    aria-label={`${group.name} 이름`}
                     className="h-6 min-w-0 flex-1 rounded-md border-0 bg-[var(--ui-panel)] px-2 text-sm font-medium text-ui-white outline-none focus:ring-1 focus:ring-inset focus:ring-[var(--brand)]"
                   />
                 </>
               ) : (
                 <>
                   <DraggableNumberBadge
-                    sectorId={sector.id}
-                    parentId={sector.parentId}
-                    dropState={isMoveDrag && draggedSector?.id !== sector.id ? (isMoveDropTarget(draggedSector, sector) ? (moveOverId === sector.id ? 'over' : 'target') : 'blocked') : null}
-                    locked={readOnly || isProtectedSector(sector)}
+                    sectorId={group.id}
+                    parentId={group.parentId}
+                    dropState={isMoveDrag && draggedGroup?.id !== group.id ? (isMoveDropTarget(draggedGroup, group) ? (moveOverId === group.id ? 'over' : 'target') : 'blocked') : null}
+                    locked={readOnly || isProtectedGroup(group)}
                   >{itemNumber}</DraggableNumberBadge>
                   <button
                     type="button"
-                    data-hint={isProtectedSector(sector) ? protectedHint(sector.name) : undefined}
-                    aria-expanded={expandable ? (sector.depth === 0 ? selectedMajorId === sector.id : selectedMiddleId === sector.id) : undefined}
-                    className={`truncate border-0 bg-transparent p-0 text-left text-sm ${isProtectedSector(sector) ? PROTECTED_SECTOR_TEXT_CLASS : 'text-ui-white'}`}
+                    data-hint={isProtectedGroup(group) ? protectedHint(group.name) : undefined}
+                    aria-expanded={expandable ? (group.depth === 0 ? selectedMajorId === group.id : selectedMiddleId === group.id) : undefined}
+                    className={`truncate border-0 bg-transparent p-0 text-left text-sm ${isProtectedGroup(group) ? PROTECTED_GROUP_TEXT_CLASS : 'text-ui-white'}`}
                   >
-                    {sector.name}
+                    {group.name}
                   </button>
                   {/* 선택한 항목은 이름 변경·삭제 아이콘을 업종명 우측에 아이콘 하나만큼(16px) 띄워 보여 준다(2026-12-06 사용자 결정 — 붙어 있어 답답했다). 번호 칸을 끄는 중에는 숨긴다.
                       뻔한 동작이라 툴팁(data-hint)은 달지 않는다. */}
-                  {!readOnly && selectedSectorId === sector.id && !isMoveDrag && (
+                  {!readOnly && selectedGroupId === group.id && !isMoveDrag && (
                     <span className="ml-5 flex shrink-0 items-center gap-0.5">
-                      {!isProtectedSector(sector) && (
-                        <button type="button" data-no-row-select aria-label={`${sector.name} 이름 변경`} onClick={() => startRename(sector)} className="flex h-6 w-6 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-ui-text outline-none hover:text-[var(--brand)]">
+                      {!isProtectedGroup(group) && (
+                        <button type="button" data-no-row-select aria-label={`${group.name} 이름 변경`} onClick={() => startRename(group)} className="flex h-6 w-6 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-ui-text outline-none hover:text-[var(--brand)]">
                           <EditIcon className="h-4 w-4" />
                         </button>
                       )}
-                      {(showProtectedDelete || !isProtectedSector(sector)) && (
+                      {(showProtectedDelete || !isProtectedGroup(group)) && (
                       <button
                         type="button"
                         data-no-row-select
-                        aria-label={`${sector.name} 삭제`}
+                        aria-label={`${group.name} 삭제`}
                         onClick={() => {
-                          if (isProtectedSector(sector)) {
-                            void appAlert(`[${sector.name}]\n${getProtectedSectorDeleteMessage(sector.name)}`, { title: '삭제 불가' })
+                          if (isProtectedGroup(group)) {
+                            void appAlert(`[${group.name}]\n${getProtectedGroupDeleteMessage(group.name)}`, { title: '삭제 불가' })
                             return
                           }
-                          actions?.remove(sector.id, sector.name)
+                          actions?.remove(group.id, group.name)
                         }}
                         className={`flex h-6 w-6 shrink-0 items-center justify-center border-0 bg-transparent p-0 ${DANGER_TEXT_CLASS} outline-none hover:brightness-110 focus-visible:outline focus-visible:outline-1 ${DANGER_OUTLINE_CLASS}`}
                       >
@@ -767,7 +767,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
             </div>
           </div>
           {/* 방금 추가·이동한 업종 표시 — 번호 배지 위에 같은 자리·같은 크기로 포갠다. 눌러도 아래 번호 배지를 그대로 끌 수 있게 클릭은 통과시킨다. */}
-          {!isRenaming && recentlyChangedSectorId === sector.id && recentChangeType && (
+          {!isRenaming && recentlyChangedGroupId === group.id && recentChangeType && (
             <span className="pointer-events-none absolute left-2 top-1/2 inline-flex h-6 w-8 -translate-y-1/2 items-center justify-center rounded-sm border border-[var(--ui-muted)] bg-[var(--ui-control)] text-sm font-bold leading-none text-ui-white">
               {recentChangeType}
             </span>
@@ -775,7 +775,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
         </td>
         {!isCompact && <td className={`py-0.5 pr-3 text-right text-sm text-ui-muted ${rowBgClass}`}>{toJoEokDecimal((stat?.marketValue ?? 0) / 100_000_000)}{currencySuffix(currency)}</td>}
         {!isCompact && <td className={`py-0.5 pr-3 text-right text-sm text-ui-muted ${rowBgClass}`}>{toCount(stat?.stockCount ?? 0)}</td>}
-      </DroppableSectorRow>
+      </DroppableGroupRow>
     )
   }
 
@@ -783,27 +783,27 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
     <>
     <DndContext
       sensors={sensors}
-      collisionDetection={sectorCollisionDetection}
+      collisionDetection={groupCollisionDetection}
       onDragOver={updateDragTarget}
       onDragMove={updateDragTarget}
       onDragStart={event => {
-        setRecentlyChangedSectorId(null)
+        setRecentlyChangedGroupId(null)
         setMoveOverId(null)
         setMoveOverHeader(null)
         const dragData = event.active.data.current as { sectorId: number } | undefined
-        setDraggedSector(dragData ? (sectors.find(c => c.id === dragData.sectorId) ?? null) : null)
+        setDraggedGroup(dragData ? (groups.find(c => c.id === dragData.sectorId) ?? null) : null)
         const grabbed = event.activatorEvent.target as HTMLElement | null
         const badgeRect = grabbed?.closest('button')?.getBoundingClientRect()
         const rowRect = grabbed?.closest('tr')?.getBoundingClientRect()
         setDraggedRow(badgeRect && rowRect ? { width: rowRect.width, height: rowRect.height, offsetX: rowRect.left - badgeRect.left, offsetY: rowRect.top - badgeRect.top } : null)
       }}
       onDragEnd={event => {
-        setDraggedSector(null)
+        setDraggedGroup(null)
         setDraggedRow(null)
         const draggedData = event.active.data.current as { sectorId: number; parentId: number | null } | undefined
         const targetData = event.over?.data.current as { sectorId: number } | undefined
-        const draggedItem = draggedData && sectors.find(item => item.id === draggedData.sectorId)
-        const targetItem = targetData && sectors.find(item => item.id === targetData.sectorId)
+        const draggedItem = draggedData && groups.find(item => item.id === draggedData.sectorId)
+        const targetItem = targetData && groups.find(item => item.id === targetData.sectorId)
         setMoveOverId(null)
         const droppedHeaderDepth = (event.over?.data.current as { headerDepth?: number } | undefined)?.headerDepth
         setMoveOverHeader(null)
@@ -816,7 +816,7 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
       onDragCancel={() => {
         setMoveOverId(null)
         setMoveOverHeader(null)
-        setDraggedSector(null)
+        setDraggedGroup(null)
         setDraggedRow(null)
       }}
     >
@@ -831,20 +831,20 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
           />,
           toolbarContainer,
         )}
-        <MainFrame ref={sectorGridRef} className="grid grid-cols-3 overflow-hidden select-none [&_input]:select-text">
-          {SECTOR_LEVELS.map((label, index) => (
+        <MainFrame ref={groupGridRef} className="grid grid-cols-3 overflow-hidden select-none [&_input]:select-text">
+          {GROUP_LEVELS.map((label, index) => (
             <div key={label} className="flex min-h-0 min-w-0 flex-col">
               {(() => {
-                const headerClass = `flex shrink-0 flex-col ${SHEET_HEADER_CLASS} ${SHEET_HEADER_LINE_CLASS} ${index < SECTOR_LEVELS.length - 1 ? 'border-r border-ui-white/20' : ''}`
+                const headerClass = `flex shrink-0 flex-col ${SHEET_HEADER_CLASS} ${SHEET_HEADER_LINE_CLASS} ${index < GROUP_LEVELS.length - 1 ? 'border-r border-ui-white/20' : ''}`
                 const depth = index
                 const excluded = excludedByDepth[depth] ?? new Set<string>()
-                const { key: sortKey, direction: sortDirection } = sortByDepth[depth] ?? DEFAULT_SECTOR_SORT
+                const { key: sortKey, direction: sortDirection } = sortByDepth[depth] ?? DEFAULT_GROUP_COLUMN_SORT
                 // 끄는 동안에만 보이는 배지 — 업종명 앞 번호 배지와 같은 크기·세로선에 놓이고, 이름 자리(가운데)에는 영향을 주지 않는다.
-                const headerDropState = isMoveDrag ? (isHeaderDropTarget(draggedSector, depth) ? (moveOverHeader === depth ? 'over' : 'target') : 'blocked') : null
+                const headerDropState = isMoveDrag ? (isHeaderDropTarget(draggedGroup, depth) ? (moveOverHeader === depth ? 'over' : 'target') : 'blocked') : null
                 // 머리줄 한 줄 — STOCK 표와 같이 정렬한 항목명 앞에 화살표를 둔다(2027-01-01 사용자 결정, 예전엔 분류 이름 줄 + 정렬 줄 두 줄).
                 // 첫 칸은 [+] · 분류 이름(개수) · 필터, 넓을 때 보이는 시가총액 합·종목 수는 같은 줄의 자기 칸 위에 놓는다.
                 // 칸 사이 세로선은 STOCK 머리줄과 같은 흰색 20%다. 본문도 STOCK처럼 칸 사이에 세로선을 긋고, 열 끝 칸은 열 구분선과 겹치지 않게 뺀다(2026-12-06 사용자 지시).
-                const sortHeaders = ([['name', `${label} (${toCount(sectorCounts[index])})`], ['marketValue', `시총 합${SECTOR_CURRENCY_SYMBOL[currency]}`], ['stockCount', '종목 수']] as const).slice(0, columnWidths.length)
+                const sortHeaders = ([['name', `${label} (${toCount(groupCounts[index])})`], ['marketValue', `시총 합${GROUP_CURRENCY_SYMBOL[currency]}`], ['stockCount', '종목 수']] as const).slice(0, columnWidths.length)
                 const headerRow = (
                   <div className={`flex ${moveOverHeader === depth ? 'bg-[color-mix(in_srgb,var(--brand)_50%,var(--ui-background))]' : ''}`} style={{ height: STOCK_HEADER_ROW_PX }}>
                     {sortHeaders.map(([key, text], cell) => (
@@ -863,11 +863,11 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                             return (
                               // 업종이 하나도 없으면 대분류 + 로 시선을 끈다(설정창의 업종 추가 입력칸을 없앤 뒤 그 자리를 이어받는다).
                               <button type="button" aria-label={`${label} 그룹 추가`} disabled={disabled} onClick={() => {
-                                setSelectedSectorId(null)
+                                setSelectedGroupId(null)
                                 if (depth === 0) { setAddingChildFor(null); setIsAddingTop(true); return }
                                 setIsAddingTop(false)
                                 setAddingChildFor(parentId)
-                              }} className={`${ICON_BADGE_CLASS} absolute inset-y-0 left-2 my-auto rounded-sm border border-[var(--ui-muted)] bg-[var(--ui-control)] text-ui-white outline-none hover:text-[var(--brand)] focus-visible:text-[var(--brand)] disabled:opacity-40 ${!disabled && !hasOwnTopSector && !isAddingTop ? 'animate-input-attention' : ''}`}>
+                              }} className={`${ICON_BADGE_CLASS} absolute inset-y-0 left-2 my-auto rounded-sm border border-[var(--ui-muted)] bg-[var(--ui-control)] text-ui-white outline-none hover:text-[var(--brand)] focus-visible:text-[var(--brand)] disabled:opacity-40 ${!disabled && !hasOwnTopGroup && !isAddingTop ? 'animate-input-attention' : ''}`}>
                                 <PlusIcon className="h-4 w-4" />
                               </button>
                             )
@@ -879,14 +879,14 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                             filter={cell === 0 ? (
                             <ColumnFilterButton
                               label={label}
-                              isProtected={depth === 0 ? isProtectedSectorName : undefined}
+                              isProtected={depth === 0 ? isProtectedGroupName : undefined}
                               getOptions={() => depthOptions[depth]}
                               optionOrder={depthOptions[depth]}
                               excluded={excluded}
                               onToggle={value => toggleDepthFilter(depth, value)}
                               onSelectAll={() => setExcludedByDepth(previous => ({ ...previous, [depth]: new Set() }))}
                               onSelectNone={values => setExcludedByDepth(previous => ({ ...previous, [depth]: new Set(values) }))}
-                              orderMode={{ value: sectorFilterMode, onChange: setSectorFilterMode }}
+                              orderMode={{ value: groupFilterMode, onChange: setGroupFilterMode }}
                             />
                             ) : undefined}
                           />
@@ -900,26 +900,26 @@ export default function SectorTable({ sectors, settingsActionsTarget, toolbarCon
                 )
               })()}
               <ScrollArea overlay scrollLabel={`${label} 그룹 목록`} rowPx={STOCK_ROW_PX} className={`min-h-0 flex-1 ${index < 2 ? 'border-r border-ui-border' : ''}`}>
-                <SheetTable tightCells className="sector-table"><colgroup>{columnWidths.map((width, cell) => <col key={cell} style={{ width }} />)}</colgroup><tbody>{columnRows[index].map(renderRow)}</tbody></SheetTable>
+                <SheetTable tightCells className="group-table"><colgroup>{columnWidths.map((width, cell) => <col key={cell} style={{ width }} />)}</colgroup><tbody>{columnRows[index].map(renderRow)}</tbody></SheetTable>
               </ScrollArea>
             </div>
           ))}
           {/* 업종이 하나도 없으면 거래소·MARKETRY 표와 같은 안내 글을 가운데에 보여준다. */}
-          {viewSectors.length === 0 && sectors.length > 0 && <EmptyMessage message={EMPTY_SEARCH_MESSAGE} topClass="top-7" />}
+          {viewGroups.length === 0 && groups.length > 0 && <EmptyMessage message={EMPTY_SEARCH_MESSAGE} topClass="top-7" />}
         </MainFrame>
       </div>
       {/* 커서를 따라다니는 드래그 미리보기 — 끌고 있는 줄을 원래 폭의 한 줄 그대로(손잡이·번호·이름) 청록 배경에 그림자를 줘서 들어 올린 것처럼 보여 준다. */}
       <DragOverlay>
-        {draggedSector && (() => {
-          const position = columnRows[Math.min(draggedSector.depth, 2)].flatMap(row => (row.type === 'sector' && row.item.id === draggedSector.id ? [row.siblingIndex] : []))[0] ?? 0
-          const number = draggedSector.parentId === null ? `${position}.` : draggedSector.depth >= 2 ? `(${position})` : `${position})`
+        {draggedGroup && (() => {
+          const position = columnRows[Math.min(draggedGroup.depth, 2)].flatMap(row => (row.type === 'group' && row.item.id === draggedGroup.id ? [row.siblingIndex] : []))[0] ?? 0
+          const number = draggedGroup.parentId === null ? `${position}.` : draggedGroup.depth >= 2 ? `(${position})` : `${position})`
           return (
             <div
               style={{ width: draggedRow?.width, height: draggedRow?.height, marginLeft: draggedRow?.offsetX, marginTop: draggedRow?.offsetY, paddingLeft: '8px' }}
               className="flex items-center bg-[var(--brand)]/20 py-0.5 text-sm text-ui-white shadow-xl"
             >
               <span aria-hidden="true" className={`${NUMBER_BADGE_CLASS} ${DRAG_CONTROL_CLASS}`}>{number}</span>
-              <span className="truncate">{draggedSector.name}</span>
+              <span className="truncate">{draggedGroup.name}</span>
             </div>
           )
         })()}

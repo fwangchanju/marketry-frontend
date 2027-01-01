@@ -22,17 +22,17 @@ import { useUserPreferences } from '@/hooks/useUserPreferences'
 import { useDefaultPreferences } from '@/hooks/useDefaultPreferences'
 import { useKoreaQuotes } from '@/markets/useKoreaQuotes'
 import { useStockChangeFilter } from '@/markets/stockChangeFilter'
-import { useTopPickSectorKeys } from '@/hooks/useTopPickSectorKeys'
+import { useTopPickGroupKeys } from '@/hooks/useTopPickGroupKeys'
 
 // "설정" 사이드바(SettingsPanel) + 색상 구간 편집 패널이 필요로 하는 상태/로직 전부를
 // 여기 한 곳에 모아둔다 — 세션스토리지 키를 그대로 공유해서 어느 페이지에서 열어도 같은 값을 보고
 // 편집한다(MAP·GRAPH 페이지뿐 아니라 아직 이 옵션이 실제로 영향 안 주는 페이지에서 열어도 동일).
 // 페이지별로 서로 다른 옵션을 보여줘야 할 필요가 생기면 그때 이 훅을 쪼개면 된다.
 //
-// needsTree: 이 페이지가 실제로 트리 데이터(useHeatmap)를 화면에 그리는 데 쓰는지. 지도/섹터처럼
+// needsTree: 이 페이지가 실제로 트리 데이터(useHeatmap)를 화면에 그리는 데 쓰는지. 지도/그룹처럼
 // 트리를 직접 렌더링하는 페이지는 true(기본값)로 항상 조회하고, 어드민/요약처럼 설정 사이드바를 통해서만
 // 간접적으로 필요한 페이지는 false를 넘겨서 사이드바를 열기 전까지 조회 자체를 미룬다 — 그래도 설정을
-// 열면 그 순간부터는 조회하므로(그리고 지도/섹터를 먼저 봤다면 react-query 캐시로 즉시 뜨므로) 설정
+// 열면 그 순간부터는 조회하므로(그리고 지도/그룹을 먼저 봤다면 react-query 캐시로 즉시 뜨므로) 설정
 // 내용 자체는 어느 페이지에서 열든 동일하게 보인다.
 
 
@@ -76,7 +76,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const profileKey = (key: string) => profileSettingKey(settingsProfile, key)
   const quotes = useKoreaQuotes({ market, source, isWaitingForSession, needsTree, allowChangeRateMode, readOnly: options?.readOnlyTelegramSnapshot ?? false, allowReplay: (options?.allowReplay ?? false) && !isTelegramCapture, replayIndexes: options?.replayIndexes ?? false, ignoresRange: isCompare, closeAfterHours: isCompare })
   const { nxtOnly, nxtOnlyWindow, isAfterHoursControlsVisible, isAfterHoursSelectable, changeRateMode, changeRateChoice, setStoredChangeRateChoice, isCloseDaysError, refetchCloseDays, pinnedSnapshotTime, rangeStartTime, liveSnapshotTime, onChangePinnedSnapshotTime, onSelectRange, rangeExcludedStocks, data, rootNodes, isHeatmapLoading, isCloseWaiting, isError, isHeatmapSuccess, refetchHeatmap, isRefetchingHeatmap, replay, regularOpen, isReplayPending, replayIndexOverviews, clockTime } = quotes
-  // 섹터 랭킹/강세 업종 계산에 쓰는 평균 방식은 박스 크기 비율과 별도로 저장한다.
+  // 그룹 랭킹/강세 업종 계산에 쓰는 평균 방식은 박스 크기 비율과 별도로 저장한다.
   const [avgChangeRateUseSimple, setAvgChangeRateUseSimple] = usePageSetting(profileKey('heatmap.avgChangeRateUseSimple'), profileDefaults.avgChangeRateUseSimple)
   // 0은 동일 크기, 100은 시가총액 비례이며 중간값은 시가총액 차이를 거듭제곱으로 압축한다.
   const [storedBoxSizeMarketCapRatio, setBoxSizeMarketCapRatio] = usePageSetting(profileKey('heatmap.boxSizeMarketCapRatio'), profileDefaults.boxSizeMarketCapRatio)
@@ -100,8 +100,8 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // 기본값: 대분류~중분류(index 0~1) — 렌더러가 스크린샷으로 찍는 기본 화면에 등락률이 보이도록.
   const [depthMetricMinIndex, setDepthMetricMinIndex] = usePageSetting(profileKey('heatmap.depthMetricMinIndex'), profileDefaults.depthMetricMinIndex)
   const [depthMetricMaxIndex, setDepthMetricMaxIndex] = usePageSetting(profileKey('heatmap.depthMetricMaxIndex'), profileDefaults.depthMetricMaxIndex)
-  // avgChangeRateUseSimple은 섹터 랭킹에 사용한다. 강세 업종은 업종 탭 표시 지표를 따른다.
-  // 종목 박스가 전체 히트맵 넓이에서 이 비중(%) 미만이면 종목명/등락률을 표시하지 않는다(섹터 헤더와는 무관).
+  // avgChangeRateUseSimple은 그룹 랭킹에 사용한다. 강세 업종은 업종 탭 표시 지표를 따른다.
+  // 종목 박스가 전체 히트맵 넓이에서 이 비중(%) 미만이면 종목명/등락률을 표시하지 않는다(그룹 헤더와는 무관).
   // 공통 설정 탭의 3-3 텍스트 표시 기준은 저장하지 않는다(새로고침하면 기본값).
   // 텍스트 표시 기준(박스 안 글자를 보여 주는 최소 넓이 비중)은 설정창에서 바꾸지 않고 기본값으로 고정한다.
   const boxLabelMinAreaPercent = profileDefaults.boxLabelMinAreaPercent
@@ -109,7 +109,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // 1자리, 2=소수 2자리). 기본값 1(소수 1자리).
   const [decimalPlacesIndex, setDecimalPlacesIndex] = usePageSetting(profileKey('heatmap.decimalPlacesIndex'), profileDefaults.decimalPlacesIndex)
   const decimalPlaces = decimalPlacesIndex
-  // 시가총액 구간 범위는 같은 분류의 지도와 섹터 랭킹이 공유한다.
+  // 시가총액 구간 범위는 같은 분류의 지도와 그룹 랭킹이 공유한다.
   const {
     tiers: valueTiers,
     slot: tierRangeSlot,
@@ -125,9 +125,9 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // null = 제한 없음(전체 뎁스 표시). 슬라이더의 실제 상한(availableMaxDepth)은 트리 계산 후에 나온다.
   // 기본값 2(렌더러 스크린샷 기준 화면에 맞춤).
   const [selectedMaxDepth, setMaxDepth] = usePageSetting<number | null>(profileKey('heatmap.selectedMaxDepth'), profileDefaults.maxDepth)
-  const [sectorLevelEnabled, setSectorLevelEnabled] = usePageSetting(profileKey('heatmap.sectorLevelEnabled'), profileDefaults.sectorLevelEnabled)
+  const [sectorLevelEnabled, setGroupLevelEnabled] = usePageSetting(profileKey('heatmap.sectorLevelEnabled'), profileDefaults.sectorLevelEnabled)
   const maxDepth = sectorLevelEnabled ? selectedMaxDepth : 0
-  // 선호 업종 — 선택한 절대 depth에서 등락률 상위 N개 섹터를 지도 전체에 강조한다.
+  // 선호 업종 — 선택한 절대 depth에서 등락률 상위 N개 그룹을 지도 전체에 강조한다.
   const [topPickDepth, setTopPickDepth] = usePageSetting(profileKey('heatmap.topPickDepth'), profileDefaults.topPickDepth)
   const [topPickCount, setTopPickCount] = usePageSetting(profileKey('heatmap.topPickCount'), profileDefaults.topPickCount)
   const [topPickEnabled, setTopPickEnabled] = usePageSetting(profileKey('heatmap.topPickEnabled'), profileDefaults.topPickEnabled && topPickCount !== 0)
@@ -163,7 +163,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   const marketValueDepthRange = depthMetric === 'marketValue' ? activeDepthRange : null
 
   // 선호 업종 라디오의 활성 상한은 업종 단계 설정을 따른다. 대/중/소분류 설정은 데이터가 얕아도
-  // 미리 선택할 수 있게 두고, 현재 데이터에 해당 섹터가 없으면 강조 대상만 빈 Set으로 둔다.
+  // 미리 선택할 수 있게 두고, 현재 데이터에 해당 그룹이 없으면 강조 대상만 빈 Set으로 둔다.
   // 거래소(KRX·NXT) 분류는 대분류만 있어서, MARKETRY에서 중·소분류로 골라 둔 값은 저장은 그대로 두고
   // 여기서만 대분류로 따라간다(2-1 업종 분류 깊이와 같은 한계). MARKETRY로 돌아오면 원래 값이 살아난다.
   const taxonomyMaxDepth = usesGroupTree ? null : 1
@@ -172,7 +172,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     taxonomyMaxDepth ?? Number.POSITIVE_INFINITY,
   )
   const effectiveTopPickDepth = taxonomyMaxDepth === null ? topPickDepth : Math.min(topPickDepth, taxonomyMaxDepth - 1)
-  const topPickSectorKeys = useTopPickSectorKeys({ nodes: filteredRootNodes, enabled: topPickEnabled, depth: effectiveTopPickDepth, maxDepth: topPickMaxSelectableDepth, count: selectedTopPickCount, metric: depthMetric })
+  const topPickGroupKeys = useTopPickGroupKeys({ nodes: filteredRootNodes, enabled: topPickEnabled, depth: effectiveTopPickDepth, maxDepth: topPickMaxSelectableDepth, count: selectedTopPickCount, metric: depthMetric })
 
   // Mode 선택(MARKETRY / 거래소 / 내 기준). 거래소는 KRX·NXT를 합친 한 칸이고, 시간대에 따라
   // NXT 거래 종목만 남길지 자동으로 정한다(taxonomy 값은 그 결과로 'KRX' 또는 'NXT'가 된다).
@@ -195,7 +195,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     onSelectTaxonomy: handleSelectTaxonomy,
     maxDepth: selectedMaxDepth,
     sectorLevelEnabled,
-    onToggleSectorLevel: () => setSectorLevelEnabled(prev => !prev),
+    onToggleGroupLevel: () => setGroupLevelEnabled(prev => !prev),
     availableMaxDepth,
     onChangeMaxDepth: handleChangeMaxDepth,
     activeDepthMetric: depthMetric,
@@ -309,7 +309,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
     // 화면에 넘기는 색상 묶음. 일본·미국과 같은 함수로 만든다.
     colors: buildMarketColors(colorSettings, settingsProfile === 'mine'),
     onChangeBoxSizeMarketCapRatio: (value: number) => setBoxSizeMarketCapRatio(Math.max(0, Math.min(100, Math.round(value)))),
-    topPickSectorKeys,
+    topPickGroupKeys,
     // 토글(prev => !prev)과 달리 원하는 값을 그대로 넘겨 세팅한다.
     onChangeAvgChangeRateUseSimple: setAvgChangeRateUseSimple,
     excludedMarketValueTiers,

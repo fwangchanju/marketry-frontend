@@ -5,12 +5,12 @@ import { useKoreaIndexBars } from '@/markets/useKoreaIndexBars'
 import { marketMenu } from '@/utils/marketMenu'
 import { useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useSectorHeatmapPair } from '@/hooks/useSectorHeatmapPair'
+import { useGroupHeatmapPair } from '@/hooks/useGroupHeatmapPair'
 import { useKoreaSettings } from '@/markets/useKoreaSettings'
 import { useTransientSetting } from '@/hooks/useTransientSetting'
 import { usePageSetting } from '@/hooks/usePageSetting'
 import { profileSettingKey } from '@/utils/settingsSchema'
-import { collectItems } from '@/utils/sectorAverage'
+import { collectItems } from '@/utils/groupAverage'
 import { filterTreeByExclusions } from '@/hooks/useFilteredHeatmap'
 import { formatStockCountLabel } from '@/utils/stockCountLabel'
 import { marketRoute } from '@/utils/marketRoute'
@@ -23,7 +23,7 @@ const INDEX_NAMES: Record<Market, string> = { KOSPI: '코스피', KOSDAQ: '코�
 // 한국 PC GRAPH의 데이터와 한국에만 있는 기능을 공통 화면에 넘긴다.
 export default function KoreaGraph() {
   const navigate = useNavigate()
-  const [beforeMinutes, setBeforeMinutes] = useTransientSetting('sectorChangeRate.beforeMinutes', 15)
+  const [beforeMinutes, setBeforeMinutes] = useTransientSetting('groupChangeRate.beforeMinutes', 15)
   const [searchParams] = useSearchParams()
   // 하루 재생은 텔레그램 캡처 주소에서만 끈다(MOBILE은 KoreaMobile이 따로 그린다). K-STOCK은 재생 시각마다 코스피·코스닥 지수도 함께 받는다.
   const settings = useKoreaSettings({ allowChangeRateMode: true, allowReplay: searchParams.get('capture') !== 'mobile', replayIndexes: true })
@@ -39,7 +39,7 @@ export default function KoreaGraph() {
   const showDelta = !isRangeView && !isReplaying && graphMode === 'delta'
   // before는 now.snapshotTime에서 계산한 시각을 쌍으로 묶어 조회한다(marketry-backend 지시서 결정 4) — 재조회로 now가 새 tick으로
   // 바뀌는 순간에도 새 now와 옛 before를 섞어 그리지 않는다.
-  const pairQuery = useSectorHeatmapPair(market, source, nxtOnly, beforeMinutes, data, changeRateMode, !isRangeView && !isReplaying)
+  const pairQuery = useGroupHeatmapPair(market, source, nxtOnly, beforeMinutes, data, changeRateMode, !isRangeView && !isReplaying)
   // 쌍 쿼리가 에러(재시도 1회 뒤)면 지금 등락률은 now 쿼리의 data로 그리고, "N분 전 대비"는 실패 안내를 보인다.
   const displayNow = isRangeView || isReplaying ? data : (pairQuery.data?.now ?? (pairQuery.isError ? data : undefined))
   const displayBefore = isRangeView || isReplaying ? null : (pairQuery.data?.before ?? null)

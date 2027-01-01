@@ -1,4 +1,4 @@
-import type { HeatmapSectorNode, MarketValueTierItem } from '@/types/api'
+import type { HeatmapGroupNode, MarketValueTierItem } from '@/types/api'
 
 // 일본·대만·미국의 종목 범위는 금액이 아니라 시가총액이 큰 순서의 종목 수로 나눈다(2026-12-25 사용자 결정).
 // 돈 단위가 달라도 "상위 200개"는 어느 나라에서나 같은 뜻이고, 주가가 올라도 칸을 다시 맞추지 않아도 된다. 한국은 전 종목이라 금액 그대로다.
@@ -26,7 +26,7 @@ export function snapshotCountRangeLabel(settingPrefix: string, count: number, sk
   return `상위 ${count}개`
 }
 
-function collectMarketValues(nodes: readonly HeatmapSectorNode[], values: number[]) {
+function collectMarketValues(nodes: readonly HeatmapGroupNode[], values: number[]) {
   for (const node of nodes) {
     for (const item of node.items) values.push(item.totalMarketValue)
     collectMarketValues(node.children, values)
@@ -34,7 +34,7 @@ function collectMarketValues(nodes: readonly HeatmapSectorNode[], values: number
 }
 
 // 칸마다의 하한 금액(전일 종가 시가총액). N위까지 넣는 칸은 N위 종목의 시가총액이고, 종목이 그보다 적으면 0(전체)이다.
-export function snapshotMarketValueSteps(tree: readonly HeatmapSectorNode[]): MarketValueTierItem[] {
+export function snapshotMarketValueSteps(tree: readonly HeatmapGroupNode[]): MarketValueTierItem[] {
   const values: number[] = []
   collectMarketValues(tree, values)
   values.sort((a, b) => b - a)

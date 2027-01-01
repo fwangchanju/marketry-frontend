@@ -12,10 +12,10 @@ import { useSnapshotMarketSummary } from '@/markets/useSnapshotMarketSummary'
 import { resolveHeatmapColor } from '@/utils/heatmapColorScale'
 import { marketMenu } from '@/utils/marketMenu'
 import { toDisplayGroup } from '@/utils/mobileMapHeatmap'
-import { NO_SECTOR_TAGS, sectorTagsById, type SectorTags } from '@/utils/sectorTags'
+import { NO_GROUP_TAGS, groupTagsById, type GroupTags } from '@/utils/groupTags'
 import { usePageSetting } from '@/hooks/usePageSetting'
 import { snapshotSettingKey } from '@/utils/snapshotSettingKey'
-import { isInDepthRange } from '@/utils/sectorDepth'
+import { isInDepthRange } from '@/utils/groupDepth'
 import { snapshotRoute, type SnapshotMarket } from '@/utils/markets'
 
 const FILTERS = { stockChange: null }
@@ -33,8 +33,8 @@ export default function SnapshotMobile({ market }: { market: SnapshotMarket }) {
   const { maxDepth, heatmap } = useSnapshotMapDisplay({ market, preferences, filteredRootNodes, availableMaxDepth })
   // 종목 지도(/map)가 최상위에서 쓰는 것과 같은 단계 제한을 쓴다(한국과 같다).
   const groups = useMemo(() => (maxDepth !== null && maxDepth > 0 ? limitDepth(filteredRootNodes, maxDepth) : filteredRootNodes).map(toDisplayGroup), [filteredRootNodes, maxDepth])
-  const [sectorTags] = usePageSetting<SectorTags>(snapshotSettingKey(`${SNAPSHOT_MARKETS[market].settingPrefix}sectorTags`, taxonomy), NO_SECTOR_TAGS)
-  const tagById = useMemo(() => sectorTagsById(tree, sectorTags), [tree, sectorTags])
+  const [groupTags] = usePageSetting<GroupTags>(snapshotSettingKey(`${SNAPSHOT_MARKETS[market].settingPrefix}sectorTags`, taxonomy), NO_GROUP_TAGS)
+  const tagById = useMemo(() => groupTagsById(tree, groupTags), [tree, groupTags])
   return (
     <MobileScreen
       data={{
@@ -47,7 +47,7 @@ export default function SnapshotMobile({ market }: { market: SnapshotMarket }) {
         isDailyBasis: true,
         colors: { colorScale, strongIndustryColor },
         mapPreview: {
-          ...heatmap, groups, colorScale, strongIndustryColor, currencyUnit, sectorTags: tagById, showSectorLinkIcon: false,
+          ...heatmap, groups, colorScale, strongIndustryColor, currencyUnit, groupTags: tagById, showGroupLinkIcon: false,
           // 도착 화면(MapScreen)의 MOBILE과 같은 행 지표를 써야 전환 뒤 첫 행이 바뀌지 않는다.
           captureRowMetric: isInDepthRange(heatmap.simpleAvgDepthRange, 0) && !isInDepthRange(heatmap.weightedAvgDepthRange, 0) ? 'simpleAvgChangeRate' : 'weightedAvgChangeRate',
         },

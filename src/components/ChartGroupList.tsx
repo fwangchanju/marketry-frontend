@@ -3,7 +3,7 @@ import EmptyMessage from '@/components/EmptyMessage'
 import { LoadNote } from '@/components/LoadState'
 import ScrollArea from '@/components/ScrollArea'
 import { InlineSortHeader } from '@/components/StockSortHeader'
-import type { HeatmapSectorNode } from '@/types/api'
+import type { HeatmapGroupNode } from '@/types/api'
 import { findStockInTree, type ChartStock } from '@/utils/chartTreeLookup'
 import { groupStocks, nextGroupSort, sortGroupStocks, type GroupSort, type GroupSortKey } from '@/utils/chartGroupStocks'
 import { toJoEokDecimal, toPctSigned } from '@/utils/format'
@@ -21,7 +21,7 @@ const rateClass = (rate: number) => (rate === 0 ? 'text-ui-white' : rate > 0 ? '
 // CHART 설정창(PC)의 그룹 종목 목록 — 보고 있는 종목이 속한 MARKETRY 분류의 종목을 늘어놓고, 누르면 그 종목 차트로 바꾼다(2027-01-01 사용자 결정).
 // 그룹 이름은 경로 줄과 겹쳐서 적지 않는다. 고른 단계는 경로 줄의 이름에 같은 청록 칸을 켜서 알린다.
 export default function ChartGroupList({ nodes, isError, code, level, onLevelChange, onSelect }: {
-  nodes: readonly HeatmapSectorNode[] | undefined
+  nodes: readonly HeatmapGroupNode[] | undefined
   isError: boolean
   code: string
   // 고른 단계(0 = 대분류). 종목의 분류가 그만큼 깊지 않으면 가장 깊은 단계를 보인다.
@@ -30,7 +30,7 @@ export default function ChartGroupList({ nodes, isError, code, level, onLevelCha
   onSelect: (stock: ChartStock) => void
 }) {
   const [sort, setSort] = useState<GroupSort>({ key: 'marketValue', direction: 'desc' })
-  const path = useMemo(() => (nodes ? findStockInTree(nodes, code)?.sectorPath : undefined), [nodes, code])
+  const path = useMemo(() => (nodes ? findStockInTree(nodes, code)?.groupPath : undefined), [nodes, code])
   const groups = useMemo(() => (nodes && path ? path.map((_, depth) => groupStocks(nodes, path.slice(0, depth + 1))) : []), [nodes, path])
   const depth = Math.min(level, groups.length - 1)
   const group = groups[depth]

@@ -30,6 +30,7 @@ export function chartRoute(market: RouteMarket, stockCode: string): string {
 // 주소만으로 들어오면(새 창·공유) 이 값이 없으므로 종목 코드를 이름 자리에, 시장 지도를 돌아갈 곳으로 쓴다.
 export interface ChartRouteState {
   stockName?: string
+  // 그룹 경로. 브라우저 기록에 남는 값이라 옛 이름 그대로 둔다.
   sectorPath?: string[]
   marketLabel?: string
   mapPath?: string
@@ -45,9 +46,9 @@ export function defaultMapPath(market: RouteMarket): string {
 export function useOpenStockChart() {
   const navigate = useNavigate()
   const location = useLocation()
-  return useCallback((market: RouteMarket, stock: { code: string; name: string }, options?: { sectorPath?: string[]; marketLabel?: string; isMarketryPath?: boolean }) => {
+  return useCallback((market: RouteMarket, stock: { code: string; name: string }, options?: { groupPath?: string[]; marketLabel?: string; isMarketryPath?: boolean }) => {
     const mapPath = location.pathname.startsWith('/map/') ? location.pathname : defaultMapPath(market)
-    const state: ChartRouteState = { stockName: stock.name, sectorPath: options?.sectorPath ?? [], marketLabel: options?.marketLabel, mapPath, isMarketryPath: options?.isMarketryPath }
+    const state: ChartRouteState = { stockName: stock.name, sectorPath: options?.groupPath ?? [], marketLabel: options?.marketLabel, mapPath, isMarketryPath: options?.isMarketryPath }
     navigate(chartRoute(market, stock.code), { state })
   }, [navigate, location.pathname])
 }

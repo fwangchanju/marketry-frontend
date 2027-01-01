@@ -16,12 +16,12 @@ import { useTransientSetting } from '@/hooks/useTransientSetting'
 import { useHeatmap, usePriceAdjustments, useSnapshotDays, usePreviousTradingDay } from '@/hooks/useHeatmap'
 import { useDateSelection } from '@/hooks/useDateSelection'
 import { useRangeStartSnapshotTime, useSnapshotTimeOnOrBefore } from '@/hooks/useDayLookup'
-import type { Market, MarketQuery, HeatmapResponse, HeatmapSectorNode } from '@/types/api'
+import type { Market, MarketQuery, HeatmapResponse, HeatmapGroupNode } from '@/types/api'
 import { buildRangeChangeRateTree, type RangeBaseKind } from '@/utils/rangeChangeRate'
 
 const NO_RANGE_ADJUSTMENTS: Readonly<Record<string, number>> = {}
 
-function withPriceLabels(nodes: HeatmapSectorNode[], labels: { base: string; end: string }): HeatmapSectorNode[] {
+function withPriceLabels(nodes: HeatmapGroupNode[], labels: { base: string; end: string }): HeatmapGroupNode[] {
   return nodes.map(node => ({
     ...node,
     items: node.items.map(item => ({ ...item, rangeLabels: labels })),

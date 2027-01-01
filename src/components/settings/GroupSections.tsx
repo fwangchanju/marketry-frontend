@@ -31,12 +31,12 @@ const GRAPH_TAB_METRIC_OPTIONS: { key: DepthMetric; label: string }[] = [
 // 등락률 소수점 슬라이더 라벨 — 인덱스 그대로 소수점 자릿수(toPctSigned의 decimalPlaces 인자, 0=정수).
 const DECIMAL_PLACES_LABELS = ['0%', '0.0%', '0.00%']
 
-export interface SectorLevelSettings {
+export interface GroupLevelSettings {
   // null이면 제한 없음(=availableMaxDepth 전체 다 보여줌). 슬라이더가 다룰 수 있는 실제 상한은
   // 지금 트리(시가총액 범위까지 반영된)의 최대 뎁스라 따로 내려받는다.
   maxDepth: number | null
   sectorLevelEnabled: boolean
-  onToggleSectorLevel: () => void
+  onToggleGroupLevel: () => void
   availableMaxDepth: number
   // 거래소(KRX·NXT) 분류는 대분류만 있어서 중·소분류는 고를 수 없다. MARKETRY만 하위 분류를 가진다.
   taxonomy?: TaxonomyKey
@@ -54,7 +54,7 @@ export interface SectorLevelSettings {
 }
 
 // 깊이와 지표 표시 단계가 같이 쓰는 단계 이름과 고를 수 있는 단계 수.
-function depthOptions({ availableMaxDepth, taxonomy }: Pick<SectorLevelSettings, 'availableMaxDepth' | 'taxonomy'>) {
+function depthOptions({ availableMaxDepth, taxonomy }: Pick<GroupLevelSettings, 'availableMaxDepth' | 'taxonomy'>) {
   // 설정에서 선택할 수 있는 최소 단계는 대/중/소분류까지 보장한다. 실제 데이터가 얕으면 해당 단계의
   // 화면 결과만 비어 있을 뿐, 사용자가 미리 설정해 둔 값을 UI가 임의로 막거나 지우지는 않는다.
   const depthLabelCount = Math.max(availableMaxDepth, DEPTH_LABELS.length)
@@ -67,7 +67,7 @@ function depthOptions({ availableMaxDepth, taxonomy }: Pick<SectorLevelSettings,
   }
 }
 
-export function SettingsDepthLevelSection({ maxDepth, sectorLevelEnabled, onToggleSectorLevel, availableMaxDepth, taxonomy, onChangeMaxDepth }: SectorLevelSettings) {
+export function SettingsDepthLevelSection({ maxDepth, sectorLevelEnabled, onToggleGroupLevel, availableMaxDepth, taxonomy, onChangeMaxDepth }: GroupLevelSettings) {
   const { depthLabelCount, selectableDepth, depthMetricLabels } = depthOptions({ availableMaxDepth, taxonomy })
   const depthValue = Math.min(maxDepth ?? depthLabelCount, selectableDepth)
   return (
@@ -82,7 +82,7 @@ export function SettingsDepthLevelSection({ maxDepth, sectorLevelEnabled, onTogg
         </span>
         <ToggleSwitch
           checked={sectorLevelEnabled}
-          onChange={onToggleSectorLevel}
+          onChange={onToggleGroupLevel}
           label="그룹 분류 깊이 사용"
           hideLabel
         />
@@ -102,8 +102,8 @@ export function SettingsDepthLevelSection({ maxDepth, sectorLevelEnabled, onTogg
   )
 }
 
-// 링크 편집 창(SectorLinkEditor)을 여는 버튼(2027-01-01 사용자 결정, 전에는 툴바 아이콘).
-export function SettingsSectorLinkSection({ isOpen, onToggle, buttonRef }: { isOpen: boolean; onToggle: () => void; buttonRef: RefObject<HTMLButtonElement | null> }) {
+// 링크 편집 창(GroupLinkEditor)을 여는 버튼(2027-01-01 사용자 결정, 전에는 툴바 아이콘).
+export function SettingsGroupLinkSection({ isOpen, onToggle, buttonRef }: { isOpen: boolean; onToggle: () => void; buttonRef: RefObject<HTMLButtonElement | null> }) {
   return (
     <div className="settings-section-plain-items">
       <SettingItem title="링크" description="컬러가 비슷한 그룹을 가까이 모으기">
@@ -116,7 +116,7 @@ export function SettingsSectorLinkSection({ isOpen, onToggle, buttonRef }: { isO
 }
 
 // 관리자 탭의 그룹 지표 — 시가총액 합계 등을 잠깐 볼 때 쓴다. 저장하지 않고, 일반 화면은 늘 시총 가중 등락률이다(2027-01-01 사용자 결정).
-export function SettingsDepthMetricSection({ sectorLevelEnabled, activeDepthMetric, onChangeActiveDepthMetric }: SectorLevelSettings) {
+export function SettingsDepthMetricSection({ sectorLevelEnabled, activeDepthMetric, onChangeActiveDepthMetric }: GroupLevelSettings) {
   const isDisabled = !sectorLevelEnabled
   const [hint, setHint] = useState<CursorHint | null>(null)
   return (
@@ -177,7 +177,7 @@ export function SettingsDepthMetricSection({ sectorLevelEnabled, activeDepthMetr
   )
 }
 
-export function SettingsDepthRangeSection({ maxDepth, sectorLevelEnabled, availableMaxDepth, taxonomy, activeDepthMetric, depthMetricMinIndex, depthMetricMaxIndex, onChangeDepthMetricRange }: SectorLevelSettings) {
+export function SettingsDepthRangeSection({ maxDepth, sectorLevelEnabled, availableMaxDepth, taxonomy, activeDepthMetric, depthMetricMinIndex, depthMetricMaxIndex, onChangeDepthMetricRange }: GroupLevelSettings) {
   const { depthLabelCount, selectableDepth, depthMetricLabels } = depthOptions({ availableMaxDepth, taxonomy })
   const depthMetricMaxSelectableIndex = Math.max(0, Math.min(selectableDepth, maxDepth ?? selectableDepth) - 1)
   // 레벨 값은 1=대분류, 2=중분류, 3=소분류. 슬라이더 인덱스와 1만큼 차이 난다.
@@ -234,7 +234,7 @@ export function SettingsDepthRangeSection({ maxDepth, sectorLevelEnabled, availa
 }
 
 // 종목 탭의 마지막 항목.
-export function SettingsDecimalPlacesSection({ decimalPlacesIndex, onChangeDecimalPlacesIndex }: SectorLevelSettings) {
+export function SettingsDecimalPlacesSection({ decimalPlacesIndex, onChangeDecimalPlacesIndex }: GroupLevelSettings) {
   return (
     <div className="settings-fourth-decimal-places settings-auto-item relative text-sm text-ui-white mt-6">
       <span className="flex max-w-full items-center text-left text-[15px] text-ui-white">

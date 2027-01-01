@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { collectAtDepth } from './sectorDepth.ts'
+import { collectAtDepth } from './groupDepth.ts'
 
 const stock = { stockCode: 'A', marketValueTier: 'LARGE', totalMarketValue: 100 }
 

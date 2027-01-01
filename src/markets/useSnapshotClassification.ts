@@ -1,11 +1,11 @@
 import { useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import client from '@/api/client'
-import { useMineSectors, useStockAssignments } from '@/hooks/useMineClassification'
+import { useMineGroups, useStockAssignments } from '@/hooks/useMineClassification'
 import { mineKeys } from '@/hooks/queryKeys'
 import type { SnapshotTaxonomy } from '@/markets/useSnapshotTaxonomy'
-import type { SectorItem } from '@/types/api'
-import type { Classification, SectorInfo } from '@/types/sector'
+import type { GroupItem } from '@/types/api'
+import type { Classification, GroupInfo } from '@/types/group'
 import { snapshotMarketInfo, type SnapshotMarket } from '@/utils/markets'
 import { INFREQUENT_DATA_CACHE } from '@/hooks/cacheConfig'
 import { sectorTaxonomyOf } from '@/utils/yahooSector'
@@ -17,8 +17,8 @@ const BUNDLED_SECTORS: Partial<Record<SnapshotMarket, () => Promise<{ default: r
 }
 
 // 내 기준 업종과 종목 배정을 MARKETRY와 같은 모양(업종 목록 + 종목별 분류 이름)으로 바꾼다.
-function toClassifications(sectors: readonly SectorItem[], assignments: Readonly<Record<string, number>>): Record<string, Classification> {
-  const byId = new Map(sectors.map(sector => [sector.id, sector]))
+function toClassifications(groups: readonly GroupItem[], assignments: Readonly<Record<string, number>>): Record<string, Classification> {
+  const byId = new Map(groups.map(group => [group.id, group]))
   const pathOf = (id: number) => {
     const names: string[] = []
     for (let current = byId.get(id); current; current = current.parentId === null ? undefined : byId.get(current.parentId)) names.unshift(current.name)
@@ -39,26 +39,26 @@ export function useSnapshotClassification(market: SnapshotMarket, taxonomy: Snap
   // 거래소 업종은 대만은 서버에서 받고, 일본·미국은 종목 파일의 섹터로 만든다.
   const source = taxonomy === 'KRX' ? 'EXCHANGE' : undefined
   const bundledSectors = taxonomy === 'KRX' ? BUNDLED_SECTORS[market] : undefined
-  const mineQuery = useMineSectors({ market, enabled: isMine })
+  const mineQuery = useMineGroups({ market, enabled: isMine })
   const assignments = useStockAssignments(market, { enabled: isMine })
-  const publicSectors = useQuery({ queryKey: [routeSegment, 'categories', source], enabled: !isMine, queryFn: async (): Promise<SectorInfo[]> => (bundledSectors ? sectorTaxonomyOf((await bundledSectors()).default).sectors : (await client.get<SectorInfo[]>(`/${routeSegment}/categories`, { params: { source } })).data), ...INFREQUENT_DATA_CACHE })
+  const publicGroups = useQuery({ queryKey: [routeSegment, 'categories', source], enabled: !isMine, queryFn: async (): Promise<GroupInfo[]> => (bundledSectors ? sectorTaxonomyOf((await bundledSectors()).default).groups : (await client.get<GroupInfo[]>(`/${routeSegment}/categories`, { params: { source } })).data), ...INFREQUENT_DATA_CACHE })
   const publicClassifications = useQuery({ queryKey: [routeSegment, 'classifications', source], enabled: !isMine, queryFn: async (): Promise<Record<string, Classification>> => (bundledSectors ? sectorTaxonomyOf((await bundledSectors()).default).classifications : (await client.get<Record<string, Classification>>(`/${routeSegment}/classifications`, { params: { source } })).data), ...INFREQUENT_DATA_CACHE })
-  const mineSectors = useMemo(() => mineQuery.data?.map((sector): SectorInfo => ({ id: sector.id, parentId: sector.parentId, name: sector.name, excluded: sector.excluded ?? false })), [mineQuery.data])
+  const mineGroups = useMemo(() => mineQuery.data?.map((group): GroupInfo => ({ id: group.id, parentId: group.parentId, name: group.name, excluded: group.excluded ?? false })), [mineQuery.data])
   const mineClassifications = useMemo(() => (mineQuery.data && assignments.data ? toClassifications(mineQuery.data, assignments.data) : undefined), [mineQuery.data, assignments.data])
-  const sectors = isMine
-    ? { data: mineSectors, isLoading: mineQuery.isLoading, isError: mineQuery.isError, isFetching: mineQuery.isFetching, refetch: mineQuery.refetch }
-    : { data: publicSectors.data, isLoading: publicSectors.isLoading, isError: publicSectors.isError, isFetching: publicSectors.isFetching, refetch: publicSectors.refetch }
+  const groups = isMine
+    ? { data: mineGroups, isLoading: mineQuery.isLoading, isError: mineQuery.isError, isFetching: mineQuery.isFetching, refetch: mineQuery.refetch }
+    : { data: publicGroups.data, isLoading: publicGroups.isLoading, isError: publicGroups.isError, isFetching: publicGroups.isFetching, refetch: publicGroups.refetch }
   const classifications = isMine
     ? { data: mineClassifications, isLoading: mineQuery.isLoading || assignments.isLoading, isError: mineQuery.isError || assignments.isError, isFetching: mineQuery.isFetching || assignments.isFetching, refetch: () => Promise.all([mineQuery.refetch(), assignments.refetch()]) }
     : { data: publicClassifications.data, isLoading: publicClassifications.isLoading, isError: publicClassifications.isError, isFetching: publicClassifications.isFetching, refetch: publicClassifications.refetch }
   // 업종마다 담긴 종목 — 내 기준 표의 행이 업종 번호를 바로 쓴다.
-  const sectorIdByCode = isMine ? assignments.data : undefined
+  const groupIdByCode = isMine ? assignments.data : undefined
   // 지금 모드의 데이터를 다시 받는다. 설정창 맨 아래 시각도 다시 받는다.
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['edited-time', market] })
     return isMine
-      ? Promise.all([queryClient.invalidateQueries({ queryKey: mineKeys.sectors(market) }), queryClient.invalidateQueries({ queryKey: mineKeys.stockAssignments(market) })])
+      ? Promise.all([queryClient.invalidateQueries({ queryKey: mineKeys.groups(market) }), queryClient.invalidateQueries({ queryKey: mineKeys.stockAssignments(market) })])
       : queryClient.invalidateQueries({ queryKey: [routeSegment] })
   }
-  return { sectors, classifications, sectorIdByCode, invalidate }
+  return { groups, classifications, groupIdByCode, invalidate }
 }

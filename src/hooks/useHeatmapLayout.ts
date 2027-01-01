@@ -2,8 +2,8 @@ import { useMemo } from 'react'
 import { changeDirectionOf } from '@/utils/changeDirection'
 import { hierarchy, treemap, treemapBinary, treemapSquarify, type HierarchyRectangularNode } from 'd3-hierarchy'
 import type { HeatmapItem } from '@/types/api'
-import { groupByTag } from '@/utils/sectorTags'
-import { currentMarketValueOf } from '@/utils/sectorAverage'
+import { groupByTag } from '@/utils/groupTags'
+import { currentMarketValueOf } from '@/utils/groupAverage'
 
 export interface DisplayGroup {
   sectorId: number
@@ -21,13 +21,13 @@ interface LaidOutStockBox {
   y: number
   width: number
   height: number
-  // 이 박스 넓이가 전체 히트맵 컨테이너 넓이에서 차지하는 비중(%) — 섹터 뎁스와 무관하게 항상
+  // 이 박스 넓이가 전체 히트맵 컨테이너 넓이에서 차지하는 비중(%) — 그룹 뎁스와 무관하게 항상
   // 최상위 컨테이너 기준(d3 heatmap이 전체 트리를 한 좌표계에서 배치하므로, 어느 뎁스의 박스든
   // width*height를 컨테이너 전체 width*height로 나누면 바로 이 비중이 나온다).
   areaPercent: number
 }
 
-export interface LaidOutSector {
+export interface LaidOutGroup {
   sectorId: number
   sectorName: string
   totalMarketValue: number
@@ -44,7 +44,7 @@ export interface LaidOutSector {
   width: number
   height: number
   boxes: LaidOutStockBox[]
-  subSectors: LaidOutSector[]
+  subGroups: LaidOutGroup[]
 }
 
 interface HierarchyDatum {
@@ -61,41 +61,41 @@ interface HierarchyDatum {
 }
 
 // 대분류/중분류/소분류 순서로 점점 작게 — 그 이하 뎁스는 소분류와 동일(마지막 값 반복).
-const SECTOR_HEADER_FONT_SIZES = [15, 12, 10]
-// depth는 화면에 보이는 최상위 섹터를 0으로 하는 렌더링 기준 depth.
-export function sectorHeaderFontSize(depth: number): number {
-  return SECTOR_HEADER_FONT_SIZES[Math.min(depth, SECTOR_HEADER_FONT_SIZES.length - 1)]
+const GROUP_HEADER_FONT_SIZES = [15, 12, 10]
+// depth는 화면에 보이는 최상위 그룹을 0으로 하는 렌더링 기준 depth.
+export function groupHeaderFontSize(depth: number): number {
+  return GROUP_HEADER_FONT_SIZES[Math.min(depth, GROUP_HEADER_FONT_SIZES.length - 1)]
 }
 
-// 헤더 높이는 폰트 크기에 항상 비례한다 — 폰트 크기(SECTOR_HEADER_FONT_SIZES)가 얼마든 아래 비율만큼의 높이를 준다. 폰트
-// 크기를 바꾸면 높이도 자동으로 같은 비율로 줄어들거나 커지는 구조. SectorBox의 실제
+// 헤더 높이는 폰트 크기에 항상 비례한다 — 폰트 크기(GROUP_HEADER_FONT_SIZES)가 얼마든 아래 비율만큼의 높이를 준다. 폰트
+// 크기를 바꾸면 높이도 자동으로 같은 비율로 줄어들거나 커지는 구조. GroupFrame의 실제
 // 렌더링 높이도 이 함수를 그대로 써서 레이아웃 계산과 화면이 어긋나지 않게 한다.
-const SECTOR_HEADER_HEIGHT_RATIO = 20 / 16
+const GROUP_HEADER_HEIGHT_RATIO = 20 / 16
 // 비율 계산 결과에서 모든 뎁스 공통으로 1px씩 뺀다 — 대분류/중분류/소분류 헤더를 전체적으로 살짝
 // 더 얇게 보이게 하려는 조정.
-const SECTOR_HEADER_HEIGHT_ADJUSTMENT = -1
-export function sectorHeaderHeight(depth: number): number {
-  return Math.round(sectorHeaderFontSize(depth) * SECTOR_HEADER_HEIGHT_RATIO) + SECTOR_HEADER_HEIGHT_ADJUSTMENT
+const GROUP_HEADER_HEIGHT_ADJUSTMENT = -1
+export function groupHeaderHeight(depth: number): number {
+  return Math.round(groupHeaderFontSize(depth) * GROUP_HEADER_HEIGHT_RATIO) + GROUP_HEADER_HEIGHT_ADJUSTMENT
 }
 // 분류 줄(헤더)과 그 아래 내용(하위 분류 줄·종목) 사이 틈 — 위아래 배지가 맞닿아 겹쳐 보이지 않게 1px 띄운다(2026-12-19 사용자 결정).
-// 헤더 자체 높이(sectorHeaderHeight)는 그대로 두고, 레이아웃이 비워 두는 윗공간(paddingTop)에만 더한다.
-export const SECTOR_HEADER_GAP = 1
-// 형제 섹터끼리의 간격 — d3 heatmap의 paddingInner(섹터 자식을 둔 노드 기준).
-export const SECTOR_SIBLING_GAP = 4
-// 형제 종목끼리의 간격 — 자식이 전부 종목(하위 섹터가 하나도 없음)인 노드에서만 적용된다.
+// 헤더 자체 높이(groupHeaderHeight)는 그대로 두고, 레이아웃이 비워 두는 윗공간(paddingTop)에만 더한다.
+export const GROUP_HEADER_GAP = 1
+// 형제 그룹끼리의 간격 — d3 heatmap의 paddingInner(그룹 자식을 둔 노드 기준).
+export const GROUP_SIBLING_GAP = 4
+// 형제 종목끼리의 간격 — 자식이 전부 종목(하위 그룹이 하나도 없음)인 노드에서만 적용된다.
 // 종목은 border-box라 테두리가 안쪽으로 그려지므로 간격을 테두리 두께만큼만 둬도 안 겹친다.
 export const ITEM_SIBLING_GAP = 1
-// 섹터 컴포넌트 내부 — 자기 테두리와 그 안의 자식(하위 섹터든 종목이든)들 사이의 여백 — d3
-// heatmap의 paddingOuter. SectorBox도 이 값을 그대로 써서, 헤더 바를 자식들과
-// 같은 폭만큼 안쪽으로 들여쓴다. 0이라 자식이 섹터면 그 테두리가 부모 테두리와 같은 자리에
-// 겹치는데, 형제 간격(SECTOR_SIBLING_GAP)과 같은 이유로 문제없다(평소엔 같은 색이라 한 줄처럼
+// 그룹 컴포넌트 내부 — 자기 테두리와 그 안의 자식(하위 그룹이든 종목이든)들 사이의 여백 — d3
+// heatmap의 paddingOuter. GroupFrame도 이 값을 그대로 써서, 헤더 바를 자식들과
+// 같은 폭만큼 안쪽으로 들여쓴다. 0이라 자식이 그룹이면 그 테두리가 부모 테두리와 같은 자리에
+// 겹치는데, 형제 간격(GROUP_SIBLING_GAP)과 같은 이유로 문제없다(평소엔 같은 색이라 한 줄처럼
 // 보이고, hover 중인 쪽은 z-index로 항상 위에 그려짐). 상단 헤더 공간은 paddingTop으로 별도 처리.
 export const PADDING = 0
 
-// 자식이 전부 종목(하위 섹터 없음)인 노드만 더 좁은 간격을 쓴다 — 섹터와 종목이 섞여 있으면 섹터 헤더 쪽 여유가 더 필요하니
-// 섹터 기준 간격을 그대로 쓴다. d3의 paddingInner와 stretch 보정이 같은 값을 쓰도록 한 곳에 둔다.
+// 자식이 전부 종목(하위 그룹 없음)인 노드만 더 좁은 간격을 쓴다 — 그룹과 종목이 섞여 있으면 그룹 헤더 쪽 여유가 더 필요하니
+// 그룹 기준 간격을 그대로 쓴다. d3의 paddingInner와 stretch 보정이 같은 값을 쓰도록 한 곳에 둔다.
 function siblingGap(node: HierarchyRectangularNode<HierarchyDatum>): number {
-  return (node.children ?? []).every(child => child.data.item) ? ITEM_SIBLING_GAP : SECTOR_SIBLING_GAP
+  return (node.children ?? []).every(child => child.data.item) ? ITEM_SIBLING_GAP : GROUP_SIBLING_GAP
 }
 
 // 시총 반영 비율을 0~100 지수로 변환한다. 0은 종목별 동일 크기, 100은 시가총액 비례,
@@ -138,7 +138,7 @@ function toTaggedData(groups: DisplayGroup[], marketCapRatio: number, tagById: R
 
 export function useHeatmapLayout(
   groups: DisplayGroup[],
-  selfSectorName: string | null,
+  selfGroupName: string | null,
   width: number,
   height: number,
   marketCapRatio: number,
@@ -150,7 +150,7 @@ export function useHeatmapLayout(
   tile: 'squarify' | 'binary' = 'squarify',
   // 맨 위 업종의 태그(업종 번호 → 태그 번호). 들어간 화면에서는 넘기지 않는다.
   tagById?: ReadonlyMap<number, number>,
-): LaidOutSector[] {
+): LaidOutGroup[] {
   return useMemo(() => {
     if (width <= 0 || height <= 0 || groups.length === 0) return []
 
@@ -169,18 +169,18 @@ export function useHeatmapLayout(
       .paddingOuter(PADDING)
       .paddingInner(siblingGap)
       // d3 계층에서 node.depth===0은 화면에 안 보이는 합성 root라, 화면 기준 depth로 맞추려면 -1.
-      // selfSectorName(드릴다운으로 들어온 자기 자신)은 헤더를 안 그리므로(SectorBox
+      // selfGroupName(드릴다운으로 들어온 자기 자신)은 헤더를 안 그리므로(GroupFrame
       // 참고 — breadcrumb과 중복이라 뺐다) 그 몫의 공간도 안 비워두고, 그 아래 자손들은 전부 한 뎁스씩
-      // 앞당겨서(자기 자신이 아예 없는 것처럼) 헤더 높이를 매긴다 — selfSectorName이 있으면 항상
+      // 앞당겨서(자기 자신이 아예 없는 것처럼) 헤더 높이를 매긴다 — selfGroupName이 있으면 항상
       // 이 트리 전체가 그 자기 자신 하나 밑에 있으므로(드릴다운 중엔 groups가 항상 원소 1개) 전역적으로
       // 한 번만 보정하면 된다.
       .paddingTop(node => {
         if (node.depth === 0 || node.data.item || node.data.isTagGroup) return 0
-        if (node.data.name === selfSectorName) return 0
+        if (node.data.name === selfGroupName) return 0
         // 태그 칸은 단계로 세지 않는다.
         const tagDepth = node.ancestors().some(ancestor => ancestor.data.isTagGroup) ? 1 : 0
-        const renderDepth = node.depth - 1 - (selfSectorName !== null ? 1 : 0) - tagDepth
-        return sectorHeaderHeight(renderDepth) + SECTOR_HEADER_GAP
+        const renderDepth = node.depth - 1 - (selfGroupName !== null ? 1 : 0) - tagDepth
+        return groupHeaderHeight(renderDepth) + GROUP_HEADER_GAP
       })
       .round(true)
 
@@ -244,17 +244,17 @@ export function useHeatmapLayout(
     // 가상 영역(폭 1/stretch)에서 d3가 배치한 가로 좌표를 실제 폭으로 되돌린다. 박스와 박스 사이 간격은 늘리지 않고 박스 폭만 늘린다:
     // d3는 각 노드를 "자리(tile)"에서 간격의 절반씩 안쪽으로 줄여 그리므로, 자리를 부모 안쪽 구간에 비례해 늘린 뒤 다시 같은 간격만큼 줄인다.
     // stretch가 1이면 d3 결과와 같다. 부모의 실제 가로 범위(parentReal)가 이미 정해져 있어야 해서 위에서 아래로 차례로 계산한다.
-    const toLaidOutSector = (
+    const toLaidOutGroup = (
       node: HierarchyRectangularNode<HierarchyDatum>,
       parent: HierarchyRectangularNode<HierarchyDatum>,
       parentReal: { x0: number; x1: number },
       originX: number,
       originY: number,
-    ): LaidOutSector => {
+    ): LaidOutGroup => {
       const nodeReal = toRealRange(node, parent, parentReal)
       const ny0 = node.y0 ?? 0
       const boxes: LaidOutStockBox[] = []
-      const subSectors: LaidOutSector[] = []
+      const subGroups: LaidOutGroup[] = []
       let advancerCount = 0
       let declinerCount = 0
       let unchangedCount = 0
@@ -279,12 +279,12 @@ export function useHeatmapLayout(
           else if (direction === 'down') declinerCount += 1
           else unchangedCount += 1
         } else {
-          const subSector = toLaidOutSector(child, node, nodeReal, nodeReal.x0, ny0)
-          subSectors.push(subSector)
-          advancerCount += subSector.advancerCount
-          declinerCount += subSector.declinerCount
-          unchangedCount += subSector.unchangedCount
-          currentMarketValue += subSector.currentMarketValue
+          const subGroup = toLaidOutGroup(child, node, nodeReal, nodeReal.x0, ny0)
+          subGroups.push(subGroup)
+          advancerCount += subGroup.advancerCount
+          declinerCount += subGroup.declinerCount
+          unchangedCount += subGroup.unchangedCount
+          currentMarketValue += subGroup.currentMarketValue
         }
       }
 
@@ -298,20 +298,20 @@ export function useHeatmapLayout(
         advancerCount,
         declinerCount,
         unchangedCount,
-        isSelf: node.data.name === selfSectorName,
+        isSelf: node.data.name === selfGroupName,
         x: nodeReal.x0 - originX,
         y: ny0 - originY,
         width: nodeReal.x1 - nodeReal.x0,
         height: (node.y1 ?? 0) - ny0,
         boxes,
-        subSectors,
+        subGroups,
       }
     }
 
     return (root.children ?? []).flatMap(node => {
-      if (!node.data.isTagGroup) return [toLaidOutSector(node, root, rootReal, 0, 0)]
+      if (!node.data.isTagGroup) return [toLaidOutGroup(node, root, rootReal, 0, 0)]
       const groupReal = toRealRange(node, root, rootReal)
-      return (node.children ?? []).map(sectorNode => toLaidOutSector(sectorNode, node, groupReal, 0, 0))
+      return (node.children ?? []).map(groupNode => toLaidOutGroup(groupNode, node, groupReal, 0, 0))
     })
-  }, [groups, selfSectorName, width, height, marketCapRatio, stretch, tile, tagById])
+  }, [groups, selfGroupName, width, height, marketCapRatio, stretch, tile, tagById])
 }

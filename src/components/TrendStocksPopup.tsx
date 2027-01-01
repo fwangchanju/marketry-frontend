@@ -9,7 +9,7 @@ import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { toPctSigned } from '@/utils/format'
 import type { ColorScaleConfig } from '@/utils/heatmapColorScale'
 import { popupRateInk } from '@/utils/popupRateInk'
-import { averageModeLabel } from '@/utils/sectorAverage'
+import { averageModeLabel } from '@/utils/groupAverage'
 import type { StockTotal } from '@/utils/trendLines'
 
 const GAP = 2

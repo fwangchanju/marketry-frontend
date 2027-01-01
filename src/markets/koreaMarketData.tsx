@@ -8,7 +8,7 @@ import { useKoreaSettings } from '@/markets/useKoreaSettings'
 import { MARKET_MAP_SNAPSHOT_PLACEHOLDER_ISO, toSnapshotDateLabel } from '@/utils/format'
 import { resolveHeatmapColor } from '@/utils/heatmapColorScale'
 import { listOnlySessionOf } from '@/utils/listOnlySession'
-import { collectItems } from '@/utils/sectorAverage'
+import { collectItems } from '@/utils/groupAverage'
 import type { MarketQuery } from '@/types/api'
 
 const KOREA_LABELS: Record<MarketQuery, string> = { ALL_STOCK: 'KOREA', KOSPI: 'KOSPI', KOSDAQ: 'KOSDAQ' }

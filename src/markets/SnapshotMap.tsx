@@ -17,7 +17,7 @@ import { useSnapshotMapPreferences } from '@/markets/useSnapshotMapPreferences'
 import { useSnapshotMarketSummary } from '@/markets/useSnapshotMarketSummary'
 import { useStockChangeFilter } from '@/markets/stockChangeFilter'
 import type { SnapshotMarket } from '@/utils/markets'
-import { NO_SECTOR_TAGS, type SectorTags } from '@/utils/sectorTags'
+import { NO_GROUP_TAGS, type GroupTags } from '@/utils/groupTags'
 import { usePageSetting } from '@/hooks/usePageSetting'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
@@ -33,9 +33,9 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
   const source = useSnapshotMarketSummary(market, taxonomy, true, !isNarrow && new URLSearchParams(window.location.search).get('capture') !== 'mobile')
   const { tree, snapshotTime, isLoading, isIndexLoading, isIndexFetching, settingPrefix, totalCount } = source
   const { preferences, update, isLoadingDefaults } = useSnapshotMapPreferences(market, taxonomy)
-  const [sectorTags, setSectorTags] = usePageSetting<SectorTags>(snapshotSettingKey(`${SNAPSHOT_MARKETS[market].settingPrefix}sectorTags`, taxonomy), NO_SECTOR_TAGS)
+  const [groupTags, setGroupTags] = usePageSetting<GroupTags>(snapshotSettingKey(`${SNAPSHOT_MARKETS[market].settingPrefix}sectorTags`, taxonomy), NO_GROUP_TAGS)
   // 그룹명 앞 링크 아이콘 — 링크를 고를 때 느낌만 보는 스위치라 계정에 저장하지 않고 이 브라우저에만 둔다(하루·기간처럼, 처음은 끔). 네 나라·모드가 같이 쓴다(2026-12-23 사용자 결정).
-  const [sectorLinkIconEnabled, setSectorLinkIconEnabled] = useLocalPersistedState('map.sectorLinkIconEnabled', false)
+  const [groupLinkIconEnabled, setGroupLinkIconEnabled] = useLocalPersistedState('map.sectorLinkIconEnabled', false)
   const publishedAt = useSnapshotPublishedAt(market, taxonomy)
   const tierRange = useSnapshotTierRange(settingPrefix, tree)
   const colorSettings = useSnapshotColorSettings({ taxonomy, participantScope: routeMarket })
@@ -56,12 +56,12 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
     onChangeTopPickDepth: (depth: number) => update({ topPickDepth: depth }),
     onChangeTopPickCount: (count: number) => update({ topPickCount: count }),
   }
-  const sectorLevel: MarketMap['sectorLevel'] = {
+  const groupLevel: MarketMap['groupLevel'] = {
     taxonomy,
     availableMaxDepth,
     maxDepth: preferences.maxDepth,
     sectorLevelEnabled: preferences.sectorLevelEnabled,
-    onToggleSectorLevel: () => update({ sectorLevelEnabled: !preferences.sectorLevelEnabled }),
+    onToggleGroupLevel: () => update({ sectorLevelEnabled: !preferences.sectorLevelEnabled }),
     onChangeMaxDepth: (value: number) => update({ maxDepth: value }),
     activeDepthMetric: depthMetric,
     onChangeActiveDepthMetric: setDepthMetric,
@@ -85,9 +85,9 @@ export default function SnapshotMap({ market }: { market: SnapshotMarket }) {
         setBoxSizeRatio,
         captureSettleKey: snapshotTime ?? '',
         stockChange,
-        sectorTags, setSectorTags,
-        sectorLinkIconEnabled, setSectorLinkIconEnabled,
-        sectorLevel, topPick,
+        groupTags, setGroupTags,
+        groupLinkIconEnabled, setGroupLinkIconEnabled,
+        groupLevel, topPick,
         suspended: null,
         isDailyBasis: true,
         isIndexPending: isIndexLoading || isIndexFetching,

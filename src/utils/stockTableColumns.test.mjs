@@ -16,7 +16,7 @@ test('창 너비 1440(영역 1126px)에서는 열을 하나도 숨기지 않는�
   const widths = computeStockColumnWidths(1126)
   assert.equal(Object.keys(widths).length, 9)
   // 거래소 분류 칸을 없애고 그 폭을 종목명·약칭·대·중·소분류가 같은 비율로 나눠 갖는다(2026-12-11).
-  assert.deepEqual(widths, { stockCode: 88, stockName: 147, alias: 134, totalMarketValue: 128, sizeTier: 82, market: 82, parentSector: 145, midSector: 145, subSector: 145 })
+  assert.deepEqual(widths, { stockCode: 88, stockName: 147, alias: 134, totalMarketValue: 128, sizeTier: 82, market: 82, parentGroup: 145, midGroup: 145, subGroup: 145 })
 })
 
 test('칸 폭의 합이 영역 너비와 같다(숨김 단계마다)', () => {
@@ -40,12 +40,12 @@ test('숨김 순서는 종목코드, 약칭, 규모+마켓(한 번에), 시가�
   assert.deepEqual([...STOCK_COLUMN_HIDE_ORDER], ['stockCode', 'alias', 'sizeTier', 'market', 'totalMarketValue'])
   // 사용자 화면 절반 크기(영역 650px)에서는 시가총액까지 남고, 규모·마켓은 숨는다.
   const widths = computeStockColumnWidths(650)
-  assert.deepEqual(Object.keys(widths).sort(), ['midSector', 'parentSector', 'stockName', 'subSector', 'totalMarketValue'])
+  assert.deepEqual(Object.keys(widths).sort(), ['midGroup', 'parentGroup', 'stockName', 'subGroup', 'totalMarketValue'])
 })
 
 test('종목명과 대·중·소분류는 아무리 좁아도 숨기지 않는다', () => {
   const widths = computeStockColumnWidths(300)
-  for (const key of ['stockName', 'parentSector', 'midSector', 'subSector']) assert.ok(widths[key] !== undefined, key)
+  for (const key of ['stockName', 'parentGroup', 'midGroup', 'subGroup']) assert.ok(widths[key] !== undefined, key)
   assert.equal(widths.totalMarketValue, undefined)
 })
 
