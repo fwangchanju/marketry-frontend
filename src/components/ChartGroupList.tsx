@@ -19,7 +19,7 @@ const COLUMNS: readonly { key: GroupSortKey; label: string; className: string }[
 const rateClass = (rate: number) => (rate === 0 ? 'text-ui-white' : rate > 0 ? 'text-[#f04452]' : 'text-[#3182f6]')
 
 // CHART 설정창(PC)의 그룹 종목 목록 — 보고 있는 종목이 속한 MARKETRY 분류의 종목을 늘어놓고, 누르면 그 종목 차트로 바꾼다(2027-01-01 사용자 결정).
-// 그룹 이름은 경로 줄과 겹쳐서 적지 않는다. 고른 단계는 경로 줄의 이름에 같은 회색 칸을 켜서 알린다.
+// 그룹 이름은 경로 줄과 겹쳐서 적지 않는다. 고른 단계는 경로 줄의 이름에 같은 청록 칸을 켜서 알린다.
 export default function ChartGroupList({ nodes, isError, code, level, onLevelChange, onSelect }: {
   nodes: readonly HeatmapSectorNode[] | undefined
   isError: boolean
@@ -73,7 +73,7 @@ export default function ChartGroupList({ nodes, isError, code, level, onLevelCha
             aria-checked={index === depth}
             disabled={index >= groups.length}
             onClick={() => changeLevel(index)}
-            className={`h-7 min-w-0 flex-1 cursor-pointer whitespace-nowrap rounded border-0 p-0 text-sm transition-colors disabled:cursor-default disabled:opacity-35 ${index === depth ? 'bg-ui-control font-bold text-ui-white' : 'bg-transparent text-ui-muted enabled:hover:text-ui-white'}`}
+            className={`h-7 min-w-0 flex-1 cursor-pointer whitespace-nowrap rounded border-0 p-0 text-sm transition-colors disabled:cursor-default disabled:opacity-35 ${index === depth ? 'bg-brand-surface font-bold text-ui-white' : 'bg-transparent text-ui-muted enabled:hover:text-ui-white'}`}
           >
             {label}{index < groups.length && <span className="ml-1 text-xs font-normal">{groups[index].length}</span>}
           </button>

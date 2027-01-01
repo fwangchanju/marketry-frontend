@@ -8,7 +8,7 @@ export interface PathCrumb {
   onClick?: () => void
   // 마지막 현재 위치.
   current?: boolean
-  // 이름에 회색 칸을 계속 켜 둔다 — CHART 설정창에서 고른 단계(2027-01-01 사용자 결정).
+  // 이름에 청록 칸을 계속 켜 둔다 — CHART 설정창에서 고른 단계(2027-01-01 사용자 결정).
   highlighted?: boolean
 }
 
@@ -38,7 +38,7 @@ export default function PathBar({
     >
       {crumbs.map((crumb, index) => {
         // 칸은 글자보다 양옆 6px 넓고, 그만큼 바깥으로 당겨 글자 자리는 4px 여백일 때와 같다.
-        const chip = `${mobile ? 'px-1' : '-mx-0.5 px-1.5'} ${crumb.highlighted ? 'bg-ui-control !text-ui-white' : 'bg-transparent'}`
+        const chip = `${mobile ? 'px-1' : '-mx-0.5 px-1.5'} ${crumb.highlighted ? 'bg-brand-surface !text-ui-white' : 'bg-transparent'}`
         const tone = index === crumbs.length - 1 ? 'font-bold text-ui-white' : 'font-medium text-ui-muted'
         return (
           <Fragment key={crumb.key}>

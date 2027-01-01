@@ -26,7 +26,7 @@ export default function MapStockChart({
   onEnterSector: (sectorName: string) => void
   // 경로 줄을 직접 그린다(MOBILE 전용).
   renderPath?: (crumbs: PathCrumb[]) => ReactNode
-  // 경로 줄에서 회색 칸을 켜 둘 분류 단계(0 = 대분류).
+  // 경로 줄에서 청록 칸을 켜 둘 분류 단계(0 = 대분류).
   highlightedDepth?: number
 }) {
   return (
