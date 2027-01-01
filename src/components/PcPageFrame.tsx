@@ -13,7 +13,7 @@ import Toolbar from '@/components/Toolbar'
 // 아이콘 줄 폭이 다른 화면과 같아야 상단 배너 자리도 같게 계산된다(AdBannerSlot이 이 줄의 왼쪽 끝을 잰다).
 export default function PcPageFrame({ toolbar, infoPanel, children, noScreenshot = false, noFooter = false }: {
   toolbar: ReactNode
-  infoPanel: { title: string; tabLabel: string; description: string; icon: SettingsSectionIconName }
+  infoPanel: { title: string; tabLabel: string; icon: SettingsSectionIconName; content: ReactNode }
   children: ReactNode
   noScreenshot?: boolean
   noFooter?: boolean
@@ -22,7 +22,7 @@ export default function PcPageFrame({ toolbar, infoPanel, children, noScreenshot
     <PcPageShell
       noScreenshot={noScreenshot}
       panelName="정보 패널"
-      panel={({ isOpen, isOnLeft }) => <PageInfoPanel isOpen={isOpen} isOnLeft={isOnLeft} title={infoPanel.title} tabLabel={infoPanel.tabLabel} description={infoPanel.description} icon={infoPanel.icon} />}
+      panel={({ isOpen, isOnLeft }) => <PageInfoPanel isOpen={isOpen} isOnLeft={isOnLeft} title={infoPanel.title} tabLabel={infoPanel.tabLabel} icon={infoPanel.icon}>{infoPanel.content}</PageInfoPanel>}
     >
       <Toolbar>{toolbar}</Toolbar>
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-ui-background">{children}</div>

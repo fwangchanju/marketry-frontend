@@ -78,7 +78,7 @@ export default function GraphRows({ title, badge, action, rows, baseRows, hasNex
         const rowClass = `relative flex ${scroll ? 'shrink-0' : 'max-h-[46px] min-h-[26px] flex-1'} items-center ${scroll ? 'gap-2' : 'gap-3'} border-t border-ui-white/10 text-base ${hasNext ? 'pr-6' : ''}`
         if (item === null) return <div key={row.key} className={rowClass} style={rowStyle} onMouseEnter={() => onHover(null)} />
         if (item.hiddenCount !== undefined) return <div key={row.key} className={`${rowClass} text-ui-muted`} style={rowStyle} onMouseEnter={() => onHover(null)}>{scroll && <GraphPickDot isSelected={false} isPickable={false} />}<span role="img" aria-label={item.sectorName} className={`${nameWidth} shrink-0 px-1 font-bold ${GRAPH_NAME_TEXT_CLASS}`}>⋮</span></div>
-        const nameClass = `min-w-0 max-w-full truncate px-1 font-bold ${GRAPH_NAME_TEXT_CLASS}`
+        const nameClass = `min-w-0 max-w-full truncate rounded px-1 font-bold ${GRAPH_NAME_TEXT_CLASS}`
         const nameColor = item.isReference ? highlightColor : 'var(--ui-white)'
         return (
           <div

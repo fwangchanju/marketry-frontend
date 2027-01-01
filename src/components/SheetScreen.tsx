@@ -70,7 +70,8 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
   return (
     <PcPageShell
       shell={shell}
-      style={{ '--mine-accent': mineStrongColor } as CSSProperties}
+      // --sheet-accent: 표 밖(툴바)에 있는 필터 초기화 버튼이 쓰는 지금 모드의 색. MARKETRY는 비워 기본 청록을 쓴다.
+      style={{ '--mine-accent': mineStrongColor, '--sheet-accent': taxonomy === 'MINE' ? mineStrongColor : taxonomy === 'KRX' ? 'var(--exchange-accent)' : undefined } as CSSProperties}
       screenshot={{
         captureReady: isCaptureReady,
         emptyPreview: isMineEmpty ? (
@@ -133,8 +134,9 @@ export default function SheetScreen({ page, label, menu, taxonomy, state, canEdi
         <div className="flex min-h-0 flex-1">
           <div
             className={`flex min-h-0 min-w-0 flex-1 flex-col ${isStock ? '' : 'overflow-y-auto'}`}
-            // 내 기준 업종 표의 번호 배지는 내 기준 모드 색을 쓴다.
-            style={!isStock && taxonomy === 'MINE' ? { '--brand': mineStrongColor, '--brand-surface': `color-mix(in srgb, ${mineStrongColor} 60%, #0a0a0a)`, '--brand-surface-hover': 'color-mix(in srgb, var(--brand-surface) 80%, var(--brand))' } as CSSProperties : undefined}
+            // 표의 강조 색(번호 배지·정렬·필터·선택한 줄)은 SECTOR·STOCK 모두 모드 색을 쓴다(2027-01-01 사용자 결정). 거래소 색은 index.css의 data-sector-profile이 정한다.
+            data-sector-profile={taxonomy === 'KRX' ? 'exchange' : undefined}
+            style={taxonomy === 'MINE' ? { '--brand': mineStrongColor, '--brand-surface': `color-mix(in srgb, ${mineStrongColor} 60%, #0a0a0a)`, '--brand-surface-hover': 'color-mix(in srgb, var(--brand-surface) 80%, var(--brand))' } as CSSProperties : undefined}
           >
             {/* 자료를 기다리는 동안에는 본문 자리에 로딩 원만 보여 주고 툴바와 설정창은 그대로 둔다. */}
             {state.status === 'loading' ? <MainLoading />

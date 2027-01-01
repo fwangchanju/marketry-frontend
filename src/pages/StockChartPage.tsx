@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import ChartGroupList from '@/components/ChartGroupList'
 import ChartStockSearchBar from '@/components/ChartStockSearchBar'
 import MapStockChart from '@/components/MapStockChart'
 import MapStockSearch, { MapStockSearchMobileButton } from '@/components/MapStockSearch'
@@ -9,10 +10,9 @@ import ToolbarModeText from '@/components/ToolbarModeText'
 import ToolbarSearchSlot from '@/components/ToolbarSearchSlot'
 import { useIsNarrowScreen } from '@/hooks/useIsNarrowScreen'
 import { useTaxonomySelection } from '@/hooks/useTaxonomySelection'
-import type { StockSearchRow } from '@/hooks/useStockSearch'
 import MarketryChartTree from '@/markets/MarketryChartTree'
 import { CHART_INFO_PANEL, CHART_MARKETS, chartMarketMenu, chartRoute, defaultMapPath, type ChartRouteState } from '@/utils/chartRoute'
-import { findStockInTree } from '@/utils/chartTreeLookup'
+import { findStockInTree, type ChartStock } from '@/utils/chartTreeLookup'
 import type { HeatmapSectorNode } from '@/types/api'
 import { MOBILE_MARKET_BADGE, type RouteMarket } from '@/utils/mobileMarketRoutes'
 
@@ -32,13 +32,13 @@ export default function StockChartPage() {
       {tree => {
         const found = state.sectorPath === undefined && tree.nodes ? findStockInTree(tree.nodes, code) : null
         const name = found?.name ?? state.stockName ?? code
-        return <StockChartView market={market} code={code} name={name} sectorPath={found?.sectorPath ?? state.sectorPath ?? []} isMarketryPath={found !== null || state.isMarketryPath === true} treeNodes={tree.nodes} />
+        return <StockChartView market={market} code={code} name={name} sectorPath={found?.sectorPath ?? state.sectorPath ?? []} isMarketryPath={found !== null || state.isMarketryPath === true} treeNodes={tree.nodes} isTreeError={tree.isError} />
       }}
     </MarketryChartTree>
   )
 }
 
-function StockChartView({ market, code, name, sectorPath, isMarketryPath, treeNodes }: { market: RouteMarket; code: string; name: string; sectorPath: string[]; isMarketryPath: boolean; treeNodes: readonly HeatmapSectorNode[] | undefined }) {
+function StockChartView({ market, code, name, sectorPath, isMarketryPath, treeNodes, isTreeError }: { market: RouteMarket; code: string; name: string; sectorPath: string[]; isMarketryPath: boolean; treeNodes: readonly HeatmapSectorNode[] | undefined; isTreeError: boolean }) {
   const location = useLocation()
   const navigate = useNavigate()
   const isNarrow = useIsNarrowScreen()
@@ -66,10 +66,15 @@ function StockChartView({ market, code, name, sectorPath, isMarketryPath, treeNo
   const searchButtonRef = useRef<HTMLButtonElement>(null)
   const closeSearch = useCallback(() => setIsSearchOpen(false), [])
   const searchButtonProps = { isOpen: isSearchOpen, disabled: !treeNodes?.length, onToggle: () => setIsSearchOpen(open => !open), buttonRef: searchButtonRef }
-  const goToStock = (row: StockSearchRow) => {
+  const goToStock = (row: ChartStock, options?: { replace: boolean }) => {
     const nextState: ChartRouteState = { stockName: row.name, sectorPath: row.sectorPath, marketLabel, mapPath, isMarketryPath: true }
-    navigate(chartRoute(market, row.code), { state: nextState })
+    navigate(chartRoute(market, row.code), { state: nextState, ...options })
   }
+  // 설정창 목록에서 고른 종목은 방문 기록을 쌓지 않아, 여러 종목을 넘겨 봐도 뒤로가기 한 번에 들어온 화면으로 간다.
+  // 주소로 바로 들어온 첫 화면만은 한 칸 쌓는다 — 바꿔 버리면 뒤로가기·Esc가 사이트 밖으로 나간다.
+  const goToGroupStock = (stock: ChartStock) => goToStock(stock, { replace: location.key !== 'default' })
+  // 설정창 목록의 단계. 처음은 중분류다 — 소분류는 종목이 두세 개뿐인 그룹이 있다(2027-01-01 사용자 결정).
+  const [groupLevel, setGroupLevel] = useState(1)
   const mobileSearchNode = isSearchOpen && treeNodes && (
     <MapStockSearch
       nodes={treeNodes}
@@ -105,10 +110,10 @@ function StockChartView({ market, code, name, sectorPath, isMarketryPath, treeNo
         // 검색창은 배지 바로 오른쪽에 늘 펼쳐 둔다 — SECTOR·STOCK·회원 관리와 같은 자리다(2026-12-25 사용자 결정, 12/23의 오른쪽 끝 돋보기를 바꿈).
         <>
           <ToolbarModeText label={marketLabel} showChevron menu={chartMarketMenu(market)} />
-          <ToolbarSearchSlot><ChartStockSearchBar nodes={treeNodes} onSelect={goToStock} /></ToolbarSearchSlot>
+          <ToolbarSearchSlot><ChartStockSearchBar nodes={treeNodes} onSelect={row => goToStock(row)} /></ToolbarSearchSlot>
         </>
       }
-      infoPanel={CHART_INFO_PANEL}
+      infoPanel={{ ...CHART_INFO_PANEL, content: <ChartGroupList nodes={treeNodes} isError={isTreeError} code={code} level={groupLevel} onLevelChange={setGroupLevel} onSelect={goToGroupStock} /> }}
     >
       <MapStockChart
         chartStock={chartStock}
@@ -117,6 +122,7 @@ function StockChartView({ market, code, name, sectorPath, isMarketryPath, treeNo
         closeChart={closeChart}
         onGoToRoot={goToRoot}
         onEnterSector={goToSector}
+        highlightedDepth={isMarketryPath && sectorPath.length > 0 ? Math.min(groupLevel, sectorPath.length - 1) : undefined}
       />
     </PcPageFrame>
   )

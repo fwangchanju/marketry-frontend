@@ -156,7 +156,7 @@ export default function NavSubBar({ actions }: Props) {
   const viewLinks = [HOME_LINK, ...baseLinks, chartLink, calendarLink, trendLink]
   const links = isAdmin ? [...viewLinks, COUNTRY_LINK, COMPARE_LINK, ...sheetLinks, ADMIN_LINK] : [...viewLinks, ...sheetLinks]
 
-  // HOME은 표 머리줄(60px)의 가운데, 그 아래 메뉴는 표 두 줄마다 하나씩 그 가운데에 놓는다(2026-12-30 사용자 결정).
+  // HOME은 표 머리줄과 첫 줄을 합친 60px의 가운데, 그 아래 메뉴는 표 두 줄마다 하나씩 그 가운데에 놓는다(2026-12-30 사용자 결정).
   const rowPx = useSyncExternalStore(subscribeResize, () => menuRowPx(window.innerHeight), () => 30)
   const itemGap = (index: number) => index === 0 ? 0 : (index === 1 ? 30 + rowPx : 2 * rowPx) - MENU_ITEM_PX
 

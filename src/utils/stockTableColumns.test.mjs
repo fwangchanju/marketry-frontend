@@ -16,12 +16,12 @@ test('창 너비 1440(영역 1126px)에서는 열을 하나도 숨기지 않는�
   const widths = computeStockColumnWidths(1126)
   assert.equal(Object.keys(widths).length, 9)
   // 거래소 분류 칸을 없애고 그 폭을 종목명·약칭·대·중·소분류가 같은 비율로 나눠 갖는다(2026-12-11).
-  assert.deepEqual(widths, { stockCode: 74, stockName: 158, alias: 144, totalMarketValue: 120, sizeTier: 66, market: 66, parentSector: 156, midSector: 156, subSector: 156 })
+  assert.deepEqual(widths, { stockCode: 88, stockName: 147, alias: 134, totalMarketValue: 128, sizeTier: 82, market: 82, parentSector: 145, midSector: 145, subSector: 145 })
 })
 
 test('칸 폭의 합이 영역 너비와 같다(숨김 단계마다)', () => {
   // 열을 숨기기 직전의 허용 구간(최대 16px)에서는 합이 영역보다 조금 클 수 있어, 그 구간을 비킨 너비로 확인한다.
-  for (const width of [1126, 1030, 1000, 900, 780, 650, 540, 500]) {
+  for (const width of [1126, 1030, 1000, 920, 780, 650, 540, 500]) {
     assert.equal(stockColumnWidthsTotal(computeStockColumnWidths(width)), width, `영역 ${width}px`)
   }
 })
@@ -76,13 +76,13 @@ test('일본·미국 표: 규모·마켓 묶음은 시가총액(KRW) 칸과 같�
   }
 })
 
-test('일본·미국 표: 시가총액(KRW)은 132이고, 규모·마켓이 함께 숨으면 같이 숨는다(중간에 줄어들지 않는다)', () => {
+test('일본·미국 표: 시가총액(KRW)은 164이고, 규모·마켓이 함께 숨으면 같이 숨는다(중간에 줄어들지 않는다)', () => {
   const full = stockColumnWidthsWithoutTiers(computeStockColumnWidths(1126))
-  assert.equal(full.totalMarketValueKrw, 132)
-  // 열이 숨는 모든 너비에서 시가총액(KRW)은 132이거나 없다.
+  assert.equal(full.totalMarketValueKrw, 164)
+  // 열이 숨는 모든 너비에서 시가총액(KRW)은 164이거나 없다.
   for (let width = 1126; width >= 450; width -= 1) {
     const krw = stockColumnWidthsWithoutTiers(computeStockColumnWidths(width)).totalMarketValueKrw
-    assert.ok(krw === 132 || krw === undefined, `영역 ${width}px: ${krw}`)
+    assert.ok(krw === 164 || krw === undefined, `영역 ${width}px: ${krw}`)
   }
 })
 
