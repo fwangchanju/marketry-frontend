@@ -23,6 +23,7 @@ import { isVisitIgnored } from './utils/visitIgnore'
 // 화면별로 코드를 나눠 받는다. 모바일 첫 화면·지도·그래프는 바로 번들에 두고,
 // PC 전용·관리자·글 페이지는 해당 주소를 열 때만 내려받는다.
 const Home = lazy(() => loadPage(() => import('./markets/Home')))
+const Tonight = lazy(() => loadPage(() => import('./markets/Tonight')))
 const KoreaMap = lazy(() => loadPage(() => import('./markets/KoreaMap')))
 const SnapshotMap = lazy(() => loadPage(() => import('./markets/SnapshotMap')))
 const KoreaGraph = lazy(() => loadPage(() => import('./markets/KoreaGraph')))
@@ -145,7 +146,7 @@ function RedirectKeepingQuery({ to }: { to: string }) {
 
 // 첫 화면(/) — PC는 HOME, MOBILE은 메뉴 화면(MobileSummaryPage)이다(2026-12-26 사용자 결정). HOME은 국가마다 나뉘지 않는 화면 하나다.
 function ResponsiveHome() {
-  return useIsNarrowScreen() ? <MobileSummaryPage /> : <Home key="HOME" page="HOME" />
+  return useIsNarrowScreen() ? <MobileSummaryPage /> : <Home />
 }
 
 // MOBILE에서 여는 한국 지도·그래프 주소. 일본·대만·미국은 아래 isMobileMarketPath가 정한다.
@@ -217,7 +218,7 @@ export default function App() {
           {/* 공개할지 써 보며 정하는 화면 모음. 관리자에게만 보인다(2027-01-02 사용자 결정). PC 전용이라 MOBILE에서는 MobileGate가 첫 화면을 보여 준다. */}
           <Route path="/test" element={<AdminRouteGuard />}>
             <Route index element={<Navigate to="/test/tonight" replace />} />
-            <Route path="tonight" element={<Home key="TONIGHT" page="TONIGHT" />} />
+            <Route path="tonight" element={<Tonight />} />
             <Route path="country" element={<Compare key="COUNTRY" page="COUNTRY" />} />
             <Route path="compare" element={<Compare key="COMPARE" page="COMPARE" />} />
             <Route path="*" element={<Navigate to="/" replace />} />

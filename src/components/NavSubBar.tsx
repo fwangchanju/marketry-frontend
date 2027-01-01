@@ -32,7 +32,7 @@ interface MenuLink {
 
 // 국가가 없는 첫 화면이라 사이트 주소 그대로다(2026-12-26 사용자 결정).
 const HOME_PATH = '/'
-// HOME(옛 이름 SUMMARY)이 맨 위이고, CALENDAR·TREND는 CHART 아래에 이어 둔다. 묶음 사이(GROUP_FIRST_LABELS)는 한 칸씩 띄운다(묶음은 HOME~TREND, GROUP·STOCK, ADMIN·TEST 셋이다, 2027-01-02 사용자 결정).
+// HOME(옛 이름 SUMMARY)이 맨 위이고, CALENDAR·TREND는 CHART 아래에 이어 둔다. 묶음 사이(GROUP_FIRST_LABELS)는 한 칸씩 띄운다(묶음은 HOME~TREND, GROUP·STOCK, TEST·ADMIN 셋이다, 2027-01-02 사용자 결정).
 const HOME_LINK: MenuLink = { to: HOME_PATH, label: 'Home', icon: 'home' }
 const BASE_LINKS: MenuLink[] = [
   { to: marketRoute('/map', 'ALL_STOCK'), label: 'Map', icon: 'composition' },
@@ -50,7 +50,7 @@ const NEW_LAST_DAYS: Partial<Record<string, string>> = { Calendar: '2027-01-30',
 const MENU_TOP_PX = 129
 const MENU_BOTTOM_PX = 24
 // 묶음의 첫 메뉴. 앞을 한 칸 비운다.
-const GROUP_FIRST_LABELS = new Set(['Group', 'Admin'])
+const GROUP_FIRST_LABELS = new Set(['Group', 'Test'])
 // 비로그인에게도 열려 있다 — MARKETRY·거래소 시트는 읽고, 내 기준은 비어 있으며 수정하려 할 때 로그인 팝업이 뜬다.
 // 예전 Custom 메뉴를 Group·Stock 두 메뉴로 나눴다. 주소는 /group/korea·/stock/korea(일본은 /group/japan·/stock/japan)다. 옛 /custom 주소는 새 주소로 이동한다.
 const GROUP_LINK: MenuLink = { to: GROUP_KOREA, label: 'Group', icon: 'industry' }
@@ -63,7 +63,7 @@ const ADMIN_LINK: MenuLink = {
   icon: 'member',
   admin: true,
 }
-// 공개할지 써 보며 정하는 화면(TONIGHT·COUNTRY·COMPARE)을 모은 메뉴. ADMIN처럼 관리자에게만 보이고 화면은 상단 배지 목록에서 고른다(2027-01-02 사용자 결정, 주소는 App.tsx의 AdminRouteGuard가 막는다).
+// 공개할지 써 보며 정하는 화면(TONIGHT·COUNTRY·COMPARE)을 모은 메뉴. ADMIN 바로 위에 두고 ADMIN처럼 관리자에게만 보이고 화면은 상단 배지 목록에서 고른다(2027-01-02 사용자 결정, 주소는 App.tsx의 AdminRouteGuard가 막는다).
 const TEST_LINK: MenuLink = { to: '/test/tonight', label: 'Test', icon: 'test', admin: true }
 
 // 아이콘마다 선이 그려진 범위(24칸 격자 기준)가 달라서(Map·Admin 16칸, Summary·Graph 18칸, Group 18.6칸) 그대로 같은 크기로 그리면 들쭉날쭉해 보인다.
@@ -148,18 +148,18 @@ export default function NavSubBar({ actions }: Props) {
   const calendarLink = snapshotSegment ? { ...CALENDAR_LINK, to: `/calendar/${snapshotSegment}` } : CALENDAR_LINK
   const trendLink = snapshotSegment ? { ...TREND_LINK, to: `/trend/${snapshotSegment}` } : TREND_LINK
   const viewLinks = [HOME_LINK, ...baseLinks, chartLink, calendarLink, trendLink]
-  const links = isAdmin ? [...viewLinks, ...sheetLinks, ADMIN_LINK, TEST_LINK] : [...viewLinks, ...sheetLinks]
+  const links = isAdmin ? [...viewLinks, ...sheetLinks, TEST_LINK, ADMIN_LINK] : [...viewLinks, ...sheetLinks]
 
   // HOME은 표 머리줄과 첫 줄을 합친 60px의 가운데, 그 아래 메뉴는 표 두 줄마다 하나씩 그 가운데에 놓는다(2026-12-30 사용자 결정).
   const rowPx = useSyncExternalStore(subscribeResize, () => menuRowPx(window.innerHeight), () => 30)
   const itemGap = (index: number) => index === 0 ? 0 : (index === 1 ? 30 + rowPx : 2 * rowPx) - MENU_ITEM_PX
 
-  // ADMIN·TEST는 창 아래쪽으로 내린다(2027-01-02 사용자 결정). 다른 메뉴처럼 표 두 줄 단위로 내려 줄 가운데를 지킨다.
+  // TEST·ADMIN은 창 아래쪽으로 내린다(2027-01-02 사용자 결정). 다른 메뉴처럼 표 두 줄 단위로 내려 줄 가운데를 지킨다.
   const spareSteps = useSyncExternalStore(subscribeResize, () => {
     const usedPx = MENU_ITEM_PX + 30 + rowPx + 2 * rowPx * (links.length - 2 + GROUP_FIRST_LABELS.size)
     return Math.max(0, Math.floor((window.innerHeight - MENU_TOP_PX - MENU_BOTTOM_PX - usedPx) / (2 * rowPx)))
   }, () => 0)
-  const groupGapPx = (label: string) => 2 * rowPx * (label === ADMIN_LINK.label ? 1 + spareSteps : 1)
+  const groupGapPx = (label: string) => 2 * rowPx * (label === TEST_LINK.label ? 1 + spareSteps : 1)
 
   const isLinkActive = (to: string) => {
     if (to === marketRoute('/map', 'ALL_STOCK')) return location.pathname.startsWith('/map/')

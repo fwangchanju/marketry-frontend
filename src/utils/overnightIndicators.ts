@@ -1,6 +1,6 @@
 import { toSnapshotDateLabel } from './format.ts'
 
-// HOME 간밤 지표의 이름·소수 자리와 그래프 계산. 값은 서버(/api/overnight-indicators)가 정한다.
+// TONIGHT 간밤 지표의 이름·소수 자리와 그래프 계산. 값은 서버(/api/overnight-indicators)가 정한다.
 
 export interface IndicatorPoint {
   time: string
