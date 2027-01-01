@@ -1,4 +1,4 @@
-Flag artwork in MarketFlagIcon.tsx (KR, JP, US) is from country-flag-icons 1.5.21, 3x2 (https://gitlab.com/catamphetamine/country-flag-icons).
+Flag artwork in MarketFlagIcon.tsx (KR, JP, US, CN, EU) is from country-flag-icons 1.5.21, 3x2 (https://gitlab.com/catamphetamine/country-flag-icons).
 
 (The MIT License)
 

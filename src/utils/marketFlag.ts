@@ -1,7 +1,7 @@
 import { SNAPSHOT_SEGMENT_PATTERN, snapshotMarketBySegment, type SnapshotMarket } from './markets.ts'
 
-// PC 툴바 시장 배지(ToolbarModeText) 윗변에 걸치는 국기. 한국 시장(KOREA·KOSPI·KOSDAQ)은 모두 태극기 하나다.
-export type MarketFlag = 'KR' | 'JP' | 'US' | 'TW'
+// PC 툴바 시장 배지(ToolbarModeText) 윗변에 걸치는 국기. 한국 시장(KOREA·KOSPI·KOSDAQ)은 모두 태극기 하나다. 중국과 유럽은 HOME의 주요 일정에만 쓴다.
+export type MarketFlag = 'KR' | 'JP' | 'US' | 'TW' | 'CN' | 'EU'
 
 export const KOREA_FLAG: MarketFlag = 'KR'
 

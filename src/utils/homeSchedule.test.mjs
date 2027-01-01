@@ -1,23 +1,35 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { homeSchedule } from './homeSchedule.ts'
+import { homeSchedule, homeScheduleRange } from './homeSchedule.ts'
 
-const trading = (date, open) => [date, { date, status: 'TRADING_DAY', preMarket: null, regularMarket: { startTime: `${date}T${open}:00`, endTime: `${date}T15:30:00` }, afterMarket: null, nxtOnlyWindows: [] }]
-const listOf = days => days.map(day => [day.label, day.date, ...day.events.map(event => `${event.market} ${event.time} ${event.title}`)])
+const event = (kind, country, date, koreaTime, title, extra = {}) => ({ id: `${kind}:${date}`, kind, title, detail: null, country, date, koreaTime, cancelled: false, ...extra })
+const listOf = days => days.map(day => [day.label, day.date, ...day.events.map(item => `${item.flag} ${item.time} ${item.title}`)])
 
-test('주말은 적지 않고 새해 첫 거래일의 지연 개장을 적는다', () => {
-  assert.deepEqual(listOf(homeSchedule('2027-01-02', new Map([trading('2027-01-04', '10:00')]))), [
-    ['오늘', '2027-01-02'], ['내일', '2027-01-03'], ['모레', '2027-01-04', 'KOREA 10:00 증시 지연 개장'],
+test('오늘부터 사흘을 묻는다', () => {
+  assert.deepEqual(homeScheduleRange('2026-12-31'), { from: '2026-12-31', to: '2027-01-02' })
+})
+
+test('시각이 있는 일정은 한국 시각의 날짜에 적고, 하루 내내인 일정을 앞에 둔다', () => {
+  const days = homeSchedule('2027-11-25', [
+    event('pce', '미국', '2027-11-27', '2027-11-27T22:30:00+09:00', 'PCE'),
+    event('earlyClose', '미국', '2027-11-26', '2027-11-27T03:00:00+09:00', '13:00 ET 폐장'),
+    event('closed', '미국', '2027-11-25', null, '추수감사절'),
+    event('closed', '중국', '2027-11-27', null, '휴장'),
+  ])
+  assert.deepEqual(listOf(days), [
+    ['오늘', '2027-11-25', 'US null 증시 휴장'], ['내일', '2027-11-26'], ['모레', '2027-11-27', 'CN null 증시 휴장', 'US 03:00 증시 조기 폐장', 'US 22:30 PCE'],
   ])
 })
 
-test('평소처럼 여는 날은 적지 않고, 받은 시간표의 한국 휴장도 적는다', () => {
-  const days = homeSchedule('2027-01-18', new Map([trading('2027-01-18', '09:00'), ['2027-01-19', { date: '2027-01-19', status: 'HOLIDAY', regularMarket: null }]]))
-  assert.deepEqual(listOf(days), [['오늘', '2027-01-18', 'USA null 증시 휴장'], ['내일', '2027-01-19', 'KOREA null 증시 휴장'], ['모레', '2027-01-20']])
+test('설명이 있으면 제목 뒤에 붙이고 취소된 일정은 뺀다', () => {
+  const [today] = homeSchedule('2027-02-01', [
+    event('export', '한국', '2027-02-01', null, '수출입', { detail: '전월 잠정' }),
+    event('ecb', '유럽', '2027-02-01', '2027-02-01T22:15:00+09:00', 'ECB', { cancelled: true }),
+  ])
+  assert.deepEqual(today.events.map(item => item.title), ['수출입 전월 잠정'])
 })
 
-test('미국 조기 폐장은 한국 시각으로 다음 날 새벽이다', () => {
-  const [, friday, saturday] = homeSchedule('2027-11-25', new Map())
-  assert.deepEqual(friday.events, [])
-  assert.deepEqual(saturday.events, [{ market: 'USA', time: '03:00', title: '증시 조기 폐장' }])
+test('같은 날 여러 국가가 쉬면 사이트의 국가 순서로 적는다', () => {
+  const [today] = homeSchedule('2027-02-09', ['중국', '대만', '한국'].map(country => event('closed', country, '2027-02-09', null, '춘절')))
+  assert.deepEqual(today.events.map(item => item.flag), ['KR', 'TW', 'CN'])
 })
