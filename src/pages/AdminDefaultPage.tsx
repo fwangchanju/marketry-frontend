@@ -32,6 +32,9 @@ const EXCHANGE_SOURCES = [['KR', '한국거래소'], ['JP', '야후파이낸스'
 // 한국이 아닌 국가의 종목 범위 — 금액이 아니라 종목 수로 저장한다(snapshotCountRange).
 const OTHER_TIER_MARKETS = ['japan', 'taiwan', 'usa'] as const
 
+// 시가총액 범위는 세 MODE가 같이 쓴다(2027-01-01 사용자 결정). 화면은 MARKETRY 기본값을 읽으므로, 어느 MODE에서 저장해도 셋에 같은 범위를 넣는다.
+const tierRangeOf = (settings: Record<string, unknown> | undefined) => Object.fromEntries(Object.entries(settings ?? {}).filter(([key]) => /(^|\.)tierRange/.test(key)))
+
 type ProfileSnapshot = {
   values: TelegramImageValues
   tierRangeMinIndex: number
@@ -221,6 +224,7 @@ export default function AdminDefaultPage() {
       ...defaults.data,
       [profile]: { ...previousTags, ...payload },
     }
+    for (const mode of MODE_PROFILES) if (next[mode]) next[mode] = { ...next[mode], ...tierRangeOf(payload) }
     save.mutate({ value: next, profile, snapshot: JSON.stringify(snapshot) })
   }
   const isSavedNow = (profile: DefaultModeProfile) => savedSnapshots[profile] !== null && savedSnapshots[profile] === JSON.stringify(snapshots[profile])
@@ -238,7 +242,7 @@ export default function AdminDefaultPage() {
         {defaults.isError ? <MainLoadError onRetry={() => void defaults.refetch()} /> : <article aria-label="기본값" className="mx-auto min-h-full w-full max-w-4xl space-y-5 [&>section:first-child]:scroll-mt-7">
           {/* MODE 1은 첫 칸 위 여백(pt-7)만큼 남겨 맨 위에서 멈춘다. 공통 16px이면 맨 위에서 눌러도 12px 내려갔다. MODE 2·3은 앞 칸 구분선이 보이지 않게 공통 16px 그대로 둔다. */}
           {/* 머리의 MODE 1~3 버튼이 이 자리로 바로 내려간다(2026-12-13 사용자 요청, 배너 페이지 머리 버튼 모양). */}
-          {MODE_PROFILES.map((profile, index) => <TelegramImageSettings key={profile} id={`default-mode-${index + 1}`} number={String(index + 1)} title={`MODE ${index + 1}`} profileLabel={PROFILE_LABELS[profile]} sources={profile === 'exchange' ? EXCHANGE_SOURCES : undefined} tagRows={profile === 'marketry' ? marketryTags.rows : profile === 'exchange' ? exchangeTags.rows : undefined} saved={savedView(defaults.data?.[profile], profile, tiers, profile === 'mine' ? defaults.data?.marketry : undefined)} current={snapshots[profile]?.values ?? null} loadState={loadStates[profile]} isSaved={isSavedNow(profile)} onLoad={() => handleLoad(profile)} onSave={() => void handleSave(profile)} />)}
+          {MODE_PROFILES.map((profile, index) => <TelegramImageSettings key={profile} id={`default-mode-${index + 1}`} number={String(index + 1)} title={`MODE ${index + 1}`} profileLabel={PROFILE_LABELS[profile]} sources={profile === 'exchange' ? EXCHANGE_SOURCES : undefined} tagRows={profile === 'marketry' ? marketryTags.rows : profile === 'exchange' ? exchangeTags.rows : undefined} saved={savedView({ ...defaults.data?.[profile], ...tierRangeOf(defaults.data?.marketry) }, profile, tiers, profile === 'mine' ? defaults.data?.marketry : undefined)} current={snapshots[profile]?.values ?? null} loadState={loadStates[profile]} isSaved={isSavedNow(profile)} onLoad={() => handleLoad(profile)} onSave={() => void handleSave(profile)} />)}
         </article>}
       </PageMainFrame>
       {MODE_PROFILES.map(profile => loadVersions[profile] > 0 && <ProfileReader key={`${profile}-${loadVersions[profile]}`} profile={profile} onSnapshot={updateSnapshot} />)}
