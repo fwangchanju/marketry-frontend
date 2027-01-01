@@ -1,5 +1,5 @@
 import type { CompareColumn } from '@/components/CompareScreen'
-import CompareTime from '@/components/CompareTime'
+import MarketTime from '@/components/MarketTime'
 import FlowLine from '@/components/FlowLine'
 import MarketFlagIcon from '@/components/MarketFlagIcon'
 import type { FlowSeries } from '@/utils/dayFlow'
@@ -43,8 +43,7 @@ function LeaderColumn({ column, direction, isFlowView, colorScale }: { column: C
         <MarketFlagIcon flag={compareFlagOf(id)} className="!h-4" />
         <span className="min-w-0 truncate text-[var(--brand)]">{index.name}</span>
         {index.value !== null && <span style={{ color: resolveHeatmapExtremeColor(index.value, colorScale) }}>{toPctSigned(index.value, 1)}</span>}
-        {/* 칸이 좁으면 시각은 빼고, 휴장은 빈 칸의 이유라 남긴다. */}
-        <CompareTime time={column.time} closedDate={column.closedDate} colorScale={colorScale} className={`ml-auto ${column.closedDate ? '' : '@max-[215px]:hidden'}`} />
+        <MarketTime time={column.time} closedDate={column.closedDate} colorScale={colorScale} />
       </div>
       {Array.from({ length: LEADER_GROUP_COUNT }, (_, position) => {
         const group = groups[position]

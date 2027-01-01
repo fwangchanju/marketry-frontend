@@ -6,6 +6,7 @@ import ToolbarPopup from '@/components/ToolbarPopup'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { useWheelStep } from '@/hooks/useWheelStep'
 import { addMonths, toMonthKey, toShownMonth } from '@/utils/calendarMonth'
+import { toMonthLabel } from '@/utils/format'
 
 // 툴바의 월 배지. 모양과 휠 동작은 날짜 배지(DatePicker)와 같고, 누르면 월 선택만 열린다.
 export default function MonthPicker({ month, firstMonth, liveMonth, onSelect }: {
@@ -42,7 +43,7 @@ export default function MonthPicker({ month, firstMonth, liveMonth, onSelect }: 
         className={`toolbar-badge-control flex h-6 items-center gap-1 border-0 px-1.5 font-medium text-inherit outline-none transition-colors hover:bg-ui-control focus-visible:bg-ui-control ${isOpen ? 'bg-ui-control' : 'bg-transparent'}`}
       >
         <CalendarIcon strokeWidth={2.2} className="h-[15px] w-[15px] shrink-0" aria-hidden />
-        <span>{month}</span>
+        <span>{toMonthLabel(month)}</span>
       </button>
       {isOpen && (
         <ToolbarPopup open triggerRef={rootRef} popupRef={popupRef} ariaLabel="월 선택 달력" className={`w-64 ${POPUP_FRAME_CLASS} p-2 text-sm font-normal tracking-normal text-ui-white`}>

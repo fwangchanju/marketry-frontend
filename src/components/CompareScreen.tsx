@@ -3,7 +3,7 @@ import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'reac
 import ChangeRateBar from '@/components/ChangeRateBar'
 import CalendarDirectionButton from '@/components/CalendarDirectionButton'
 import CompareLeadButton from '@/components/CompareLeadButton'
-import CompareTime from '@/components/CompareTime'
+import MarketTime from '@/components/MarketTime'
 import CountryLeaders from '@/components/CountryLeaders'
 import DisclaimerFooter from '@/components/DisclaimerFooter'
 import EmptyMessage, { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
@@ -223,8 +223,8 @@ function CompareHead({ column, isSorted, graph, onSort }: { column: CompareColum
         <span className="min-w-0 truncate text-[15px] text-[var(--brand)]">{index.name}</span>
         {/* 칸이 좁으면 시각이 밀리지 않게 국기 왼쪽 여백에 둔다. */}
         {isSorted && <span aria-hidden="true" className="text-[11px] text-[var(--brand)] @max-[170px]:absolute @max-[170px]:-left-3">▼</span>}
-        {/* 아래 등락률 글자(약 44px, 오른쪽 빈자리 8px)와 가운데를 맞춘 자리다(2026-12-24 사용자 결정). 좁은 칸에서도 지수 이름이 잘리지 않는다. */}
-        <CompareTime time={time} closedDate={closedDate} colorScale={colorScale} className="mr-[14px] ml-auto" />
+        {/* 아래 등락률 글자(오른쪽 빈자리 8px)와 오른쪽 끝을 맞춘다. 좁은 칸에서도 지수 이름이 잘리지 않는다. */}
+        <MarketTime time={time} closedDate={closedDate} colorScale={colorScale} className="mr-2" />
       </span>
       {/* 아래 그룹 줄과 같은 폭으로 그려 같은 시각이 위아래로 맞는다. */}
       <span className="flex min-h-0 w-full flex-1 items-center">

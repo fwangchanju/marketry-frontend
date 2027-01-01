@@ -97,6 +97,6 @@ test('10년물 금리는 값을 받기 시작하는 시각을 적고 서머타�
 })
 
 test('막대 양 끝은 한국 날짜와 요일, 시각이다', () => {
-  assert.deepEqual(kstDateTime(night.start), { year: '2026-', date: '12-23 (수)', clock: '20:00' })
-  assert.deepEqual(kstDateTime(night.end), { year: '2026-', date: '12-24 (목)', clock: '08:00' })
+  assert.deepEqual(kstDateTime(night.start), { date: '2026-12-23 (수)', shortDate: '12/23 (수)', clock: '20:00' })
+  assert.deepEqual(kstDateTime(night.end), { date: '2026-12-24 (목)', shortDate: '12/24 (목)', clock: '08:00' })
 })

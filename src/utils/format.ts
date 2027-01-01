@@ -35,6 +35,14 @@ export const toSnapshotDateLabel = (iso: string | null): string => {
   return `${iso.slice(0, 10)} (${weekday})`
 }
 
+// 줄인 날짜는 슬래시로 적는다. 년·월·일을 다 적을 때만 하이픈이다(2027-01-02 사용자 결정).
+/** 2027-01-04… → '01/04' */
+export const toShortDate = (iso: string): string => `${iso.slice(5, 7)}/${iso.slice(8, 10)}`
+/** 2027-01-04T… → '01/04 (월)' */
+export const toShortDateLabel = (iso: string): string => `${toShortDate(iso)}${toSnapshotDateLabel(iso).slice(10)}`
+/** 2027-01 → '2027/01' */
+export const toMonthLabel = (month: string): string => month.replace('-', '/')
+
 /** LocalDateTime(ISO) → 'HH:mm (5분 간격)' — 히트맵 상단 스냅샷 시각 전용 표기 중 시간 부분. */
 export const toSnapshotTimeOnlyLabel = (iso: string | null): string => {
   if (!iso) return '-'

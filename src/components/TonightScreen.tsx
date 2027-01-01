@@ -257,6 +257,6 @@ function NightProgressBar({ night, progress }: { night: NightTimes; progress: Ni
 
 // 막대 양 끝의 날짜와 시각. 좁은 창에서는 연도를 뺀다.
 function NightEdge({ time, isMuted = false }: { time: string; isMuted?: boolean }) {
-  const { year, date, clock } = kstDateTime(time)
-  return <span className={`shrink-0 ${isMuted ? 'text-ui-muted' : ''}`}><span className="max-[1000px]:hidden">{year}</span>{date}<span className="ml-[7px]">{clock}</span></span>
+  const { date, shortDate, clock } = kstDateTime(time)
+  return <span className={`shrink-0 ${isMuted ? 'text-ui-muted' : ''}`}><span className="max-[1000px]:hidden">{date}</span><span className="hidden max-[1000px]:inline">{shortDate}</span><span className="ml-[7px]">{clock}</span></span>
 }

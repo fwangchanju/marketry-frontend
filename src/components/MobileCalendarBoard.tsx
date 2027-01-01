@@ -1,3 +1,4 @@
+import { toShortDateLabel } from '@/utils/format'
 import { useRef } from 'react'
 import { EMPTY_DATA_MESSAGE } from '@/components/EmptyMessage'
 import KindBadge from '@/components/KindBadge'
@@ -117,11 +118,10 @@ function DayCell({ date, first, hasQuotes, isClosed, isLatest, isPicked, onPick,
 
 // 고른 날의 지수와 3위까지의 그룹.
 function DayDetail({ date, day, direction, colorScale }: { date: string; day: CalendarDay; direction: RateDirection; colorScale: ColorScaleConfig }) {
-  const weekday = WEEKDAY_LABELS[new Date(`${date}T00:00:00`).getDay()]
   return (
     <section aria-label="고른 날짜의 그룹" data-calendar-detail={date} className="shrink-0 px-3 pt-3 pb-3 text-ui-white">
       <div className="mb-2 flex items-baseline justify-between gap-2 whitespace-nowrap">
-        <b className="text-[16px] tabular-nums">{Number(date.slice(5, 7))}월 {Number(date.slice(8))}일 ({weekday})</b>
+        <b className="text-[16px] tabular-nums">{toShortDateLabel(`${date}T00:00:00`)}</b>
         <span className="flex gap-2.5 text-[13px] text-ui-muted">
           {day.indexes.map(({ name, value }) => value !== null && <span key={name}>{name} <b className="tabular-nums" style={{ color: rateColor(value, colorScale) }}>{rateText(value)}</b></span>)}
         </span>
