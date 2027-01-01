@@ -10,7 +10,7 @@ export interface SettingsPageTab {
   draftKeys: readonly string[]
 }
 
-const TIER_RANGE_KEYS = ['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue', 'heatmap.tierRange2MinValue', 'heatmap.tierRange2MaxValue', 'heatmap.tierRangeSlot']
+const TIER_RANGE_KEYS = ['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue', 'heatmap.tierRange2MinValue', 'heatmap.tierRange2MaxValue', 'heatmap.tierRange3MinValue', 'heatmap.tierRange3MaxValue', 'heatmap.tierRangeSlot']
 
 // 페이지마다 보이는 탭과 순서(2027-01-01 사용자 결정). 네 페이지 모두 종목·그룹이고, MAP만 공통 설정과 관리자 탭이 더 있다.
 export const PAGE_TABS = {

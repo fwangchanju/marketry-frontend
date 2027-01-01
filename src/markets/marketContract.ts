@@ -81,7 +81,7 @@ export interface MarketScreenData {
 
 // 화면이 쓰는 설정값. 저장하는 곳과 이름은 시장마다 달라도 화면에 넘기는 모양은 같다.
 export interface MarketFilters {
-  // slot·setSlot은 범위 두 벌을 쓰는 한국만 준다.
+  // slot·setSlot은 범위 세 벌을 쓰는 한국만 준다.
   valueRange: { tiers: MarketValueTierItem[]; slot?: TierRangeSlot; setSlot?: (slot: TierRangeSlot) => void; minIndex: number; maxIndex: number; setRange: (min: number, max: number) => void; excluded: MarketValueExclusions; countLabel?: string }
   // 연속 5거래일 이상 거래가 정지돼 지도·평균에서 늘 빠지는 종목 수(한국). 따로 빠지는 종목이 없는 시장은 null.
   suspendedStockCount: number | null
