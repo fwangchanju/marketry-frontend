@@ -566,8 +566,8 @@ export default function AdminBannerPage() {
     await startNewDraft(type)
   }
   const handleDelete = async () => {
-    if (!draft.id || selectedCampaign?.status !== 'ENDED') return
-    if (await appWarnConfirm('종료된 이 배너를 삭제하시겠습니까?', { title: '배너 삭제' })) deleteMutation.mutate(draft.id)
+    if (!draft.id || (selectedCampaign?.status !== 'ENDED' && selectedCampaign?.status !== 'DRAFT')) return
+    if (await appWarnConfirm(selectedCampaign.status === 'ENDED' ? '종료된 이 배너를 삭제하시겠습니까?' : '미예약 상태인 이 배너를 삭제하시겠습니까?', { title: '배너 삭제' })) deleteMutation.mutate(draft.id)
   }
   const handleEnd = async () => {
     if (!draft.id || selectedCampaign?.status !== 'LIVE' || isDirty) return
@@ -847,7 +847,7 @@ export default function AdminBannerPage() {
                 <button type="button" disabled={!isDraftValid || saveMutation.isPending || !isDirty} onClick={() => { void handleSave() }} className={`${EDITOR_ACTION_CLASS} bg-brand-surface hover:bg-brand-surface-hover focus-visible:outline-brand`}>{saveButtonLabel}</button>
                 {draft.id && selectedCampaign?.status === 'SCHEDULED' && <button type="button" disabled={isMutating || isDirty} onClick={() => void handleCancelScheduled()} className={`${EDITOR_ACTION_CLASS} bg-[var(--ui-control)] font-medium hover:bg-ui-control-hover focus-visible:outline-brand`}>예약 취소</button>}
                 {draft.id && selectedCampaign?.status === 'LIVE' && <button type="button" disabled={isMutating || isDirty} onClick={() => void handleEnd()} className={`${EDITOR_ACTION_CLASS} ${DANGER_BG_CLASS} font-medium ${DANGER_HOVER_CLASS} ${DANGER_OUTLINE_CLASS}`}>종료</button>}
-                {draft.id && selectedCampaign?.status === 'ENDED' && <button type="button" disabled={isMutating} onClick={() => void handleDelete()} className={`${EDITOR_ACTION_CLASS} ${DANGER_BG_CLASS} font-medium ${DANGER_HOVER_CLASS} ${DANGER_OUTLINE_CLASS}`}>삭제</button>}
+                {draft.id && (selectedCampaign?.status === 'ENDED' || selectedCampaign?.status === 'DRAFT') && <button type="button" disabled={isMutating} onClick={() => void handleDelete()} className={`${EDITOR_ACTION_CLASS} ${DANGER_BG_CLASS} font-medium ${DANGER_HOVER_CLASS} ${DANGER_OUTLINE_CLASS}`}>삭제</button>}
               </div>
             </div>
 
