@@ -1,13 +1,14 @@
 import { useMemo } from 'react'
 import { valueRangeExclusions, valueRangeIndexes } from '@/utils/marketValueRange'
 import { usePageSetting } from './usePageSetting'
+import { useTransientSetting } from './useTransientSetting'
 import { useIsLoggedIn } from './useSession'
 import { useUserPreferences } from './useUserPreferences'
 import { settingDefaultsFor } from '@/utils/settingDefaults'
 import { useMarketValueTiers } from './useMarketValueTiers'
 import { defaultExcludedTierLabels, marketValueSliderSteps, type MarketValueExclusions } from '@/utils/marketValueTier'
 import { profileSettingKey, type SettingsProfile } from '@/utils/settingsSchema'
-import { SECOND_TIER_KOREA, SECOND_TIER_MAX_ITEM, SECOND_TIER_MIN_ITEM, THIRD_TIER_KOREA, THIRD_TIER_MAX_ITEM, THIRD_TIER_MIN_ITEM, TIER_RANGE_SLOT_ITEM, toTierRangeSlot, type TierRangeSlot } from '@/utils/tierRangeSlot'
+import { SECOND_TIER_KOREA, SECOND_TIER_MAX_ITEM, SECOND_TIER_MIN_ITEM, THIRD_TIER_KOREA, THIRD_TIER_MAX_ITEM, THIRD_TIER_MIN_ITEM, type TierRangeSlot } from '@/utils/tierRangeSlot'
 
 const MIN_INDEX_KEY = 'heatmap.tierRangeMinIndex'
 const MAX_INDEX_KEY = 'heatmap.tierRangeMaxIndex'
@@ -27,12 +28,12 @@ export function useMarketValueTierRange(enabled: boolean, profile: SettingsProfi
   const [storedMaxIndex] = usePageSetting(profileSettingKey(profile, MAX_INDEX_KEY), -1)
   const [storedMinValue, setMinValue] = usePageSetting(profileSettingKey(profile, 'heatmap.tierRangeMinValue'), -1)
   const [storedMaxValue, setMaxValue] = usePageSetting<number | null>(profileSettingKey(profile, 'heatmap.tierRangeMaxValue'), -1)
-  const [storedSlot, setSlot] = usePageSetting<TierRangeSlot>(profileSettingKey(profile, `heatmap.${TIER_RANGE_SLOT_ITEM}`), 0)
+  // 켜진 번호는 저장하지 않는다. 페이지를 옮겨도 이어지고 새로고침하면 1번이다. 번호 버튼이 없는 MOBILE은 늘 1번이다(2027-01-02 사용자 결정).
+  const [slot, setSlot] = useTransientSetting<TierRangeSlot>('heatmap.tierRangeSlot', 0)
   const [secondMin, setSecondMin] = usePageSetting<number>(profileSettingKey(profile, `heatmap.${SECOND_TIER_MIN_ITEM}`), SECOND_TIER_KOREA.min)
   const [secondMax, setSecondMax] = usePageSetting<number | null>(profileSettingKey(profile, `heatmap.${SECOND_TIER_MAX_ITEM}`), SECOND_TIER_KOREA.max)
   const [thirdMin, setThirdMin] = usePageSetting<number>(profileSettingKey(profile, `heatmap.${THIRD_TIER_MIN_ITEM}`), THIRD_TIER_KOREA.min)
   const [thirdMax, setThirdMax] = usePageSetting<number | null>(profileSettingKey(profile, `heatmap.${THIRD_TIER_MAX_ITEM}`), THIRD_TIER_KOREA.max)
-  const slot = toTierRangeSlot(storedSlot)
 
   // 저장된 값이 없을 때의 기본 범위는 값을 써 넣지 않고 계산만 한다 — 써 넣으면 사용자가 바꾸지 않았는데도 "저장 안 된
   // 변경"이 생기고, 서버 설정이 도착하기 전에 기본값이 저장값을 덮어쓴다.
