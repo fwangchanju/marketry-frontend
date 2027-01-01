@@ -14,6 +14,7 @@ export default function MapStockChart({
   onGoToRoot,
   onEnterSector,
   renderPath,
+  highlightedDepth,
 }: {
   chartStock: ChartStock
   marketLabel: string
@@ -25,6 +26,8 @@ export default function MapStockChart({
   onEnterSector: (sectorName: string) => void
   // 경로 줄을 직접 그린다(MOBILE 전용).
   renderPath?: (crumbs: PathCrumb[]) => ReactNode
+  // 경로 줄에서 회색 칸을 켜 둘 분류 단계(0 = 대분류).
+  highlightedDepth?: number
 }) {
   return (
     <StockChartView
@@ -33,6 +36,7 @@ export default function MapStockChart({
       onClose={() => closeChart()}
       onGoToSector={name => closeChart(name === null ? onGoToRoot : () => { onEnterSector(name) })}
       renderPath={renderPath}
+      highlightedDepth={highlightedDepth}
     >
       <StockCandleChart stockCode={chartStock.code} stockName={chartStock.name} market={market} />
     </StockChartView>

@@ -145,7 +145,7 @@ const DetailListRow = memo(function DetailListRow({ row, rowHeight, isSelected, 
       {/* 동그라미(26px)와 이름 칸을 더한 폭이 위 그룹 줄과 같아 두 목록의 선이 나란히 시작한다. */}
       <GraphPickDot isSelected={isSelected} />
       <div className={`flex w-[112px] shrink-0 ${GRAPH_NAME_CELL_CLASS}`}>
-        <button type="button" onClick={event => { event.stopPropagation(); row.onOpen() }} className={`min-w-0 max-w-full cursor-pointer truncate border-0 bg-transparent px-1 py-0 font-bold text-ui-white hover:bg-ui-white/35 focus-visible:outline focus-visible:outline-ui-white ${GRAPH_NAME_TEXT_CLASS}`}>{row.name}</button>
+        <button type="button" onClick={event => { event.stopPropagation(); row.onOpen() }} className={`min-w-0 max-w-full cursor-pointer truncate rounded border-0 bg-transparent px-1 py-0 font-bold text-ui-white hover:bg-ui-white/35 focus-visible:outline focus-visible:outline-ui-white ${GRAPH_NAME_TEXT_CLASS}`}>{row.name}</button>
       </div>
       <div className="flex h-full min-w-0 flex-1">
         <FlowWithValue size="graph" value={row.value} colorScale={colorScale}>

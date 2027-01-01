@@ -19,8 +19,8 @@ export function chartMarketMenu(current: RouteMarket) {
   ]
 }
 
-// CHART 화면의 Info 패널.
-export const CHART_INFO_PANEL = { title: 'Chart', tabLabel: 'CHART', description: '종목의 일봉 차트입니다.', icon: 'candle-chart' } as const
+// CHART 설정창의 머리줄과 탭. 내용은 그룹 종목 목록(ChartGroupList)이다.
+export const CHART_INFO_PANEL = { title: 'Chart', tabLabel: 'CHART', icon: 'candle-chart' } as const
 
 export function chartRoute(market: RouteMarket, stockCode: string): string {
   return `/chart/${market}/${encodeURIComponent(stockCode)}`

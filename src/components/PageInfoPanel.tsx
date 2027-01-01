@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import ScrollArea from '@/components/ScrollArea'
 import SettingsSectionIcon, { type SettingsSectionIconName } from '@/components/SettingsSectionIcon'
 import { SETTINGS_PANEL_TAB_ICON_CLASS, SettingsPanelHeader, SettingsPanelShell, SettingsPanelTabList } from '@/components/SettingsPanelChrome'
@@ -14,7 +15,8 @@ function PageInfoPanelTextGroup({ lines }: { lines: string[] }) {
 
 // 설정창과 같은 폭·헤더·탭 구조를 쓰는 읽기 전용 패널. 약관·개인정보·프로필처럼
 // 별도 설정값이 없는 화면도 서비스 전체의 좌측 본문/우측 패널 양식을 유지한다.
-export default function PageInfoPanel({ isOpen, isOnLeft, title, tabLabel, description, note, icon = 'document' }: { isOpen: boolean; isOnLeft: boolean; title: string; tabLabel: string; description: string; note?: string; icon?: SettingsSectionIconName }) {
+// children을 넘기면 설명 문구 대신 탭 아래 전체를 그 내용으로 채운다(CHART의 그룹 종목 목록). 스크롤은 그 내용이 맡는다.
+export default function PageInfoPanel({ isOpen, isOnLeft, title, tabLabel, description, note, icon = 'document', children }: { isOpen: boolean; isOnLeft: boolean; title: string; tabLabel: string; description?: string; note?: string; icon?: SettingsSectionIconName; children?: ReactNode }) {
   return (
     <SettingsPanelShell isOpen={isOpen} isOnLeft={isOnLeft}>
       <aside className="flex w-[300px] shrink-0 flex-col overflow-hidden border border-ui-border bg-ui-panel text-ui-white">
@@ -37,11 +39,15 @@ export default function PageInfoPanel({ isOpen, isOnLeft, title, tabLabel, descr
             <span aria-hidden="true" className="absolute bottom-0 left-1/2 h-0.5 w-10 -translate-x-1/2 bg-brand" />
           </span>
         </SettingsPanelTabList>
-        <ScrollArea overlay scrollLabel="Info 내용" className="min-h-0 flex-1">
-          <div id="page-info-panel" role="tabpanel" aria-labelledby="page-info-tab" className="p-4 text-sm leading-relaxed text-ui-text">
-            <PageInfoPanelTextGroup lines={[description, ...(note ? [note] : [])]} />
-          </div>
-        </ScrollArea>
+        {children ? (
+          <div id="page-info-panel" role="tabpanel" aria-labelledby="page-info-tab" className="flex min-h-0 flex-1 flex-col">{children}</div>
+        ) : (
+          <ScrollArea overlay scrollLabel="Info 내용" className="min-h-0 flex-1">
+            <div id="page-info-panel" role="tabpanel" aria-labelledby="page-info-tab" className="p-4 text-sm leading-relaxed text-ui-text">
+              <PageInfoPanelTextGroup lines={[description, note].filter(line => line !== undefined)} />
+            </div>
+          </ScrollArea>
+        )}
       </aside>
     </SettingsPanelShell>
   )
