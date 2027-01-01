@@ -125,7 +125,9 @@
 | 설정 항목 `heatmap.…` | MAP·GRAPH·SUMMARY 공통 설정 | 저장 이름으로 바꾸는 규칙(`settingsSchema.ts`)이 읽는다 |
 | 서버 `Overseas…`, DB `overseas_…` | 일본·대만·미국 | DB 이름. 서버의 `Snapshot`은 시세 기록이라는 다른 뜻이다 |
 | 서버 `OverseasClassificationCategory`, DB `overseas_classification_category`, 서버 주소 `/categories`, 화면 코드의 `categoryName` | 그룹 | DB 표와 서버 주소 이름이고, `categoryName`은 MOBILE이 브라우저 기록에 저장하는 값이다. 화면 코드의 나머지는 `Group`으로 쓴다(2027-01-01) |
-| 서버의 `Sector…`, 서버 주소 `/api/mine/sectors`·`/api/mine/stock-sectors`, 서버 응답 항목 `sectorId`·`sectorName` 등, DB `mine_sector`·`mine_stock_sector` | 그룹(대·중·소분류) | 서버와 DB에 묶여 있다. 화면 코드는 2027-01-01에 `Group`으로 바꿨고, 남긴 이름은 `codeNames.test.mjs`에 적어 두고 새로 늘지 않게 막는다 |
+| DB `mine_sector`·`mine_stock_sector`·칸 `sector_id`, 회원 분류 사본에 저장된 `sectors`·`sectorId` | 그룹(대·중·소분류) | 회원 분류가 담긴 DB의 이름. 화면·서버 코드와 주고받는 이름은 2027-01-01에 `Group`(`/api/mine/groups`·`groupId` 등)으로 바꿨다. 서버는 그때 열려 있던 화면을 위해 옛 주소와 옛 항목도 한동안 같이 쓴다. 남긴 이름은 `codeNames.test.mjs`가 새로 늘지 않게 막는다 |
+| 서버 `SectorPrice…`·`SectorCurrentPrice…`, DB `sector_price_snapshot` | 한국 종목·지수 시세 기록 | 키움의 업종별 주가 기록이라 그룹이 아니다 |
+| 텔레그램 `sectorSendMinute`·`sectorSendIntervalMinutes`, 설정 `telegram.sector-filter` | 정기 발송 시작·간격 | 그룹이 아니라 발송 시각이고, DB 칸과 서버 설정 이름이다 |
 | 설정 항목 `sectorTags`·`excludedSector…`·`sectorLevelEnabled`·`sectorFilterEnabled`, 브라우저 저장 이름 `map.sectorLinkIconEnabled`·`marketry:sector-filter-order` | 링크·제외 그룹·그룹 분류 깊이·링크 아이콘·필터 순서 | 저장된 설정 이름 |
 | 지도 주소의 `?sector=`, 브라우저 기록의 `sectorPath`, MOBILE 보기 값 `sector` | 그룹 | 주소와 브라우저 기록에 남는 값 |
 | `yahooSector`, 종목 파일의 `sector`, 종목별 분류의 `sector` | 거래소 업종 대분류 | 야후·거래소가 나눈 업종이라 그룹이 아니다. 종목별 분류(`Classification`)는 서버 응답 이름이다 |

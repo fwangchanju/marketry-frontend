@@ -55,16 +55,16 @@ export function KoreaReadOnlyStock({ data, isExchange, markets, slots }: {
     const result: StockRow[] = []
     const walk = (nodes: HeatmapResponse['items'], parents: string[]) => {
       for (const node of nodes) {
-        const path = [...parents, node.sectorName]
+        const path = [...parents, node.groupName]
         for (const stock of node.items) {
           const market = markets.get(stock.stockCode)
           result.push({
-            code: stock.stockCode, name: stock.stockName, alias: showAlias ? stock.alias ?? null : null, marketValue: stock.totalMarketValue, sectorId: null,
+            code: stock.stockCode, name: stock.stockName, alias: showAlias ? stock.alias ?? null : null, marketValue: stock.totalMarketValue, groupId: null,
             // 거래소는 대분류만 있다.
-            path: isExchange ? [node.sectorName, '-', '-'] : [path[0] ?? '-', path[1] ?? '-', path[2] ?? '-'],
+            path: isExchange ? [node.groupName, '-', '-'] : [path[0] ?? '-', path[1] ?? '-', path[2] ?? '-'],
             accent: market === 'KOSDAQ',
             cells: { sizeTier: stock.marketValueTier ?? '', market: market ? MARKET_LABEL[market] : '' },
-            searchLabel: node.sectorName,
+            searchLabel: node.groupName,
           })
         }
         walk(node.children, path)
@@ -92,20 +92,20 @@ export function KoreaMineStock({ items, groups, groupStats, snapshotTime, slots 
   const rows = useMemo(() => {
     const byId = new Map(buildGroupOptions(groups).map(option => [option.id, option]))
     return items.map((item): StockRow => {
-      const chain = resolveGroupChain(byId, item.sectorId)
+      const chain = resolveGroupChain(byId, item.groupId)
       return {
-        code: item.stockCode, name: item.stockName, alias: isAdmin ? item.alias : null, marketValue: item.totalMarketValue, sectorId: item.sectorId,
+        code: item.stockCode, name: item.stockName, alias: isAdmin ? item.alias : null, marketValue: item.totalMarketValue, groupId: item.groupId,
         path: [chain.rootName, chain.midName ?? '-', chain.leafName ?? '-'], accent: item.market === 'KOSDAQ',
         cells: { sizeTier: item.marketValueTier ?? '', market: MARKET_LABEL[item.market] },
       }
     })
   }, [items, groups, isAdmin])
-  const groupIdByCode = useMemo(() => new Map(items.map(item => [item.stockCode, item.sectorId])), [items])
+  const groupIdByCode = useMemo(() => new Map(items.map(item => [item.stockCode, item.groupId])), [items])
   const editor: StockTableEditor = {
     groups,
     groupStats,
-    assign: async (stockCode, sectorId) => { await assignStock.mutateAsync({ stockCode, sectorId }) },
-    assignMany: async (stockCodes, sectorId) => ({ failed: (await assignStocks.mutateAsync({ stockCodes, sectorId })).failedStockCodes }),
+    assign: async (stockCode, groupId) => { await assignStock.mutateAsync({ stockCode, groupId }) },
+    assignMany: async (stockCodes, groupId) => ({ failed: (await assignStocks.mutateAsync({ stockCodes, groupId })).failedStockCodes }),
     nameEdit: isAdmin ? {
       label: () => '운영자 전용 약칭',
       maxLength: ALIAS_MAX_LENGTH,

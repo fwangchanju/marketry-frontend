@@ -10,9 +10,9 @@ function dayNode(group: MonthCloseGroup, day: number): HeatmapGroupNode {
     return currentPrice === null || changeRate === null || totalMarketValue === null ? [] : [{ stockCode, stockName, currentPrice, changeRate, totalMarketValue } as HeatmapItem]
   })
   return {
-    sectorId: group.sectorId,
+    groupId: group.groupId,
     stableKey: group.stableKey,
-    sectorName: group.sectorName,
+    groupName: group.groupName,
     isExcluded: group.isExcluded,
     totalMarketValue: [...items, ...children].reduce((sum, { totalMarketValue }) => sum + totalMarketValue, 0),
     children,
@@ -21,6 +21,6 @@ function dayNode(group: MonthCloseGroup, day: number): HeatmapGroupNode {
 }
 
 // 날짜별 종가 시각 → 그날의 그룹.
-export function monthCloseTrees({ days, sectors: groups }: MonthCloses): Map<string, HeatmapGroupNode[]> {
+export function monthCloseTrees({ days, groups: groups }: MonthCloses): Map<string, HeatmapGroupNode[]> {
   return new Map(days.map(({ snapshotTime }, day) => [snapshotTime, groups.map(group => dayNode(group, day))]))
 }

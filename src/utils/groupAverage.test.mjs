@@ -7,12 +7,12 @@ const none = new Set()
 
 // 금융 = 은행(제외 아님) + 지주(제외). 제외한 하위 업종의 종목도 업종 숫자에 들어가야 PC·텔레그램과 같다.
 const finance = {
-  sectorId: 1,
-  sectorName: '금융',
+  groupId: 1,
+  groupName: '금융',
   items: [],
   children: [
-    { sectorId: 2, sectorName: '은행', isExcluded: false, items: [stock('A', 2, 100), stock('B', -1, 100)], children: [] },
-    { sectorId: 3, sectorName: '지주', isExcluded: true, items: [stock('H', -4, 300)], children: [] },
+    { groupId: 2, groupName: '은행', isExcluded: false, items: [stock('A', 2, 100), stock('B', -1, 100)], children: [] },
+    { groupId: 3, groupName: '지주', isExcluded: true, items: [stock('H', -4, 300)], children: [] },
   ],
 }
 
@@ -37,6 +37,6 @@ test('시가총액 구간 제외만 뺀다', () => {
 })
 
 test('남는 종목이 없으면 null이다', () => {
-  const onlySmall = { sectorId: 9, sectorName: '작은업종', items: [stock('S', 5, 10, 'SMALL')], children: [] }
+  const onlySmall = { groupId: 9, groupName: '작은업종', items: [stock('S', 5, 10, 'SMALL')], children: [] }
   assert.equal(summarizeGroup(onlySmall, new Set(['SMALL'])), null)
 })

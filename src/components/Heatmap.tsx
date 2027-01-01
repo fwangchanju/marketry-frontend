@@ -16,7 +16,7 @@ interface Props {
   // depth는 지금 드릴다운 깊이(path.length) — 줌 방향(들어가는지/나가는지) 판단과, 뎁스별 진입 지점을
   // 기억해뒀다가 나갈 때 그대로 되감기 위한 키로 쓴다.
   depth: number
-  onSelectGroup: (sectorName: string) => void
+  onSelectGroup: (groupName: string) => void
   // 있으면 종목 우클릭 팝업에 차트 아이콘이 나온다. 넘기지 않으면(캡처·밀기 미리보기) 아이콘이 없다.
   onOpenStockChart?: (stock: { code: string; name: string }) => void
   // 종목 박스를 한 번 누르면 바로 차트를 연다(PC MAP, 2027-01-01 사용자 결정). MOBILE은 팝업의 차트 아이콘으로만 연다.
@@ -61,7 +61,7 @@ interface Props {
   // 넘기면 지도 자체 확대(휠·두 손가락)를 켠다. 값이 바뀌면(시장·경로 이동) 처음 크기로 돌아간다.
   zoomKey?: string
   // 그룹·종목 우클릭 창을 화면이 직접 그린다(PC MAP의 하루 흐름 창). null을 돌려주면 기본 팝업을 띄운다.
-  renderPopup?: (popup: PopupState, onClose: () => void, onEnterGroup: (sectorName: string, anchorRect: PopupAnchorRect) => void) => ReactNode
+  renderPopup?: (popup: PopupState, onClose: () => void, onEnterGroup: (groupName: string, anchorRect: PopupAnchorRect) => void) => ReactNode
   // 기본 우클릭 팝업의 이름 옆에 등락률을 적는다(PC MAP).
   popupTitleRate?: PopupTitleRate
   // 종목 검색에서 고른 종목 — 지도 자체 확대가 켜진 지도에서만 그 종목을 가운데로 확대한다.
@@ -229,7 +229,7 @@ export default function Heatmap({
   }, [laidOutGroups, tagMove, topBoxes])
   const flashRect = useMemo(() => {
     if (flashTag === null || depth !== 0) return null
-    const members = laidOutGroups.filter(group => groupTags?.get(group.sectorId) === flashTag)
+    const members = laidOutGroups.filter(group => groupTags?.get(group.groupId) === flashTag)
     if (members.length < 2) return null
     const left = Math.min(...members.map(group => group.x))
     const top = Math.min(...members.map(group => group.y))
@@ -267,17 +267,17 @@ export default function Heatmap({
   }, [closesOnMove, closePopup])
   // 그룹 클릭 시점의 박스 위치를 잡아두고 실제 이동을 요청한다. 새 뎁스로 리렌더된 뒤
   // 아래 useLayoutEffect가 그 자리에서 새 화면을 확대한다.
-  const handleSelectGroup = (sectorName: string, rect: DOMRect) => {
+  const handleSelectGroup = (groupName: string, rect: DOMRect) => {
     setSuppressGroupHoverBorder(true)
     const containerRect = containerRef.current?.getBoundingClientRect()
     if (containerRect && containerRect.width > 0 && containerRect.height > 0) {
       pendingEnterRectRef.current = toRelativeRect(rect, containerRect)
     }
     outgoingSnapshotRef.current = { groups: laidOutGroups, depth }
-    onSelectGroup(sectorName)
+    onSelectGroup(groupName)
   }
   // 우클릭 창의 그룹 지도 아이콘도 박스를 누른 것과 같은 자리에서 확대해 들어간다.
-  const enterFromPopup = (sectorName: string, { left, top, right, bottom }: PopupAnchorRect) => handleSelectGroup(sectorName, new DOMRect(left, top, right - left, bottom - top))
+  const enterFromPopup = (groupName: string, { left, top, right, bottom }: PopupAnchorRect) => handleSelectGroup(groupName, new DOMRect(left, top, right - left, bottom - top))
   const customPopup = popup ? renderPopup?.(popup, closePopup, enterFromPopup) ?? null : null
 
   useLayoutEffect(() => {
@@ -442,7 +442,7 @@ export default function Heatmap({
         >
           {ghost.groups.map(group => (
             <GroupFrame
-              key={group.sectorName}
+              key={group.groupName}
               group={group}
               depthOffset={ghost.depth}
               onSelectGroup={noop}
@@ -471,7 +471,7 @@ export default function Heatmap({
       <div ref={contentRef} className="absolute inset-0" style={{ transformOrigin: '0 0', willChange: zoomKey === undefined ? 'transform, opacity' : undefined, ...zoomStyle }}>
         {laidOutGroups.map(group => (
           <GroupFrame
-            key={group.sectorName}
+            key={group.groupName}
             group={group}
             depthOffset={depth}
             // MOBILE 종목 지도는 그룹 이름 띠를 한 번 눌러도 들어가지 않는다 — 그룹 팝업의 › 아이콘으로만 들어간다(2026-12-09 사용자 결정). 그룹 보기에서는 GROUP처럼 한 번 눌러 들어간다.
@@ -492,7 +492,7 @@ export default function Heatmap({
             strongIndustryColor={strongIndustryColor}
             captureRowMetric={depth === 0 ? captureRowMetric : undefined}
             groupView={groupView}
-            linkColor={depth === 0 && showGroupLinkIcon ? groupLinkColor(groupTags, group.sectorId) : undefined}
+            linkColor={depth === 0 && showGroupLinkIcon ? groupLinkColor(groupTags, group.groupId) : undefined}
           />
         ))}
         {flashRect && flashTag !== null && (

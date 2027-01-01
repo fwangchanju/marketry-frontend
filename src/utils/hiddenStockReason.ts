@@ -21,7 +21,7 @@ export function collectSuspendedNodes(fullNodes: readonly HeatmapGroupNode[], ma
   const prune = (nodes: readonly HeatmapGroupNode[]): HeatmapGroupNode[] => nodes
     .map(node => ({ ...node, items: node.items.filter(item => !mapCodes.has(item.stockCode)), children: prune(node.children) }))
     .filter(node => node.items.length > 0 || node.children.length > 0)
-  return prune(isNxtOnly ? fullNodes.filter(node => isSuspendedGroupName(node.sectorName)) : fullNodes)
+  return prune(isNxtOnly ? fullNodes.filter(node => isSuspendedGroupName(node.groupName)) : fullNodes)
 }
 
 // 지금 지도에 없는 종목마다 이유 하나(2026-12-16 사용자 결정). 지도를 거르는 순서(useFilteredHeatmap)와 같은 기준을 쓴다.

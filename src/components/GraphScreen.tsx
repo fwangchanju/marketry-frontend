@@ -118,15 +118,15 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
       if (now === null) continue
       nodeByKey.set(`group:${pathKey}`, node)
       if (!showDelta) {
-        entries.push({ key: `group:${pathKey}`, sectorName: node.sectorName, value: now })
+        entries.push({ key: `group:${pathKey}`, groupName: node.groupName, value: now })
         continue
       }
       const beforeNode = beforeByPath.get(pathKey)
       const before = beforeNode ? valueOf(beforeNode) : null
-      if (before !== null) entries.push({ key: `group:${pathKey}`, sectorName: node.sectorName, value: now - before })
+      if (before !== null) entries.push({ key: `group:${pathKey}`, groupName: node.groupName, value: now - before })
     }
     const bars: readonly MarketIndexBar[] = showDelta ? deltaIndexBars : indexBars
-    for (const bar of bars) if (bar.value !== null) entries.push({ key: bar.key, sectorName: bar.name, value: bar.value, isReference: true })
+    for (const bar of bars) if (bar.value !== null) entries.push({ key: bar.key, groupName: bar.name, value: bar.value, isReference: true })
     return { chart: buildRankChart(entries), nodeByKey }
   }, [tree, beforeNodes, showDelta, depth, selectableDepth, valueOf, excludedTiers, indexBars, deltaIndexBars])
 
@@ -198,7 +198,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
       key: item.key,
       item,
       series: flowByKey.get(item.key),
-      onSelect: item.isReference ? indexMarket && (() => onSelectIndex(indexMarket)) : () => navigate(`${mapPath}?sector=${encodeURIComponent(item.sectorName)}`),
+      onSelect: item.isReference ? indexMarket && (() => onSelectIndex(indexMarket)) : () => navigate(`${mapPath}?sector=${encodeURIComponent(item.groupName)}`),
       onPick: hasDetail && nodeByKey.has(item.key) ? () => setDetailPick(item.key) : undefined,
     }
   })
@@ -210,7 +210,7 @@ export default function GraphScreen({ market, graph, menu, taxonomy, filters, co
     if (!lead) return { key, item: null }
     return {
       key,
-      item: { key, sectorName: lead.item.stockName, value: lead.value },
+      item: { key, groupName: lead.item.stockName, value: lead.value },
       series: flow?.changeRates[lead.item.stockCode],
       // 그룹이 지도로 이어지듯 종목은 차트로 이어진다(2026-12-24 사용자 결정). 줄 값의 앞부분이 분류 경로다.
       onSelect: () => openStockChart(CHART_MARKET_OF[market.id], { code: lead.item.stockCode, name: lead.item.stockName }, { groupPath: key.replace(/^group:/, '').split('>'), marketLabel: market.label }),

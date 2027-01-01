@@ -50,7 +50,7 @@ function useCompareCells({ id, tree, excludedTiers, useSimpleAverage, replay }: 
     if (value === null) return []
     const stocks = collectItems(node).filter(item => !isMarketValueExcluded(item, excludedTiers))
     const series = data ? groupFlow(stocks, data.flow, useSimpleAverage) : undefined
-    return [{ name: node.sectorName, value, series, stocks }]
+    return [{ name: node.groupName, value, series, stocks }]
   }), [tree, excludedTiers, useSimpleAverage, data])
   return { cells, isFlowLoading: isLoading, retryFlow: isError && !data ? refetch : undefined, stockFlows: data?.flow.changeRates, indexFlows: data?.indexFlows, slotCount: replay?.slotCount ?? 0, slotLabels: flowSlotLabels(replay) }
 }

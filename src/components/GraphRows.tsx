@@ -77,7 +77,7 @@ export default function GraphRows({ title, badge, action, rows, baseRows, hasNex
         const { item } = row
         const rowClass = `relative flex ${scroll ? 'shrink-0' : 'max-h-[46px] min-h-[26px] flex-1'} items-center ${scroll ? 'gap-2' : 'gap-3'} border-t border-ui-white/10 text-base ${hasNext ? 'pr-6' : ''}`
         if (item === null) return <div key={row.key} className={rowClass} style={rowStyle} onMouseEnter={() => onHover(null)} />
-        if (item.hiddenCount !== undefined) return <div key={row.key} className={`${rowClass} text-ui-muted`} style={rowStyle} onMouseEnter={() => onHover(null)}>{scroll && <GraphPickDot isSelected={false} isPickable={false} />}<span role="img" aria-label={item.sectorName} className={`${nameWidth} shrink-0 px-1 font-bold ${GRAPH_NAME_TEXT_CLASS}`}>⋮</span></div>
+        if (item.hiddenCount !== undefined) return <div key={row.key} className={`${rowClass} text-ui-muted`} style={rowStyle} onMouseEnter={() => onHover(null)}>{scroll && <GraphPickDot isSelected={false} isPickable={false} />}<span role="img" aria-label={item.groupName} className={`${nameWidth} shrink-0 px-1 font-bold ${GRAPH_NAME_TEXT_CLASS}`}>⋮</span></div>
         const nameClass = `min-w-0 max-w-full truncate rounded px-1 font-bold ${GRAPH_NAME_TEXT_CLASS}`
         const nameColor = item.isReference ? highlightColor : 'var(--ui-white)'
         return (
@@ -92,9 +92,9 @@ export default function GraphRows({ title, badge, action, rows, baseRows, hasNex
             {scroll && <GraphPickDot isSelected={pickedKey === row.key} isPickable={row.onPick !== undefined} />}
             <div className={`flex ${nameWidth} shrink-0 ${GRAPH_NAME_CELL_CLASS}`}>
               {row.onSelect ? (
-                <button type="button" onClick={event => { event.stopPropagation(); row.onSelect?.() }} className={`${nameClass} cursor-pointer appearance-none border-0 bg-transparent hover:bg-ui-white/35 focus-visible:outline focus-visible:outline-ui-white`} style={{ color: nameColor }}>{item.sectorName}</button>
+                <button type="button" onClick={event => { event.stopPropagation(); row.onSelect?.() }} className={`${nameClass} cursor-pointer appearance-none border-0 bg-transparent hover:bg-ui-white/35 focus-visible:outline focus-visible:outline-ui-white`} style={{ color: nameColor }}>{item.groupName}</button>
               ) : (
-                <span className={nameClass} style={{ color: nameColor }}>{item.sectorName}</span>
+                <span className={nameClass} style={{ color: nameColor }}>{item.groupName}</span>
               )}
             </div>
             {view === 'bar' ? (
@@ -103,7 +103,7 @@ export default function GraphRows({ title, badge, action, rows, baseRows, hasNex
               </div>
             ) : (
               <FlowWithValue size="graph" value={item.value} colorScale={colorScale}>
-                <FlowCell label={`${item.sectorName} 크게 보기`} isPicked={pickedKey === row.key} isPickable={row.onPick !== undefined}>
+                <FlowCell label={`${item.groupName} 크게 보기`} isPicked={pickedKey === row.key} isPickable={row.onPick !== undefined}>
                   <FlowLine
                     series={row.series}
                     slotCount={slotCount}

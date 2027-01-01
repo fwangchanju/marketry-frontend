@@ -6,7 +6,7 @@ export type ChartStock = { code: string; name: string; groupPath: string[] }
 // 분류 트리의 종목을 경로(대분류부터)와 함께 하나씩 돌려준다.
 function eachStock(nodes: readonly HeatmapGroupNode[], visit: (item: HeatmapGroupNode['items'][number], path: string[]) => void, parents: string[] = []) {
   for (const node of nodes) {
-    const path = [...parents, node.sectorName]
+    const path = [...parents, node.groupName]
     for (const item of node.items) visit(item, path)
     eachStock(node.children, visit, path)
   }

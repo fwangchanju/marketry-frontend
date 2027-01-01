@@ -90,12 +90,12 @@ export default function KoreaSheet() {
     isActive: !isReadOnlyTaxonomy && isLoggedIn && !isGroupsLoading,
     stockPath: `${STOCK_KOREA}${search}`,
     mapPath: '/map/korea',
-    assignedGroupIds: mode === 'stock' && !isStockGroupsLoading && stockGroups ? stockGroups.items.map(item => item.sectorId ?? null) : undefined,
+    assignedGroupIds: mode === 'stock' && !isStockGroupsLoading && stockGroups ? stockGroups.items.map(item => item.groupId ?? null) : undefined,
   })
   const handleCreateGroup = withFirstGroupGuide(createGroup.mutate)
   // 내 기준 STOCK에 들어오면 신규 상장 그룹에 새로 들어온 종목을 알린다(일본·미국과 같은 훅).
   const mineGroupIdByCode = useMemo(
-    () => (stockGroups ? new Map(stockGroups.items.map(item => [item.stockCode, item.sectorId ?? null])) : undefined),
+    () => (stockGroups ? new Map(stockGroups.items.map(item => [item.stockCode, item.groupId ?? null])) : undefined),
     [stockGroups],
   )
   useNewStockNotice({ market: 'KOREA', groups, groupIdByCode: mineGroupIdByCode, isActive: mode === 'stock' && !isReadOnlyTaxonomy && isLoggedIn && !isGroupsLoading && !isStockGroupsLoading })
@@ -126,7 +126,7 @@ export default function KoreaSheet() {
       // MARKETRY 분류 업데이트·롤백(관리자 탭)은 그룹·종목 화면에 모두 둔다(2026-12-24 사용자 결정).
       publishControls={isAdmin && taxonomy === 'MINE' ? <MarketryPublishControls market="KOREA" /> : null}
       isCaptureReady={!isPageLoading && (mode !== 'stock' || !isStockGroupsLoading)}
-      isMineEmpty={!isReadOnlyTaxonomy && isLoggedIn && !isGroupsLoading && !isGroupsError && !isStockGroupsLoading && !isStockGroupsError && (stockGroups?.items ?? []).every(item => item.sectorId == null)}
+      isMineEmpty={!isReadOnlyTaxonomy && isLoggedIn && !isGroupsLoading && !isGroupsError && !isStockGroupsLoading && !isStockGroupsError && (stockGroups?.items ?? []).every(item => item.groupId == null)}
       mineSetupPath={GROUP_KOREA}
       panel={{ onRequestLogin: () => requireLogin(pathname), snapshotTime: taxonomyMap?.taxonomyUpdatedAt, onSelectTaxonomy: next => handleSelectTaxonomy(next === 'KRX' || next === 'NXT' ? 'KRX' : next) }}
     >

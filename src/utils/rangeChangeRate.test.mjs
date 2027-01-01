@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { buildRangeChangeRateTree } from './rangeChangeRate.ts'
 
-const tree = (code, currentPrice, lastPrice = currentPrice) => [{ sectorId: 1, sectorName: '업종', totalMarketValue: 100, children: [], items: [{ stockCode: code, stockName: code, alias: null, currentPrice, lastPrice, totalMarketValue: 100, marketValueTier: '', changeRate: 0, snapshotTime: '' }] }]
+const tree = (code, currentPrice, lastPrice = currentPrice) => [{ groupId: 1, groupName: '업종', totalMarketValue: 100, children: [], items: [{ stockCode: code, stockName: code, alias: null, currentPrice, lastPrice, totalMarketValue: 100, marketValueTier: '', changeRate: 0, snapshotTime: '' }] }]
 const rateOf = result => result.items[0].items[0].changeRate
 
 test('분할 비율이 없으면 종가끼리 나눈다', () => {

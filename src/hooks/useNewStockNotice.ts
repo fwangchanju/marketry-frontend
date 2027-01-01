@@ -46,7 +46,7 @@ export function useNewStockNotice({ market, groups, groupIdByCode, isActive }: {
     if (!group) return
     checkedThisVisit.add(visitKey)
 
-    const codes = [...groupIdByCode].filter(([, sectorId]) => sectorId === group.id).map(([code]) => code).sort()
+    const codes = [...groupIdByCode].filter(([, groupId]) => groupId === group.id).map(([code]) => code).sort()
     const key = storageKey(userId, market)
     const seen = readSeen(key)
     // 그룹에서 빠진 종목은 잊는다 — 다시 들어오면 새 종목으로 알린다.

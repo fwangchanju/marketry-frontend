@@ -21,7 +21,7 @@ export interface PopupContent {
   // 그룹 팝업이 가리키는 그룹의 평균 등락률(시총 가중·동일 가중).
   averageRates?: { weighted: number | null; simple: number | null }
   // 그룹 팝업이 가리키는 그룹 번호.
-  sectorId?: number
+  groupId?: number
   // 그룹 팝업의 단계(0 대분류·1 중분류·2 소분류) — 제목 앞 배지에 쓴다.
   groupLevel?: number
   // 우클릭한 그룹/종목 박스를 식별하는 키('group:<경로>' | 'stock-<code>') — 팝업이 떠 있는 동안
@@ -48,7 +48,7 @@ interface Props {
   popup: PopupState | null
   onOpenChart?: (stock: { code: string; name: string }) => void
   // 그룹으로 들어간다 — MOBILE 종목 지도는 한 번 누르기로 들어가지 않고 이 아이콘으로만 들어간다(2026-12-09 사용자 결정).
-  onEnterGroup?: (sectorName: string, anchorRect: PopupAnchorRect) => void
+  onEnterGroup?: (groupName: string, anchorRect: PopupAnchorRect) => void
   onClose: () => void
   // 실제 MOBILE 화면에서만 true. 툴바 줄 팝업과 같은 배율·클램프로 키운다. 캡처·미리보기·PC는 false.
   mobileEnlarged?: boolean
@@ -112,7 +112,7 @@ function placeMobilePopup(el: HTMLElement) {
 interface PopupBodyProps {
   popup: PopupState
   onOpenChart?: (stock: { code: string; name: string }) => void
-  onEnterGroup?: (sectorName: string, anchorRect: PopupAnchorRect) => void
+  onEnterGroup?: (groupName: string, anchorRect: PopupAnchorRect) => void
   onClose: () => void
   mobileEnlarged: boolean
   titleRate?: PopupTitleRate

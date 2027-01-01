@@ -11,7 +11,7 @@ interface Props {
   // 차트를 닫고 지도로 돌아간다.
   onClose: () => void
   // 차트를 닫고 그 분류(null = 전체)의 지도로 이동한다.
-  onGoToGroup: (sectorName: string | null) => void
+  onGoToGroup: (groupName: string | null) => void
   // 경로 줄을 직접 그린다 — MOBILE은 그룹 지도·그래프와 같은 MOBILE 경로 줄을 쓴다. 없으면 PC 경로 줄.
   renderPath?: (crumbs: PathCrumb[]) => ReactNode
   // 경로 줄에서 청록 칸을 켜 둘 분류 단계(0 = 대분류). 없으면 켜지 않는다.

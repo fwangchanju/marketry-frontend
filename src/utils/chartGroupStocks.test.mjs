@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { groupStocks, nextGroupSort, sortGroupStocks } from './chartGroupStocks.ts'
 
 const item = (stockCode, currentMarketValue, changeRate) => ({ stockCode, stockName: stockCode, totalMarketValue: 1, currentMarketValue, changeRate })
-const node = (sectorName, items, children = []) => ({ sectorName, items, children })
+const node = (groupName, items, children = []) => ({ groupName, items, children })
 const tree = [
   node('반도체', [item('가', 10, 1)], [node('메모리', [item('나', 30, -2)], [node('SK 그룹', [item('다', 20, 3)])]), node('팹리스', [item('라', 5, 3)])]),
   node('금융', [item('마', 99, 9)]),

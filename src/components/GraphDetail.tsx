@@ -55,7 +55,7 @@ export default function GraphDetail({ root, renderGroups, rowCount, badge, index
   const { height } = useElementSize(ref)
   // 그룹을 바꿔도 이 칸을 새로 만들지 않는다. 새로 만들면 크기를 다시 재는 동안 차트가 한 번 튄다. 그래서 고정한 줄은 고른 그룹과 함께 기억한다.
   const [pin, setPin] = useState<{ rootId: number; key: string } | null>(null)
-  const pinned = pin?.rootId === root.sectorId ? pin.key : null
+  const pinned = pin?.rootId === root.groupId ? pin.key : null
   const stocks = useMemo(() => {
     const scoreOf = (row: DetailRow) => (order === 'cap' ? row.marketValue : order === 'up' ? row.value : -row.value)
     return itemsOf(root).flatMap(item => {
@@ -64,7 +64,7 @@ export default function GraphDetail({ root, renderGroups, rowCount, badge, index
     }).sort((a, b) => scoreOf(b) - scoreOf(a))
   }, [root, order, itemsOf, stockValueOf, stockSeriesOf, onOpenStock])
   const compared = stocks.find(row => row.key === pinned) ?? stocks[0]
-  const group = useMemo(() => ({ key: `group:${root.sectorId}`, name: root.sectorName, value: groupValueOf(root) ?? 0, series: groupSeriesOf(root) }), [root, groupValueOf, groupSeriesOf])
+  const group = useMemo(() => ({ key: `group:${root.groupId}`, name: root.groupName, value: groupValueOf(root) ?? 0, series: groupSeriesOf(root) }), [root, groupValueOf, groupSeriesOf])
   const others = useMemo<FlowCompareLine[]>(() => [
     ...indexes,
     ...(compared?.series ? [{ key: compared.key, name: compared.name, value: compared.value, series: compared.series, color: 'var(--ui-white)' }] : []),
@@ -80,12 +80,12 @@ export default function GraphDetail({ root, renderGroups, rowCount, badge, index
   const listRows = rows - 1
   const groupListRows = Math.ceil(listRows / 2)
   return (
-    <section ref={ref} aria-label={`${root.sectorName} 자세히`} data-graph-detail className="relative min-h-[320px] min-w-0 flex-1">
+    <section ref={ref} aria-label={`${root.groupName} 자세히`} data-graph-detail className="relative min-h-[320px] min-w-0 flex-1">
       {/* 두 목록의 길이가 화면 높이를 늘리지 않게 띄워 둔다. 큰 그래프가 왼쪽, 목록이 오른쪽이다(2026-12-25 사용자 결정). 키보드 순서는 고르는 목록이 먼저다. */}
       <div className="absolute inset-0 flex flex-row-reverse gap-4">
         <div className="flex min-w-[440px] shrink-0 basis-[36%] flex-col">
           {height > 0 && renderGroups(rowHeight, groupListRows * rowHeight)}
-          <DetailList key={root.sectorId} rows={stocks} listHeight={(listRows - groupListRows) * rowHeight} {...{ action, rowHeight, slotCount, colorScale, badge }} selectedKey={compared?.key ?? null} onPin={key => setPin({ rootId: root.sectorId, key })} />
+          <DetailList key={root.groupId} rows={stocks} listHeight={(listRows - groupListRows) * rowHeight} {...{ action, rowHeight, slotCount, colorScale, badge }} selectedKey={compared?.key ?? null} onPin={key => setPin({ rootId: root.groupId, key })} />
         </div>
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="mb-1 flex h-7 min-w-0 shrink-0 items-center">

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { changedGroupTag, groupByTag, groupLinkColor, groupTagKey, groupTagsById, withGroupTag } from './groupTags.ts'
 
-const groups = [{ sectorId: 1, stableKey: 'a' }, { sectorId: 2 }, { sectorId: 3, stableKey: 'c' }, { sectorId: 4, stableKey: 'd' }]
+const groups = [{ groupId: 1, stableKey: 'a' }, { groupId: 2 }, { groupId: 3, stableKey: 'c' }, { groupId: 4, stableKey: 'd' }]
 
 test('고정 이름표가 있으면 이름표로, 없으면 번호로 태그를 저장한다', () => {
   assert.equal(groupTagKey(groups[0]), 'a')
@@ -21,7 +21,7 @@ test('태그를 붙이고 떼도 원래 값은 바뀌지 않는다', () => {
 })
 
 test('같은 태그가 둘 이상일 때만 한 덩어리로 모은다', () => {
-  const ids = clusters => clusters.map(cluster => cluster.map(group => group.sectorId))
+  const ids = clusters => clusters.map(cluster => cluster.map(group => group.groupId))
   assert.deepEqual(ids(groupByTag(groups, new Map([[1, 0], [3, 0], [4, 1]]))), [[1, 3], [2], [4]])
   assert.deepEqual(ids(groupByTag(groups, undefined)), [[1], [2], [3], [4]])
 })

@@ -12,12 +12,12 @@ export function groupStocks(nodes: readonly HeatmapGroupNode[], path: readonly s
   const stocks: GroupStock[] = []
   const collect = (node: HeatmapGroupNode, groupPath: string[]) => {
     for (const item of node.items) stocks.push({ code: item.stockCode, name: item.stockName, groupPath, marketValue: item.currentMarketValue ?? item.totalMarketValue, changeRate: item.changeRate })
-    for (const child of node.children) collect(child, [...groupPath, child.sectorName])
+    for (const child of node.children) collect(child, [...groupPath, child.groupName])
   }
   let level = nodes
   let target: HeatmapGroupNode | undefined
   for (const name of path) {
-    target = level.find(node => node.sectorName === name)
+    target = level.find(node => node.groupName === name)
     if (!target) return []
     level = target.children
   }

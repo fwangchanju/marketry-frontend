@@ -84,15 +84,15 @@ export default function StockFiles({ market, groupIdByCode, exportLine, groups, 
       requestPending = true
       const result = await uploadClassification(plan.assignments, market)
       requestPending = false
-      createdCount = result.createdSectorCount
+      createdCount = result.createdGroupCount
       failed.push(...result.failedStockCodes)
       for (const group of result.appliedAssignments) {
         appliedCount += group.stockCodes.length
         const entries = group.stockCodes
           // 분류가 없던 종목은 null로 남겨, 되돌리면 다시 (없음)이 되게 한다.
           .map(stockCode => ({ code: stockCode, before: before.get(stockCode) ?? null }))
-          .filter(entry => entry.before !== group.sectorId)
-        if (entries.length > 0) pushHistory({ afterLabel: group.path.join(' > '), after: group.sectorId, entries })
+          .filter(entry => entry.before !== group.groupId)
+        if (entries.length > 0) pushHistory({ afterLabel: group.path.join(' > '), after: group.groupId, entries })
       }
       appAlert(`그룹: ${createdCount.toLocaleString('ko-KR')}개\n종목 ${appliedCount.toLocaleString('ko-KR')}개${failed.length > 0 ? `\n반영되지 않은 종목 ${failed.length.toLocaleString('ko-KR')}개\n${failed.join(', ')}` : '\n적용되었습니다.'}`, { title: failed.length > 0 ? '일부 적용' : '적용 완료' })
     } catch (error) {
@@ -158,7 +158,7 @@ export default function StockFiles({ market, groupIdByCode, exportLine, groups, 
     }
   }
 
-  const hasMineClassification = groups.length > 0 || [...groupIdByCode.values()].some(sectorId => sectorId != null)
+  const hasMineClassification = groups.length > 0 || [...groupIdByCode.values()].some(groupId => groupId != null)
   return (
     <>
       {isApplyingUpload && (

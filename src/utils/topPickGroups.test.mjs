@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { pickTopGroupKeys, topPickAverage } from './topPickGroups.ts'
 
-const node = (sectorId, sectorName, weighted, simple, totalMarketValue = 100) => ({
-  sectorId, sectorName, weightedAvgChangeRate: weighted, simpleAvgChangeRate: simple, totalMarketValue, children: [], items: [],
+const node = (groupId, groupName, weighted, simple, totalMarketValue = 100) => ({
+  groupId, groupName, weightedAvgChangeRate: weighted, simpleAvgChangeRate: simple, totalMarketValue, children: [], items: [],
 })
 const key = (id, name) => JSON.stringify([id, name])
 

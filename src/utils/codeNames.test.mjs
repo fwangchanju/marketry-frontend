@@ -53,9 +53,9 @@ test('정리하며 없앤 옛 코드 이름을 다시 쓰지 않는다', () => {
 })
 
 // 그룹을 Sector로 부르던 것(2027-01-01). 아래 이름만 서버 응답·저장된 값·거래소(야후) 업종이라 남아 있다.
-const KEPT_SECTOR_NAMES = new Set([
-  // 서버와 주고받는 항목
-  'sectorId', 'sectorName', 'legacySectorId', 'parentSectorName', 'subSectorNames', 'deletableSectors', 'createdSectorCount', 'sectors', 'sector', 'excludedSectors',
+const KEPT_GROUP_NAMES = new Set([
+  // 서버와 주고받는 항목(종목별 거래소식 분류의 대분류, 텔레그램 발송값)
+  'sector', 'excludedSectors',
   'sectorSendMinute', 'sectorSendIntervalMinutes', 'defaultSectorSendMinute', 'defaultSectorSendIntervalMinutes',
   // 저장된 설정과 브라우저 기록
   'sectorLevelEnabled', 'excludedSectorKeys', 'excludedSectorNames', 'sectorTags', 'sectorPath',
@@ -70,8 +70,8 @@ test('그룹을 Sector로 부르는 새 이름을 만들지 않는다', () => {
       const path = join(dir, name)
       if (statSync(path).isDirectory()) walk(path)
       else if (/\.tsx?$/.test(name)) {
-        const code = codeWithoutStringsAndComments(readFileSync(path, 'utf8')).replace(/\/mine\/(?:stock-)?sectors|\?sector=/g, '')
-        for (const word of code.match(/\w*sector\w*/gi) ?? []) if (!KEPT_SECTOR_NAMES.has(word)) found.add(`${path}: ${word}`)
+        const code = codeWithoutStringsAndComments(readFileSync(path, 'utf8')).replace(/\?sector=/g, '')
+        for (const word of code.match(/\w*sector\w*/gi) ?? []) if (!KEPT_GROUP_NAMES.has(word)) found.add(`${path}: ${word}`)
       }
     }
   }

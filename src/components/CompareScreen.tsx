@@ -124,8 +124,8 @@ export default function CompareScreen({ page, columns, lead, onToggleLead, state
   const isFlowView = canShowFlow && prefersFlow
   // 표는 한 줄에서 국가끼리 견주므로 네 국가의 막대가 같은 축을 쓴다.
   const axis = useMemo(() => buildRankAxis(columns.flatMap(column => [
-    ...column.cells.map(cell => ({ sectorName: cell.name, value: cell.value })),
-    ...(column.index.value === null ? [] : [{ sectorName: column.index.name, value: column.index.value }]),
+    ...column.cells.map(cell => ({ groupName: cell.name, value: cell.value })),
+    ...(column.index.value === null ? [] : [{ groupName: column.index.name, value: column.index.value }]),
   ]), true), [columns])
   const graph: GraphProps = { isFlowView, axis, colorScale }
   const [direction, setDirection] = useState(lastDirection)
@@ -202,7 +202,7 @@ interface GraphProps {
 
 // 비교 표 한 칸의 막대. 모양은 GRAPH의 막대와 같다.
 function CompareBar({ name, value, isIndex = false, axis, colorScale }: { name: string; value: number; isIndex?: boolean } & GraphProps) {
-  const item = { key: name, sectorName: name, value, isReference: isIndex }
+  const item = { key: name, groupName: name, value, isReference: isIndex }
   return (
     <span data-compare-bar className="relative block h-[60%] max-h-[26px] min-w-0 flex-1 text-[14px]">
       <RankBarTrack item={item} bar={axis.barOf(item)} reservedWidth={BAR_VALUE_PX + (axis.hasBreak ? RANK_AXIS_BREAK_GAP_PX : 0)} highlightColor={BRAND} colorScale={colorScale} decimalPlaces={1} />

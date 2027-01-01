@@ -55,7 +55,7 @@ function useGroupSearchState(options: GroupOption[], isOpen: boolean) {
     return options.filter(opt => matchesGroupSearch(opt, trimmed, optionsById))
   }, [isOpen, trimmed, options])
 
-  const handleArrowsAndEnter = (e: React.KeyboardEvent<HTMLInputElement>, onSelect: (sectorId: number) => void) => {
+  const handleArrowsAndEnter = (e: React.KeyboardEvent<HTMLInputElement>, onSelect: (groupId: number) => void) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       if (matches.length === 0) return
@@ -91,7 +91,7 @@ function GroupSearchPopup({
   inputRef: React.RefObject<HTMLInputElement | null>
   position: PopupPosition
   search: ReturnType<typeof useGroupSearchState>
-  onSelect: (sectorId: number) => void
+  onSelect: (groupId: number) => void
   onEscape: () => void
   // 소분류 팝업처럼 목록이 특정 대분류로 좁혀져 있을 때, 지금 어느 대분류 밑을 보고 있는지 알려주는 칩.
   contextLabel?: string
@@ -198,7 +198,7 @@ export function StockGroupCell({
 }: {
   value: string
   options: GroupOption[]
-  onAssign: (sectorId: number) => void
+  onAssign: (groupId: number) => void
   isHighlighted: boolean
   rowHoverClass: string
   onHoverStart: () => void
@@ -234,8 +234,8 @@ export function StockGroupCell({
   // 셀 우측 끝에 맞춰 왼쪽으로 열리게 한다.
   const position = usePopupPosition(isOpen, updateOpen, cellRef, popupRef, () => inputRef.current?.focus(), 0.6, true)
 
-  const handleSelect = (sectorId: number) => {
-    onAssign(sectorId)
+  const handleSelect = (groupId: number) => {
+    onAssign(groupId)
     updateOpen(false)
   }
 
@@ -293,7 +293,7 @@ export function BulkAssignButton({
 }: {
   count: number
   options: GroupOption[]
-  onAssign: (sectorId: number) => void
+  onAssign: (groupId: number) => void
   // 버튼에 보일 글자(대분류·중분류·소분류) — "일괄 변경"은 위 섹션 제목이 말해 준다.
   label: string
   title: string
@@ -333,8 +333,8 @@ export function BulkAssignButton({
     setIsOpen(true)
   }
 
-  const handleSelect = (sectorId: number) => {
-    onAssign(sectorId)
+  const handleSelect = (groupId: number) => {
+    onAssign(groupId)
     setIsOpen(false)
   }
 

@@ -57,7 +57,7 @@ export function buildSnapshotTree(
   snapshotTime: string,
   hidesUnassigned = false,
 ): HeatmapGroupNode[] {
-  const nodes = new Map<number, HeatmapGroupNode>(groups.map(group => [group.id, { sectorId: group.id, stableKey: group.stableKey ?? null, legacySectorId: group.legacyId ?? null, sectorName: group.name, totalMarketValue: 0, isExcluded: group.excluded ?? false, children: [], items: [] }]))
+  const nodes = new Map<number, HeatmapGroupNode>(groups.map(group => [group.id, { groupId: group.id, stableKey: group.stableKey ?? null, legacyGroupId: group.legacyId ?? null, groupName: group.name, totalMarketValue: 0, isExcluded: group.excluded ?? false, children: [], items: [] }]))
   const roots: HeatmapGroupNode[] = []
   for (const group of groups) {
     const node = nodes.get(group.id)
@@ -66,7 +66,7 @@ export function buildSnapshotTree(
     if (parent) parent.children.push(node)
     else roots.push(node)
   }
-  const unclassified = roots.find(root => root.sectorName === '미분류')
+  const unclassified = roots.find(root => root.groupName === '미분류')
   const quoteByCode = new Map(quotes.map(quote => [quote.stockCode, quote]))
   for (const stock of stocks) {
     const quote = quoteByCode.get(stock.code)
@@ -74,10 +74,10 @@ export function buildSnapshotTree(
     const item = { ...toItem(quote, names[stock.code] ?? stock.name, snapshotTime), ...(stock.isAdr ? { isAdr: true } : {}) }
     const classification = classifications[stock.code]
     if (hidesUnassigned && !classification?.sector) continue
-    let current = roots.find(root => root.sectorName === classification?.sector)
+    let current = roots.find(root => root.groupName === classification?.sector)
     for (const name of [classification?.industry, classification?.subIndustry]) {
       if (!current || !name) break
-      current = current.children.find(child => child.sectorName === name)
+      current = current.children.find(child => child.groupName === name)
     }
     const target = current ?? unclassified
     if (target) target.items.push(item)

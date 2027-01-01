@@ -13,7 +13,7 @@ import { currencySuffix, type CurrencyUnit } from '@/utils/currencyUnit'
 interface Props {
   group: LaidOutGroup
   // rect는 이 그룹 박스 전체의 화면상 위치 — 줌인 애니메이션이 어디서부터 확대되는지 계산하는 데 쓴다.
-  onSelectGroup: (sectorName: string, rect: DOMRect) => void
+  onSelectGroup: (groupName: string, rect: DOMRect) => void
   onOpenPopup: (content: PopupContent, target: HTMLElement) => void
   // 헤더를 좌클릭(주 버튼)으로 누르는 "순간"(pointerdown) 알림 — Heatmap이 이걸로
   // suppressGroupHoverBorder를 곧장 켜서, 줌인 애니메이션 시작 전에 hover 테두리가 잠깐
@@ -22,8 +22,8 @@ interface Props {
   // 지금 팝업이 떠 있는 그룹/종목의 식별 키(groupPath/stockPath 기반) — 이 그룹의 키와 일치하면
   // 호버 오버레이를 "고정(pinned)"으로 계속 보여준다(index.css의 .is-pinned). 아래 groupPath 계산 참고.
   highlightedKey: string | null
-  // 루트부터 이 그룹의 부모까지 이어붙인 경로(각 마디는 '\u0000'로 구분) — 하이라이트 키를 sectorId나
-  // 이름 하나만으로 만들면 충돌한다: 거래소 분류에서는 모든 노드의 sectorId가 0으로 오고,
+  // 루트부터 이 그룹의 부모까지 이어붙인 경로(각 마디는 '\u0000'로 구분) — 하이라이트 키를 groupId나
+  // 이름 하나만으로 만들면 충돌한다: 거래소 분류에서는 모든 노드의 groupId가 0으로 오고,
   // 드릴다운으로 들어간 그룹은 자기 자신과 같은 이름의 "self" 합성 노드로 다시 감싸일 수 있어(isSelf)
   // 이름만으로도 조상/자손이 겹칠 수 있다. 루트에서부터의 전체 경로는 항상 유일하다.
   ancestorPath: string
@@ -88,9 +88,9 @@ function GroupFrame({
 }: Props) {
   const boxRef = useRef<HTMLDivElement>(null)
   // 이 그룹까지의 전체 경로(루트부터) — 하이라이트 키와 하위로 넘길 ancestorPath에 그대로 쓴다.
-  const groupPath = `${ancestorPath}\u0000${group.sectorName}`
+  const groupPath = `${ancestorPath}\u0000${group.groupName}`
   const groupKey = `group:${groupPath}`
-  const isRestGroup = group.sectorId === REST_GROUP_ID
+  const isRestGroup = group.groupId === REST_GROUP_ID
   // 그룹 보기의 한 칸. 맨 안쪽 그룹으로 들어가면(isSelf) 더 나눌 그룹이 없어 종목을 보여 준다.
   const isGroupBox = groupView && !group.isSelf && group.subGroups.length === 0
   // 팝업이 이 그룹을 대상으로 떠 있는 동안 호버 오버레이를 고정해서 보여준다(index.css의 .is-pinned).
@@ -98,7 +98,7 @@ function GroupFrame({
   // 업종 정보는 우클릭으로만 연다.
   const openGroupPopup = (target: HTMLElement) => {
     onOpenPopup({
-      title: group.sectorName,
+      title: group.groupName,
       rows: [
         `시총 가중: ${group.weightedAvgChangeRate === null ? '-' : toPctSignedGrouped(group.weightedAvgChangeRate, decimalPlaces)}`,
         `동일 가중: ${group.simpleAvgChangeRate === null ? '-' : toPctSignedGrouped(group.simpleAvgChangeRate, decimalPlaces)}`,
@@ -108,14 +108,14 @@ function GroupFrame({
       averageRates: { weighted: group.weightedAvgChangeRate, simple: group.simpleAvgChangeRate },
       // 등락률은 지도 그룹명 옆 숫자와 같은 값이다(시가총액 구간만 뺀다. 등락 방향을 켜면 남은 종목만). 안내 줄은 2026-12-09 사용자 요청으로 뺐다.
       // 드릴다운으로 들어온 자기 자신(isSelf)은 이미 들어와 있으니 들어가기 아이콘을 두지 않는다.
-      enterGroup: group.isSelf || isRestGroup ? undefined : group.sectorName,
-      sectorId: isRestGroup ? undefined : group.sectorId,
+      enterGroup: group.isSelf || isRestGroup ? undefined : group.groupName,
+      groupId: isRestGroup ? undefined : group.groupId,
       // 드릴다운으로 들어온 자기 자신은 한 단계 위다.
       groupLevel: group.isSelf ? absoluteDepth - 1 : absoluteDepth,
       targetKey: groupKey,
     }, target)
   }
-  const isTopPick = topPickGroupKeys.has(JSON.stringify([group.sectorId, group.sectorName])) && !group.isSelf
+  const isTopPick = topPickGroupKeys.has(JSON.stringify([group.groupId, group.groupName])) && !group.isSelf
   const { advancerCount, declinerCount, unchangedCount } = group
   // 선택한 한 항목의 값만 이름 없이 표시한다.
   const headerParts = [
@@ -163,10 +163,10 @@ function GroupFrame({
         // 상속), 그래서 둘의 공통 조상인 여기(box-content)에 한 번만 건다.
         '--heatmap-base-color': isTopPick ? strongIndustryColor : headerStyle.baseColor,
       } as CSSProperties}
-      data-group-id={group.sectorId}
-      data-group-name={group.sectorName}
+      data-group-id={group.groupId}
+      data-group-name={group.groupName}
       data-capture-row={captureRowMetric && group[captureRowMetric] !== null
-        ? JSON.stringify({ name: group.sectorName, value: toPctSignedGrouped(group[captureRowMetric]!, decimalPlaces).replace('%', '') })
+        ? JSON.stringify({ name: group.groupName, value: toPctSignedGrouped(group[captureRowMetric]!, decimalPlaces).replace('%', '') })
         : undefined}
       className={`heatmap-group-box box-content ${isPinned ? 'is-pinned' : ''}`}
     >
@@ -186,7 +186,7 @@ function GroupFrame({
           없어 우클릭도 못 받으므로(팝업 대상이 될 수 없음) hover 오버레이도 같이 생략한다. */}
       {isGroupBox && (
         <GroupBox
-          name={group.sectorName}
+          name={group.groupName}
           // 그룹명 옆에 동일 가중만 보이는 단계는 동일 가중, 그 밖에는 시총 가중 등락률을 쓴다(텔레그램 지도 문구와 같은 기준).
           changeRate={isInDepthRange(simpleAvgDepthRange, depth) && !isInDepthRange(weightedAvgDepthRange, depth) ? group.simpleAvgChangeRate : group.weightedAvgChangeRate}
           width={group.width}
@@ -195,7 +195,7 @@ function GroupFrame({
           colorScale={colorScale}
           isPinned={isPinned}
           linkColor={linkColor}
-          onSelect={isRestGroup ? undefined : () => { if (boxRef.current) onSelectGroup(group.sectorName, boxRef.current.getBoundingClientRect()) }}
+          onSelect={isRestGroup ? undefined : () => { if (boxRef.current) onSelectGroup(group.groupName, boxRef.current.getBoundingClientRect()) }}
           onOpenPopup={() => { if (boxRef.current) openGroupPopup(boxRef.current) }}
         />
       )}
@@ -232,7 +232,7 @@ function GroupFrame({
             }}
             onClick={e => {
               const rect = boxRef.current?.getBoundingClientRect()
-              onSelectGroup(group.sectorName, rect ?? e.currentTarget.getBoundingClientRect())
+              onSelectGroup(group.groupName, rect ?? e.currentTarget.getBoundingClientRect())
               // 클릭 후에도 이 버튼에 포커스가 남아서 브라우저 기본 포커스 링이 계속 보이는 걸 방지.
               e.currentTarget.blur()
             }}
@@ -262,7 +262,7 @@ function GroupFrame({
             >
               <span className="overflow-hidden whitespace-nowrap">
                 {linkColor && !group.isSelf && <LinkIcon data-capture-ignore aria-hidden="true" strokeWidth={2.4} className="mr-[3px] inline-block h-[0.95em] w-[0.95em] align-[-0.1em]" style={{ color: linkColor }} />}
-                {depthMark}{group.sectorName}
+                {depthMark}{group.groupName}
                 {headerSuffix && <span className="text-[0.9em] font-normal tabular-nums" style={{ lineHeight: 0 }}>{headerSuffix}</span>}
               </span>
             </span>
@@ -271,7 +271,7 @@ function GroupFrame({
       )}
       {group.subGroups.map(sub => (
         <MemoizedGroupFrame
-          key={sub.sectorName}
+          key={sub.groupName}
           group={sub}
           onSelectGroup={onSelectGroup}
           onOpenPopup={onOpenPopup}

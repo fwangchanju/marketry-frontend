@@ -3,7 +3,7 @@ import test from 'node:test'
 import { calendarRows, groupRates, groupRatesByDepth, leadingGroups, monthTotals, ratesOnlyTree } from './leadingGroups.ts'
 
 const item = (changeRate, totalMarketValue = 1) => ({ changeRate, totalMarketValue, marketValueTier: '대형주' })
-const node = (sectorId, sectorName, items) => ({ sectorId, sectorName, items, children: [] })
+const node = (groupId, groupName, items) => ({ groupId, groupName, items, children: [] })
 
 test('등락률이 높은 그룹 세 개를 고르고 업종이 아닌 그룹은 뺀다', () => {
   const tree = [node(1, '반도체', [item(1)]), node(2, '로봇', [item(3)]), node(3, '거래 정지', [item(9)]), node(7, '미분류', [item(7)]), node(4, '배터리', [item(0.5)]), node(5, '금융', [item(-1)]), node(6, '운송', [item(2)])]

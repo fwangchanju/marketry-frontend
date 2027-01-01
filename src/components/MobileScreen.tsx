@@ -58,7 +58,7 @@ function toMobileGroupItem(node: FilteredHeatmapGroupNode, path: string, summary
   const stocks = collectItems(node)
   return {
     key: path,
-    name: node.sectorName,
+    name: node.groupName,
     marketValue: summary.marketValue,
     currentMarketValue: summary.currentMarketValue,
     changeRate: summary.weightedAvg,
@@ -162,10 +162,10 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
   const setMajorName = (name: string | null) => setMajorSelection(name ? { scope, name } : null)
   const setMidName = (name: string | null) => setMidSelection(name ? { scope, name } : null)
   const setSelectedStocks = (item: MobileGroupItem | null) => setStockSelection(item ? { scope, key: item.key, categoryName: item.name } : null)
-  const major = majorName ? filteredNodes.find(node => node.sectorName === majorName) ?? null : null
-  const mid = major && midName ? major.children.find(node => node.sectorName === midName) ?? null : null
+  const major = majorName ? filteredNodes.find(node => node.groupName === majorName) ?? null : null
+  const mid = major && midName ? major.children.find(node => node.groupName === midName) ?? null : null
 
-  // 모바일 업종 집계는 선택 필터에 잘리기 전 원본 트리를 기준으로 찾는다. 거래소 업종은 모든 sectorId가 0이라 id로 찾지 않는다.
+  // 모바일 업종 집계는 선택 필터에 잘리기 전 원본 트리를 기준으로 찾는다. 거래소 업종은 모든 groupId가 0이라 id로 찾지 않는다.
   const originalGroupsByPath = useMemo(() => indexGroupsByPath(rootNodes), [rootNodes])
 
   const marketItems = useMemo(() => {
@@ -183,16 +183,16 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
     if (parent && (mid || selectableDepth >= 2)) {
       const children = parent.children
         .map(node => {
-          const parentPath = mid ? groupPathKey(major?.sectorName ?? '', mid.sectorName) : parent.sectorName
-          const path = groupPathKey(parentPath, node.sectorName)
+          const parentPath = mid ? groupPathKey(major?.groupName ?? '', mid.groupName) : parent.groupName
+          const path = groupPathKey(parentPath, node.groupName)
           return toMobileGroupItem(node, path, summaryOf(path))
         })
         .filter((item): item is MobileGroupItem => item !== null)
-      const directItems = toDirectStocksItem(parent.items, parent.sectorName)
+      const directItems = toDirectStocksItem(parent.items, parent.groupName)
       return directItems ? [...children, directItems] : children
     }
     return filteredNodes
-      .map(node => toMobileGroupItem(node, node.sectorName, summaryOf(node.sectorName)))
+      .map(node => toMobileGroupItem(node, node.groupName, summaryOf(node.groupName)))
       .filter((item): item is MobileGroupItem => item !== null)
   }, [selectableDepth, filteredNodes, originalGroupsByPath, excludedTiers, major, mid, graphDepth])
 
@@ -207,8 +207,8 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
   // 위쪽 경로 — PC 지도 화면과 같다: 앞 단계는 누르면 그 단계로 되돌아가고, 마지막은 현재 위치다.
   const pathCrumbs: { key: string; label: string; go: (() => void) | null }[] = [
     { key: 'market', label: marketLabel, go: major || mid || selectedStocks ? () => { setMajorName(null); setMidName(null); setSelectedStocks(null); setGraphEntryOffset(0); setViewMode('sector') } : null },
-    ...(major && graphEntryOffset < 1 ? [{ key: 'major', label: major.sectorName, go: mid || selectedStocks ? () => { setMidName(null); setSelectedStocks(null); setViewMode('sector') } : null }] : []),
-    ...(mid && graphEntryOffset < 2 ? [{ key: 'mid', label: mid.sectorName, go: selectedStocks ? () => { setSelectedStocks(null); setViewMode('sector') } : null }] : []),
+    ...(major && graphEntryOffset < 1 ? [{ key: 'major', label: major.groupName, go: mid || selectedStocks ? () => { setMidName(null); setSelectedStocks(null); setViewMode('sector') } : null }] : []),
+    ...(mid && graphEntryOffset < 2 ? [{ key: 'mid', label: mid.groupName, go: selectedStocks ? () => { setSelectedStocks(null); setViewMode('sector') } : null }] : []),
     ...(openedGroup ? [{ key: 'stock', label: openedGroup, go: null }] : []),
   ]
   // MOBILE 판 안에서만 경로 줄 왼쪽 끝을 위 툴바 첫 배지 왼쪽에 맞춘다(세로는 그대로).
@@ -255,13 +255,13 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
       return
     }
     if (!major && selectableDepth >= 2 && selected.node?.children.length) {
-      setMajorName(selected.node.sectorName)
+      setMajorName(selected.node.groupName)
       setMidName(null)
       setSelectedStocks(null)
       return
     }
     if (major && !mid && selectableDepth >= 3 && selected.node?.children.length) {
-      setMidName(selected.node.sectorName)
+      setMidName(selected.node.groupName)
       setSelectedStocks(null)
       return
     }

@@ -141,12 +141,12 @@ export const handlers = [
     ),
   ),
   http.get('/api/map/scale', () => HttpResponse.json(data.heatmapColorScale)),
-  http.post('/api/map/excluded-sectors/:sectorId', ok),
-  http.delete('/api/map/excluded-sectors/:sectorId', ok),
+  http.post('/api/map/excluded-groups/:groupId', ok),
+  http.delete('/api/map/excluded-groups/:groupId', ok),
 
   // ── 내 기준(로그인 사용자 전용, /api/mine/*·/api/settings/*) ────────────────
-  http.get('/api/mine/sectors', () => HttpResponse.json(data.mineGroups)),
-  http.post('/api/mine/sectors', async ({ request }) => {
+  http.get('/api/mine/groups', () => HttpResponse.json(data.mineGroups)),
+  http.post('/api/mine/groups', async ({ request }) => {
     const body = (await request.json()) as { name: string; parentId: number | null }
     const parent = body.parentId != null ? data.mineGroups.find(c => c.id === body.parentId) : null
     return HttpResponse.json({
@@ -156,14 +156,14 @@ export const handlers = [
       depth: parent ? parent.depth + 1 : 0,
     })
   }),
-  http.patch('/api/mine/sectors/:id/name', ok),
-  http.patch('/api/mine/sectors/:id/parent', ok),
-  http.get('/api/mine/sectors/:id/delete-preview', ({ params }) => {
+  http.patch('/api/mine/groups/:id/name', ok),
+  http.patch('/api/mine/groups/:id/parent', ok),
+  http.get('/api/mine/groups/:id/delete-preview', ({ params }) => {
     const group = data.mineGroups.find(c => c.id === Number(params.id))
     if (!group) return new HttpResponse(null, { status: 404 })
-    return HttpResponse.json({ sectorName: group.name, deletable: true, blockingStocks: [], deletableSectors: [], moveStockCount: 0, blockReason: null, subSectorNames: [] })
+    return HttpResponse.json({ groupName: group.name, deletable: true, blockingStocks: [], deletableGroups: [], moveStockCount: 0, blockReason: null, subGroupNames: [] })
   }),
-  http.delete('/api/mine/sectors/:id', ok),
+  http.delete('/api/mine/groups/:id', ok),
   http.get('/api/mine/snapshots', () => HttpResponse.json(data.mineSnapshots)),
   http.get('/api/mine/snapshots/current', () => HttpResponse.json(data.mineSnapshots[0] ?? null)),
   http.post('/api/mine/snapshots', async ({ request }) => {
@@ -195,13 +195,13 @@ export const handlers = [
   // 로그인 사용자 본인 값 — dev:mock에서는 공개 기본값과 동일한 목업 데이터를 그대로 재사용한다.
   http.get('/api/settings/scale', () => HttpResponse.json(data.heatmapColorScale)),
   http.get('/api/settings/value-tiers', () => HttpResponse.json(data.marketValueTiers)),
-  http.get('/api/mine/stock-sectors', () => HttpResponse.json(snapshot(data.mineStockGroups))),
-  http.put('/api/mine/stock-sectors/:stockCode', ok),
-  http.patch('/api/mine/stock-sectors/:stockCode/alias', ok),
-  http.delete('/api/mine/stock-sectors/:stockCode/alias', ok),
-  http.patch('/api/mine/stock-sectors/bulk', async ({ request }) => {
-    const body = (await request.json()) as { stockCodes: string[]; sectorId: number }
-    return HttpResponse.json({ failedStockCodes: [], sectorId: body.sectorId })
+  http.get('/api/mine/stock-groups', () => HttpResponse.json(snapshot(data.mineStockGroups))),
+  http.put('/api/mine/stock-groups/:stockCode', ok),
+  http.patch('/api/mine/stock-groups/:stockCode/alias', ok),
+  http.delete('/api/mine/stock-groups/:stockCode/alias', ok),
+  http.patch('/api/mine/stock-groups/bulk', async ({ request }) => {
+    const body = (await request.json()) as { stockCodes: string[]; groupId: number }
+    return HttpResponse.json({ failedStockCodes: [], groupId: body.groupId })
   }),
 
   // 사용자가 바꾼 값만 담는 sparse JSON — 전체 교체(PUT)만 지원한다.

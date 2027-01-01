@@ -121,7 +121,7 @@ function SnapshotStockTable({ market, stockCodes, otcCodes, adrCodes, listedName
       const path = [value?.sector, value?.industry, value?.subIndustry].filter((name): name is string => Boolean(name))
       return {
         code, name: detail?.englishName || (usesListedName ? listedNameByCode.get(code) : null) || '-', alias: names?.[code] ?? detail?.name ?? code, marketValue: marketValueByCode.get(code) ?? 0,
-        sectorId: groupIdByCode ? groupIdByCode[code] ?? null : idByName.get(path.at(-1) ?? '') ?? null, path: [path[0] ?? '-', path[1] ?? '-', path[2] ?? '-'], accent: otcCodes.has(code), isAdr: adrCodes.has(code),
+        groupId: groupIdByCode ? groupIdByCode[code] ?? null : idByName.get(path.at(-1) ?? '') ?? null, path: [path[0] ?? '-', path[1] ?? '-', path[2] ?? '-'], accent: otcCodes.has(code), isAdr: adrCodes.has(code),
         cells: {},
       }
     })
@@ -139,8 +139,8 @@ function SnapshotStockTable({ market, stockCodes, otcCodes, adrCodes, listedName
   const editor: StockTableEditor | null = canEdit ? {
     groups,
     groupStats,
-    assign: async (code, sectorId) => { await assignStock.mutateAsync({ stockCode: code, sectorId }) },
-    assignMany: async (codes, sectorId) => ({ failed: (await assignStocks.mutateAsync({ stockCodes: codes, sectorId })).failedStockCodes }),
+    assign: async (code, groupId) => { await assignStock.mutateAsync({ stockCode: code, groupId }) },
+    assignMany: async (codes, groupId) => ({ failed: (await assignStocks.mutateAsync({ stockCodes: codes, groupId })).failedStockCodes }),
     // 종목명 (한글)은 운영자가 정하는 값이라 관리자만 고친다(서버도 /api/admin 주소로 막는다). 회원은 분류만 고친다.
     // 대만의 한글 이름은 서버의 종목 목록 파일에 있어 화면에서 고치지 않는다.
     nameEdit: isAdminSession(session) && market !== 'TAIWAN' ? {

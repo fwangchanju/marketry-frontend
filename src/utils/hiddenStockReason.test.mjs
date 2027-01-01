@@ -3,7 +3,7 @@ import test from 'node:test'
 import { collectHiddenReasons, collectSuspendedNodes } from './hiddenStockReason.ts'
 
 const item = (stockCode, totalMarketValue) => ({ stockCode, totalMarketValue, marketValueTier: '' })
-const node = (sectorId, items, children = []) => ({ sectorId, items, children })
+const node = (groupId, items, children = []) => ({ groupId, items, children })
 const exclusions = Object.assign(new Set(), { marketValueRange: { min: 100, max: null } })
 const collect = (options = {}) => collectHiddenReasons({
   nodes: [node(1, [item('shown', 500), item('small', 50), item('flat', 500), item('zero', 0)])],
@@ -25,7 +25,7 @@ test('등락 방향을 끄면 그 이유를 쓰지 않는다', () => {
 })
 
 test('거래 정지로 빠진 종목은 지도 자료에 없는 종목만 남긴다', () => {
-  const named = (sectorName, items) => ({ ...node(1, items), sectorName })
+  const named = (groupName, items) => ({ ...node(1, items), groupName })
   const full = [named('반도체', [item('a', 1), item('halted1', 1)]), named('거래 정지', [item('halted2', 1), item('resumed', 1)]), named('금융', [item('b', 1)])]
   const map = [named('반도체', [item('a', 1)]), named('거래 정지', [item('resumed', 1)]), named('금융', [item('b', 1)])]
   const codes = nodes => nodes.flatMap(entry => entry.items.map(stock => stock.stockCode))

@@ -20,12 +20,12 @@ const LEADING_GROUP_COUNT = 3
 // 하루의 그룹을 등락률이 높은 순서로 놓는다. depth는 1 대분류·2 중분류·3 소분류이고, 하위 그룹이 없는 그룹은 그 그룹이 그대로 남는다. 시가총액 범위·평균 방식은 그 국가의 GRAPH와 같은 값을 받는다.
 // 미분류·신규 상장·신규 편입·거래 정지는 업종이 아니라 뺀다. 지난 해에는 지금 없는 종목이 미분류로 모여 상위에 오르기도 한다.
 export function groupRates(tree: HeatmapGroupNode[], excludedTiers: MarketValueExclusions, useSimpleAverage: boolean, depth = 1): GroupRate[] {
-  return collectAtDepth(tree.filter(node => !isProtectedGroupName(node.sectorName)), depth, excludedTiers)
+  return collectAtDepth(tree.filter(node => !isProtectedGroupName(node.groupName)), depth, excludedTiers)
     .flatMap(({ node, pathKey }): GroupRate[] => {
-      if (isProtectedGroupName(node.sectorName)) return []
+      if (isProtectedGroupName(node.groupName)) return []
       const average = computeGroupAverage(node, excludedTiers)
       const value = useSimpleAverage ? average.simpleAvg : average.weightedAvg
-      return value === null ? [] : [{ name: node.sectorName, value, path: pathKey.split('>'), stocks: scope => collectItems(node).filter(item => scope === 'all' || !isMarketValueExcluded(item, excludedTiers)) }]
+      return value === null ? [] : [{ name: node.groupName, value, path: pathKey.split('>'), stocks: scope => collectItems(node).filter(item => scope === 'all' || !isMarketValueExcluded(item, excludedTiers)) }]
     })
     .sort((a, b) => b.value - a.value)
 }

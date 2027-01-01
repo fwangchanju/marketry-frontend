@@ -6,8 +6,8 @@ import { groupByTag } from '@/utils/groupTags'
 import { currentMarketValueOf } from '@/utils/groupAverage'
 
 export interface DisplayGroup {
-  sectorId: number
-  sectorName: string
+  groupId: number
+  groupName: string
   totalMarketValue: number
   weightedAvgChangeRate: number | null
   simpleAvgChangeRate: number | null
@@ -28,8 +28,8 @@ interface LaidOutStockBox {
 }
 
 export interface LaidOutGroup {
-  sectorId: number
-  sectorName: string
+  groupId: number
+  groupName: string
   totalMarketValue: number
   // 그룹 팝업·박스 안 숫자로 보여 주는 지금 시가총액 합(현재가 기준). 배치는 totalMarketValue(전일 종가 기준)로 한다.
   currentMarketValue: number
@@ -49,7 +49,7 @@ export interface LaidOutGroup {
 
 interface HierarchyDatum {
   name: string
-  sectorId?: number
+  groupId?: number
   value?: number
   totalMarketValue?: number
   weightedAvgChangeRate?: number | null
@@ -107,8 +107,8 @@ function boxValue(totalMarketValue: number, marketCapRatio: number): number {
 
 function toHierarchyDatum(group: DisplayGroup, marketCapRatio: number): HierarchyDatum {
   return {
-    name: group.sectorName,
-    sectorId: group.sectorId,
+    name: group.groupName,
+    groupId: group.groupId,
     totalMarketValue: group.totalMarketValue,
     weightedAvgChangeRate: group.weightedAvgChangeRate,
     simpleAvgChangeRate: group.simpleAvgChangeRate,
@@ -289,8 +289,8 @@ export function useHeatmapLayout(
       }
 
       return {
-        sectorId: node.data.sectorId ?? -1,
-        sectorName: node.data.name,
+        groupId: node.data.groupId ?? -1,
+        groupName: node.data.name,
         totalMarketValue: node.data.totalMarketValue ?? 0,
         currentMarketValue,
         weightedAvgChangeRate: node.data.weightedAvgChangeRate ?? null,
