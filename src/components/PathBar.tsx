@@ -47,6 +47,7 @@ export default function PathBar({
               <button
                 type="button"
                 onClick={crumb.onClick}
+                data-capture-plain={index === crumbs.length - 1 ? 'ui-white' : 'ui-muted'}
                 style={{ fontFamily: 'inherit' }}
                 className={`${LINK_CLASS} ${chip} ${tone} ${mobile ? 'active:bg-ui-white/15 active:text-ui-white' : 'hover:bg-ui-white/35 hover:text-ui-white'}`}
               >

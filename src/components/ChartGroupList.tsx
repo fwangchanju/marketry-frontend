@@ -100,7 +100,7 @@ export default function ChartGroupList({ nodes, isError, code, level, onLevelCha
               className={`flex snap-start h-[var(--sheet-row,44px)] w-full cursor-pointer items-center rounded border-0 p-0 pr-2.5 text-left text-sm tabular-nums ${isCurrent ? 'bg-brand-surface text-ui-white' : 'bg-transparent hover:bg-ui-white/10'}`}
             >
               <span className={`w-8 shrink-0 text-center text-xs ${isCurrent ? '' : 'text-ui-muted'}`}>{index + 1}</span>
-              <span title={stock.name} className={`min-w-0 flex-1 truncate text-ui-white ${isCurrent ? 'font-bold' : 'font-medium'}`}>{stock.name}</span>
+              <span className={`min-w-0 flex-1 truncate text-ui-white ${isCurrent ? 'font-bold' : 'font-medium'}`}>{stock.name}</span>
               <span className={`w-16 shrink-0 text-right text-xs ${isCurrent ? '' : 'text-ui-muted'}`}>{toJoEokDecimal(stock.marketValue / 100_000_000)}</span>
               <span className={`w-[72px] shrink-0 text-right font-medium ${isCurrent ? '' : rateClass(stock.changeRate)}`}>{toPctSigned(stock.changeRate)}</span>
             </button>
