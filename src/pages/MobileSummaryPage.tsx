@@ -6,6 +6,7 @@ import MarketryLogo from '@/components/MarketryLogo'
 const destinations = [
   { label: 'MAP', path: '/map/korea' },
   { label: 'GRAPH', path: '/graph/korea' },
+  { label: 'CALENDAR', path: '/calendar/korea' },
   { label: 'GUIDE', path: '/info/guide' },
 ]
 

@@ -131,7 +131,7 @@ function ResponsiveSnapshotGraph({ market }: { market: SnapshotMarket }) {
   return useIsNarrowScreen() ? <SnapshotMobile key={market} market={market} /> : <SnapshotGraph key={market} market={market} />
 }
 
-// 모바일(폭 768px 이하, 769px 미만)에서는 첫 화면·지도·그래프·종목 차트와 글 페이지만 열고, 그 밖의 PC 전용 화면은 안내만 보여 준다.
+// 모바일(폭 768px 이하, 769px 미만)에서는 첫 화면·지도·그래프·달력·종목 차트와 글 페이지만 열고, 그 밖의 PC 전용 화면은 안내만 보여 준다.
 // 글 페이지(/info 아래의 가이드·개인정보처리방침·데이터·약관·문의)는 모바일 틀(MobileDocumentShell)이 있어 모바일에서도 열린다.
 function isMobileOpenPath(pathname: string) {
   // 종목 차트 화면(/chart/…)은 MOBILE 지도에서도 여는 화면이라 MOBILE에서 연다.
@@ -158,6 +158,8 @@ function isMobileMarketPath(pathname: string) {
   // 첫 화면(/)은 MOBILE 첫 화면이라 MOBILE 화면 판정보다 먼저 열어 둔다.
   return (
     pathname === '/' ||
+    pathname === '/calendar' ||
+    /^\/calendar\/(korea|japan|taiwan|usa)$/.test(pathname) ||
     /^\/(map|graph)\/taiwan(\/(twse|tpex))?$/.test(pathname) ||
     isMobileKoreaPath(pathname, '/map') ||
     isMobileKoreaPath(pathname, '/graph') ||
@@ -220,7 +222,7 @@ export default function App() {
           <Route path="/country" element={<AdminRouteGuard />}>
             <Route index element={<Compare key="COUNTRY" page="COUNTRY" />} />
           </Route>
-          {/* 주도업종 달력. COMPARE처럼 PC 전용이다. */}
+          {/* 주도업종 달력. MOBILE은 같은 주소에서 MOBILE 화면을 그린다(2027-01-02 사용자 결정). */}
           <Route path="/calendar" element={<Navigate to="/calendar/korea" replace />} />
           <Route path="/calendar/korea" element={<Calendar market="KOREA" />} />
           {SNAPSHOT_MARKET_LIST.map(market => <Route key={`calendar-${market.id}`} path={snapshotRoute('/calendar', market.id)} element={<Calendar market={market.id} />} />)}

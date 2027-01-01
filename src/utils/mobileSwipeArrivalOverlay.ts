@@ -29,7 +29,8 @@ export function releaseSwipeArrivalOverlay() {
 const COUNTRY_HOLD_MS = 1000
 
 // content: 다 올라온 다음 판(국기·시장 이름)을 그대로 덮개에 옮겨, 새 화면이 준비될 때까지 같은 모습이 이어지게 한다.
-export function holdCountrySwipeArrival(area: HTMLElement | null, market: string, needsMapLayout: boolean, content?: HTMLElement | null) {
+// page: 도착할 페이지. 같은 국가에서 페이지만 바뀔 때 떠나는 화면을 도착한 화면으로 잘못 보지 않게 함께 견준다.
+export function holdSwipeArrival(area: HTMLElement | null, market: string, page: string, needsMapLayout: boolean, content?: HTMLElement | null) {
   releaseSwipeArrivalOverlay()
   if (!area) return
   const rect = area.getBoundingClientRect()
@@ -52,7 +53,7 @@ export function holdCountrySwipeArrival(area: HTMLElement | null, market: string
   active = overlay
   const releaseWhenReady = () => {
     if (active !== overlay) return
-    const frame = document.querySelector<HTMLElement>(`[data-mobile-shell-frame="${market}"]`)
+    const frame = document.querySelector<HTMLElement>(`[data-mobile-shell-frame="${market}"][data-mobile-shell-page="${page}"]`)
     const ready = frame !== null
       && frame.querySelector('[role="status"]') === null
       && (frame.textContent ?? '').trim() !== ''
