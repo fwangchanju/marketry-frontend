@@ -66,7 +66,7 @@ const SHARED_ITEMS: Readonly<Record<string, string>> = {
 const SHARED_ITEM_OF: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(SHARED_ITEMS).map(([item, koreaName]) => [koreaName, item]))
 const PROFILE_KEY = /^(korea|japan|usa|taiwan|shared)\.(exchange|marketry|mine)\.(.+)$/
 
-// 시가총액 범위(1번·2번·켜진 번호)는 세 모드가 나라마다 한 벌을 같이 쓴다(2027-01-01 사용자 결정). 모드를 바꿔 비교할 때 종목이 같아야 해서다.
+// 시가총액 범위(1번·2번·3번)는 세 모드가 나라마다 한 벌을 같이 쓴다(2027-01-01 사용자 결정). 모드를 바꿔 비교할 때 종목이 같아야 해서다.
 // 저장 자리는 원래 MARKETRY 자리이고, 계정에 남은 거래소·내 기준의 옛 범위는 읽지 않는다.
 const isTierRangeItem = (item: string) => item.startsWith('tierRange')
 

@@ -54,7 +54,7 @@ export function SettingsMarketValueSection({
     <div className={`settings-market-value flex flex-col text-ui-white ${showDivider ? 'mt-6 pt-8' : 'pt-3'}`}>
       <div className="flex items-center justify-between text-[15px]">
         <p className="flex items-center">
-        <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue', 'heatmap.tierRange2MinValue', 'heatmap.tierRange2MaxValue', 'heatmap.tierRange3MinValue', 'heatmap.tierRange3MaxValue', 'heatmap.tierRangeSlot']}>시가총액 범위</SettingTitle>
+        <SettingTitle draftKeys={['heatmap.tierRangeMinIndex', 'heatmap.tierRangeMaxIndex', 'heatmap.tierRangeMinValue', 'heatmap.tierRangeMaxValue', 'heatmap.tierRange2MinValue', 'heatmap.tierRange2MaxValue', 'heatmap.tierRange3MinValue', 'heatmap.tierRange3MaxValue']}>시가총액 범위</SettingTitle>
         </p>
         {/* 스위치 모양이면 청록이 켜짐으로 읽혀 범위를 바꿔 뒀는지 알 수 없어, 번호를 나란히 둔다(2027-01-01 3번 추가). 고른 번호는 모두 다른 버튼의 고른 색과 같은 청록 동그라미다(2026-12-30 사용자 지시). */}
         {slot !== undefined && onChangeSlot && (
