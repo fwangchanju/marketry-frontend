@@ -38,7 +38,6 @@ export default function HomeScreen({ state, markets, schedule, isScheduleError, 
   markets: readonly HomeMarket[]
   // 받는 동안은 null이다.
   schedule: readonly HomeEventDay[] | null
-  // 한국 시간표를 받지 못하면 지연 개장을 알 수 없다.
   isScheduleError: boolean
   colors: MarketColors
 }) {
@@ -82,10 +81,10 @@ function SchedulePanel({ days, isError }: { days: readonly HomeEventDay[] | null
       <h2 id="home-schedule-title" className="m-0 flex h-10 items-center border-b border-ui-border text-[15px] font-bold">주요 일정</h2>
       <div className="min-h-[26px] pt-0.5">
         {shown.flatMap(({ date, label, events }) => events.map((event, index) => (
-          <div key={`${date}-${event.market}-${event.title}`} data-home-event className={`flex h-6 items-center gap-2 ${index === 0 ? 'not-first:border-t not-first:border-ui-white/10' : ''}`}>
+          <div key={event.key} data-home-event className={`flex h-6 items-center gap-2 ${index === 0 ? 'not-first:border-t not-first:border-ui-white/10' : ''}`}>
             <span className={`w-[68px] shrink-0 font-semibold ${label === '오늘' ? 'text-brand' : ''}`}>{index === 0 && <>{label} <span className="font-normal text-ui-muted">{toShortDate(date)}</span></>}</span>
             <span className="w-[38px] shrink-0 text-ui-muted">{event.time ?? '종일'}</span>
-            <MarketFlagIcon flag={compareFlagOf(event.market)} className="!h-3.5" />
+            <MarketFlagIcon flag={event.flag} className="!h-3.5" />
             <span className="min-w-0 truncate">{event.title}</span>
           </div>
         )))}

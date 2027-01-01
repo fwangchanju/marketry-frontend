@@ -1,12 +1,10 @@
-import type { MarketId } from '@/markets/marketContract'
-import type { MarketTradingSchedule } from '@/types/api'
+import type { MarketEvent } from '@/api/marketEvents'
 import { shiftDate } from './indexChange.ts'
-import { KOREA_REGULAR_OPEN, koreaRegularHours } from './koreaLateOpen.ts'
-import { isAnnouncedHoliday } from './marketHolidays.ts'
-import { USA_EARLY_CLOSE, usaEarlyCloseReason } from './usaEarlyClose.ts'
+import type { MarketFlag } from './marketFlag'
 
 export interface HomeEvent {
-  market: MarketId
+  key: string
+  flag: MarketFlag
   // 한국 시각 HH:mm. 하루 내내인 일정(휴장)은 null이다.
   time: string | null
   title: string
@@ -20,31 +18,25 @@ export interface HomeEventDay {
 }
 
 const DAY_LABELS = ['오늘', '내일', '모레'] as const
-const MARKETS: readonly MarketId[] = ['KOREA', 'JAPAN', 'TAIWAN', 'USA']
+// 적힌 순서가 같은 시각 안에서의 국가 순서다.
+const FLAGS: Record<MarketEvent['country'], MarketFlag> = { 한국: 'KR', 일본: 'JP', 대만: 'TW', 미국: 'US', 중국: 'CN', 유럽: 'EU' }
+const COUNTRY_ORDER = Object.keys(FLAGS)
+const SESSION_TITLES: Readonly<Record<string, string>> = { closed: '증시 휴장', earlyClose: '증시 조기 폐장', lateOpen: '증시 지연 개장' }
 
-export const homeScheduleDates = (today: string) => DAY_LABELS.map((_, index) => shiftDate(today, index))
+export const homeScheduleRange = (today: string) => ({ from: today, to: shiftDate(today, DAY_LABELS.length - 1) })
 
-const isWeekend = (date: string) => [0, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay())
+const titleOf = ({ kind, title, detail }: MarketEvent) => SESSION_TITLES[kind] ?? (detail ? `${title} ${detail}` : title)
 
-// 뉴욕의 날짜와 시각을 한국 시각(HH:mm)으로 바꾼다. 서머타임이면 13시간, 아니면 14시간 늦다.
-function newYorkToKst(date: string, clock: string): string {
-  const offset = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'longOffset' })
-    .formatToParts(new Date(`${date}T17:00:00Z`)).find(part => part.type === 'timeZoneName')?.value.slice(3) ?? '-05:00'
-  return new Date(Date.parse(`${date}T${clock}:00${offset}`) + 9 * 3_600_000).toISOString().slice(11, 16)
-}
-
-// HOME의 주요 일정 — 오늘부터 사흘 동안 네 국가의 휴장·조기 폐장·지연 개장. 휴장은 그 국가의 날짜로, 시각이 있는 일정은 한국 시각으로 적는다.
-// 주말은 늘 쉬므로 적지 않는다. koreaSchedules는 날짜별 한국 시간표이고, 없거나 받지 못한 날은 공지된 휴장일만 본다.
-export function homeSchedule(today: string, koreaSchedules: ReadonlyMap<string, MarketTradingSchedule>): HomeEventDay[] {
-  return homeScheduleDates(today).map((date, index) => {
-    const korea = koreaSchedules.get(date)
-    const isClosed = (market: MarketId) => !isWeekend(date) && (isAnnouncedHoliday(market, date) || (market === 'KOREA' && korea?.status === 'HOLIDAY'))
-    const events: HomeEvent[] = MARKETS.filter(isClosed).map(market => ({ market, time: null, title: '증시 휴장' }))
-    const koreaOpen = koreaRegularHours(korea).open
-    if (koreaOpen > KOREA_REGULAR_OPEN) events.push({ market: 'KOREA', time: koreaOpen, title: '증시 지연 개장' })
-    // 뉴욕의 조기 폐장은 한국에서 다음 날 새벽이다.
-    const usaDate = shiftDate(date, -1)
-    if (usaEarlyCloseReason(usaDate)) events.push({ market: 'USA', time: newYorkToKst(usaDate, USA_EARLY_CLOSE), title: '증시 조기 폐장' })
-    return { date, label: DAY_LABELS[index], events: events.sort((a, b) => (a.time ?? '').localeCompare(b.time ?? '')) }
+// HOME의 주요 일정 — 서버가 준 일정표를 오늘부터 사흘로 나누기만 한다. 날짜 계산과 휴장 판단은 모두 서버가 한다.
+// 시각이 있는 일정은 한국 시각의 날짜에, 하루 내내인 일정은 그 국가의 날짜에 적는다.
+export function homeSchedule(today: string, marketEvents: readonly MarketEvent[]): HomeEventDay[] {
+  return DAY_LABELS.map((label, index) => {
+    const date = shiftDate(today, index)
+    const events = marketEvents
+      .toSorted((a, b) => COUNTRY_ORDER.indexOf(a.country) - COUNTRY_ORDER.indexOf(b.country))
+      .filter(event => !event.cancelled && (event.koreaTime ?? event.date).slice(0, 10) === date)
+      .map(event => ({ key: `${event.id}:${event.date}`, flag: FLAGS[event.country], time: event.koreaTime?.slice(11, 16) ?? null, title: titleOf(event) }))
+      .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''))
+    return { date, label, events }
   })
 }
