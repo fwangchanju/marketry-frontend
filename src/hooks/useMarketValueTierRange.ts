@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { valueRangeExclusions, valueRangeIndexes } from '@/utils/marketValueRange'
 import { usePageSetting } from './usePageSetting'
 import { useTransientSetting } from './useTransientSetting'
+import { useIsNarrowScreen } from './useIsNarrowScreen'
 import { useIsLoggedIn } from './useSession'
 import { useUserPreferences } from './useUserPreferences'
 import { settingDefaultsFor } from '@/utils/settingDefaults'
@@ -29,7 +30,9 @@ export function useMarketValueTierRange(enabled: boolean, profile: SettingsProfi
   const [storedMinValue, setMinValue] = usePageSetting(profileSettingKey(profile, 'heatmap.tierRangeMinValue'), -1)
   const [storedMaxValue, setMaxValue] = usePageSetting<number | null>(profileSettingKey(profile, 'heatmap.tierRangeMaxValue'), -1)
   // 켜진 번호는 저장하지 않는다. 페이지를 옮겨도 이어지고 새로고침하면 1번이다. 번호 버튼이 없는 MOBILE은 늘 1번이다(2027-01-02 사용자 결정).
-  const [slot, setSlot] = useTransientSetting<TierRangeSlot>('heatmap.tierRangeSlot', 0)
+  const isNarrow = useIsNarrowScreen()
+  const [chosenSlot, setSlot] = useTransientSetting<TierRangeSlot>('heatmap.tierRangeSlot', 0)
+  const slot = isNarrow ? 0 : chosenSlot
   const [secondMin, setSecondMin] = usePageSetting<number>(profileSettingKey(profile, `heatmap.${SECOND_TIER_MIN_ITEM}`), SECOND_TIER_KOREA.min)
   const [secondMax, setSecondMax] = usePageSetting<number | null>(profileSettingKey(profile, `heatmap.${SECOND_TIER_MAX_ITEM}`), SECOND_TIER_KOREA.max)
   const [thirdMin, setThirdMin] = usePageSetting<number>(profileSettingKey(profile, `heatmap.${THIRD_TIER_MIN_ITEM}`), THIRD_TIER_KOREA.min)

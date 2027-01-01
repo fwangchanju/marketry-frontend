@@ -105,7 +105,7 @@ export function SettingsDepthLevelSection({ maxDepth, sectorLevelEnabled, onTogg
 export function SettingsGroupLinkSection({ isOpen, onToggle, buttonRef }: { isOpen: boolean; onToggle: () => void; buttonRef: RefObject<HTMLButtonElement | null> }) {
   return (
     <div className="settings-section-plain-items">
-      <SettingItem title="링크" description="컬러가 비슷한 그룹을 가까이 모으기">
+      <SettingItem title="링크" draftKeys={['heatmap.sectorTags']} description="컬러가 비슷한 그룹을 가까이 모으기">
         <div className="max-w-full settings-control-inset">
           <SettingButton ref={buttonRef} aria-haspopup="dialog" aria-expanded={isOpen} onClick={onToggle}>링크 편집</SettingButton>
         </div>

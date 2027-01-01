@@ -95,17 +95,18 @@ export const COLOR_SCALE_SETTING_KEY = 'shared.mine.colorScale'
 // TREND도 이 값을 같이 쓴다(2026-12-30 사용자 결정).
 export const CALENDAR_DEPTH_KEY = 'shared.marketry.calendarDepth'
 
-// 분류에 딸린 값(태그, 제외 그룹). 어느 모드든 누르는 즉시 저장한다.
+// 분류에 딸린 값(태그, 제외 그룹).
 const GROUP_ITEMS = new Set(['sectorTags', 'excludedSectorKeys', 'excludedSectorIds', 'excludedSectorNames', 'excludedSectorKeysMigrated'])
 
 // 지도 태그를 기본값에서 찾을 나라. 업종 이름표와 태그 번호가 나라마다 달라 나라별로 따로 둔다.
 const TAG_MARKETS = new Set(['korea', 'japan', 'taiwan', 'usa'])
 
 // 회원의 설정은 모두 계정에 저장한다(2026-12-11 사용자 결정). 다른 것은 저장하는 때뿐이다.
-// - now: 바꾸는 즉시(거래소·MARKETRY의 값, 태그·제외 그룹, 시가총액 범위)
-// - onSave: 저장 버튼을 누를 때(내 기준의 화면 설정)
+// - now: 바꾸는 즉시(거래소·MARKETRY의 값, 제외 그룹, 시가총액 범위)
+// - onSave: 저장 버튼을 누를 때(내 기준의 화면 설정과 태그. 태그는 설정창 안으로 옮긴 뒤 다른 항목과 맞췄다, 2027-01-02 사용자 결정)
 export function settingSaveTiming(key: string): 'now' | 'onSave' {
   const match = PROFILE_KEY.exec(key)
+  if (match?.[2] === 'mine' && match[3] === 'sectorTags') return 'onSave'
   return match && (GROUP_ITEMS.has(match[3]) || isTierRangeItem(match[3]) || match[2] !== 'mine') ? 'now' : 'onSave'
 }
 
@@ -117,6 +118,12 @@ const KEPT_ON_RESET = new Set(['sectorTags', 'excludedSectorKeysMigrated'])
 export function isResettableSetting(key: string, profile: SettingsProfile): boolean {
   const match = PROFILE_KEY.exec(key)
   return match !== null && (match[2] === profile || isTierRangeItem(match[3])) && !KEPT_ON_RESET.has(match[3])
+}
+
+// MOBILE의 MARKETRY는 개인이 바꾼 값 대신 늘 관리 기본값으로 그린다(2027-01-02 사용자 결정). MOBILE에는 이 값들을 바꾸거나 되돌리는 곳이 없어서다.
+// 화면이 쓰는 이름으로 가른다. 시가총액 범위는 모드끼리 저장 자리가 같아도 내 기준에서는 개인 값을 쓴다.
+export function usesDefaultOnMobile(key: string): boolean {
+  return PROFILE_KEY.exec(key)?.[2] === 'marketry'
 }
 
 // 계정 설정에서 저장한 값을 찾는다. account가 undefined면 아직 못 받은 것이다.

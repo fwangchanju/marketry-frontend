@@ -153,6 +153,8 @@ export function SettingItemFrame({ ref, children }: { ref?: Ref<HTMLDivElement>;
 interface SettingItemProps {
   title: string
   description: string
+  // 저장하지 않은 변경이 있으면 제목에 점을 찍을 저장 이름.
+  draftKeys?: readonly string[]
   // 제목 바로 옆에 붙는 표시(저장 안 됨 표시, 도움말).
   titleMark?: ReactNode
   // 제목 줄 오른쪽 끝의 스위치.
@@ -163,12 +165,12 @@ interface SettingItemProps {
 }
 
 // 제목 → 설명 → 조작부. 제목·설명의 글자와 간격은 여기서만 정하고 화면마다 따로 적지 않는다(2026-12-24 사용자 결정).
-export function SettingItemBody({ title, description, titleMark, titleRight, dimmed = false, children }: SettingItemProps) {
+export function SettingItemBody({ title, description, draftKeys, titleMark, titleRight, dimmed = false, children }: SettingItemProps) {
   return (
     <div className="settings-form-control">
       <div className="flex max-w-full items-center justify-between">
         <div className="flex min-w-0 items-center">
-          <SettingPlainTitle dimmed={dimmed}>{title}</SettingPlainTitle>
+          <SettingPlainTitle dimmed={dimmed} draftKeys={draftKeys}>{title}</SettingPlainTitle>
           {titleMark}
         </div>
         {titleRight}

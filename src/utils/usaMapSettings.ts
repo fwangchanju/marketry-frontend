@@ -27,6 +27,7 @@ export const USA_MAP_DRAFT_KEY_MAP: Readonly<Record<string, string>> = {
   'heatmap.topPickEnabled': usaMapSettingKey('topPickEnabled'),
   'heatmap.topPickDepth': usaMapSettingKey('topPickDepth'),
   'heatmap.topPickCount': usaMapSettingKey('topPickCount'),
+  'heatmap.sectorTags': `${USA_MAP_SETTING_PREFIX}sectorTags`,
   // 시가총액 범위는 나라마다 돈 단위가 달라 나라별로 저장한다.
   'heatmap.tierRangeMinValue': `${USA_MAP_SETTING_PREFIX}tierRangeMinValue`,
   'heatmap.tierRangeMaxValue': `${USA_MAP_SETTING_PREFIX}tierRangeMaxValue`,
