@@ -16,7 +16,6 @@ export const SNAPSHOT_MARKET_LIST = [
 export type SnapshotMarket = (typeof SNAPSHOT_MARKET_LIST)[number]['id']
 // 회원 분류(내 기준·MARKETRY 업데이트)를 나누는 시장 — 한국과 스냅샷 시장.
 export type ClassificationMarket = 'KOREA' | SnapshotMarket
-export const CLASSIFICATION_MARKETS: readonly ClassificationMarket[] = ['KOREA', ...SNAPSHOT_MARKET_LIST.map(market => market.id)]
 export type SnapshotMarketInfo = (typeof SNAPSHOT_MARKET_LIST)[number]
 
 // 공개 전이라 관리자에게만 보이는 시장의 주소 조각. 지금은 없다(대만은 2026-12-11에 공개했다). 새 시장을 넣을 때는 서버 AuthConfiguration의 규칙도 함께 맞춘다.

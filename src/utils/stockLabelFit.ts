@@ -321,10 +321,6 @@ export interface StockLabelFit {
 
 type FitInput = Parameters<typeof fitStockLabelAt>[0]
 
-export function fitStockLabel(input: FitInput): StockLabelFit {
-  return fitStockLabelAt(input)
-}
-
 // 지도 자체 확대(HeatmapZoom)용 두 가지 맞춤 — 둘 다 확대 배율과 상관없이 박스 크기만으로 정해진다(2026-12-06 사용자 결정: finviz처럼 글자 크기 고정).
 //   base: 1배 규칙(MIN_FONT 이상) 그대로. 1배에서 보이던 글자는 확대해도 이 결과를 쓴다.
 //   revealed: 최대 배율에서 MIN_FONT가 되는 크기까지 내려 맞춘 결과. 1배에서 숨었던 이름, 이름만 보이던 박스의 등락률을 이걸로 보여 준다.

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { GROUP_JAPAN, GROUP_KOREA, GROUP_USA, STOCK_JAPAN, STOCK_KOREA, STOCK_USA, isSheetPagePath, legacyCustomTarget } from './sheetRoutes.ts'
+import { snapshotRoute } from './markets.ts'
+import { GROUP_KOREA, STOCK_KOREA, isSheetPagePath, legacyCustomTarget } from './sheetRoutes.ts'
 
 test('구글에 등록돼 있던 옛 주소(/custom/sector)만 새 주소로 간다', () => {
   assert.equal(legacyCustomTarget('/custom/sector'), GROUP_KOREA)
@@ -24,14 +25,14 @@ test('옛 주소가 아니면 이동하지 않는다', () => {
 })
 
 test('새 주소와 옛 주소는 모두 GROUP·STOCK 화면으로 본다', () => {
-  for (const path of [GROUP_KOREA, GROUP_JAPAN, STOCK_KOREA, STOCK_JAPAN, '/custom', '/custom/sector', '/custom/stock/japan']) assert.equal(isSheetPagePath(path), true, path)
+  for (const path of [GROUP_KOREA, snapshotRoute('/group', 'JAPAN'), STOCK_KOREA, snapshotRoute('/stock', 'JAPAN'), '/custom', '/custom/sector', '/custom/stock/japan']) assert.equal(isSheetPagePath(path), true, path)
   for (const path of ['/map/korea', '/graph/japan', '/summary', '/sectorx', '/admin/member']) assert.equal(isSheetPagePath(path), false, path)
 })
 
 test('미국 GROUP·STOCK 주소는 GROUP·STOCK 화면으로 센다', () => {
-  assert.equal(GROUP_USA, '/group/usa')
-  assert.equal(STOCK_USA, '/stock/usa')
-  assert.ok(isSheetPagePath(GROUP_USA))
-  assert.ok(isSheetPagePath(STOCK_USA))
-  assert.equal(legacyCustomTarget(GROUP_USA), null)
+  assert.equal(snapshotRoute('/group', 'USA'), '/group/usa')
+  assert.equal(snapshotRoute('/stock', 'USA'), '/stock/usa')
+  assert.ok(isSheetPagePath(snapshotRoute('/group', 'USA')))
+  assert.ok(isSheetPagePath(snapshotRoute('/stock', 'USA')))
+  assert.equal(legacyCustomTarget(snapshotRoute('/group', 'USA')), null)
 })

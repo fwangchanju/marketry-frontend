@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  STOCK_COLUMN_HIDE_ORDER,
+  STOCK_COLUMN_HIDE_STEPS,
   computeStockColumnWidths,
   hiddenStockColumnsFor,
   pinnedStockColumns,
@@ -9,6 +9,7 @@ import {
   stockColumnWidthsTotal,
 } from './stockTableColumns.ts'
 
+const STOCK_COLUMN_HIDE_ORDER = STOCK_COLUMN_HIDE_STEPS.flat()
 const hiddenList = width => [...hiddenStockColumnsFor(width)]
 
 test('창 너비 1440(영역 1126px)에서는 열을 하나도 숨기지 않는다', () => {

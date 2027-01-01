@@ -13,7 +13,7 @@ function clearTimers(overlay: Overlay) {
   if (overlay.rafId !== null) cancelAnimationFrame(overlay.rafId)
 }
 
-export function releaseSwipeArrivalOverlay() {
+function releaseSwipeArrivalOverlay() {
   const overlay = active
   if (!overlay) return
   active = null
@@ -65,45 +65,4 @@ export function holdSwipeArrival(area: HTMLElement | null, market: string, page:
     overlay.rafId = requestAnimationFrame(releaseWhenReady)
   }
   overlay.rafId = requestAnimationFrame(releaseWhenReady)
-}
-
-// 스와이프가 확정됐을 때, 화면에 보이는 미리보기 판의 모양 그대로 덮개를 만든다.
-export function captureSwipeArrivalOverlay(element: HTMLElement | null) {
-  releaseSwipeArrivalOverlay()
-  if (!element) return
-  const rect = element.getBoundingClientRect()
-  if (!rect.width || !rect.height) return
-  const clone = element.cloneNode(true) as HTMLElement
-  clone.style.position = 'absolute'
-  clone.style.left = '0'
-  clone.style.top = '0'
-  clone.style.transformOrigin = 'top left'
-  clone.style.transition = 'none'
-  const node = document.createElement('div')
-  node.setAttribute('aria-hidden', 'true')
-  node.style.cssText = `position:fixed;left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;height:${rect.height}px;z-index:9999;pointer-events:none;overflow:hidden;background:var(--ui-background);transition:opacity ${FADE_MS}ms linear`
-  // 미리보기 자체에 배율이 있으면(공통 셸) 그대로 쓰고, 없으면(한국 업종·그룹) 부모 배율을 여기서 적용한다.
-  if (/scale\(/.test(clone.style.transform || '')) {
-    node.appendChild(clone)
-  } else {
-    const scale = rect.width / element.offsetWidth
-    const scaled = document.createElement('div')
-    scaled.style.cssText = `position:absolute;left:0;top:0;transform-origin:top left;transform:scale(${scale})`
-    scaled.appendChild(clone)
-    node.appendChild(scaled)
-  }
-  document.body.appendChild(node)
-  const overlay: Overlay = { node, releaseTimer: null, safetyTimer: null, rafId: null }
-  overlay.safetyTimer = window.setTimeout(() => releaseSwipeArrivalOverlay(), MAX_HOLD_MS)
-  active = overlay
-  // 도착 페이지가 어느 컴포넌트인지(한국/일본/미국) 가리지 않고, 지도 배치가 잡히면 덮개를 걷는다.
-  const releaseWhenLaidOut = () => {
-    if (active !== overlay) return
-    if (document.querySelector('[data-map-mobile-capture-frame] [data-heatmap-layout-ready="true"]')) {
-      releaseSwipeArrivalOverlay()
-      return
-    }
-    overlay.rafId = requestAnimationFrame(releaseWhenLaidOut)
-  }
-  overlay.rafId = requestAnimationFrame(releaseWhenLaidOut)
 }

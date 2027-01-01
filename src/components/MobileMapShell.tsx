@@ -18,7 +18,7 @@ import { holdSwipeArrival, MAX_HOLD_MS } from '@/utils/mobileSwipeArrivalOverlay
 // MAP·GRAPH·CALENDAR 화면이 같은 틀을 쓴다. 툴바는 판 밖에 두고, 화면 폭에 맞춰 판 가로폭까지 키운다.
 // 하단 설정 줄은 없앴다(2026-11-27 사용자 결정) — 페이지·나라는 밀어서 바꾸고 박스 크기는 상단 줄로 옮겼다.
 
-export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled = false, frameHeight = 0, fillsHeight = false, frame, toolbar, current, boxSize, onChangeBoxSize, onSwipe, onBeforeSwipeNavigate, nextPreview, previousPreview }: {
+export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled = false, frameHeight = 0, fillsHeight = false, frame, toolbar, current, boxSize, onChangeBoxSize, onSwipe, sidePreview }: {
   // 상단 줄 가운데에 보이는 지금 페이지 이름(누르기 기능 없음).
   pageTitle: MobilePage
   // 설정 아이콘 왼쪽에 두는 그 페이지만의 아이콘(MAP의 종목 검색).
@@ -26,8 +26,6 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
   // 그룹 등락률처럼 박스가 없는 페이지는 박스 크기 아이콘을 흐리게 막는다.
   boxSizeDisabled?: boolean
   onSwipe?: (direction: 'next' | 'previous') => void
-  // 주소가 바뀌기 직전에 해당 방향의 미리보기 판을 덮개로 남길지 정한다(종목 지도 도착 번쩍임 방지).
-  onBeforeSwipeNavigate?: (direction: 'next' | 'previous') => void
   frameHeight?: number
   // 판 높이를 정하지 않고 툴바 줄 위까지 채운다(CALENDAR).
   fillsHeight?: boolean
@@ -36,11 +34,9 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
   current: RouteMarket
   boxSize: number
   onChangeBoxSize: (value: number) => void
-  // 왼쪽으로 밀 때 오른쪽에서 따라오는 다음 화면 미리보기, 오른쪽으로 밀 때 왼쪽에서 따라오는 이전 화면 미리보기.
-  // 넘기지 않으면 그 방향에는 갈 페이지의 이름만 적은 판이 따라온다.
-  // 함수로 넘기면 미는 동안에만 그린다(종목 전체를 그리는 무거운 미리보기용).
-  nextPreview?: ReactNode | (() => ReactNode)
-  previousPreview?: ReactNode | (() => ReactNode)
+  // 좌우로 밀 때 따라오는 다음 화면 중 이 화면의 자료로 그릴 수 있는 쪽(MAP의 GRAPH, GRAPH의 MAP). 미는 동안에만 부른다.
+  // 나머지 쪽은 MobileSidePreviews가 자료를 따로 받아 그린다.
+  sidePreview?: { page: MobilePage; render: () => ReactNode }
 }) {
   const [scale, setScale] = useState(TOOLBAR_FIXED_SCALE)
   // MOBILE 지도·그래프는 모두 브라우저 화면 확대를 막고 지도 자체 확대만 쓴다(2026-12-06 사용자 결정, finviz 방식).
@@ -57,7 +53,6 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
     () => onSwipe?.('next'),
     () => onSwipe?.('previous'),
     direction => {
-      if (direction === 'next' ? nextPreview : previousPreview) { onBeforeSwipeNavigate?.(direction); return }
       // 따라온 미리보기는 도착할 화면이 다 그려질 때까지 국가 이동처럼 덮개로 남긴다.
       const page = adjacentMobilePage(pageTitle, direction)
       holdSwipeArrival(previewLayer, current, page, page === 'MAP', previewLayer?.querySelector<HTMLElement>(`[data-page-preview="${page}"]`), MAX_HOLD_MS)
@@ -77,7 +72,6 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
       },
     }
   )
-  const renderPreview = (preview: ReactNode | (() => ReactNode)) => typeof preview === 'function' ? (swipe.active ? preview() : null) : preview
 
   // 화면을 읽지 않고 창 폭과 기준 폭으로만 배율을 정한다. 로딩 중 툴바 내용이 바뀌어도 재측정·재배치가 없다.
   useLayoutEffect(() => {
@@ -95,7 +89,8 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
   const [swipeDirection, setSwipeDirection] = useState<'next' | 'previous'>('next')
   const offsetDirection = swipe.offset === 0 ? swipeDirection : swipe.offset < 0 ? 'next' : 'previous'
   if (offsetDirection !== swipeDirection) setSwipeDirection(offsetDirection)
-  const sidePage = swipe.active && !(swipeDirection === 'next' ? nextPreview : previousPreview) ? adjacentMobilePage(pageTitle, swipeDirection) : null
+  const sidePage = swipe.active ? adjacentMobilePage(pageTitle, swipeDirection) : null
+  const isOwnPreview = sidePage !== null && sidePage === sidePreview?.page
   const frameTop = mobileFrameTop()
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-ui-background">
@@ -105,22 +100,6 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
         <div className="relative min-h-0 w-full shrink overflow-hidden" style={fillsHeight ? { flex: '1 1 0' } : { height: `${frameHeight}px`, marginTop: `${frameTop}px` }}>
           <div ref={setSwipeFrame} data-mobile-shell-frame={current} data-mobile-shell-page={pageTitle} className="relative h-full w-full" style={swipe.style} {...swipe.handlers}>
             {frame}
-            {nextPreview && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute left-full top-0 h-full w-full bg-ui-background"
-              >
-                {renderPreview(nextPreview)}
-              </div>
-            )}
-            {previousPreview && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute right-full top-0 h-full w-full bg-ui-background"
-              >
-                {renderPreview(previousPreview)}
-              </div>
-            )}
             {/* 위로 미는 동안 따라오는 다음 국가 판 — 국기와 시장 이름만 보인다(2026-11-27 사용자 결정). */}
             {swipe.verticalOffset !== 0 && (
               <CountryPane market={adjacentMobileMarket(current, 'next', isAdmin)} visible={Math.min(Math.max(-swipe.verticalOffset, 0), fillsHeight ? window.innerHeight : frameHeight)} transition={swipe.style?.transition} />
@@ -130,7 +109,8 @@ export default function MobileMapShell({ pageTitle, topAction, boxSizeDisabled =
         {/* CALENDAR는 판 높이가 MAP·GRAPH와 달라, 미리보기를 판 안이 아니라 상단 줄과 툴바 줄 사이 전체에 겹쳐 판과 같이 움직인다. */}
         <div ref={setPreviewLayer} aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden" style={{ bottom: `calc(${rowHeight}px + ${toolbarBottom})` }}>
           <div className={`absolute top-0 h-full w-full ${swipeDirection === 'next' ? 'left-full' : 'right-full'}`} style={{ transform: swipe.style?.transform, transition: swipe.style?.transition }}>
-            <SidePreviewLoader key={`${pageTitle}-${current}`} market={current} isNeeded={sidePage !== null}><MobileSidePreviews from={pageTitle} market={current} page={sidePage} boxSize={boxSize} /></SidePreviewLoader>
+            {isOwnPreview && sidePreview.render()}
+            <SidePreviewLoader key={`${pageTitle}-${current}`} market={current} isNeeded={sidePage !== null && !isOwnPreview}><MobileSidePreviews from={pageTitle} market={current} page={isOwnPreview ? null : sidePage} boxSize={boxSize} /></SidePreviewLoader>
           </div>
         </div>
         <div data-mobile-toolbar-slot className="relative z-[70] w-full shrink-0" style={{ height: `${rowHeight}px`, marginTop: 'auto', marginBottom: toolbarBottom }}>

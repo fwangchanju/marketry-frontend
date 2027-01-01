@@ -17,9 +17,6 @@ import { lastCalendarView } from '@/utils/lastCalendarView'
 import { calendarMenu } from '@/utils/marketMenu'
 import { MOBILE_MARKET_OPTIONS, type RouteMarket } from '@/utils/mobileMarketRoutes'
 
-// 툴바를 화면 폭만큼 펼쳐 상승·하락 삼각형을 오른쪽 끝에 둔다(mobileFrameLayout의 툴바 기준 폭).
-const TOOLBAR_WIDTH_CLASS = 'w-[438px]'
-
 // MOBILE CALENDAR — 칸마다 그날 1위 그룹만 적고, 날짜를 누르면 위에 3위까지 적는다. 월간 랭킹은 상단 줄의 트로피 아이콘으로 바꿔 본다(2027-01-02 사용자 결정).
 export default function MobileCalendarScreen({ market, routeMarket, label, month, onSelectMonth, source }: {
   market: MarketId
@@ -67,7 +64,7 @@ export default function MobileCalendarScreen({ market, routeMarket, label, month
       fillsHeight
       toolbar={
         <Toolbar>
-          <div className={`flex shrink-0 items-center gap-1 whitespace-nowrap ${TOOLBAR_WIDTH_CLASS}`}>
+          <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
             <ToolbarModeText label={label} showChevron menu={calendarMenu(market)} />
             {shownMonth !== null && liveMonth !== null && (
               <ToolbarChip bare tone={isPast ? 'text-[var(--brand)]' : 'text-ui-white'}>
