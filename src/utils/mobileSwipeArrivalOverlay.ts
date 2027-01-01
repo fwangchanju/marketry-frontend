@@ -1,7 +1,7 @@
 // 모바일 스와이프로 다음 화면에 들어갈 때, 미리보기 판을 새 화면이 준비될 때까지 잠시 덮어 둔다.
 // 주소가 바뀐 뒤 새 페이지가 붙고 지도 배치가 잡히기까지 한두 프레임 빈 화면이 보이는 것을 막는다.
 const FADE_MS = 120
-const MAX_HOLD_MS = 2000
+export const MAX_HOLD_MS = 2000
 
 type Overlay = { node: HTMLDivElement; releaseTimer: number | null; safetyTimer: number | null; rafId: number | null }
 
@@ -30,7 +30,7 @@ const COUNTRY_HOLD_MS = 1000
 
 // content: 다 올라온 다음 판(국기·시장 이름)을 그대로 덮개에 옮겨, 새 화면이 준비될 때까지 같은 모습이 이어지게 한다.
 // page: 도착할 페이지. 같은 국가에서 페이지만 바뀔 때 떠나는 화면을 도착한 화면으로 잘못 보지 않게 함께 견준다.
-export function holdSwipeArrival(area: HTMLElement | null, market: string, page: string, needsMapLayout: boolean, content?: HTMLElement | null) {
+export function holdSwipeArrival(area: HTMLElement | null, market: string, page: string, needsMapLayout: boolean, content?: HTMLElement | null, holdMs = COUNTRY_HOLD_MS) {
   releaseSwipeArrivalOverlay()
   if (!area) return
   const rect = area.getBoundingClientRect()
@@ -49,7 +49,7 @@ export function holdSwipeArrival(area: HTMLElement | null, market: string, page:
   }
   document.body.appendChild(node)
   const overlay: Overlay = { node, releaseTimer: null, safetyTimer: null, rafId: null }
-  overlay.safetyTimer = window.setTimeout(() => releaseSwipeArrivalOverlay(), COUNTRY_HOLD_MS)
+  overlay.safetyTimer = window.setTimeout(() => releaseSwipeArrivalOverlay(), holdMs)
   active = overlay
   const releaseWhenReady = () => {
     if (active !== overlay) return

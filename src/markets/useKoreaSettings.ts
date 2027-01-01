@@ -38,7 +38,7 @@ import { useTopPickGroupKeys } from '@/hooks/useTopPickGroupKeys'
 
 const KOREA_MODES = ['MARKETRY', 'KRX', 'MINE'] as const
 
-export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRateMode?: boolean; allowReplay?: boolean; replayIndexes?: boolean; defaultTaxonomy?: TaxonomySelection; taxonomyStorageKey?: string; readOnlyTelegramSnapshot?: boolean; compare?: boolean }) {
+export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRateMode?: boolean; allowReplay?: boolean; replayIndexes?: boolean; defaultTaxonomy?: TaxonomySelection; taxonomyStorageKey?: string; readOnlyTelegramSnapshot?: boolean; compare?: boolean; wholeMarket?: boolean }) {
   const isTelegramCapture = isTelegramMapCapture()
   // COMPARE는 고른 Mode·시장과 상관없이 한국 전체를 MARKETRY 분류의 하루 등락률로 본다(2026-12-24 사용자 결정). 저장된 Mode는 바꾸지 않는다.
   const isCompare = options?.compare ?? false
@@ -56,7 +56,7 @@ export function useKoreaSettings(options?: { needsTree?: boolean; allowChangeRat
   // 우선순위(쿼리 > 경로 > 저장값 > 기본값)를 적용하면, 이 훅을 그대로 쓰는 지도 페이지는 물론
   // 트리 조회만 공유하는 GRAPH 페이지도 같은 마켓으로 트리를 받는다(docs/instructions-route-market-first-render.md 결정 2).
   const [routeMarket] = useRouteAwareMarket('heatmap.market', 'ALL_STOCK')
-  const market = options?.readOnlyTelegramSnapshot || isCompare ? 'ALL_STOCK' : routeMarket
+  const market = options?.readOnlyTelegramSnapshot || isCompare || options?.wholeMarket ? 'ALL_STOCK' : routeMarket
   // Mode 선택은 네 시장 공통(useModeSelection). 자기 저장 키를 쓰는 화면(MOBILE·관리 기본값)과 텔레그램 판은 주소의 Mode 값을 받지 않는다.
   const { selection: selectedTaxonomy, isWaitingForSession, isSessionLoading, select: selectMode } = useModeSelection({
     allowed: KOREA_MODES,

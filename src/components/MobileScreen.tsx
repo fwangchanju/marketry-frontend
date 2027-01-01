@@ -1,30 +1,27 @@
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { chartGroupPath } from '@/utils/chartGroupPath'
 import { useOpenStockChart } from '@/utils/chartRoute'
 import { LoadErrorLogo } from '@/components/LoadState'
 import MobileMapShell from '@/components/MobileMapShell'
 import { MOBILE_PATH_CANVAS_ZOOM, mobilePathBarLeftShift } from '@/utils/mobilePathBar'
+import { MobileMapPreview, type MobileMapPreviewProps } from '@/components/MobileSwipePreview'
 import PathBar, { type PathCrumb } from '@/components/PathBar'
-import MobileMapHeatmapFrame from '@/components/MobileMapHeatmapFrame'
 import { MAP_MOBILE_CAPTURE_FRAME_HEIGHT, SUMMARY_CAPTURE_FRAME_WIDTH } from '@/utils/screenshotToPreview'
 import { GraphFlowMobileButton } from '@/components/GraphFlowButton'
 import MobileGraphBars, { type MobileGraphItem } from '@/components/MobileGraphBars'
 import Spinner, { MOBILE_LOADING_SIZE_CLASS } from '@/components/Spinner'
-import { useMobileGroupView } from '@/hooks/useMobileGroupView'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import type { HeatmapItem } from '@/types/api'
 import type { FilteredHeatmapGroupNode } from '@/hooks/useFilteredHeatmap'
 import { changeDirectionOf } from '@/utils/changeDirection'
 import { normalizeMobileBoxSizeRatio } from '@/utils/groupLayoutWeights'
-import { toGroupViewGroups } from '@/utils/mapGroupView'
 import { collectAtDepth } from '@/utils/groupDepth'
 import { collectItems, currentMarketValueOf, summarizeGroup, type GroupSummary } from '@/utils/groupAverage'
 import { indexGroupsByPath, groupPathKey } from '@/utils/groupPath'
 import { resolveMobileStockSelection } from '@/utils/mobileStockSelection'
 import { captureSwipeArrivalOverlay } from '@/utils/mobileSwipeArrivalOverlay'
 
-import type Heatmap from '@/components/Heatmap'
 import MarketToolbar from '@/components/MarketToolbar'
 import Toolbar from '@/components/Toolbar'
 import { mobileCalendarPath, type RouteMarket } from '@/utils/mobileMarketRoutes'
@@ -106,7 +103,7 @@ export interface MobileMarketData {
   isDailyBasis: boolean
   colors: Pick<MarketColors, 'colorScale' | 'strongIndustryColor'>
   // 종목 지도로 스와이프할 때 따라올 미리보기. 박스 크기는 이 화면이 넣는다.
-  mapPreview: Omit<ComponentProps<typeof Heatmap>, 'boxSizeMarketCapRatio' | 'heightClassName' | 'onSelectGroup' | 'selfGroupName' | 'depth' | 'zoomOutRequestDepth' | 'onZoomOutComplete' | 'canExclude' | 'stockPopupOnHover'>
+  mapPreview: MobileMapPreviewProps
   routes: { map: string }
   menu: ReturnType<typeof marketMenu>
   routeMarket: RouteMarket
@@ -149,7 +146,6 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
   const [stockSelection, setStockSelection] = useState<{ scope: string; key: string; categoryName: string } | null>(savedView?.stockSelection ?? null)
   const [graphEntryOffset, setGraphEntryOffset] = useState(savedView?.graphEntryOffset ?? 0)
   // 모바일 화면 설정은 저장 버튼 없이 이 브라우저에 바로 기억한다. 분류 모드와 상관없이 공통이다(화면 취향은 브라우저 저장, 2026-10-03 결정).
-  const [isGroupView] = useMobileGroupView()
   const [graphDepth] = useLocalPersistedState<number>('mobile.graphDepth', 1)
   const [viewMode, setViewMode] = useState<'sector' | 'stock'>(savedView?.viewMode ?? 'sector')
   // 박스 크기는 PC 설정과 따로 두고, MOBILE의 기본은 시총 비례(100)다. 동일 0 · 균형 50 · 시총 비례 100.
@@ -362,21 +358,12 @@ export default function MobileScreen({ data }: { data: MobileMarketData }) {
   const referenceItems: MobileGraphItem[] = indexBars.flatMap(bar => bar.value === null ? [] : [{ key: bar.key, name: bar.name, value: bar.value, series: dayFlow.data?.indexFlows.get(bar.key), reference: true }])
   if (!major && !mid && viewMode === 'sector') graphItems.push(...referenceItems.map(item => onSelectIndex ? { ...item, onSelect: () => onSelectIndex(item.key) } : item))
 
-  // 오른쪽으로 밀면 MAP으로 간다. 도착할 MAP이 그룹 보기면 미리보기도 그룹 보기로 그린다.
-  // MAP은 MapScreen의 8px MOBILE 판이다. 4px 판으로 그리면 전환이 끝날 때 지도가 한 번 커져 보인다.
+  // 오른쪽으로 밀면 MAP으로 간다.
   const frameStyle = { width: `${SUMMARY_CAPTURE_FRAME_WIDTH}px`, height: `${MAP_MOBILE_CAPTURE_FRAME_HEIGHT}px`, padding: '4px', boxSizing: 'border-box', transform: `scale(${frameScale})`, transformOrigin: 'top left' } as const
   const mapSwipePreview = () => isLoading ? <div className="flex h-full items-center justify-center"><Spinner /></div>
     : isError ? <div className="flex h-full items-center justify-center"><LoadErrorLogo onRetry={refetch} /></div>
       : mapPreview.groups.length === 0 ? <p className="flex h-full items-center justify-center text-sm text-ui-muted">표시할 종목이 없습니다.</p>
-        : <div ref={swipePreviewCanvasRef} style={{ ...frameStyle, padding: '8px' }} className="relative bg-ui-background">
-            <div className="flex h-full min-h-0 flex-col bg-ui-background">
-              <MobileMapHeatmapFrame
-                path={[]}
-                marketLabel={marketLabel}
-                heatmapProps={{ ...mapPreview, groups: isGroupView ? toGroupViewGroups(mapPreview.groups) : mapPreview.groups, groupView: isGroupView, selfGroupName: null, depth: 0, onSelectGroup: () => {}, heightClassName: 'min-h-0 flex-1', boxSizeMarketCapRatio, zoomOutRequestDepth: null, onZoomOutComplete: () => {} }}
-              />
-            </div>
-          </div>
+        : <MobileMapPreview canvasRef={swipePreviewCanvasRef} label={marketLabel} mapPreview={mapPreview} boxSizeRatio={boxSizeMarketCapRatio} />
 
   return (
       <>

@@ -10,8 +10,7 @@ import { useMobileGroupView } from '@/hooks/useMobileGroupView'
 import { useLocalPersistedState } from '@/hooks/useLocalPersistedState'
 import { useTransientSetting } from '@/hooks/useTransientSetting'
 import { normalizeMobileBoxSizeRatio } from '@/utils/groupLayoutWeights'
-import MobileGraphBars, { type MobileGraphItem } from '@/components/MobileGraphBars'
-import { MOBILE_PATH_CANVAS_ZOOM, mobilePathBarLeftShift } from '@/utils/mobilePathBar'
+import { MobileGraphPreview } from '@/components/MobileSwipePreview'
 import PathBar, { type PathCrumb } from '@/components/PathBar'
 import { collectItems } from '@/utils/groupAverage'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -435,24 +434,7 @@ export default function MapScreen({ market, map, menu, taxonomy, filters, colors
   )
   // 종목 지도에서 그룹 등락률로 갈 때(왼쪽으로 밀기) 따라올 미리보기. 도착 화면과 같은 막대·경로 줄·지수를 그린다.
   // GRAPH는 늘 전체 그룹에서 시작하므로, 그룹 안에 들어가 있어도 전체 그룹을 그린다.
-  const graphPreviewItems: MobileGraphItem[] = filteredRootNodes.map(group => ({ key: String(group.groupId), name: group.groupName, value: group.weightedAvgChangeRate ?? group.simpleAvgChangeRate ?? 0 }))
-  for (const bar of indexBars) if (bar.value !== null) graphPreviewItems.push({ key: bar.key, name: bar.name, value: bar.value, reference: true })
-  // 지수는 히트맵과 다른 조회에서 오므로, 지수까지 준비된 뒤 막대와 함께 그린다.
-  const isGraphPreviewLoading = isLoading || map.isIndexPending
-  const graphPreview = (
-    <div style={{ width: `${SUMMARY_CAPTURE_FRAME_WIDTH}px`, height: `${MAP_MOBILE_CAPTURE_FRAME_HEIGHT}px`, padding: '4px', boxSizing: 'border-box', transform: `scale(${mobileFrameScale})`, transformOrigin: 'top left' }} className="relative bg-ui-background">
-      <section aria-label="그룹 등락률 그래프" className="flex h-full flex-col bg-ui-background p-1">
-        <div style={{ zoom: MOBILE_PATH_CANVAS_ZOOM }}>
-          <header className="shrink-0 bg-ui-background px-3 py-0" style={{ transform: `translateX(-${mobilePathBarLeftShift(4)}px)` }}>
-            <PathBar variant="mobile" currentAria="location" crumbs={[{ key: 'market', label, current: true }]} />
-          </header>
-        </div>
-        {isGraphPreviewLoading
-          ? <div className="flex min-h-0 flex-1 items-center justify-center"><Spinner /></div>
-          : <MobileGraphBars items={graphPreviewItems} colorScale={colorScale} highlightColor={strongIndustryColor} />}
-      </section>
-    </div>
-  )
+  const graphPreview = <MobileGraphPreview label={label} nodes={filteredRootNodes} indexBars={indexBars} isLoading={isLoading || map.isIndexPending} colors={colors} />
 
   if (isMobileMapFrame) {
     return (
