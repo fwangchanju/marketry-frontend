@@ -1,10 +1,11 @@
-// 종목 검색 매칭 — 대소문자·공백을 무시하고, 검색어의 자음(ㄱ~ㅎ)은 한글 글자의 초성으로 찾는다. 'ㅎㄷ'처럼 자음만 쳐도, 'hdㅎㄷ'처럼 영문과 섞어 쳐도 된다.
+// 종목·그룹 검색 매칭 — 대소문자·공백·가운뎃점을 무시하고, 검색어의 자음(ㄱ~ㅎ)은 한글 글자의 초성으로 찾는다. 'ㅎㄷ'처럼 자음만 쳐도, 'hdㅎㄷ'처럼 영문과 섞어 쳐도 된다.
 // 쉼표로 여러 검색어를 이어 쓰면 하나라도 맞는 행을 모두 찾는다.
 const CHOSEONG = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'
 const HANGUL_START = 0xac00
 const HANGUL_END = 0xd7a3
 
-const normalize = (text: string) => text.toLowerCase().replace(/\s+/g, '')
+// 키보드로 치기 어려운 가운뎃점(· ・ ‧ ㆍ)은 빼고 견줘 '에너지화학'으로도 '에너지·화학'을 찾는다(2027-01-02 사용자 결정).
+const normalize = (text: string) => text.toLowerCase().replace(/[\s\u00b7\u30fb\u2027\u318d]+/g, '')
 
 function choseongOf(char: string): string {
   const code = char.charCodeAt(0)
@@ -44,7 +45,7 @@ function createSingleMatcher<T>(query: string, fieldsOf: (row: T) => StockSearch
 
 // 쉼표(,)로 여러 검색어를 이어 쓰면 하나라도 맞는 행을 모두 찾는다(예: '5801,5019,6724'). 쉼표가 없으면 이전과 같고,
 // 끝에 쉼표만 남은 입력('5801,')이나 빈 검색어는 남은 검색어 하나(없으면 전체)로 본다.
-// 종목 검색창의 입력 길이 한도 — 쉼표로 여러 검색어를 이어 쓸 수 있게 업종 검색창(12글자)보다 넉넉하다.
+// 종목·그룹 검색창의 입력 길이 한도 — 쉼표로 여러 검색어를 이어 쓸 수 있게 넉넉하다.
 export const STOCK_SEARCH_MAX_LENGTH = 100
 
 export function createStockMatcher<T>(query: string, fieldsOf: (row: T) => StockSearchFields): (row: T) => boolean {
@@ -52,4 +53,9 @@ export function createStockMatcher<T>(query: string, fieldsOf: (row: T) => Stock
   if (terms.length <= 1) return createSingleMatcher(terms[0] ?? '', fieldsOf)
   const matchers = terms.map(term => createSingleMatcher(term, fieldsOf))
   return row => matchers.some(matcher => matcher(row))
+}
+
+// 그룹 이름이나 표 필터의 항목처럼 글자 하나만 견줄 때 쓴다. 종목 검색과 같은 규칙이다(2027-01-02 사용자 결정).
+export function createTextMatcher(query: string): (text: string) => boolean {
+  return createStockMatcher<string>(query, text => ({ name: text, code: '' }))
 }

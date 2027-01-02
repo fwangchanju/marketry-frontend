@@ -20,6 +20,7 @@ import MainFrame from '@/components/MainFrame'
 import ScrollArea from '@/components/ScrollArea'
 import { SHEET_HEADER_CLASS, SHEET_HEADER_LINE_CLASS, SheetTable } from '@/components/SheetTable'
 import { compareKoreanText } from '@/utils/koreanSort'
+import { STOCK_SEARCH_MAX_LENGTH, createTextMatcher } from '@/utils/stockSearch'
 import { currencySuffix, type CurrencyUnit } from '@/utils/currencyUnit'
 import { DANGER_OUTLINE_CLASS, DANGER_TEXT_CLASS } from '@/utils/dangerColor'
 
@@ -457,8 +458,9 @@ export default function GroupTable({ groups, settingsActionsTarget, toolbarConta
     if (!trimmedQuery) return groups
     const keep = new Set<number>()
     const byId = new Map(groups.map(c => [c.id, c]))
+    const matches = createTextMatcher(trimmedQuery)
     for (const group of groups) {
-      if (!group.name.includes(trimmedQuery)) continue
+      if (!matches(group.name)) continue
       let current: GroupItem | undefined = group
       while (current && !keep.has(current.id)) {
         keep.add(current.id)
@@ -828,6 +830,7 @@ export default function GroupTable({ groups, settingsActionsTarget, toolbarConta
             onChange={setQuery}
             placeholder="검색"
             ariaLabel="그룹 검색"
+            maxLength={STOCK_SEARCH_MAX_LENGTH}
           />,
           toolbarContainer,
         )}

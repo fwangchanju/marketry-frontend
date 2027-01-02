@@ -72,7 +72,7 @@ export function SettingsAverageModeSection({
           </span>
         )}
       </div>
-      <div className={`settings-average-control ${enabled ? '' : 'opacity-35'}`}>
+      <div className={`settings-average-control ${enabled ? '' : 'settings-locked'}`}>
         <SettingDescription>그룹 등락률 계산 기준</SettingDescription>
         <div className="settings-control-inset mt-auto mb-auto max-w-full">
           <div role="radiogroup" aria-label="등락률 기준" aria-disabled={!enabled} className="relative grid grid-cols-2 gap-[6px]">
@@ -142,7 +142,7 @@ export function SettingsBeforeMinutesSection({
         </div>
         <ToggleSwitch checked={enabled} onChange={onToggle} label="비교 그래프" hideLabel disabled={disabled} />
       </div>
-      <div className={`settings-before-minutes-control ${enabled ? '' : 'opacity-35'}`}>
+      <div className={`settings-before-minutes-control ${enabled ? '' : 'settings-locked'}`}>
         <SettingDescription>현재 등락률과 비교할 시점</SettingDescription>
         <div className="settings-slider-control mt-[18px]">
           <SingleValueSlider

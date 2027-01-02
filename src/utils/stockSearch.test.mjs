@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { withAdrLabel } from './adrLabel.ts'
-import { createStockMatcher } from './stockSearch.ts'
+import { createStockMatcher, createTextMatcher } from './stockSearch.ts'
 
 const row = (name, code, alias = null, labels = []) => ({ name, code, alias, labels })
 const find = (query, rows, includeAlias = true) => {
@@ -71,4 +71,15 @@ test('ADR로 치면 예탁증서 종목만 나온다', () => {
   assert.deepEqual(names('adr'), ['Toyota'])
   assert.deepEqual(names('Toyota (ADR)'), ['Toyota'])
   assert.deepEqual(names('asml'), ['ASML'])
+})
+
+test('그룹 이름도 대소문자·공백·가운뎃점을 가리지 않고 초성과 쉼표로 찾는다', () => {
+  const groups = ['AI 인프라', '에너지·화학', '반도체', '금융']
+  const names = query => groups.filter(createTextMatcher(query))
+  assert.deepEqual(names('ai'), ['AI 인프라'])
+  assert.deepEqual(names('ai인프라'), ['AI 인프라'])
+  assert.deepEqual(names('에너지화학'), ['에너지·화학'])
+  assert.deepEqual(names('에너지·화학'), ['에너지·화학'])
+  assert.deepEqual(names('ㅂㄷㅊ,금융'), ['반도체', '금융'])
+  assert.deepEqual(names('없음'), [])
 })

@@ -76,7 +76,7 @@ function width100(text: string): number {
   return value
 }
 
-function textWidth(text: string, size: number): number {
+export function textWidth(text: string, size: number): number {
   return width100(text) * size / 100
 }
 

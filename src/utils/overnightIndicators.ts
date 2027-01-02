@@ -86,6 +86,11 @@ export const INDICATOR_GROUPS: readonly IndicatorGroup[] = [
   },
 ]
 
+// HOME의 간밤 해외 지표 열 개. 다섯 개씩 두 줄로 세로로 놓는다(2027-01-02 사용자 결정).
+const HOME_INDICATOR_CODES = ['SP500_FUTURES', 'NASDAQ100_FUTURES', 'VIX', 'SOXX', 'NVIDIA', 'MICRON', 'EWY', 'USD_KRW', 'WTI_FUTURES', 'GOLD_FUTURES']
+const ALL_LABELS = INDICATOR_GROUPS.flatMap(group => group.items)
+export const HOME_INDICATORS: readonly IndicatorLabel[] = HOME_INDICATOR_CODES.flatMap(code => ALL_LABELS.find(label => label.code === code) ?? [])
+
 // 차트에 그릴 지표. 아무것도 고르지 않았으면 목록의 첫 지표다.
 export function chartLabelOf(group: IndicatorGroup, selected: string | null): IndicatorLabel {
   return group.items.find(item => item.code === selected) ?? group.items[0]

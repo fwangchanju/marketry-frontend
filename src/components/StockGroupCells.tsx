@@ -3,7 +3,7 @@ import type { GroupOption } from '@/utils/groupOptions'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { PROTECTED_GROUP_TEXT_CLASS, isProtectedGroupName } from '@/utils/protectedGroup'
-import { SEARCH_MAX_LENGTH } from '@/utils/groupSearch'
+import { STOCK_SEARCH_MAX_LENGTH, createTextMatcher } from '@/utils/stockSearch'
 import { usePopupPosition, type PopupPosition } from '@/hooks/usePopupPosition'
 import { POPUP_WIDTH_PX, GroupOrderToggle } from '@/components/ColumnFilterButton'
 import { DROPDOWN_GAP_PX } from '@/components/dropdownStyle'
@@ -12,10 +12,10 @@ import { SettingButton } from '@/components/settings/SettingItemParts'
 
 // 검색어가 자기 이름이나 조상(부모/조부모...) 중 하나에라도 걸리면 매칭으로 본다.
 // 예: "반"으로 검색하면 "반도체"뿐 아니라 그 하위 "메모리"/"파운드리"도 같이 남는다.
-function matchesGroupSearch(option: GroupOption, trimmed: string, byId: Map<number, GroupOption>): boolean {
+function matchesGroupSearch(option: GroupOption, matches: (name: string) => boolean, byId: Map<number, GroupOption>): boolean {
   let current: GroupOption | undefined = option
   while (current) {
-    if (current.name.toLowerCase().includes(trimmed)) return true
+    if (matches(current.name)) return true
     current = current.parentId != null ? byId.get(current.parentId) : undefined
   }
   return false
@@ -42,17 +42,18 @@ function useGroupSearchState(options: GroupOption[], isOpen: boolean) {
   }
 
   const handleQueryChange = (value: string) => {
-    setQuery(value.slice(0, SEARCH_MAX_LENGTH))
+    setQuery(value.slice(0, STOCK_SEARCH_MAX_LENGTH))
     setHighlightedIndex(-1)
   }
 
-  const trimmed = query.trim().toLowerCase()
+  const trimmed = query.trim()
   // 검색 전엔 전체 그룹을 그대로 보여주고(방향키로 바로 탐색 가능), 검색어가 있으면 그 안에서만 필터링한다.
   // 부모가 매칭되면 그 하위 그룹도 같이 남겨서(예: "반" -> 반도체 + 메모리/파운드리), 트리 맥락이 끊기지 않게 한다.
   const matches = useMemo(() => {
     if (!isOpen || !trimmed) return options
     const optionsById = new Map(options.map(opt => [opt.id, opt]))
-    return options.filter(opt => matchesGroupSearch(opt, trimmed, optionsById))
+    const matchesQuery = createTextMatcher(trimmed)
+    return options.filter(opt => matchesGroupSearch(opt, matchesQuery, optionsById))
   }, [isOpen, trimmed, options])
 
   const handleArrowsAndEnter = (e: React.KeyboardEvent<HTMLInputElement>, onSelect: (groupId: number) => void) => {
@@ -136,7 +137,7 @@ function GroupSearchPopup({
         <input
           ref={inputRef}
           type="text"
-          maxLength={SEARCH_MAX_LENGTH}
+          maxLength={STOCK_SEARCH_MAX_LENGTH}
           autoFocus
           value={search.query}
           onChange={e => search.handleQueryChange(e.target.value)}

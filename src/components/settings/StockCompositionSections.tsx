@@ -9,6 +9,51 @@ function toWonLabel(won: number): string {
   return `${(won / 1e8).toLocaleString('ko-KR')}억`
 }
 
+// 고른 범위의 이름과 막대. 잠근 채로 보여 주는 HOME 설정창도 같이 쓴다.
+export function MarketValueRangeControl({ tiers, tierRangeMinIndex, tierRangeMaxIndex, onChangeTierRange, countLabel }: {
+  tiers: MarketValueTierItem[]
+  tierRangeMinIndex: number
+  tierRangeMaxIndex: number
+  onChangeTierRange: (minIndex: number, maxIndex: number) => void
+  countLabel?: string
+}) {
+  // 저장 인덱스는 작은 금액부터, 화면은 큰 금액부터 표시한다.
+  const lastTierIndex = Math.max(tiers.length - 1, 0)
+  // 눈금은 금액 한 점이다 — 왼쪽 끝은 상한 없음, 그다음부터 칸마다의 하한 금액(큰 것부터), 오른쪽 끝은 0이다.
+  // 그래서 어느 손잡이든 같은 눈금이면 같은 금액을 뜻한다. 등급 이름(대형주 등)은 적지 않는다(2026-12-11 사용자 결정).
+  const edgeOf = (tierIndex: number) => lastTierIndex - tierIndex + 1
+  const selectedLower = tiers[tierRangeMinIndex]?.thresholdValue
+  const selectedUpper = tiers[tierRangeMaxIndex + 1]?.thresholdValue
+  const selectedRangeLabel = countLabel !== undefined ? countLabel
+    : selectedLower === undefined ? ''
+    : selectedLower === 0 && selectedUpper === undefined ? '전체 시가총액'
+    : selectedLower === 0 ? `${toWonLabel(selectedUpper!)} 미만`
+    : selectedUpper === undefined ? `${toWonLabel(selectedLower)} 이상`
+    : `${toWonLabel(selectedUpper)} 미만 ~ ${toWonLabel(selectedLower)} 이상`
+
+  return (
+    <div className="settings-slider-control">
+      <p className="mb-2 flex min-h-[22px] justify-center text-[13px]/4 text-ui-white" aria-live="polite" aria-atomic="true">
+        {selectedRangeLabel && (
+          <span className="rounded-[4px] border border-ui-border bg-ui-control px-1.5 py-0.5">
+            {selectedRangeLabel}
+          </span>
+        )}
+      </p>
+      <RangeSlider
+        minIndex={lastTierIndex - tierRangeMaxIndex}
+        maxIndex={edgeOf(tierRangeMinIndex)}
+        steps={lastTierIndex + 1}
+        minGap={1}
+        minAriaLabel={countLabel !== undefined ? '가장 큰 종목 순위' : '최대 시가총액 구간'}
+        maxAriaLabel={countLabel !== undefined ? '가장 작은 종목 순위' : '최소 시가총액 구간'}
+        onChange={(left, right) => onChangeTierRange(lastTierIndex - right + 1, lastTierIndex - left)}
+        disabled={tiers.length === 0}
+      />
+    </div>
+  )
+}
+
 export function SettingsMarketValueSection({
   tiers,
   tierRangeMinIndex,
@@ -36,20 +81,6 @@ export function SettingsMarketValueSection({
   // 시가총액 순위로 나누는 시장(일본·대만·미국)이 고른 범위의 이름. 있으면 금액 대신 이 이름을 보여 준다. 제목에는 어느 국가도 화폐 단위를 적지 않는다(2027-01-01 사용자 결정).
   countLabel?: string
 }) {
-  // 저장 인덱스는 작은 금액부터, 화면은 큰 금액부터 표시한다.
-  const lastTierIndex = Math.max(tiers.length - 1, 0)
-  // 눈금은 금액 한 점이다 — 왼쪽 끝은 상한 없음, 그다음부터 칸마다의 하한 금액(큰 것부터), 오른쪽 끝은 0이다.
-  // 그래서 어느 손잡이든 같은 눈금이면 같은 금액을 뜻한다. 등급 이름(대형주 등)은 적지 않는다(2026-12-11 사용자 결정).
-  const edgeOf = (tierIndex: number) => lastTierIndex - tierIndex + 1
-  const selectedLower = tiers[tierRangeMinIndex]?.thresholdValue
-  const selectedUpper = tiers[tierRangeMaxIndex + 1]?.thresholdValue
-  const selectedRangeLabel = countLabel !== undefined ? countLabel
-    : selectedLower === undefined ? ''
-    : selectedLower === 0 && selectedUpper === undefined ? '전체 시가총액'
-    : selectedLower === 0 ? `${toWonLabel(selectedUpper!)} 미만`
-    : selectedUpper === undefined ? `${toWonLabel(selectedLower)} 이상`
-    : `${toWonLabel(selectedUpper)} 미만 ~ ${toWonLabel(selectedLower)} 이상`
-
   return (
     <div className={`settings-market-value flex flex-col text-ui-white ${showDivider ? 'mt-6 pt-8' : 'pt-3'}`}>
       <div className="flex items-center justify-between text-[15px]">
@@ -77,25 +108,7 @@ export function SettingsMarketValueSection({
       </div>
       <SettingDescription>{countLabel !== undefined ? '전일 종가 시총이 큰 순서로 지도에 넣을 종목' : '지도를 구성할 종목의 전일 종가 시총'}</SettingDescription>
       <div className="flex min-h-[90px] flex-1 items-center pb-3 text-sm">
-        <div className="settings-slider-control">
-          <p className="mb-2 flex min-h-[22px] justify-center text-[13px]/4 text-ui-white" aria-live="polite" aria-atomic="true">
-            {selectedRangeLabel && (
-              <span className="rounded-[4px] border border-ui-border bg-ui-control px-1.5 py-0.5">
-                {selectedRangeLabel}
-              </span>
-            )}
-          </p>
-          <RangeSlider
-            minIndex={lastTierIndex - tierRangeMaxIndex}
-            maxIndex={edgeOf(tierRangeMinIndex)}
-            steps={lastTierIndex + 1}
-            minGap={1}
-            minAriaLabel={countLabel !== undefined ? '가장 큰 종목 순위' : '최대 시가총액 구간'}
-            maxAriaLabel={countLabel !== undefined ? '가장 작은 종목 순위' : '최소 시가총액 구간'}
-            onChange={(left, right) => onChangeTierRange(lastTierIndex - right + 1, lastTierIndex - left)}
-            disabled={tiers.length === 0}
-          />
-        </div>
+        <MarketValueRangeControl tiers={tiers} tierRangeMinIndex={tierRangeMinIndex} tierRangeMaxIndex={tierRangeMaxIndex} onChangeTierRange={onChangeTierRange} countLabel={countLabel} />
       </div>
     </div>
   )

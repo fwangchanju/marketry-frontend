@@ -8,6 +8,7 @@ import PcPageShell from '@/components/PcPageShell'
 import SettingsPanel, { SettingsPanelGroup } from '@/components/SettingsPanel'
 import { SettingsAverageModeSection, SettingsGraphDepthSection } from '@/components/settings/GraphSections'
 import { SettingsMarketValueSection } from '@/components/settings/StockCompositionSections'
+import { DEPTH_LABELS } from '@/components/settings/settingLabels'
 import { PAGE_TABS } from '@/components/settings/settingsSections'
 import Toolbar from '@/components/Toolbar'
 import ToolbarChip from '@/components/ToolbarChip'
@@ -112,10 +113,28 @@ export default function TrendScreen({ market, label, month, markedDate, markedDi
         {state.status === 'error' ? <MainLoadError onRetry={state.retry} />
           : state.status === 'loading' || !isComplete ? <MainLoading />
             : lines.length === 0 ? <EmptyMessage message={EMPTY_DATA_MESSAGE} />
-              : <TrendChart key={`${market}-${depth}-${shownMonth}`} lines={lines} dates={dates} markedSlot={markedIndex < 0 ? null : markedIndex + 1} rateInk={rateInk} pinnedNames={pinnedNames} onPin={setPickedNames} onOpenStocks={(name, anchor) => setOpened({ name, anchor })} />}
+              : (
+                <>
+                  {shownMonth !== null && <TrendHeading month={shownMonth} depth={depth} />}
+                  <TrendChart key={`${market}-${depth}-${shownMonth}`} lines={lines} dates={dates} markedSlot={markedIndex < 0 ? null : markedIndex + 1} rateInk={rateInk} pinnedNames={pinnedNames} onPin={setPickedNames} onOpenStocks={(name, anchor) => setOpened({ name, anchor })} />
+                </>
+              )}
       </div>
       {opened && openedLine && shownMonth !== null && <TrendStocksPopup name={opened.name} level={openedLine.path.length} value={openedLine.values[openedLine.values.length - 1]} useSimpleAverage={source.useSimpleAverage} month={shownMonth} stocks={openedStocks} anchor={opened.anchor} colorScale={colorScale} onOpenStock={stock => openStockChart(CHART_MARKET_OF[market], stock, { groupPath: [...openedLine.path], marketLabel: label, isMarketryPath: true })} onClose={() => setOpened(null)} />}
       <DisclaimerFooter rightContent={<ChangeRateBar swatches={colors.legendSwatches} />} />
     </PcPageShell>
+  )
+}
+
+// 2026-12-24까지 GRAPH에 있던 제목 양식이다(2027-01-02 사용자 결정). 단위는 숫자마다 붙어 있어 제목에는 적지 않는다.
+function TrendHeading({ month, depth }: { month: string; depth: number }) {
+  return (
+    <div className="shrink-0 whitespace-nowrap">
+      <h2 className="m-0 mt-[25px] flex items-center justify-center text-[22px] leading-none font-bold text-ui-white">
+        {Number(month.slice(5))}월 누적 등락률
+        <span className="ml-2.5 rounded bg-[var(--brand-surface)] px-2 py-1 text-sm leading-none font-semibold">{DEPTH_LABELS[depth - 1]}</span>
+      </h2>
+      <p className="m-0 mt-1.5 mb-[19.5px] text-center text-[13px] leading-5 font-medium text-ui-muted">- 그룹에 포함된 종목이 적을수록 왜곡이 커질 수 있습니다.</p>
+    </div>
   )
 }

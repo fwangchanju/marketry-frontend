@@ -26,6 +26,16 @@ export function snapshotCountRangeLabel(settingPrefix: string, count: number, sk
   return `상위 ${count}개`
 }
 
+// 저장값이 가리키는 막대의 칸과 이름.
+export function snapshotCountSelection(settingPrefix: string, storedMin: unknown, storedMax: unknown): { minIndex: number; maxIndex: number; label: string } {
+  const { count, skip } = snapshotCountRange(storedMin, storedMax)
+  return {
+    minIndex: COUNT_STEPS.indexOf(count),
+    maxIndex: skip === null ? COUNT_STEPS.length - 1 : COUNT_STEPS.indexOf(skip) - 1,
+    label: snapshotCountRangeLabel(settingPrefix, count, skip),
+  }
+}
+
 function collectMarketValues(nodes: readonly HeatmapGroupNode[], values: number[]) {
   for (const node of nodes) {
     for (const item of node.items) values.push(item.totalMarketValue)

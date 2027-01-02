@@ -25,7 +25,7 @@ export default function SettingsSegmentedControl<T extends string | number | boo
       aria-label={label}
       aria-disabled={disabled || undefined}
       style={{ gridTemplateColumns: `repeat(${columns ?? options.length}, minmax(0, 1fr))` }}
-      className={`relative mt-auto mb-auto grid max-w-full settings-control-inset gap-[6px] ${disabled ? 'opacity-35' : ''}`}
+      className={`relative mt-auto mb-auto grid max-w-full settings-control-inset gap-[6px] ${disabled ? 'settings-locked' : ''}`}
     >
       {columns === undefined && <SlidingHighlight count={options.length} index={options.findIndex(option => option.value === value)} className="rounded-[4px] bg-brand-surface" />}
       {options.map(option => (
@@ -37,7 +37,7 @@ export default function SettingsSegmentedControl<T extends string | number | boo
           role="radio"
           aria-checked={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`settings-choice-hover relative z-10 min-h-[25px] justify-center rounded-[4px] border-0 ${columns === undefined ? 'bg-transparent' : value === option.value ? 'bg-brand-surface' : 'bg-ui-control'} px-1 py-1 text-[13px]/4 font-medium text-ui-white transition-colors duration-[500ms] disabled:cursor-not-allowed ${option.disabled ? 'opacity-35' : ''}`}
+          className={`settings-choice-hover relative z-10 min-h-[25px] justify-center rounded-[4px] border-0 ${columns === undefined ? 'bg-transparent' : value === option.value ? 'bg-brand-surface' : 'bg-ui-control'} px-1 py-1 text-[13px]/4 font-medium text-ui-white transition-colors duration-[500ms] disabled:cursor-not-allowed ${option.disabled ? 'settings-locked' : ''}`}
         >
           {option.label}
         </button>
