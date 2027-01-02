@@ -4,7 +4,7 @@ import { BRAND_HOVER_CLASS } from '@/components/toolbarIconButton'
 import { useCloseOnOutside } from '@/hooks/useCloseOnOutside'
 import { createPortal } from 'react-dom'
 import { compareKoreanText } from '@/utils/koreanSort'
-import { SEARCH_MAX_LENGTH } from '@/utils/groupSearch'
+import { STOCK_SEARCH_MAX_LENGTH, createTextMatcher } from '@/utils/stockSearch'
 import { DROPDOWN_GAP_PX, DROPDOWN_PANEL_CLASS, DROPDOWN_SNAP_ITEM_CLASS, dropdownListMaxHeight } from '@/components/dropdownStyle'
 import { PROTECTED_GROUP_TEXT_CLASS, protectedGroupOrder } from '@/utils/protectedGroup'
 
@@ -106,8 +106,9 @@ export default function ColumnFilterButton({ label, getOptions, optionOrder, lab
 
   // 목록 전체(검색으로 가려진 항목 포함)가 모두 체크됐는지, 하나도 체크되지 않았는지 — 둘 다 아니면(일부만 체크) 두 버튼 모두 회색이다.
 
-  const trimmed = query.trim().toLowerCase()
-  const shownOptions = trimmed ? sortedOptions.filter(value => labelOf(value).toLowerCase().includes(trimmed)) : sortedOptions
+  const trimmed = query.trim()
+  const matchesQuery = createTextMatcher(trimmed)
+  const shownOptions = trimmed ? sortedOptions.filter(value => matchesQuery(labelOf(value))) : sortedOptions
   // "(모두 선택)"은 지금 목록에 보이는 항목 기준이다. 검색 중이면 보이는 항목만 바뀐다(엑셀과 같다).
   const shownSelectedCount = shownOptions.filter(value => !excluded.has(value)).length
   const toggleShown = () => {
@@ -188,9 +189,9 @@ export default function ColumnFilterButton({ label, getOptions, optionOrder, lab
             <div className="px-3 pb-2">
               <input
                 type="text"
-                maxLength={SEARCH_MAX_LENGTH}
+                maxLength={STOCK_SEARCH_MAX_LENGTH}
                 value={query}
-                onChange={event => setQuery(event.target.value.slice(0, SEARCH_MAX_LENGTH))}
+                onChange={event => setQuery(event.target.value.slice(0, STOCK_SEARCH_MAX_LENGTH))}
                 placeholder="검색"
                 aria-label={`${label} 검색`}
                 autoFocus
