@@ -108,6 +108,13 @@ export function getKstDate(now: Date): string {
   return `${value('year')}-${value('month')}-${value('day')}`
 }
 
+// 지금 한국 날짜와 시각. '2027-01-02T09:05:00' 모양이다.
+export function getKstDateTime(now: Date): string {
+  const parts = KST_PARTS.formatToParts(now)
+  const value = (type: string) => (parts.find(part => part.type === type)?.value ?? '').padStart(2, '0')
+  return `${getKstDate(now)}T${value('hour')}:${value('minute')}:00`
+}
+
 function isBetween(now: Date, startTime: string | undefined, endTime: string | undefined): boolean {
   if (!startTime || !endTime) return false
   return now.getTime() >= new Date(`${startTime}+09:00`).getTime()

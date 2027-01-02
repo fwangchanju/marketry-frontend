@@ -7,7 +7,7 @@ const DATA_SOURCES: { source: string; category: string; items: string[] }[] = [
   { source: 'NEXTRADE', category: 'NXT 거래 정보', items: ['NXT 거래 가능 종목 (키움증권 데이터 누락 시 보조)'] },
   { source: '야후파이낸스', category: '해외 시장 데이터', items: ['시세 · 등락률 · 시가총액', '닛케이 225 · S&P 500 지수', '대만 장중 시세 · 장중 대만 가권지수', '미국 선물 · 환율 · 금리 · 원자재 지표', '일본 종목 영문명 · 일본·미국 업종명', '원화 환산 환율(엔 · 대만달러 · 달러)'] },
   { source: '대만증권거래소 · 타이베이거래소', category: '대만 시장 데이터', items: ['종가 · 등락률 · 시가총액', '대만 가권지수', '종목 · 업종 분류'] },
-  { source: '중앙은행 · 미국 정부 기관 · 거래소', category: '주요 일정', items: ['미국 연준(Federal Reserve) · 유럽중앙은행(ECB) · 일본은행(Bank of Japan) · 한국은행 회의 일정', '미국 노동통계국(BLS) · 경제분석국(BEA) 지표 발표 일정', '한국 · 일본 · 대만 · 미국 · 중국 거래소 휴장일'] },
+  { source: '중앙은행 · 미국 정부 기관 · 거래소', category: '주요 일정', items: ['미국 연준(Federal Reserve) · 유럽중앙은행(ECB) · 일본은행(Bank of Japan) · 한국은행 회의 일정', '미국 노동통계국(BLS) · 경제분석국(BEA) 지표 발표 일정', '미국 노동통계국(BLS) CPI · PPI · 고용 숫자(전년 대비와 증감은 직접 계산)', '미국 연준 · 유럽중앙은행 · 일본은행 발표문의 금리', '한국은행 경제통계시스템(ECOS) 기준금리', '한국 · 일본 · 대만 · 미국 · 중국 거래소 휴장일'] },
   { source: 'MARKETRY', category: '서비스 분류', items: ['종목 · 그룹 분류'] },
   { source: '내 기준', category: '이용자 설정', items: ['이용자가 직접 만든 분류'] },
 ]

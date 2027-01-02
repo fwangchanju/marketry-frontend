@@ -20,7 +20,8 @@ export default function Home() {
   return (
     <HomeScreen
       state={data ? { status: 'ready' } : isError ? { status: 'error', retry: () => { void refetch() } } : { status: 'loading' }}
-      markets={data ?? []}
+      markets={data?.markets ?? []}
+      indicators={data?.overnightIndicators ?? []}
       schedule={events.data ? homeSchedule(today, events.data) : null}
       isScheduleError={events.isError}
       colors={colors}
