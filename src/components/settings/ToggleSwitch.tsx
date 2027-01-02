@@ -30,7 +30,7 @@ export function ToggleSwitch({
 }) {
   // 라벨(+보조 콘텐츠)은 왼쪽에 모으고, 스위치는 justify-between으로 항상 이 줄의 우측 끝에 붙인다.
   return (
-    <div className={`flex items-center justify-between gap-2 ${disabled ? 'opacity-35' : ''}`}>
+    <div className={`flex items-center justify-between gap-2 ${disabled ? 'settings-locked' : ''}`}>
       {!hideLabel && (
         <span className="flex min-w-0 items-center gap-2">
           <span

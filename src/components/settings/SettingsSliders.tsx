@@ -98,7 +98,7 @@ export function RangeSlider({
     <div className="relative isolate">
       <div
         ref={trackRef}
-        className={`relative h-4 w-full ${disabled ? 'cursor-not-allowed opacity-35' : 'cursor-pointer'}`}
+        className={`relative h-4 w-full ${disabled ? 'cursor-not-allowed settings-locked' : 'cursor-pointer'}`}
         onPointerDown={startDrag}
       >
         <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-ui-border" />
@@ -183,7 +183,7 @@ export function SingleRangeInput({
 }) {
   const pct = max === min ? 0 : ((value - min) / (max - min)) * 100
   return (
-    <div className={`relative h-4 ${disabled ? 'opacity-35' : ''}`}>
+    <div className={`relative h-4 ${disabled ? 'settings-locked' : ''}`}>
       <span aria-hidden="true" data-slider-track className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-ui-border" />
       <span
         aria-hidden="true"

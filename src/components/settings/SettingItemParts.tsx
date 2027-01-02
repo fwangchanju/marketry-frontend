@@ -10,7 +10,7 @@ import { DANGER_BG_CLASS, DANGER_HOVER_CLASS } from '@/utils/dangerColor'
 // 한 줄(16px) + 위 간격(4px)이라 높이를 20px로 계산해서 index.css의 탭 정렬 값을 맞춘다.
 // dimmed: 그 항목의 토글이 꺼져 있을 때 제목 줄만 밝게 두고 설명과 조작부를 함께 옅게 한다(조작부는 호출부가 옅게 한다).
 export function SettingDescription({ children, dimmed = false }: { children: ReactNode; dimmed?: boolean }) {
-  return <p className={`settings-description mt-1 max-w-full text-xs/4 font-medium text-ui-muted ${dimmed ? 'opacity-35' : ''}`}>{children}</p>
+  return <p className={`settings-description mt-1 max-w-full text-xs/4 font-medium text-ui-muted ${dimmed ? 'settings-locked' : ''}`}>{children}</p>
 }
 
 // 도움말 말풍선이 설정창 가장자리에서 띄우는 최소 간격.
@@ -186,14 +186,14 @@ export function SettingItem(props: SettingItemProps) {
 }
 
 const BUTTON_TONE_CLASS = {
-  plain: 'settings-chip-hover bg-ui-control disabled:opacity-35',
-  brand: 'settings-chip-hover bg-brand-surface focus-visible:bg-brand-surface-hover disabled:opacity-35',
+  plain: 'settings-chip-hover bg-ui-control disabled:settings-locked',
+  brand: 'settings-chip-hover bg-brand-surface focus-visible:bg-brand-surface-hover disabled:settings-locked',
   danger: `${DANGER_BG_CLASS} ${DANGER_HOVER_CLASS} transition-[filter,opacity] disabled:opacity-70`,
 } as const
 
 // 설정 항목의 실행 버튼(높이 25px, 글자 13px, 모서리 4px). 눌림은 받되 지금 쓸 수 없는 버튼은 aria-disabled로 준다. 하나를 고르는 버튼 묶음은 SettingsSegmentedControl을 쓴다.
 export function SettingButton({ tone = 'plain', className = '', 'aria-disabled': ariaDisabled, ...rest }: Omit<ComponentProps<'button'>, 'type'> & { tone?: keyof typeof BUTTON_TONE_CLASS }) {
-  const toneClass = ariaDisabled ? 'cursor-not-allowed bg-ui-control opacity-35' : BUTTON_TONE_CLASS[tone]
+  const toneClass = ariaDisabled ? 'cursor-not-allowed bg-ui-control settings-locked' : BUTTON_TONE_CLASS[tone]
   return <button type="button" aria-disabled={ariaDisabled} className={`flex h-[25px] w-full items-center justify-center gap-1 whitespace-nowrap rounded-[4px] border-0 px-1.5 text-[13px] leading-[1.3] font-medium text-ui-white disabled:cursor-not-allowed ${toneClass} ${className}`} {...rest} />
 }
 

@@ -4,6 +4,11 @@
 @import "nes.css/css/nes.min.css" layer(nes);
 @import "tailwindcss/utilities.css" layer(utilities);
 
+/* 바꿀 수 없는 설정의 흐림 정도. 설정창 항목은 모두 이것을 쓰므로 여기서 한 번에 바꾼다(2027-01-02 사용자 결정). */
+@utility settings-locked {
+  opacity: 35%;
+}
+
 @theme inline {
   --color-ui-background: var(--ui-background);
   --color-ui-surface: var(--ui-surface);

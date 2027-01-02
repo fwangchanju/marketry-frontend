@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { valueRangeExclusions } from '@/utils/marketValueRange'
 import { usePageSetting } from '@/hooks/usePageSetting'
-import { SNAPSHOT_STOCK_COUNT_DEFAULT, SNAPSHOT_STOCK_COUNTS, snapshotCountRange, snapshotCountRangeLabel, snapshotMarketValueSteps } from '@/utils/snapshotMarketValue'
+import { SNAPSHOT_STOCK_COUNT_DEFAULT, SNAPSHOT_STOCK_COUNTS, snapshotCountSelection, snapshotMarketValueSteps } from '@/utils/snapshotMarketValue'
 import type { MarketValueExclusions } from '@/utils/marketValueTier'
 import type { HeatmapGroupNode } from '@/types/api'
 
@@ -16,10 +16,7 @@ export function useSnapshotTierRange(settingPrefix: string, tree: readonly Heatm
   const tiers = useMemo(() => snapshotMarketValueSteps(tree), [tree])
   const [storedMin, setStoredMin] = usePageSetting<number>(`${settingPrefix}tierRangeMinValue`, SNAPSHOT_STOCK_COUNT_DEFAULT)
   const [storedMax, setStoredMax] = usePageSetting<number | null>(`${settingPrefix}tierRangeMaxValue`, null)
-  const { minIndex, maxIndex, label } = useMemo(() => {
-    const { count, skip } = snapshotCountRange(storedMin, storedMax)
-    return { minIndex: COUNTS.indexOf(count), maxIndex: skip === null ? LAST_INDEX : COUNTS.indexOf(skip) - 1, label: snapshotCountRangeLabel(settingPrefix, count, skip) }
-  }, [settingPrefix, storedMin, storedMax])
+  const { minIndex, maxIndex, label } = useMemo(() => snapshotCountSelection(settingPrefix, storedMin, storedMax), [settingPrefix, storedMin, storedMax])
   const setRange = (min: number, max: number) => {
     setStoredMin(COUNTS[min])
     setStoredMax(COUNTS[max + 1] ?? null)

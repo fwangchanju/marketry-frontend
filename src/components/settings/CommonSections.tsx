@@ -49,7 +49,7 @@ export function SettingsColorSection({
       {fixed && <BlockedClickHint className="inset-0" showOnHover>등락률 색상은 [내 기준] 모드에서만 바꿀 수 있습니다.</BlockedClickHint>}
       {/* "색상 커스텀 모드" 토글을 별도 줄로 두지 않고, 제목 바로 우측에 스위치만 붙인다. 초기화 버튼(26px)은 위아래 여백을 -2px씩 줘서 줄 높이를 다른 항목의 제목 줄(22px)과 같게 둔다 — 그래야 메뉴를 바꿔도 제목·토글 위치가 같다. */}
       <div className="flex items-center justify-between">
-        <p className={`flex items-center text-[15px] ${fixed ? 'opacity-35' : ''}`}>
+        <p className={`flex items-center text-[15px] ${fixed ? 'settings-locked' : ''}`}>
           <SettingTitle draftKeys={['heatmap.colorCustomOn', 'heatmap.colorScale']}>등락률 색상</SettingTitle>
           <button
             type="button"
@@ -62,7 +62,7 @@ export function SettingsColorSection({
             <RefreshIcon className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </p>
-        <div className={`flex items-center gap-3 ${fixed ? 'opacity-35' : ''}`}>
+        <div className={`flex items-center gap-3 ${fixed ? 'settings-locked' : ''}`}>
           <ToggleSwitch
             checked={colorCustomOn}
             disabled={fixed}
@@ -79,7 +79,7 @@ export function SettingsColorSection({
       {/* 맨 위 9칸 색상바는 9칸이 설정창 폭에 들어가지 않아 지웠다(칸 선택은 아래 막대의 손잡이·0% 표식·상승/하락 선택으로 한다). 지도 하단 범례 바는 그대로다. */}
       <div className="settings-auto-control relative">
         {colorEditorProps && (
-          <div className={colorCustomOn && !fixed ? '' : 'opacity-35'} inert={fixed || !colorCustomOn}>
+          <div className={colorCustomOn && !fixed ? '' : 'settings-locked'} inert={fixed || !colorCustomOn}>
             <HeatmapColorThresholdEditorPanel {...colorEditorProps} />
           </div>
         )}
@@ -124,7 +124,7 @@ export function SettingsStrongIndustryColorSection({
   }
   return (
     <div className="settings-second-strong-color flex flex-col text-ui-white pt-3">
-      <p className={`flex items-center text-[15px] ${fixed ? 'opacity-35' : ''}`}>
+      <p className={`flex items-center text-[15px] ${fixed ? 'settings-locked' : ''}`}>
         <SettingTitle draftKeys={['heatmap.strongIndustryColor']}>강조 색상</SettingTitle>
         <SettingHelpBubble
           label="강조 색상"
@@ -148,7 +148,7 @@ export function SettingsStrongIndustryColorSection({
                 onPointerDown={event => { if (event.button === 0) pick(option.value) }}
                 onClick={event => { if (event.detail === 0) pick(option.value) }}
                 style={{ backgroundColor: option.value }}
-                className={`h-[48px] w-[16px] shrink-0 border border-ui-white/45 p-0 [clip-path:polygon(50%_0,100%_18%,100%_100%,0_100%,0_18%)] disabled:cursor-not-allowed disabled:opacity-35 ${selectedColor === option.value ? 'ring-2 ring-ui-white' : ''}`}
+                className={`h-[48px] w-[16px] shrink-0 border border-ui-white/45 p-0 [clip-path:polygon(50%_0,100%_18%,100%_100%,0_100%,0_18%)] disabled:cursor-not-allowed disabled:settings-locked ${selectedColor === option.value ? 'ring-2 ring-ui-white' : ''}`}
               >
                 {/* 모양은 사이트 공통 체크 아이콘, 색은 색 칸 위에서 보이도록 밝기에 따라 흰색·검정(2026-12-09 사용자 결정). 칸이 좁아 선은 굵게 둔다. */}
                 {selectedColor === option.value && <CheckIcon aria-hidden="true" className="mx-auto h-3 w-3" stroke={hexToHsl(option.value).l > 45 ? 'var(--ui-surface)' : 'var(--ui-white)'} strokeWidth={3.5} />}

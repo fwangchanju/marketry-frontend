@@ -87,7 +87,7 @@ export function SettingsDepthLevelSection({ maxDepth, sectorLevelEnabled, onTogg
         />
       </div>
       <SettingDescription dimmed={!sectorLevelEnabled}>선택한 단계까지 모두 표시</SettingDescription>
-      <div className={`settings-control-inset ${sectorLevelEnabled ? '' : 'opacity-35'}`}>
+      <div className={`settings-control-inset ${sectorLevelEnabled ? '' : 'settings-locked'}`}>
         <DepthStairSelect
           depth={depthValue}
           labels={depthMetricLabels}
@@ -119,7 +119,7 @@ export function SettingsDepthMetricSection({ sectorLevelEnabled, activeDepthMetr
   const isDisabled = !sectorLevelEnabled
   return (
     <div className="settings-second-depth-metric settings-auto-item relative text-sm text-ui-white">
-      <div className={`settings-auto-content ${isDisabled ? 'opacity-35' : ''}`}>
+      <div className={`settings-auto-content ${isDisabled ? 'settings-locked' : ''}`}>
         <div className="flex max-w-full items-center justify-between">
           <span className="flex items-center text-left text-ui-white">
             <SettingPlainTitle>그룹 지표</SettingPlainTitle>
@@ -177,13 +177,13 @@ export function SettingsDepthRangeSection({ maxDepth, sectorLevelEnabled, availa
       aria-disabled={isDisabled}
       className={`settings-third-depth-range settings-auto-item relative text-sm text-ui-white mt-6 ${isDisabled ? 'cursor-not-allowed' : ''}`}
     >
-      <span className={`flex items-center text-left text-[15px] text-ui-white ${isDisabled ? 'opacity-35' : ''}`}>
+      <span className={`flex items-center text-left text-[15px] text-ui-white ${isDisabled ? 'settings-locked' : ''}`}>
         <SettingTitle draftKeys={['heatmap.depthMetricMinIndex', 'heatmap.depthMetricMaxIndex']}>지표 표시 단계</SettingTitle>
       </span>
-      <div className={isDisabled ? 'opacity-35' : ''}>
+      <div className={isDisabled ? 'settings-locked' : ''}>
         <SettingDescription>지표를 표시할 그룹 단계 범위</SettingDescription>
       </div>
-      <div className={`settings-control-inset ${isDisabled ? 'opacity-35' : ''}`}>
+      <div className={`settings-control-inset ${isDisabled ? 'settings-locked' : ''}`}>
         <DepthStairRange
           minIndex={depthMetricSliderMinIndex}
           maxIndex={depthMetricSliderMaxIndex}
@@ -272,7 +272,7 @@ export function SettingsTopPickSection({
 
   return (
     <div className="settings-second-top-pick settings-auto-item relative text-sm text-ui-white mt-6">
-      <div className={`settings-auto-content ${isTopPickDisabled ? 'opacity-35' : ''}`}>
+      <div className={`settings-auto-content ${isTopPickDisabled ? 'settings-locked' : ''}`}>
         <div className="flex max-w-full items-center justify-between">
           <span className="flex items-center text-left text-ui-white">
             <SettingTitle className="text-[15px]" draftKeys={['heatmap.topPickEnabled', 'heatmap.topPickDepth', 'heatmap.topPickCount']}>상위 그룹 강조</SettingTitle>
@@ -290,7 +290,7 @@ export function SettingsTopPickSection({
           />
         </div>
         <SettingDescription dimmed={!topPickEnabled}>등락률 상위 그룹을 강조</SettingDescription>
-        <div className={`settings-slider-control relative ${topPickEnabled ? '' : 'opacity-35'} ${isTopPickDisabled || !topPickEnabled ? 'pointer-events-none' : ''}`}>
+        <div className={`settings-slider-control relative ${topPickEnabled ? '' : 'settings-locked'} ${isTopPickDisabled || !topPickEnabled ? 'pointer-events-none' : ''}`}>
           <div className="absolute bottom-full right-0 mb-1.5">
             <SettingsDropdown
               options={TOP_PICK_COUNT_OPTIONS}
